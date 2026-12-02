@@ -390,7 +390,7 @@ function renderCollections(){
 function renderReviews(){
  const target=document.getElementById("publicReviews");if(!target)return;
  const rows=(reviews||[]).filter(r=>r.approved===true).slice(0,8);
- target.innerHTML=rows.length?rows.map(r=>'<article class="review-card"><div class="review-stars">'+ "★".repeat(Math.max(1,Math.min(5,Number(r.rating)||5)))+'</div><p>'+esc(r.comment)+'</p><strong>'+esc(r.name)+'</strong><small>'+esc(productName(products.find(p=>p.id===r.productId))||tr("magnolijaCustomer","Kupac Magnolije"))+'</small></article>').join(""):'<p class="empty">'+esc(tr("emptyReview","Prve recenzije naših kupaca pojavit će se ovdje."))+'</p>';
+ target.innerHTML=rows.length?rows.map(r=>'<article class="review-card"><div class="review-stars">'+ "★".repeat(Math.max(1,Math.min(5,Number(r.rating)||5)))+'</div><p>'+esc(r.comment)+'</p><strong>'+esc(r.name)+'</strong><small>'+esc(productName(products.find(p=>p.id===r.productId))||tr("magnolijaCustomer","Kupac Magnolije"))+'</small>'+(r.photoUrl?'<a class="review-photo-link" href="'+esc(r.photoUrl)+'" target="_blank" rel="noopener"><img src="'+esc(r.photoUrl)+'" alt="Fotografija aranžmana kupca" loading="lazy"></a>':"")+'</article>').join(""):'<p class="empty">'+esc(tr("emptyReview","Prve recenzije naših kupaca pojavit će se ovdje."))+'</p>';
 }
 async function submitMarketingLead(event){
  event.preventDefault();const form=event.currentTarget,fd=new FormData(form),status=form.querySelector(".marketing-status"),kind=form.dataset.marketingKind;
@@ -401,7 +401,10 @@ async function submitMarketingLead(event){
 async function submitReview(event){
  event.preventDefault();const form=event.currentTarget,status=document.getElementById("reviewStatus"),fd=new FormData(form);
  status.textContent=tr("sendingReview","Šaljem recenziju…");
- try{const response=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:fd.get("name"),productId:fd.get("productId"),rating:fd.get("rating"),comment:fd.get("comment")})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Recenzija nije poslata.");form.reset();status.textContent=lang()==="en"?"Thank you! Your review has been received and will appear after approval.":(data.message||"Recenzija je zaprimljena.");}
+ try{
+  const file=fd.get("photo");let photo=null;
+  if(file&&file.size){if(file.size>480*1024)throw new Error("Fotografija mora biti manja od 480 KB.");if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Odaberite JPG, PNG ili WEBP fotografiju.");const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file);});photo={contentType:file.type,base64};}
+  const response=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:fd.get("name"),productId:fd.get("productId"),rating:fd.get("rating"),comment:fd.get("comment"),photo})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Recenzija nije poslata.");form.reset();status.textContent=lang()==="en"?"Thank you! Your review has been received and will appear after approval.":(data.message||"Recenzija je zaprimljena.");}
  catch(error){status.textContent=error.message;}
 }
 async function submitOrder(){
