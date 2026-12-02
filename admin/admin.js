@@ -378,11 +378,87 @@ $("resetVisualLayout")?.addEventListener("click",async()=>{
 $("visualText")?.addEventListener("input",()=>{
  if(visualCurrent?.kind==="text"&&visualCurrent.previewElement)visualCurrent.previewElement.textContent=$("visualText").value;
 });
+async function reorderVisualSections(fromKey,toKey,after){
+ if(!fromKey||!toKey||fromKey===toKey)return;
+ const layout=visualLayoutCopy(),order=[...(layout.order||DEFAULT_VISUAL_LAYOUT.order)];
+ if(!order.includes(fromKey)||!order.includes(toKey))return;
+ order.splice(order.indexOf(fromKey),1);
+ const targetIndex=order.indexOf(toKey)+(after?1:0);
+ order.splice(targetIndex,0,fromKey);
+ layout.order=order;
+ try{
+  await saveVisualLayout(layout,"Redoslijed sekcija je promijenjen.");
+  visualPanelShow({kind:"section",label:VISUAL_SECTION_NAMES[fromKey]||fromKey,sectionKey:fromKey});
+  visualMessage("Sekcija je premještena. Novi raspored je sačuvan.");
+ }catch(error){showStatus(error.message,true);}
+}
+function syncVisualSectionHandles(doc){
+ const visualSections={hero:".hero",intro:".intro",products:".products-section",banner:".banner"};
+ for(const [key,selector] of Object.entries(visualSections)){
+  const section=doc.querySelector(selector);
+  if(!section)continue;
+  section.dataset.magnoliaSection=key;
+  let handle=section.querySelector(":scope > .magnolia-section-handle");
+  if(!visualEditEnabled){
+   handle?.remove();
+   section.classList.remove("magnolia-drop-before","magnolia-drop-after");
+   continue;
+  }
+  if(!handle){
+   handle=doc.createElement("button");
+   handle.type="button";
+   handle.className="magnolia-section-handle";
+   handle.textContent="↕ POMJERI";
+   handle.title="Povuci ovu sekciju na novo mjesto";
+   handle.setAttribute("aria-label","Povuci sekciju "+(VISUAL_SECTION_NAMES[key]||key));
+   handle.draggable=true;
+   handle.addEventListener("dragstart",event=>{
+    if(!visualEditEnabled){event.preventDefault();return;}
+    event.dataTransfer?.setData("text/plain",key);
+    if(event.dataTransfer)event.dataTransfer.effectAllowed="move";
+    section.classList.add("magnolia-dragging");
+    visualMessage("Povuci sekciju na željeno mjesto i pusti je iznad ili ispod druge sekcije.");
+   });
+   handle.addEventListener("dragend",()=>{
+    doc.querySelectorAll(".magnolia-dragging,.magnolia-drop-before,.magnolia-drop-after").forEach(el=>el.classList.remove("magnolia-dragging","magnolia-drop-before","magnolia-drop-after"));
+   });
+   section.prepend(handle);
+  }
+  if(section.dataset.magnoliaDragBound!=="1"){
+   section.dataset.magnoliaDragBound="1";
+   section.addEventListener("dragover",event=>{
+    if(!visualEditEnabled)return;
+    const fromKey=event.dataTransfer?.getData("text/plain");
+    if(!fromKey||fromKey===key)return;
+    event.preventDefault();
+    if(event.dataTransfer)event.dataTransfer.dropEffect="move";
+    doc.querySelectorAll(".magnolia-drop-before,.magnolia-drop-after").forEach(el=>el.classList.remove("magnolia-drop-before","magnolia-drop-after"));
+    const rect=section.getBoundingClientRect(),after=event.clientY>rect.top+rect.height/2;
+    section.dataset.magnoliaDropSide=after?"after":"before";
+    section.classList.add(after?"magnolia-drop-after":"magnolia-drop-before");
+   });
+   section.addEventListener("dragleave",event=>{
+    if(section.contains(event.relatedTarget))return;
+    section.classList.remove("magnolia-drop-before","magnolia-drop-after");
+   });
+   section.addEventListener("drop",event=>{
+    if(!visualEditEnabled)return;
+    const fromKey=event.dataTransfer?.getData("text/plain");
+    if(!fromKey||fromKey===key)return;
+    event.preventDefault();
+    const after=section.dataset.magnoliaDropSide==="after";
+    doc.querySelectorAll(".magnolia-dragging,.magnolia-drop-before,.magnolia-drop-after").forEach(el=>el.classList.remove("magnolia-dragging","magnolia-drop-before","magnolia-drop-after"));
+    reorderVisualSections(fromKey,key,after);
+   });
+  }
+ }
+}
 function applyVisualMode(){
  const doc=visualFrame?.contentDocument;
  if(!doc?.body)return;
  doc.body.classList.toggle("magnolija-edit-mode",visualEditEnabled);
  if(!visualEditEnabled)doc.querySelectorAll("[contenteditable=true]").forEach(el=>el.removeAttribute("contenteditable"));
+ syncVisualSectionHandles(doc);
  let banner=doc.getElementById("magnolija-edit-banner");
  if(visualEditEnabled&&!banner){
   banner=doc.createElement("div");banner.id="magnolija-edit-banner";
