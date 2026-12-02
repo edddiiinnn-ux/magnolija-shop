@@ -326,3 +326,17 @@ main>section .primary,main>section .outline,main>section .add{border-radius:var(
 .footer-legal{max-width:760px;margin:28px auto 22px;padding:20px 18px;border-top:1px solid #526052;border-bottom:1px solid #526052;display:grid;gap:7px;color:#d6d0c8;font-size:11px;line-height:1.6}.footer-legal strong{font:500 17px "Playfair Display",serif;color:#f5eee7}.footer-legal a,.footer-legal-links a{color:#e4c8b9;text-decoration:underline;text-underline-offset:3px}.footer-legal-links{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 20px;margin-top:4px}.business-info-card p{line-height:1.9}.business-info-card a{color:#80645b;text-underline-offset:3px}@media(max-width:600px){.footer-legal{padding:17px 10px;margin:22px auto}.footer-legal-links{flex-direction:column;gap:8px}}
 
 .service-offerings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:22px}.service-offering{background:#fff;border:1px solid #e9e0d7;padding:26px 28px;box-shadow:0 8px 26px rgba(50,40,30,.035)}.service-offering>span{font-size:11px;letter-spacing:.14em;color:#b18a78}.service-offering h2,.service-contact-note h2{font:600 25px "Playfair Display",serif;color:#344338;margin:10px 0}.service-offering p,.service-contact-note p{font-size:14px;line-height:1.8;color:#70675f;margin:0}.service-contact-note{padding:22px 26px;background:#efe7df;margin:4px 0 22px}.service-contact-note h2{margin-top:0}@media(max-width:650px){.service-offerings{grid-template-columns:1fr}.service-offering{padding:22px}}
+
+/* Decoration services page */
+.service-offerings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin:36px 0 52px}
+.service-offering{overflow:hidden;background:#fff;border:1px solid #eee5dc;border-radius:5px;box-shadow:0 12px 35px rgba(45,35,25,.055)}
+.service-offering>img{display:block;width:100%;height:260px;object-fit:cover}
+.service-offering-copy{padding:25px 27px 28px}
+.service-offering-copy>span{font-size:10px;letter-spacing:.2em;color:#a27a72;font-weight:700}
+.service-offering-copy h2{font:600 27px/1.2 "Playfair Display",serif;margin:10px 0 12px;color:#302b26}
+.service-offering-copy p{font-size:14px;line-height:1.8;color:#716960;margin:0 0 17px}
+.service-offering-copy strong{font-size:13px;letter-spacing:.03em;color:#52604f;font-weight:700}
+.service-contact-note{padding:30px;background:#f1ebe4;border-radius:5px;margin:28px 0 48px}
+.service-contact-note h2{font:600 30px "Playfair Display",serif;margin:0 0 10px}
+.service-contact-note p{line-height:1.8;color:#6f675f;margin:0}
+@media(max-width:760px){.service-offerings{grid-template-columns:1fr;gap:20px}.service-offering>img{height:225px}.service-offering-copy{padding:21px}.service-offering-copy h2{font-size:24px}}
