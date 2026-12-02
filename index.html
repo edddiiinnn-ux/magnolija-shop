@@ -49,9 +49,11 @@
     <label><span id="addressLabel">Adresa za dostavu</span><input id="customerAddress" placeholder="Ulica, broj, grad" autocomplete="street-address"></label>
     <label><span id="phoneLabel">Broj telefona</span><input id="customerPhone" placeholder="Broj telefona" autocomplete="tel"></label>
     <label><span id="dedicationLabel">Posveta uz cvijeće</span><textarea id="dedication" rows="3" placeholder="Napišite poruku koju želite da priložimo…"></textarea></label>
-    <button class="primary send-order" id="sendOrder">Potvrdi narudžbu – plaćanje pouzećem ↗</button>
-    <small class="checkout-note" id="checkoutNote">Klikom na dugme otvara se WhatsApp s podacima narudžbe. Narudžba je na pouzeće; plaćate gotovinom prilikom dostave. Sačekajte potvrdu cvjećare.</small>
+    <button class="primary send-order" id="sendOrder">Potvrdi narudžbu – plaćanje pouzećem</button>
+    <p class="order-status" id="orderStatus" role="status" aria-live="polite"></p>
+    <small class="checkout-note" id="checkoutNote">Plaćanje pouzećem: gotovinom prilikom preuzimanja. Nakon slanja narudžbe sačekajte potvrdu cvjećare.</small>
   </div>
 </aside>
+<form name="narudzbe" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="hidden" name="form-name" value="narudzbe"><input name="bot-field"><input name="ime"><input name="telefon"><input name="adresa"><input name="proizvodi"><input name="iznos-proizvoda"><input name="dostava"><input name="ukupno"><input name="nacin-placanja"><input name="posveta"></form>
 <script src="/app.js"></script>
 </body></html>
