@@ -57,7 +57,7 @@
     setText("footerShopName", settings.shopName || "Cvjećara Magnolija");
     setText("footerTagline", isEnglish()?(settings.taglineEn||t("footerTagline","Flowers that speak for you.")): (settings.tagline||""));
     setText("footerAddress", settings.address || "");
-    {setText("footerLegalName",settings.registeredBusinessName||"");setText("footerLegalOwner",settings.businessOwner||"");setText("footerLegalAddress",settings.businessAddress||settings.address||"");setText("footerLegalJib",settings.businessJib||"");
+    {setText("footerLegalName",settings.registeredBusinessName||"");setText("footerLegalOwner",settings.businessOwner||"");setText("footerLegalAddress",settings.businessAddress||settings.address||"");setText("footerLegalJib",settings.businessJib||"");const footerJibRow=$("footerJibRow");if(footerJibRow)footerJibRow.hidden=!settings.businessJib;const aboutJibRow=$("aboutJibRow");if(aboutJibRow)aboutJibRow.hidden=!settings.businessJib;
     const footerLegalEmail=$("footerEmailLink");if(footerLegalEmail){footerLegalEmail.textContent=settings.email||"";footerLegalEmail.href=settings.email?"mailto:"+settings.email:"#";footerLegalEmail.hidden=!settings.email;}
     const footerMaps=$("footerMapsLink");if(footerMaps){footerMaps.href=settings.mapsUrl||"#";footerMaps.hidden=!settings.mapsUrl;}
     const footerCompany=$("footerCompanyLink");if(footerCompany){footerCompany.href=settings.companyProfileUrl||"#";footerCompany.hidden=!settings.companyProfileUrl;}
