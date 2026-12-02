@@ -204,7 +204,11 @@ async function staticFile(path,request){
  let output=upstream.body;
  if(ext==="html"&&!cleanPath.startsWith("/admin/")&&cleanPath!=="/admin.html"){
   let html=await upstream.text();
-  if(!html.includes("/analytics.js"))html=html.replace(/<\\/body>/i,'<script defer src="/analytics.js?v=1"></script></body>');
+  if(!html.includes("/analytics.js")){
+   const bodyClose=html.toLowerCase().lastIndexOf("</body>");
+   if(bodyClose>=0)html=html.slice(0,bodyClose)+'<script defer src="/analytics.js?v=1"></script>'+html.slice(bodyClose);
+  }
+  headers.delete("content-length");headers.delete("etag");headers.delete("content-encoding");
   output=html;
  }
  return new Response(output,{status:upstream.status,headers});
