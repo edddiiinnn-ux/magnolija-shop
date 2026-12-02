@@ -450,5 +450,21 @@
     appObserver.observe(app, { attributes: true, attributeFilter: ["class"] });
     start();
   }
+
+  $("addGiftCategory")?.addEventListener("click", async () => {
+    const button = $("addGiftCategory");
+    if (button) button.disabled = true;
+    try {
+      const categories = await api("categories");
+      const existing = categories.find(c => String(c.name || "").toLocaleLowerCase("bs") === "gift box & pokloni");
+      if (existing) { status("Kategorija „Gift box & pokloni” već postoji."); return; }
+      categories.push({ id: "gift-box-pokloni", name: "Gift box & pokloni", nameEn: "Gift boxes & gifts", sortOrder: categories.length + 1, active: true });
+      await api("categories", "PUT", categories);
+      status("Kategorija „Gift box & pokloni” je dodana. Sada joj možete dodijeliti proizvode.");
+      await loadCategories();
+    } catch (error) { status(error.message, true); }
+    finally { if (button) button.disabled = false; }
+  });
+
   watchApp();
 })();
