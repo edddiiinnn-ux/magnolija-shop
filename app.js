@@ -392,6 +392,12 @@ function renderReviews(){
  const rows=(reviews||[]).filter(r=>r.approved===true).slice(0,8);
  target.innerHTML=rows.length?rows.map(r=>'<article class="review-card"><div class="review-stars">'+ "★".repeat(Math.max(1,Math.min(5,Number(r.rating)||5)))+'</div><p>'+esc(r.comment)+'</p><strong>'+esc(r.name)+'</strong><small>'+esc(productName(products.find(p=>p.id===r.productId))||tr("magnolijaCustomer","Kupac Magnolije"))+'</small></article>').join(""):'<p class="empty">'+esc(tr("emptyReview","Prve recenzije naših kupaca pojavit će se ovdje."))+'</p>';
 }
+async function submitMarketingLead(event){
+ event.preventDefault();const form=event.currentTarget,fd=new FormData(form),status=form.querySelector(".marketing-status"),kind=form.dataset.marketingKind;
+ status.textContent="Šaljem upit…";const body=Object.fromEntries(fd.entries());body.kind=kind;body.consent=fd.get("consent")==="on";body.recurring=fd.get("recurring")==="on";
+ try{const response=await fetch("/api/marketing-leads",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw new Error(result.error||"Upit nije poslan.");form.reset();status.textContent=result.message||"Hvala! Upit je zaprimljen.";}
+ catch(error){status.textContent=error.message;}
+}
 async function submitReview(event){
  event.preventDefault();const form=event.currentTarget,status=document.getElementById("reviewStatus"),fd=new FormData(form);
  status.textContent=tr("sendingReview","Šaljem recenziju…");
@@ -427,6 +433,8 @@ async function submitOrder(){
  }catch(error){if(popup)popup.close();status.textContent=error.message;status.classList.remove("success");}
  finally{orderSending=false;button.disabled=false;}
 }
+document.querySelectorAll("[data-marketing-kind]").forEach(form=>form.addEventListener("submit",submitMarketingLead));
+document.querySelectorAll('[data-marketing-kind="reminder"] input[name="date"],[data-marketing-kind="event"] input[name="date"]').forEach(input=>{input.min=new Date().toLocaleDateString("en-CA");});
 document.getElementById("openCart")?.addEventListener("click",openCart);
 document.getElementById("closeCart")?.addEventListener("click",closeCart);
 document.getElementById("overlay")?.addEventListener("click",closeCart);
