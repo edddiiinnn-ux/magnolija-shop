@@ -48,7 +48,18 @@ const DEFAULT_RESOURCES={
 };
 async function readResource(env,resource){
  const saved=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
- if(saved?.value){try{return JSON.parse(saved.value)}catch{}}
+ if(saved?.value){try{
+  const parsed=JSON.parse(saved.value);
+  if(resource==="settings"){
+   const defaultsResponse=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main/data/settings.json",{cf:{cacheTtl:60,cacheEverything:true}});
+   const defaults=defaultsResponse.ok?await defaultsResponse.json():{};
+   const merged={...defaults,...parsed};
+   if(!merged.email)merged.email=defaults.email||"";
+   if(!merged.notificationEmail)merged.notificationEmail=defaults.notificationEmail||"";
+   return merged;
+  }
+  return parsed;
+ }catch{}}
  const file={products:"products.json",settings:"settings.json",content:"content.json",pages:"pages.json",gallery:"gallery.json",categories:"categories.json",layout:"layout.json"}[resource];
  if(!file)return structuredClone(DEFAULT_RESOURCES[resource]??{});
  const response=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main/data/"+file,{cf:{cacheTtl:60,cacheEverything:true}});
