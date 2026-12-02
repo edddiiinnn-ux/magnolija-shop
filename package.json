@@ -2,8 +2,10 @@
   "name": "magnolija-shop",
   "private": true,
   "type": "module",
-  "scripts": {},
-  "dependencies": {
-    "@netlify/blobs": "latest"
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.50.0"
   }
 }
