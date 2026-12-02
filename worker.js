@@ -1,7 +1,7 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const EDITABLE = new Set(["products","settings","content","pages","gallery"]);
 const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
-const FIRST_SETUP_HASH = "e6246c4f7a8dc1f8983060f213ad93153f77cded814f4de1b0cb35472e5ad7f2";
+const FIRST_SETUP_HASH = "763c1594a4d00d598d059ca68488baf76a104a10b32ea15ae21ea1421afa3391";
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
 const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("=","").replaceAll("+","-").replaceAll("/","_");
