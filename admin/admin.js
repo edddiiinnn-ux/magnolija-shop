@@ -188,3 +188,88 @@ $("applyPriceAdjustment")?.addEventListener("click",async()=>{
  const next=(state.data.products||[]).map(p=>({...p,price:Number(p.price)>0?Math.round(Number(p.price)*(1+percent/100)*100)/100:p.price}));
  try{await api("products","PUT",next);state.data.products=next;renderProducts();updateStats();$("priceAdjustment").value="";showStatus("Cijene su ažurirane.");}catch(e){showStatus(e.message,true);}
 });
+
+
+// VISUAL CMS: select editable storefront elements directly inside the preview.
+let visualEditEnabled=false, visualCurrent=null;
+const visualFrame=$("storePreview");
+function visualMessage(message){$("visualHint").textContent=message;}
+function visualPanelEmpty(){
+ $("visualSelection").classList.add("hidden");
+ $("visualSidebar").querySelector(".visual-empty").classList.remove("hidden");
+ visualCurrent=null;
+}
+function visualPanelShow({kind,label,resource,key,productId=null,text=""}){
+ visualCurrent={kind,resource,key,productId};
+ $("visualSidebar").querySelector(".visual-empty").classList.add("hidden");
+ $("visualSelection").classList.remove("hidden");
+ $("visualElementName").textContent=label;
+ $("visualTextWrap").classList.toggle("hidden",kind!=="text");
+ $("saveVisualText").classList.toggle("hidden",kind!=="text");
+ $("visualImageWrap").classList.toggle("hidden",kind!=="image");
+ $("editVisualProduct").classList.toggle("hidden",kind!=="product");
+ $("visualText").value=text;
+ $("visualImageFile").value="";
+ $("visualHelp").textContent=kind==="text"?"Izmijeni tekst u polju iznad i sačuvaj. Promjena će biti objavljena na web-shopu.":kind==="image"?"Odaberi novu fotografiju. Nakon učitavanja automatski će se sačuvati.":"Ovaj proizvod možeš urediti kroz postojeći obrazac za naziv, opis, cijenu, fotografiju i vidljivost.";
+}
+function installVisualEditor(){
+ try{
+  const doc=visualFrame.contentDocument;
+  if(!doc||!doc.body)return;
+  let style=doc.getElementById("magnolija-visual-editor-style");
+  if(!style){style=doc.createElement("style");style.id="magnolija-visual-editor-style";style.textContent="body.magnolija-edit-mode [id],body.magnolija-edit-mode .product-card,body.magnolija-edit-mode img{cursor:crosshair!important;outline:1px dashed transparent;outline-offset:3px}body.magnolija-edit-mode [id]:hover,body.magnolija-edit-mode .product-card:hover,body.magnolija-edit-mode img:hover{outline:2px dashed #b77d83!important;outline-offset:3px}body.magnolija-edit-mode .product-card{cursor:pointer!important}";doc.head.append(style);}
+  doc.body.classList.toggle("magnolija-edit-mode",visualEditEnabled);
+  if(doc.body.dataset.visualBound==="1")return;
+  doc.body.dataset.visualBound="1";
+  doc.addEventListener("click",event=>{
+   if(!visualEditEnabled)return;
+   const target=event.target;
+   const product=target.closest("[data-product-id]");
+   event.preventDefault();event.stopPropagation();
+   if(product){
+    const id=product.dataset.productId,p=(state.data.products||[]).find(x=>x.id===id);
+    if(p){visualPanelShow({kind:"product",label:"Proizvod: "+p.name,productId:id});visualMessage("Odabran proizvod: "+p.name);}
+    return;
+   }
+   const image=target.closest("img");
+   if(image){
+    if(image.id==="heroImage"&&state.data.content){visualPanelShow({kind:"image",label:"Glavna fotografija naslovnice",resource:"content",key:"heroImage"});return;}
+    if(image.closest(".brand")&&state.data.settings){visualPanelShow({kind:"image",label:"Logo trgovine",resource:"settings",key:"logo"});return;}
+    visualPanelEmpty();visualMessage("Ova fotografija nije direktno povezana s poljem za uređivanje. Fotografije proizvoda mijenjaju se klikom na karticu proizvoda.");return;
+   }
+   const el=target.closest("[id]");
+   if(!el){visualPanelEmpty();return;}
+   const key=el.id;
+   let resource=null;
+   if(Object.prototype.hasOwnProperty.call(state.data.content||{},key))resource="content";
+   else if(Object.prototype.hasOwnProperty.call(state.data.settings||{},key))resource="settings";
+   if(!resource){visualPanelEmpty();visualMessage("Ovaj element nije povezan s tekstualnim poljem u CMS-u. Pokušaj kliknuti direktno na tekst ili naslov.");return;}
+   visualPanelShow({kind:"text",label:labels[key]||key,resource,key,text:el.textContent.trim()});
+   visualMessage("Odabran tekst: "+(labels[key]||key));
+  },true);
+ }catch(error){visualMessage("Pregled nije dostupan za vizuelno uređivanje. Osvježi prikaz.");}
+}
+visualFrame?.addEventListener("load",installVisualEditor);
+$("toggleVisualEdit")?.addEventListener("click",()=>{
+ visualEditEnabled=!visualEditEnabled;
+ $("toggleVisualEdit").textContent=visualEditEnabled?"Završi uređivanje":"Uključi uređivanje";
+ $("toggleVisualEdit").classList.toggle("secondary",visualEditEnabled);
+ if(visualFrame.contentDocument?.body)visualFrame.contentDocument.body.classList.toggle("magnolija-edit-mode",visualEditEnabled);
+ visualMessage(visualEditEnabled?"Režim uključen — klikni na element koji želiš urediti.":"Režim uređivanja je isključen.");
+ if(!visualEditEnabled)visualPanelEmpty();
+});
+$("saveVisualText")?.addEventListener("click",async()=>{
+ if(!visualCurrent||visualCurrent.kind!=="text")return;
+ const {resource,key}=visualCurrent,next={...state.data[resource],[key]:$("visualText").value};
+ try{await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Tekst je sačuvan.");showStatus("Tekst je uspješno ažuriran.");visualFrame.src="/?visual="+Date.now();}
+ catch(error){showStatus(error.message,true);}
+});
+$("visualImageFile")?.addEventListener("change",async event=>{
+ const file=event.target.files?.[0];if(!file||!visualCurrent||visualCurrent.kind!=="image")return;
+ try{const url=await uploadImage(file),{resource,key}=visualCurrent,next={...state.data[resource],[key]:url};await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Fotografija je sačuvana.");showStatus("Fotografija je uspješno promijenjena.");visualFrame.src="/?visual="+Date.now();}
+ catch(error){showStatus(error.message,true);}
+});
+$("editVisualProduct")?.addEventListener("click",()=>{
+ if(!visualCurrent?.productId)return;
+ const id=visualCurrent.productId;switchTab("products");productForm(id);
+});
