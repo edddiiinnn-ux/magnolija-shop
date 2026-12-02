@@ -1,0 +1,238 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const token = () => sessionStorage.getItem("magnolija-admin-token") || "";
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  const money = value => Number(value || 0).toLocaleString("bs-BA",{maximumFractionDigits:2}) + " KM";
+  const today = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const localDateTime = value => value ? new Date(value).toLocaleString("bs-BA") : "—";
+  const status = (message, error=false) => {
+    const node=$("status"); if(!node)return;
+    node.textContent=message; node.className="status show"+(error?" error":"");
+  };
+  async function api(resource, method="GET", body=null) {
+    const response=await fetch("/api/admin?resource="+encodeURIComponent(resource),{
+      method,headers:{"Content-Type":"application/json",...(token()?{Authorization:"Bearer "+token()}:{})},
+      body:body===null?undefined:JSON.stringify(body),credentials:"include",cache:"no-store"
+    });
+    const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
+    if(!response.ok)throw new Error(data.error||"Greška "+response.status);
+    return data;
+  }
+  const asDate = value => value ? value+"T00:00:00.000Z" : "";
+  const slug = value => String(value||"").toLocaleLowerCase("bs").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "stavka";
+  let products=[],orders=[],commerce={},coupons=[],collections=[],reviews=[],editingCouponId=null,editingCollectionId=null;
+
+  async function loadCommon(){
+    [products,orders,commerce,coupons,collections,reviews]=await Promise.all([
+      api("products"),api("orders"),api("commerce"),api("coupons"),api("collections"),api("reviews")
+    ]);
+    products=Array.isArray(products)?products:[];
+    orders=Array.isArray(orders)?orders:[];
+    coupons=Array.isArray(coupons)?coupons:[];
+    collections=Array.isArray(collections)?collections:[];
+    reviews=Array.isArray(reviews)?reviews:[];
+    commerce=commerce||{};
+  }
+  function attachTabs(){
+    ["calendar","customers","marketing","reviews","commerce"].forEach(tab=>{
+      document.querySelector('[data-tab="'+tab+'"]')?.addEventListener("click",()=>loadPanel(tab).catch(error=>status(error.message,true)));
+    });
+    $("refreshCalendar")?.addEventListener("click",()=>loadCalendar().catch(e=>status(e.message,true)));
+    $("refreshCustomers")?.addEventListener("click",()=>loadCustomers().catch(e=>status(e.message,true)));
+    $("refreshReviews")?.addEventListener("click",()=>loadReviews().catch(e=>status(e.message,true)));
+    $("calendarDate")?.addEventListener("change",()=>renderCalendar());
+    $("customerSearch")?.addEventListener("input",renderCustomers);
+    $("couponForm")?.addEventListener("submit",saveCoupon);
+    $("couponCancel")?.addEventListener("click",resetCouponForm);
+    $("collectionForm")?.addEventListener("submit",saveCollection);
+    $("collectionCancel")?.addEventListener("click",resetCollectionForm);
+    $("commerceSettingsForm")?.addEventListener("submit",saveCommerceSettings);
+  }
+  async function loadPanel(tab){
+    await loadCommon();
+    if(tab==="calendar")renderCalendar();
+    if(tab==="customers")renderCustomers();
+    if(tab==="marketing"){populateCollectionProducts();renderCoupons();renderCollections();}
+    if(tab==="reviews")renderReviews();
+    if(tab==="commerce")renderCommerceSettings();
+  }
+  async function loadCalendar(){
+    await loadCommon();
+    if($("calendarDate")&&!$("calendarDate").value)$("calendarDate").value=today();
+    renderCalendar();
+  }
+  function orderWhatsapp(order){
+    const phone=String(order.customer?.phone||"").replace(/\D/g,"");
+    if(!phone)return "";
+    const text="Poštovani/a "+(order.customer?.name||"")+", javljamo Vam informacije o narudžbi #"+order.id.slice(0,8).toUpperCase()+". Trenutni status: "+order.status+". Hvala što kupujete u Cvjećari Magnolija.";
+    return "https://wa.me/"+phone+"?text="+encodeURIComponent(text);
+  }
+  function renderCalendar(){
+    const target=$("deliveryCalendar");if(!target)return;
+    const date=$("calendarDate")?.value||today(),slots=Array.isArray(commerce.slots)?commerce.slots.filter(x=>x.active!==false):[];
+    const scheduled=orders.filter(o=>o.customer?.delivery?.date===date&&o.status!=="Otkazano");
+    const capacity=Math.max(1,Number(commerce.maxOrdersPerSlot)||4);
+    if($("calendarSummary"))$("calendarSummary").textContent=scheduled.length+" aktivnih dostava · kapacitet "+capacity+" po terminu";
+    if(!slots.length){target.innerHTML='<div class="empty">Nema definisanih termina. Dodajte ih u kartici Postavke prodaje.</div>';return;}
+    target.innerHTML=slots.map(slot=>{
+      const matches=scheduled.filter(o=>o.customer?.delivery?.slotId===slot.id);
+      const full=matches.length>=capacity;
+      return '<article class="calendar-slot"><div class="calendar-slot-head"><div><h3>'+esc(slot.label)+'</h3><span>'+matches.length+' / '+capacity+' narudžbi</span></div><strong class="'+(full?"slot-full":"slot-open")+'">'+(full?"POPUNJENO":"RASPOLOŽIVO")+'</strong></div><div class="slot-capacity"><i style="width:'+Math.min(100,matches.length/capacity*100)+'%"></i></div>'+(matches.length?matches.map(o=>'<div class="calendar-order"><div><strong>#'+esc(o.id.slice(0,8).toUpperCase())+' · '+esc(o.customer?.name||"Kupac")+'</strong><small>'+esc(o.customer?.phone||"")+" · "+esc(o.customer?.address||"")+'</small><small>'+esc((o.items||[]).map(i=>i.name+" × "+i.qty).join(", "))+'</small><small>Status: '+esc(o.status)+(o.customer?.gift?.anonymous?" · Anonimni pošiljalac":"")+'</small></div><div>'+((orderWhatsapp(o))?'<a class="small-btn" href="'+esc(orderWhatsapp(o))+'" target="_blank" rel="noopener">WhatsApp kupcu</a>':"")+'</div></div>').join(""):'<p class="calendar-empty">Nema narudžbi za ovaj termin.</p>')+'</article>';
+    }).join("");
+  }
+  async function loadCustomers(){await loadCommon();renderCustomers();}
+  function renderCustomers(){
+    const target=$("customerList");if(!target)return;
+    const rate=Math.max(0,Number(commerce.loyaltyPointsPer10)||1);
+    const groups=new Map();
+    for(const order of orders){
+      const phone=String(order.customer?.phone||"").replace(/\D/g,"");
+      const key=phone||order.id;
+      if(!groups.has(key))groups.set(key,{name:order.customer?.name||"Kupac",phone:order.customer?.phone||"",email:order.customer?.email||"",orders:[],spent:0,points:0});
+      const customer=groups.get(key);customer.orders.push(order);
+      if(order.status==="Završeno"&&Number.isFinite(Number(order.total))){customer.spent+=Number(order.total);customer.points+=Math.floor(Number(order.total)/10)*rate;}
+      if(!customer.email&&order.customer?.email)customer.email=order.customer.email;
+    }
+    const q=($("customerSearch")?.value||"").trim().toLocaleLowerCase("bs");
+    const rows=[...groups.values()].filter(c=>!q||[c.name,c.phone,c.email].join(" ").toLocaleLowerCase("bs").includes(q)).sort((a,b)=>b.orders.length-a.orders.length);
+    if(!rows.length){target.innerHTML='<div class="empty">Još nema kupaca u evidenciji.</div>';return;}
+    target.innerHTML=rows.map(c=>{
+      c.orders.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+      const completed=c.orders.filter(o=>o.status==="Završeno").length;
+      return '<article class="customer-card"><div class="customer-top"><div><h3>'+esc(c.name)+'</h3><span>'+esc(c.phone||"Bez telefona")+(c.email?" · "+esc(c.email):"")+'</span></div><div class="customer-points"><strong>'+c.points+'</strong><small>bodova</small></div></div><div class="customer-metrics"><span><b>'+c.orders.length+'</b> narudžbi</span><span><b>'+completed+'</b> završeno</span><span><b>'+money(c.spent)+'</b> ostvarena kupovina</span></div><details><summary>Historija narudžbi</summary>'+c.orders.map(o=>'<div class="customer-history-row"><span>#'+esc(o.id.slice(0,8).toUpperCase())+' · '+esc(localDateTime(o.createdAt))+' · '+esc(o.status)+'</span><b>'+money(o.total)+'</b></div>').join("")+'</details></article>';
+    }).join("");
+  }
+  function couponDate(value,end=false){if(!value)return "";return value.slice(0,10);}
+  function renderCoupons(){
+    const target=$("couponList");if(!target)return;
+    target.innerHTML=coupons.length?coupons.map(c=>'<article class="marketing-row"><div><strong>'+esc(c.code)+'</strong><span>'+(c.type==="fixed"?money(c.value):Number(c.value)+"%")+' popusta · korišteno '+Number(c.usedCount||0)+(Number(c.usageLimit)>0?' / '+Number(c.usageLimit):"")+'</span><small>Minimalna korpa: '+money(c.minSubtotal||0)+' · '+(c.active!==false?"Aktivan":"Pauziran")+'</small></div><div><button class="small-btn" data-edit-coupon="'+esc(c.id)+'">Uredi</button><button class="small-btn danger" data-delete-coupon="'+esc(c.id)+'">Obriši</button></div></article>').join(""):'<div class="empty">Još nema promotivnih kodova. Kreirajte prvi iznad.</div>';
+    target.querySelectorAll("[data-edit-coupon]").forEach(button=>button.onclick=()=>editCoupon(button.dataset.editCoupon));
+    target.querySelectorAll("[data-delete-coupon]").forEach(button=>button.onclick=()=>deleteCoupon(button.dataset.deleteCoupon));
+  }
+  function resetCouponForm(){
+    editingCouponId=null;$("couponForm")?.reset();$("couponActive").checked=true;$("couponMinimum").value="0";$("couponLimit").value="0";
+    $("couponCancel")?.classList.add("hidden");
+  }
+  function editCoupon(id){
+    const c=coupons.find(x=>x.id===id);if(!c)return;
+    editingCouponId=id;$("couponCodeAdmin").value=c.code;$("couponType").value=c.type;$("couponValue").value=c.value;$("couponMinimum").value=c.minSubtotal||0;
+    $("couponStart").value=couponDate(c.startsAt);$("couponEnd").value=couponDate(c.endsAt);$("couponLimit").value=c.usageLimit||0;$("couponActive").checked=c.active!==false;$("couponCancel").classList.remove("hidden");
+    $("couponForm").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  async function saveCoupon(event){
+    event.preventDefault();
+    const code=$("couponCodeAdmin").value.trim().toUpperCase(),value=Number($("couponValue").value),type=$("couponType").value;
+    if(!/^[A-Z0-9_-]{3,40}$/.test(code)){status("Kod mora imati 3–40 znakova: slova, brojevi, crtica ili donja crta.",true);return;}
+    if(!(value>0)||(type==="percent"&&value>100)){status("Unesite ispravnu vrijednost popusta.",true);return;}
+    const duplicate=coupons.find(x=>x.code===code&&x.id!==editingCouponId);if(duplicate){status("Ovaj promotivni kod već postoji.",true);return;}
+    const item={id:editingCouponId||"coupon-"+slug(code),code,type,value,minSubtotal:Math.max(0,Number($("couponMinimum").value)||0),startsAt:asDate($("couponStart").value),endsAt:$("couponEnd").value?$("couponEnd").value+"T23:59:59.999Z":"",usageLimit:Math.max(0,Number($("couponLimit").value)||0),usedCount:coupons.find(x=>x.id===editingCouponId)?.usedCount||0,active:$("couponActive").checked};
+    try{const next=editingCouponId?coupons.map(x=>x.id===editingCouponId?item:x):[item,...coupons];await api("coupons","PUT",next);coupons=next;renderCoupons();resetCouponForm();status("Promotivni kod je sačuvan.");}
+    catch(error){status(error.message,true);}
+  }
+  async function deleteCoupon(id){
+    const item=coupons.find(x=>x.id===id);if(!item||!confirm("Obrisati promotivni kod "+item.code+"?"))return;
+    try{coupons=coupons.filter(x=>x.id!==id);await api("coupons","PUT",coupons);renderCoupons();status("Promotivni kod je obrisan.");}
+    catch(error){status(error.message,true);}
+  }
+  function populateCollectionProducts(){
+    const select=$("collectionProducts");if(!select)return;
+    const selected=new Set([...select.selectedOptions].map(o=>o.value));
+    select.innerHTML=products.map(p=>'<option value="'+esc(p.id)+'" '+(selected.has(p.id)?"selected":"")+'>'+esc(p.name)+'</option>').join("");
+  }
+  function renderCollections(){
+    const target=$("collectionList");if(!target)return;
+    target.innerHTML=collections.length?collections.map(c=>'<article class="marketing-row"><div><strong>'+esc(c.title)+'</strong><span>'+((c.productIds||[]).length)+' proizvoda · '+(c.active!==false?"Prikazana":"Skrivena")+'</span><small>'+esc(c.description||"")+'</small></div><div><button class="small-btn" data-edit-collection="'+esc(c.id)+'">Uredi</button><button class="small-btn danger" data-delete-collection="'+esc(c.id)+'">Obriši</button></div></article>').join(""):'<div class="empty">Još nema sezonskih kolekcija. Kreirajte prvu iznad.</div>';
+    target.querySelectorAll("[data-edit-collection]").forEach(button=>button.onclick=()=>editCollection(button.dataset.editCollection));
+    target.querySelectorAll("[data-delete-collection]").forEach(button=>button.onclick=()=>deleteCollection(button.dataset.deleteCollection));
+  }
+  function resetCollectionForm(){
+    editingCollectionId=null;$("collectionForm")?.reset();$("collectionActive").checked=true;
+    [...$("collectionProducts").options].forEach(o=>o.selected=false);
+    $("collectionCancel")?.classList.add("hidden");
+  }
+  function editCollection(id){
+    const c=collections.find(x=>x.id===id);if(!c)return;
+    editingCollectionId=id;$("collectionTitle").value=c.title;$("collectionDescription").value=c.description||"";$("collectionImage").value=c.image||"";
+    $("collectionStart").value=c.startsAt?.slice(0,10)||"";$("collectionEnd").value=c.endsAt?.slice(0,10)||"";$("collectionActive").checked=c.active!==false;
+    populateCollectionProducts();[...$("collectionProducts").options].forEach(o=>o.selected=(c.productIds||[]).includes(o.value));
+    $("collectionCancel").classList.remove("hidden");$("collectionForm").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  async function saveCollection(event){
+    event.preventDefault();
+    const title=$("collectionTitle").value.trim(),selected=[...$("collectionProducts").selectedOptions].map(o=>o.value);
+    if(!title||!selected.length){status("Unesite naziv i odaberite najmanje jedan proizvod za kolekciju.",true);return;}
+    const item={id:editingCollectionId||"collection-"+slug(title),title,description:$("collectionDescription").value.trim(),image:$("collectionImage").value.trim(),startsAt:asDate($("collectionStart").value),endsAt:$("collectionEnd").value?$("collectionEnd").value+"T23:59:59.999Z":"",productIds:selected,active:$("collectionActive").checked};
+    try{const next=editingCollectionId?collections.map(x=>x.id===editingCollectionId?item:x):[item,...collections];await api("collections","PUT",next);collections=next;renderCollections();resetCollectionForm();status("Sezonska kolekcija je sačuvana.");}
+    catch(error){status(error.message,true);}
+  }
+  async function deleteCollection(id){
+    const item=collections.find(x=>x.id===id);if(!item||!confirm("Obrisati kolekciju „"+item.title+"“?"))return;
+    try{collections=collections.filter(x=>x.id!==id);await api("collections","PUT",collections);renderCollections();status("Kolekcija je obrisana.");}
+    catch(error){status(error.message,true);}
+  }
+  async function loadReviews(){await loadCommon();renderReviews();}
+  function renderReviews(){
+    const target=$("reviewModeration");if(!target)return;
+    if(!reviews.length){target.innerHTML='<div class="empty">Još nema zaprimljenih recenzija.</div>';return;}
+    target.innerHTML=reviews.map(r=>'<article class="moderation-card"><div><div class="review-stars">'+ "★".repeat(Math.max(1,Math.min(5,Number(r.rating)||1)))+'</div><h3>'+esc(r.name)+'</h3><p>'+esc(r.comment)+'</p><small>'+esc(products.find(p=>p.id===r.productId)?.name||r.productId)+' · '+esc(localDateTime(r.createdAt))+'</small></div><div class="moderation-actions"><strong class="'+(r.approved?"review-approved":"review-pending")+'">'+(r.approved?"Odobrena":"Čeka odobrenje")+'</strong><button class="small-btn" data-review-approve="'+esc(r.id)+'">'+(r.approved?"Sakrij":"Odobri")+'</button><button class="small-btn danger" data-review-delete="'+esc(r.id)+'">Obriši</button></div></article>').join("");
+    target.querySelectorAll("[data-review-approve]").forEach(button=>button.onclick=()=>moderateReview(button.dataset.reviewApprove));
+    target.querySelectorAll("[data-review-delete]").forEach(button=>button.onclick=()=>deleteReview(button.dataset.reviewDelete));
+  }
+  async function moderateReview(id){
+    try{reviews=reviews.map(r=>r.id===id?{...r,approved:!r.approved}:r);await api("reviews","PUT",reviews);renderReviews();status("Status recenzije je promijenjen.");}
+    catch(error){status(error.message,true);}
+  }
+  async function deleteReview(id){
+    if(!confirm("Trajno obrisati ovu recenziju?"))return;
+    try{reviews=reviews.filter(r=>r.id!==id);await api("reviews","PUT",reviews);renderReviews();status("Recenzija je obrisana.");}
+    catch(error){status(error.message,true);}
+  }
+  function renderCommerceSettings(){
+    $("deliveryEnabled").checked=commerce.deliveryEnabled!==false;
+    $("slotCapacity").value=Number(commerce.maxOrdersPerSlot)||4;
+    $("advanceDays").value=Number(commerce.maxAdvanceDays)||45;
+    $("loyaltyRate").value=Number(commerce.loyaltyPointsPer10??1);
+    const slots=Array.isArray(commerce.slots)?commerce.slots:[];
+    $("deliverySlotsText").value=slots.map(s=>[s.id,s.label,s.active===false?"ne":"da"].join("|")).join("\n");
+  }
+  async function saveCommerceSettings(event){
+    event.preventDefault();
+    const slots=$("deliverySlotsText").value.split(/\r?\n/).map((line,index)=>{
+      const [id,label,active]=line.split("|").map(x=>String(x||"").trim());
+      if(!id||!label)return null;
+      return {id:slug(id),label,active:!["ne","no","0","false"].includes(String(active||"da").toLowerCase())};
+    }).filter(Boolean);
+    if($("deliveryEnabled").checked&&!slots.some(s=>s.active)){status("Dodajte najmanje jedan aktivan termin dostave.",true);return;}
+    commerce={...commerce,deliveryEnabled:$("deliveryEnabled").checked,maxOrdersPerSlot:Math.max(1,Math.min(100,Number($("slotCapacity").value)||4)),maxAdvanceDays:Math.max(1,Math.min(90,Number($("advanceDays").value)||45)),loyaltyPointsPer10:Math.max(0,Math.min(100,Number($("loyaltyRate").value)||0)),slots};
+    try{await api("commerce","PUT",commerce);status("Postavke prodaje su sačuvane.");}
+    catch(error){status(error.message,true);}
+  }
+  function addOrderMessageLinks(){
+    const list=$("orderList");if(!list)return;
+    list.querySelectorAll("[data-order]").forEach(select=>{
+      const id=select.dataset.order,order=orders.find(x=>x.id===id);if(!order)return;
+      const actions=select.closest(".order-actions");if(!actions||actions.querySelector("[data-order-whatsapp]"))return;
+      const url=orderWhatsapp(order);if(!url)return;
+      const link=document.createElement("a");link.className="small-btn";link.dataset.orderWhatsapp="1";link.href=url;link.target="_blank";link.rel="noopener";link.textContent="WhatsApp kupcu";
+      actions.append(link);
+    });
+  }
+  function installOrderMessageObserver(){
+    const list=$("orderList");if(!list||list.dataset.commerceObserver==="1")return;
+    list.dataset.commerceObserver="1";
+    const observer=new MutationObserver(()=>addOrderMessageLinks());observer.observe(list,{childList:true,subtree:true});
+    addOrderMessageLinks();
+  }
+  async function start(){
+    attachTabs();
+    if($("calendarDate"))$("calendarDate").value=today();
+    try{await loadCommon();populateCollectionProducts();renderCoupons();renderCollections();renderCalendar();renderCustomers();renderReviews();renderCommerceSettings();installOrderMessageObserver();}
+    catch(error){status(error.message,true);}
+    const app=$("appView");
+    if(app){
+      const observer=new MutationObserver(()=>{if(!app.classList.contains("hidden"))installOrderMessageObserver();});
+      observer.observe(app,{attributes:true,attributeFilter:["class"]});
+    }
+  }
+  start();
+})();
