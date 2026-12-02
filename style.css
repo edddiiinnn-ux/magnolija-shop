@@ -494,3 +494,14 @@ body.cart-is-open{overflow:hidden}
 
 
 .availability-pill{display:inline-block;margin:0 0 8px;padding:5px 8px;background:#f3ece5;color:#7c6256;font-size:9px;letter-spacing:.04em}.availability-pill.is-unavailable{background:#f7e9e6;color:#985d54}.availability-pill.is-made-to-order{background:#edf0e9;color:#52694f}.add:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Magnolija bouquet promotion */
+.bouquet-promo{display:flex;align-items:center;justify-content:space-between;gap:22px;margin:0 0 28px;padding:22px 26px;border:1px solid #e8d9d2;background:linear-gradient(110deg,#f7efeb 0%,#fbf8f4 62%,#f2e8e1 100%)}
+.bouquet-promo-copy{display:flex;flex-direction:column;gap:5px}
+.bouquet-promo-eyebrow{font-size:9px;letter-spacing:.2em;color:#9b7470;font-weight:700}
+.bouquet-promo-copy strong{font:500 25px 'Playfair Display',serif;color:#302c27}
+.bouquet-promo-copy p{margin:0;color:#756b64;font-size:12px;line-height:1.6}
+.bouquet-promo-copy p b{color:#29392e;letter-spacing:.06em}
+.bouquet-promo-code{flex:0 0 auto;padding:12px 18px;border:1px dashed #b78d87;background:#fffaf7;color:#72524f;font-size:12px;font-weight:700;letter-spacing:.13em}
+@media(max-width:600px){.bouquet-promo{align-items:flex-start;flex-direction:column;padding:19px}.bouquet-promo-copy strong{font-size:22px}.bouquet-promo-code{padding:10px 14px}}
