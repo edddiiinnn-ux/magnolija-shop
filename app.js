@@ -1,11 +1,12 @@
-let products=[],settings={},content={},categories=[],cart=(()=>{try{const value=JSON.parse(localStorage.getItem("magnolija-cart")||"[]");return Array.isArray(value)?value:[]}catch{return[]}})(),activeCategory="Svi proizvodi",sortMode="default",orderSending=false;
+let products=[],settings={},content={},categories=[],layout={},cart=(()=>{try{const value=JSON.parse(localStorage.getItem("magnolija-cart")||"[]");return Array.isArray(value)?value:[]}catch{return[]}})(),activeCategory="Svi proizvodi",sortMode="default",orderSending=false;
 const money=n=>Number(n||0).toLocaleString("bs-BA")+" "+(settings.currency||"KM");
 const txt=(key,fallback="")=>content[key]??fallback;
 const setText=(id,value)=>{const el=document.getElementById(id);if(el&&value!==undefined&&value!==null)el.textContent=value;};
 async function init(){
  try{
-  const [p,s,c,cats]=await Promise.all(["products","settings","content","categories"].map(k=>fetch("/api/storefront?resource="+k).then(r=>{if(!r.ok)throw Error("Učitavanje nije uspjelo: "+k);return r.json();})));
-  products=p;settings=s;content=c;categories=Array.isArray(cats)?cats:[];
+  const [p,s,c,cats,l]=await Promise.all(["products","settings","content","categories","layout"].map(k=>fetch("/api/storefront?resource="+k).then(r=>{if(!r.ok)throw Error("Učitavanje nije uspjelo: "+k);return r.json();})));
+  products=p;settings=s;content=c;categories=Array.isArray(cats)?cats:[];layout=l||{};
+  applyHomepageLayout(layout);
   const logo=document.querySelector(".brand img");if(logo&&settings.logo){logo.src=settings.logo;logo.alt=(settings.shopName||"Magnolija")+" logo";}
   ["shopName","footerShopName","copyrightName"].forEach(id=>setText(id,settings.shopName));
   setText("footerAddress",settings.address||"");setText("footerHours",settings.businessHours||"");
@@ -24,6 +25,23 @@ async function init(){
   document.getElementById("year").textContent=new Date().getFullYear();
   renderFilters();renderProducts();updateCart();document.getElementById("shipping").textContent=money(settings.shipping||0);
  }catch(e){console.error(e);document.getElementById("products").innerHTML="<p>Ponuda trenutno nije dostupna. Pokušajte ponovo kasnije.</p>";}
+}
+function applyHomepageLayout(config){
+ const selectors={hero:".hero",intro:".intro",products:".products-section",banner:".banner"};
+ const main=document.querySelector("main");
+ if(main&&Array.isArray(config.order)){
+  config.order.forEach(key=>{const el=main.querySelector(selectors[key]);if(el)main.appendChild(el);});
+ }
+ for(const [key,selector] of Object.entries(selectors)){
+  const el=document.querySelector(selector);if(!el)continue;
+  const section=config.sections?.[key]||{};
+  el.hidden=section.visible===false;
+  if(/^#[0-9a-f]{6}$/i.test(section.background||""))el.style.backgroundColor=section.background;
+  const top=Number(section.paddingTop),bottom=Number(section.paddingBottom);
+  if(Number.isFinite(top)&&top>=0&&top<=200)el.style.paddingTop=top+"px";
+  if(Number.isFinite(bottom)&&bottom>=0&&bottom<=220)el.style.paddingBottom=bottom+"px";
+  if(["left","center","right"].includes(section.align))el.style.textAlign=section.align;
+ }
 }
 function renderFilters(){
  const box=document.getElementById("categoryFilters");if(!box)return;
