@@ -1,10 +1,17 @@
-
 {
   "shopName": "Cvjećara Magnolija",
   "tagline": "Cvijeće koje govori umjesto vas.",
+  "logo": "/uploads/magnolija-logo.jpg",
   "phone": "062 149 150",
   "whatsapp": "38762149150",
+  "email": "",
+  "address": "Tuzla, Bosna i Hercegovina",
+  "businessHours": "Po dogovoru",
   "shipping": 10,
+  "freeShippingFrom": 0,
+  "currency": "KM",
   "facebook": "https://www.facebook.com/p/Cvjecara-Magnolija-61589730171277/",
+  "instagram": "",
+  "tiktok": "",
   "delivery": "Dostava širom Bosne i Hercegovine"
 }
