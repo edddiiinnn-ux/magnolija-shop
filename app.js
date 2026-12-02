@@ -120,6 +120,9 @@ async function init(){
   commerce=commerce||{};
   applyHomepageLayout(layout);
   applyLanguage();
+  setText("cityLabel",lang()==="en"?"City":"Grad dostave");
+  setText("deliveryCityNote",lang()==="en"?"Tuzla and Kalesija: 7 KM · All other cities: 15 KM":"Tuzla i Kalesija: 7 KM · Ostali gradovi: 15 KM");
+  const cityInput=document.getElementById("customerCity");if(cityInput)cityInput.placeholder=lang()==="en"?"e.g. Tuzla, Kalesija, Živinice...":"Npr. Tuzla, Kalesija, Živinice...";
   setText("deliveryRatesNote",lang()==="en"?"Fast-post cash-on-delivery: Tuzla and Kalesija 7 KM · All other cities 15 KM.":"Brza pošta uz plaćanje pouzećem: Tuzla i Kalesija 7 KM · Ostali gradovi 15 KM.");
   const logo=document.querySelector(".brand img");if(logo&&settings.logo){logo.src=settings.logo;logo.alt=(settings.shopName||"Magnolija")+" logo";}
   ["shopName","footerShopName","copyrightName"].forEach(id=>setText(id,settings.shopName));
