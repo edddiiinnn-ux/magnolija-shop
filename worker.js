@@ -1,0 +1,119 @@
+const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+const EDITABLE = new Set(["products","settings","content","pages","gallery"]);
+const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
+const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
+const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
+const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+const unb64url = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4)),c=>c.charCodeAt(0));
+async function sign(value,secret){
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ return b64url(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value)));
+}
+async function tokenFor(secret){
+ const payload=b64url(new TextEncoder().encode(JSON.stringify({exp:Date.now()+12*60*60*1000,scope:"admin"})));
+ return payload+"."+await sign(payload,secret);
+}
+async function authorized(request,env){
+ if(!env.SESSION_SECRET)return false;
+ const h=request.headers.get("authorization")||"";
+ const token=h.startsWith("Bearer ")?h.slice(7):"";
+ const [payload,signature]=token.split(".");
+ if(!payload||!signature)return false;
+ try{
+  if(await sign(payload,env.SESSION_SECRET)!==signature)return false;
+  const data=JSON.parse(new TextDecoder().decode(unb64url(payload)));
+  return data.scope==="admin"&&data.exp>Date.now();
+ }catch{return false;}
+}
+async function readResource(env,resource){
+ const saved=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
+ if(saved?.value){try{return JSON.parse(saved.value)}catch{}}
+ const file={products:"products.json",settings:"settings.json",content:"content.json",pages:"pages.json",gallery:"gallery.json"}[resource];
+ const response=await env.ASSETS.fetch(new Request("https://assets.local/data/"+file));
+ if(!response.ok)return resource==="gallery"||resource==="pages"||resource==="content"?[]:{};
+ return response.json();
+}
+async function writeResource(env,resource,value){
+ await env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(resource,JSON.stringify(value),new Date().toISOString()).run();
+}
+async function api(request,env,url){
+ if(url.pathname==="/api/storefront"){
+  const resource=url.searchParams.get("resource");
+  if(!EDITABLE.has(resource))return json({error:"Nepoznat sadržaj."},400);
+  return json(await readResource(env,resource));
+ }
+ if(url.pathname==="/api/media"){
+  const id=url.searchParams.get("id")||"";
+  if(!/^[a-zA-Z0-9-]{10,80}$/.test(id))return new Response("Not found",{status:404});
+  const row=await env.DB.prepare("SELECT content_type,data_base64 FROM media WHERE id=?").bind(id).first();
+  if(!row)return new Response("Not found",{status:404});
+  const bytes=Uint8Array.from(atob(row.data_base64),c=>c.charCodeAt(0));
+  return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public,max-age=86400","x-content-type-options":"nosniff"}});
+ }
+ if(url.pathname==="/api/orders"&&request.method==="POST"){
+  const body=await request.json();
+  if(clean(body.website,100))return json({ok:true});
+  const name=clean(body.name,120),phone=clean(body.phone,40),address=clean(body.address,300),dedication=clean(body.dedication,1000);
+  if(!name||!phone||!address||!Array.isArray(body.items)||!body.items.length||body.items.length>30)return json({error:"Nedostaju obavezni podaci narudžbe."},400);
+  const [products,settings]=await Promise.all([readResource(env,"products"),readResource(env,"settings")]);
+  const items=[];
+  for(const entry of body.items){
+   const p=products.find(x=>x.id===clean(entry.id,100)&&x.available!==false);
+   const qty=Math.max(1,Math.min(20,Math.floor(Number(entry.qty)||1)));
+   if(!p)return json({error:"Jedan od proizvoda više nije dostupan."},400);
+   items.push({id:p.id,name:clean(p.name,160),qty,unitPrice:Number(p.price)>0?Number(p.price):null});
+  }
+  const subtotal=items.every(x=>x.unitPrice!==null)?items.reduce((s,x)=>s+x.unitPrice*x.qty,0):null;
+  const standardShipping=Number(settings.shipping)||10,free=Number(settings.freeShippingFrom)||0;
+  const shipping=subtotal!==null&&free>0&&subtotal>=free?0:standardShipping;
+  const id=crypto.randomUUID(),createdAt=new Date().toISOString(),total=subtotal===null?null:subtotal+shipping;
+  await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+   .bind(id,createdAt,"Novo",JSON.stringify({name,phone,address}),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8)).run();
+  return json({ok:true,id,status:"Novo" },201);
+ }
+ if(url.pathname==="/api/admin/login"&&request.method==="POST"){
+  if(!env.ADMIN_PASSWORD||!env.SESSION_SECRET)return json({error:"Prijava još nije konfigurirana."},503);
+  const body=await request.json();
+  const supplied=String(body.password||"");
+  let diff=supplied.length^env.ADMIN_PASSWORD.length;
+  for(let i=0;i<Math.max(supplied.length,env.ADMIN_PASSWORD.length);i++)diff|=(supplied.charCodeAt(i)||0)^(env.ADMIN_PASSWORD.charCodeAt(i)||0);
+  if(diff!==0)return json({error:"Neispravna lozinka."},401);
+  return json({ok:true,token:await tokenFor(env.SESSION_SECRET)});
+ }
+ if(url.pathname.startsWith("/api/admin")){
+  if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  const resource=url.searchParams.get("resource");
+  if(request.method==="GET"&&resource==="orders"){
+   const {results=[]}=await env.DB.prepare("SELECT * FROM orders ORDER BY created_at DESC LIMIT 500").all();
+   return json(results.map(o=>({id:o.id,createdAt:o.created_at,status:o.status,customer:JSON.parse(o.customer_json),items:JSON.parse(o.items_json),dedication:o.dedication,subtotal:o.subtotal,shipping:o.shipping,total:o.total,currency:o.currency,paymentMethod:o.payment_method})));
+  }
+  if(request.method==="GET"&&EDITABLE.has(resource))return json(await readResource(env,resource));
+  if(request.method==="PUT"&&EDITABLE.has(resource)){
+   const raw=await request.text();if(raw.length>1000000)return json({error:"Sadržaj je prevelik."},413);
+   let data;try{data=JSON.parse(raw)}catch{return json({error:"Neispravan JSON sadržaj."},400)}
+   if(["products","gallery"].includes(resource)&&!Array.isArray(data))return json({error:"Očekuje se lista stavki."},400);
+   if(!["products","gallery"].includes(resource)&&(!data||typeof data!=="object"||Array.isArray(data)))return json({error:"Neispravan sadržaj."},400);
+   await writeResource(env,resource,data);return json({ok:true});
+  }
+  if(request.method==="PATCH"&&resource==="orders"){
+   const body=await request.json();if(!/^[a-zA-Z0-9-]{8,80}$/.test(body.id||"")||!STATUSES.has(body.status))return json({error:"Neispravan status narudžbe."},400);
+   const result=await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(body.status,body.id).run();
+   if(!result.meta?.changes)return json({error:"Narudžba nije pronađena."},404);
+   return json({ok:true});
+  }
+  if(request.method==="POST"&&resource==="image"){
+   const body=await request.json();
+   if(!/^image\\/(jpeg|png|webp)$/.test(body.contentType||"")||typeof body.base64!=="string"||body.base64.length>700000)return json({error:"Fotografija mora biti JPG, PNG ili WEBP do 500 KB."},400);
+   const id=crypto.randomUUID();
+   await env.DB.prepare("INSERT INTO media(id,content_type,data_base64,created_at) VALUES(?,?,?,?)").bind(id,body.contentType,body.base64,new Date().toISOString()).run();
+   return json({ok:true,url:"/api/media?id="+id});
+  }
+  return json({error:"Nepoznat zahtjev."},400);
+ }
+ return new Response("Not found",{status:404});
+}
+export default {async fetch(request,env){
+ const url=new URL(request.url);
+ if(url.pathname.startsWith("/api/")){try{return await api(request,env,url)}catch(error){console.error("Magnolija API",error);return json({error:"Greška na serveru. Pokušajte ponovo."},500)}}
+ return env.ASSETS.fetch(request);
+}};
