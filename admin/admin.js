@@ -418,6 +418,7 @@ function syncVisualSectionHandles(doc){
     event.dataTransfer?.setData("text/plain",key);
     if(event.dataTransfer)event.dataTransfer.effectAllowed="move";
     section.classList.add("magnolia-dragging");
+    visualPanelShow({kind:"section",label:VISUAL_SECTION_NAMES[key]||key,sectionKey:key});
     visualMessage("Povuci sekciju na željeno mjesto i pusti je iznad ili ispod druge sekcije.");
    });
    handle.addEventListener("dragend",()=>{
