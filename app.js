@@ -33,9 +33,7 @@ async function init(){
   if(byId("year"))byId("year").textContent=new Date().getFullYear();
   setupDeliveryFields();setupReviews();renderFilters();renderProducts();renderCollections();renderReviews();updateCart();updateWishlistCount();
   byId("showWishlist")?.addEventListener("click",()=>{activeCategory=activeCategory==="__wishlist__"?"Svi proizvodi":"__wishlist__";collectionProductFilter=null;renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
-  byId("applyCoupon")?.addEventListener("click",validateCoupon);
   byId("reviewForm")?.addEventListener("submit",submitReview);
-  byId("applyCoupon")?.addEventListener("click",validateCoupon);
   byId("sendOrder")?.addEventListener("click",submitOrder);
   byId("openCart")?.addEventListener("click",openCart);
   byId("closeCart")?.addEventListener("click",closeCart);
