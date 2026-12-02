@@ -83,16 +83,26 @@ async function api(request,env,url){
   return json({initialized:!!auth?.password_hash});
  }
  if(url.pathname==="/api/admin/setup"&&request.method==="POST"){
-  const body=await request.json();
-  const auth=await env.DB.prepare("SELECT password_hash FROM admin_auth WHERE id=1").first();
-  if(auth?.password_hash)return json({error:"Početno postavljanje je već iskorišteno."},409);
-  const token=clean(body.setupToken,200),password=String(body.password||"");
-  if(!token||!env.SETUP_TOKEN||token!==env.SETUP_TOKEN)return json({error:"Neispravan jednokratni kod."},403);
-  if(password.length<12||password.length>128)return json({error:"Lozinka mora imati najmanje 12 znakova."},400);
-  const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");
-  const passwordHash=await derivePassword(password,salt);
-  await env.DB.prepare("INSERT INTO admin_auth(id,password_hash,salt,created_at) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,salt=excluded.salt,created_at=excluded.created_at WHERE admin_auth.password_hash IS NULL").bind(passwordHash,salt,new Date().toISOString()).run();
-  return json({ok:true,message:"Administratorska lozinka je postavljena."});
+  let stage="read-request";
+  try{
+   const body=await request.json();
+   stage="read-admin-record";
+   const auth=await env.DB.prepare("SELECT password_hash FROM admin_auth WHERE id=1").first();
+   if(auth?.password_hash)return json({error:"Početno postavljanje je već iskorišteno."},409);
+   const token=clean(body.setupToken,200),password=String(body.password||"");
+   stage="validate-activation";
+   if(!token||!env.SETUP_TOKEN||token!==env.SETUP_TOKEN)return json({error:"Neispravan jednokratni kod."},403);
+   if(password.length<12||password.length>128)return json({error:"Lozinka mora imati najmanje 12 znakova."},400);
+   stage="derive-password";
+   const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");
+   const passwordHash=await derivePassword(password,salt);
+   stage="save-password";
+   await env.DB.prepare("INSERT INTO admin_auth(id,password_hash,salt,created_at) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash,salt=excluded.salt,created_at=excluded.created_at WHERE admin_auth.password_hash IS NULL").bind(passwordHash,salt,new Date().toISOString()).run();
+   return json({ok:true,message:"Administratorska lozinka je postavljena."});
+  }catch(error){
+   console.error("Magnolija setup failed at "+stage,error);
+   return json({error:"Aktivacija nije uspjela. Dijagnostička oznaka: "+stage+"."},500);
+  }
  }
  if(url.pathname==="/api/admin/login"&&request.method==="POST"){
   const auth=await env.DB.prepare("SELECT password_hash,salt FROM admin_auth WHERE id=1").first();
