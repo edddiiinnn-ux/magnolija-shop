@@ -325,9 +325,9 @@ function closeProductCustomizer(){document.getElementById("productCustomizer")?.
 function saveCart(){localStorage.setItem("magnolija-cart",JSON.stringify(cart));if(appliedCoupon){appliedCoupon=null;const note=document.getElementById("couponStatus");if(note)note.textContent="Korpa je promijenjena. Ponovo provjerite promotivni kod."; }updateCart();}
 function updateCart(){
  const count=cart.reduce((n,x)=>n+x.qty,0),countNode=document.getElementById("cartCount");if(countNode)countNode.textContent=count;
- const valid=cart.filter(x=>products.some(p=>p.id===x.id));let subtotal=0,unknown=false;
+ const valid=cart.filter(x=>products.some(p=>p.id===x.id));let subtotal=0,eligibleSubtotal=0,unknown=false;
  const cartTarget=document.getElementById("cartItems");
- if(cartTarget)cartTarget.innerHTML=valid.length?valid.map(x=>{const cartIndex=cart.indexOf(x),p=products.find(p=>p.id===x.id),unit=productUnitPrice(p,x);if(unit===null)unknown=true;else subtotal+=unit*x.qty;const variant=(p.variants||[]).find(v=>v.id===x.variantId),extraNames=(x.extras||[]).map(id=>(p.extras||[]).find(e=>e.id===id)).filter(Boolean).map(e=>lang()==="en"?(e.nameEn||e.name):e.name);return '<div class="cart-row"><span><strong>'+esc(productName(p))+'</strong>'+(variant?'<small>'+esc(tr("variantLabel","Varijanta"))+': '+esc(lang()==="en"?(variant.nameEn||variant.name):variant.name)+'</small>':"")+(extraNames.length?'<small>'+esc(tr("extrasLabel","Dodaci"))+': '+esc(extraNames.join(", "))+'</small>':"")+'<small>'+ (unit===null?esc(tr("productPriceOnRequest","Cijena na upit")):money(unit*x.qty))+'</small><span class="cart-quantity"><button type="button" data-cart-qty="'+cartIndex+'" data-delta="-1" aria-label="Smanji količinu">−</button><b>'+x.qty+'</b><button type="button" data-cart-qty="'+cartIndex+'" data-delta="1" aria-label="Povećaj količinu">+</button></span></span><button type="button" onclick="removeCartItem('+cartIndex+')">'+esc(tr("removeItemLabel","Ukloni"))+'</button></div>';}).join(""):'<div class="cart-empty"><strong>'+esc(tr("cartEmptyTitle","Vaša korpa je prazna"))+'</strong>'+esc(tr("cartEmptyText","Dodajte neki od naših aranžmana i obradujte dragu osobu."))+'</div>';
+ if(cartTarget)cartTarget.innerHTML=valid.length?valid.map(x=>{const cartIndex=cart.indexOf(x),p=products.find(p=>p.id===x.id),unit=productUnitPrice(p,x);if(unit===null)unknown=true;else{subtotal+=unit*x.qty;if(isBouquetProduct(p))eligibleSubtotal+=unit*x.qty;}const variant=(p.variants||[]).find(v=>v.id===x.variantId),extraNames=(x.extras||[]).map(id=>(p.extras||[]).find(e=>e.id===id)).filter(Boolean).map(e=>lang()==="en"?(e.nameEn||e.name):e.name);return '<div class="cart-row"><span><strong>'+esc(productName(p))+'</strong>'+(variant?'<small>'+esc(tr("variantLabel","Varijanta"))+': '+esc(lang()==="en"?(variant.nameEn||variant.name):variant.name)+'</small>':"")+(extraNames.length?'<small>'+esc(tr("extrasLabel","Dodaci"))+': '+esc(extraNames.join(", "))+'</small>':"")+'<small>'+ (unit===null?esc(tr("productPriceOnRequest","Cijena na upit")):money(unit*x.qty))+'</small><span class="cart-quantity"><button type="button" data-cart-qty="'+cartIndex+'" data-delta="-1" aria-label="Smanji količinu">−</button><b>'+x.qty+'</b><button type="button" data-cart-qty="'+cartIndex+'" data-delta="1" aria-label="Povećaj količinu">+</button></span></span><button type="button" onclick="removeCartItem('+cartIndex+')">'+esc(tr("removeItemLabel","Ukloni"))+'</button></div>';}).join(""):'<div class="cart-empty"><strong>'+esc(tr("cartEmptyTitle","Vaša korpa je prazna"))+'</strong>'+esc(tr("cartEmptyText","Dodajte neki od naših aranžmana i obradujte dragu osobu."))+'</div>';
  cartTarget?.querySelectorAll("[data-cart-qty]").forEach(button=>button.addEventListener("click",()=>changeCartQuantity(Number(button.dataset.cartQty),Number(button.dataset.delta))));
  const subtotalNode=document.getElementById("subtotal");if(subtotalNode)subtotalNode.textContent=unknown?txt("priceToConfirmLabel","Cijena na upit"):money(subtotal);
  const city=(document.getElementById("customerCity")?.value||"").trim();
@@ -371,19 +371,24 @@ async function refreshDeliveryAvailability(){
   if(note)note.textContent=error.message;
  }finally{slotSelect.disabled=false;}
 }
+function isBouquetProduct(product){
+ const category=String(product?.category||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs");
+ const name=String(product?.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs");
+ return category==="buketi"||category==="ruze"||category.includes("buket za")||category.includes("vjencani buket")||name.includes("buket");
+}
 function currentSubtotal(){
- let subtotal=0,unknown=false;
- for(const item of cart){const p=products.find(x=>x.id===item.id);if(!p)continue;const unit=productUnitPrice(p,item);if(unit===null)unknown=true;else subtotal+=unit*item.qty;}
- return {subtotal,unknown};
+ let subtotal=0,eligibleSubtotal=0,unknown=false;
+ for(const item of cart){const p=products.find(x=>x.id===item.id);if(!p)continue;const unit=productUnitPrice(p,item);if(unit===null)unknown=true;else{subtotal+=unit*item.qty;if(isBouquetProduct(p))eligibleSubtotal+=unit*item.qty;}}
+ return {subtotal,eligibleSubtotal,unknown};
 }
 async function validateCoupon(){
  const input=document.getElementById("couponCode"),status=document.getElementById("couponStatus");if(!input||!status)return;
- const code=input.value.trim().toUpperCase(),{subtotal,unknown}=currentSubtotal();
+ const code=input.value.trim().toUpperCase(),{subtotal,eligibleSubtotal,unknown}=currentSubtotal();
  if(!code){status.textContent=tr("invalidCoupon","Unesite promotivni kod.");appliedCoupon=null;updateCart();return;}
  if(unknown){status.textContent=tr("couponUnknownPrice","Kod se može provjeriti nakon što sve cijene budu definisane.");return;}
  status.textContent=tr("checkingCoupon","Provjeravam kod…");
  try{
-  const response=await fetch("/api/coupons/validate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,subtotal})});
+  const response=await fetch("/api/coupons/validate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,subtotal,eligibleSubtotal})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Kod nije moguće primijeniti.");
   appliedCoupon=data;status.textContent=tr("couponAccepted","Kod ")+data.code+(lang()==="en"?" accepted. You save: ":" je prihvaćen. Ušteda: ")+money(data.discount);updateCart();
  }catch(error){appliedCoupon=null;status.textContent=error.message;updateCart();}
