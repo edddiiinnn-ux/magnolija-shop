@@ -63,6 +63,7 @@ function applyLanguage(){
  const footerGallery=document.getElementById("footerGallery");if(footerGallery)footerGallery.textContent=tr("footerGallery","Galerija");
  const adminLink=document.querySelector('.footer-links a[href="/admin/"]');if(adminLink)adminLink.textContent=tr("adminLink","Administracija");
  const send=document.getElementById("sendOrder");if(send&&!orderSending)send.textContent=txt("sendOrderButton","Pošalji narudžbu putem WhatsAppa – pouzeće");
+ document.title=txt("seoTitle",settings.shopName||"Cvjećara Magnolija");const meta=document.getElementById("seoDescription");if(meta)meta.content=txt("seoDescription","");
 }
 
 async function init(){
@@ -190,6 +191,7 @@ function updateCart(){
  const discount=appliedCoupon?Number(appliedCoupon.discount)||0:0;
  const discountNode=document.getElementById("couponDiscountLine");if(discountNode)discountNode.textContent=discount?("-"+money(discount)):"";
  const discountRow=document.getElementById("couponDiscountRow");if(discountRow)discountRow.hidden=!discount;
+ const currencyNote=document.getElementById("currencyDisplayNote");if(currencyNote){currencyNote.hidden=prefs?.getCurrency?.()!=="EUR";currencyNote.textContent=tr("currencyDisplayNote","EUR cijene služe samo za prikaz; narudžbe se evidentiraju u KM.");}
  const totalNode=document.getElementById("grandTotal");if(totalNode)totalNode.textContent=unknown?txt("priceToConfirmLabel","Cijena se potvrđuje"):money(Math.max(0,subtotal-discount)+shipping);
 }
 function removeCartItem(index){cart.splice(index,1);saveCart();}
