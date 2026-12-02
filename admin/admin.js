@@ -195,19 +195,19 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
   const readNonNegative=(raw,label,{optional=false,integer=false}={})=>{
    const value=String(raw??"").trim();
    if(optional&&!value)return null;
-   if(!/^(?:\\d+)(?:[.,]\\d{1,2})?$/.test(value))throw new Error(label+": unesite ispravan broj nula ili veći.");
+   if(!/^(?:\d+)(?:[.,]\d{1,2})?$/.test(value))throw new Error(label+": unesite ispravan broj nula ili veći.");
    const number=Number(value.replace(",","."));
    if(!Number.isFinite(number)||number<0||(integer&&!Number.isInteger(number)))throw new Error(label+(integer?" mora biti cijeli broj nula ili veći.":" mora biti nula ili veći."));
    return number;
   };
   const parseOptionLines=(raw,kind)=>{
-   const rows=String(raw||"").split(/\\r?\\n/).map((line,index)=>{
+   const rows=String(raw||"").split(/\r?\n/).map((line,index)=>{
     if(!line.trim())return null;
     const parts=line.split("|"),name=String(parts[0]||"").trim();
     if(!name)throw new Error("Red "+(index+1)+" u "+kind+": nedostaje naziv.");
     const amount=readNonNegative(parts[1]??"","Cijena opcije „"+name+"“");
     const rawCost=String(parts[3]??"").trim();
-    const slug=name.toLocaleLowerCase("bs").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||kind+"-"+index;
+    const slug=name.toLocaleLowerCase("bs").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||kind+"-"+index;
     return {id:slug,name,nameEn:String(parts[2]||"").trim(),price:amount,costPrice:rawCost===""?null:readNonNegative(rawCost,"Nabavna cijena opcije „"+name+"“"),active:true};
    }).filter(Boolean);
    const seen=new Set();
