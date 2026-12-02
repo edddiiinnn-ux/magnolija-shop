@@ -1,0 +1,42 @@
+{
+  "order": [
+    "hero",
+    "intro",
+    "products",
+    "banner"
+  ],
+  "sections": {
+    "hero": {
+      "label": "Glavna naslovnica",
+      "visible": true,
+      "background": "#f8f3ee",
+      "paddingTop": 30,
+      "paddingBottom": 30,
+      "align": "left"
+    },
+    "intro": {
+      "label": "Uvodni tekst",
+      "visible": true,
+      "background": "#f8f3ee",
+      "paddingTop": 65,
+      "paddingBottom": 65,
+      "align": "center"
+    },
+    "products": {
+      "label": "Ponuda proizvoda",
+      "visible": true,
+      "background": "#f8f3ee",
+      "paddingTop": 70,
+      "paddingBottom": 80,
+      "align": "left"
+    },
+    "banner": {
+      "label": "Dostava / poziv na kontakt",
+      "visible": true,
+      "background": "#29392e",
+      "paddingTop": 55,
+      "paddingBottom": 55,
+      "align": "left"
+    }
+  }
+}
