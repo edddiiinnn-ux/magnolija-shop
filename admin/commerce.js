@@ -118,7 +118,7 @@
   function couponDate(value,end=false){if(!value)return "";return value.slice(0,10);}
   function renderCoupons(){
     const target=$("couponList");if(!target)return;
-    target.innerHTML=coupons.length?coupons.map(c=>'<article class="marketing-row"><div><strong>'+esc(c.code)+'</strong><span>'+(c.type==="fixed"?money(c.value):Number(c.value)+"%")+' popusta · korišteno '+Number(c.usedCount||0)+(Number(c.usageLimit)>0?' / '+Number(c.usageLimit):"")+'</span><small>Minimalna korpa: '+money(c.minSubtotal||0)+' · '+(c.active!==false?"Aktivan":"Pauziran")+'</small></div><div><button class="small-btn" data-edit-coupon="'+esc(c.id)+'">Uredi</button><button class="small-btn danger" data-delete-coupon="'+esc(c.id)+'">Obriši</button></div></article>').join(""):'<div class="empty">Još nema promotivnih kodova. Kreirajte prvi iznad.</div>';
+    target.innerHTML=coupons.length?coupons.map(c=>'<article class="marketing-row"><div><strong>'+esc(c.code)+'</strong><span>'+(c.type==="fixed"?money(c.value):Number(c.value)+"%")+(c.type==="bouquet_percent"?" · samo buketi":"")+' popusta · korišteno '+Number(c.usedCount||0)+(Number(c.usageLimit)>0?' / '+Number(c.usageLimit):"")+'</span><small>Minimalna korpa: '+money(c.minSubtotal||0)+' · '+(c.active!==false?"Aktivan":"Pauziran")+'</small></div><div><button class="small-btn" data-edit-coupon="'+esc(c.id)+'">Uredi</button><button class="small-btn danger" data-delete-coupon="'+esc(c.id)+'">Obriši</button></div></article>').join(""):'<div class="empty">Još nema promotivnih kodova. Kreirajte prvi iznad.</div>';
     target.querySelectorAll("[data-edit-coupon]").forEach(button=>button.onclick=()=>editCoupon(button.dataset.editCoupon));
     target.querySelectorAll("[data-delete-coupon]").forEach(button=>button.onclick=()=>deleteCoupon(button.dataset.deleteCoupon));
   }
@@ -136,7 +136,7 @@
     event.preventDefault();
     const code=$("couponCodeAdmin").value.trim().toUpperCase(),value=Number($("couponValue").value),type=$("couponType").value;
     if(!/^[A-Z0-9_-]{3,40}$/.test(code)){status("Kod mora imati 3–40 znakova: slova, brojevi, crtica ili donja crta.",true);return;}
-    if(!(value>0)||(type==="percent"&&value>100)){status("Unesite ispravnu vrijednost popusta.",true);return;}
+    if(!(value>0)||((type==="percent"||type==="bouquet_percent")&&value>100)){status("Unesite ispravnu vrijednost popusta.",true);return;}
     const duplicate=coupons.find(x=>x.code===code&&x.id!==editingCouponId);if(duplicate){status("Ovaj promotivni kod već postoji.",true);return;}
     const item={id:editingCouponId||"coupon-"+slug(code),code,type,value,minSubtotal:Math.max(0,Number($("couponMinimum").value)||0),startsAt:asDate($("couponStart").value),endsAt:$("couponEnd").value?$("couponEnd").value+"T23:59:59.999Z":"",usageLimit:Math.max(0,Number($("couponLimit").value)||0),usedCount:coupons.find(x=>x.id===editingCouponId)?.usedCount||0,active:$("couponActive").checked};
     try{const next=editingCouponId?coupons.map(x=>x.id===editingCouponId?item:x):[item,...coupons];await api("coupons","PUT",next);coupons=next;renderCoupons();resetCouponForm();status("Promotivni kod je sačuvan.");}
