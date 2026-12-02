@@ -6,7 +6,7 @@
     announcement:"Carefully selected flowers · Delivery across Bosnia and Herzegovina",
     navProducts:"Shop",navAbout:"Our story",navDelivery:"Delivery",navGallery:"Gallery",navTerms:"Terms of purchase",
     cartButton:"Cart",wishlistButton:"♡ Saved",openCart:"Open cart",
-    heroEyebrow:"FLOWERS FOR EVERY STORY",heroTitleFirst:"Small gestures.",heroTitleSecond:"Big emotions.",
+    heroEyebrow:"FLOWERS FOR EVERY STORY",heroTitleFirst:"Small gestures.",heroTitleSecond:"Big emotions.",heroStampFirst:"FLOWERS",heroStampSecond:"BRIGHTEN",heroStampThird:"DAYS",
     heroDescription:"A bouquet that brings a smile, an arrangement to remember, and details that make every moment special.",
     heroButton:"Explore our collection",heroNote:"Every arrangement is prepared with special care.",heroPhotoTag:"With love, Magnolija",
     introEyebrow:"WELCOME TO MAGNOLIJA",introTitleFirst:"Beauty is in",introTitleSecond:"the little details.",
