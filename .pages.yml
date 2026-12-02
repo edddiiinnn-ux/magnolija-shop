@@ -462,3 +462,7 @@ content:
       - name: available
         label: Prikazuj fotografiju
         type: boolean
+
+settings:
+  content:
+    merge: true
