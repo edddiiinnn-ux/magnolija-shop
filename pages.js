@@ -37,7 +37,9 @@
     termsContactTitle:"Contact",
     termsContactText:"For questions about orders, delivery or special requests, contact us on 062 149 150 or via WhatsApp.",
     galleryTitle:"Gallery",
-    galleryLead:"A little inspiration from our floral world."
+    galleryLead:"A little inspiration from our floral world.",
+    servicesTitle:"Decoration services",
+    servicesLead:"Thoughtful floral styling for weddings, celebrations and special occasions."
   };
   const replaceKM=value=>{
     if(!prefs||prefs.getCurrency()==="KM")return value;
@@ -104,7 +106,8 @@
       about: ["aboutTitle","aboutLead","aboutStory","aboutPromiseTitle","aboutPromise","aboutValuesTitle","aboutValues"],
       delivery: ["deliveryTitle","deliveryLead","deliveryPriceTitle","deliveryPriceText","deliveryAreaTitle","deliveryAreaText","deliveryStepsTitle","deliveryStepsText","deliveryNote"],
       terms: ["termsTitle","termsLead","termsOrdersTitle","termsOrdersText","termsPaymentTitle","termsPaymentText","termsDeliveryTitle","termsDeliveryText","termsChangesTitle","termsChangesText","termsContactTitle","termsContactText"],
-      gallery: ["galleryTitle","galleryLead"]
+      gallery: ["galleryTitle","galleryLead"],
+      services: ["servicesTitle","servicesLead"]
     };
     (mappings[page]||[]).forEach(key=>{
       const english=isEnglish();
@@ -132,7 +135,7 @@
     setText("termsChangesHeading",isEnglish()?"Changes and special requests":"Izmjene i posebni zahtjevi");
     setText("termsContactHeading",isEnglish()?"Contact":"Kontakt");
     setText("galleryEyebrow",t("galleryEyebrow","INSPIRACIJA IZ NAŠEG CVJETNOG SVIJETA"));
-    const titleKey=page==="about"?"aboutTitle":page==="delivery"?"deliveryTitle":page==="terms"?"termsTitle":"galleryTitle";
+    const titleKey=page==="about"?"aboutTitle":page==="delivery"?"deliveryTitle":page==="terms"?"termsTitle":page==="services"?"servicesTitle":"galleryTitle";
     const title=isEnglish()?(pages[titleKey+"En"]||PAGE_EN[titleKey]||pages[titleKey]||"Cvjećara Magnolija"):(pages[titleKey]||"Cvjećara Magnolija");
     document.title=title+" | Cvjećara Magnolija";
   }
