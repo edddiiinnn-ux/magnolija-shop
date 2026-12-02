@@ -4,7 +4,7 @@ const txt=(key,fallback="")=>content[key]??fallback;
 const setText=(id,value)=>{const el=document.getElementById(id);if(el&&value!==undefined&&value!==null)el.textContent=value;};
 async function init(){
  try{
-  const [p,s,c]=await Promise.all(["/data/products.json","/data/settings.json","/data/content.json"].map(u=>fetch(u).then(r=>{if(!r.ok)throw Error("Učitavanje nije uspjelo: "+u);return r.json();})));
+  const [p,s,c]=await Promise.all(["products","settings","content"].map(k=>fetch("/.netlify/functions/storefront?resource="+k).then(r=>{if(!r.ok)throw Error("Učitavanje nije uspjelo: "+k);return r.json();})));
   products=p;settings=s;content=c;
   const logo=document.querySelector(".brand img");if(logo&&settings.logo){logo.src=settings.logo;logo.alt=(settings.shopName||"Magnolija")+" logo";}
   ["shopName","footerShopName","copyrightName"].forEach(id=>setText(id,settings.shopName));
@@ -72,8 +72,8 @@ document.getElementById("sendOrder").onclick=()=>{
  window.open("https://wa.me/"+(settings.whatsapp||"38762149150")+"?text="+encodeURIComponent(msg),"_blank","noopener");
  status.textContent=txt("orderSendingToAdmin","Šaljemo narudžbu i otvaramo WhatsApp. Pritisnite Pošalji u WhatsAppu.");
  status.classList.remove("success");
- fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(payload).toString()})
- .then(response=>{if(!response.ok)throw new Error("Netlify Forms "+response.status);status.textContent=txt("orderSavedMessage","Narudžba je zabilježena. WhatsApp je otvoren – pritisnite Pošalji.");status.classList.add("success");})
- .catch(error=>{console.error(error);status.textContent=txt("orderFallbackMessage","WhatsApp je otvoren s pripremljenom narudžbom. Pritisnite Pošalji.");});
+ fetch("/.netlify/functions/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,phone,address,dedication,items:valid,website:""})})
+ .then(async response=>{const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Slanje narudžbe nije uspjelo.");status.textContent=txt("orderSavedMessage","Narudžba je evidentirana. WhatsApp je otvoren – pritisnite Pošalji.");status.classList.add("success");})
+ .catch(error=>{console.error(error);status.textContent="Narudžbu pošaljite putem otvorenog WhatsApp razgovora. Evidentiranje na stranici trenutno nije uspjelo.";});
 };
 init();
