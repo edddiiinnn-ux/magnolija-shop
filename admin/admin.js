@@ -53,7 +53,7 @@ async function loadAll(){
  state.data.settings={...DEFAULT_SETTINGS,taglineEn:"",...(state.data.settings||{})};
  state.data.content={...DEFAULT_CONTENT_EN,...(state.data.content||{})};
  state.data.pages={...DEFAULT_PAGES_EN,...(state.data.pages||{})};
- renderProducts(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm"); renderJsonForm("content"); renderJsonForm("pages"); renderGallery();
+ renderProducts(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]); renderJsonForm("content"); renderJsonForm("pages"); renderGallery();
  await loadOrders();
 }
 function switchTab(tab){
@@ -175,9 +175,9 @@ async function uploadImage(file){
  const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:JSON.stringify({contentType:optimized.type,base64})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||"Fotografija nije sačuvana.");return data.url;
 }
-function renderJsonForm(resource,targetId=null){
+function renderJsonForm(resource,targetId=null,onlyKeys=null){
  const box=$(targetId||resource+"Form"),data=state.data[resource]||{};
- box.innerHTML=Object.entries(data).map(([key,value])=>{
+ box.innerHTML=Object.entries(data).filter(([key])=>!onlyKeys||onlyKeys.includes(key)).map(([key,value])=>{
   const label=labels[key]||key;
   if(typeof value==="boolean")return `<div class="field"><label class="checkline"><input type="checkbox" data-key="${esc(key)}" ${value?"checked":""}> ${esc(label)}</label></div>`;
   const isImage=["logo","heroImage"].includes(key),isLong=typeof value==="string"&&(value.length>90||/Text|Description|Story|Promise|Values|Lead|delivery|terms/i.test(key));
