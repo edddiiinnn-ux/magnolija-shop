@@ -127,14 +127,10 @@ async function init(){
   const logo=document.querySelector(".brand img");if(logo&&settings.logo){logo.src=settings.logo;logo.alt=(settings.shopName||"Magnolija")+" logo";}
   ["shopName","footerShopName","copyrightName"].forEach(id=>setText(id,settings.shopName));
   setText("footerAddress",settings.address||"");setText("footerHours",settings.businessHours||"");
-  {const footerLegalEmail=document.getElementById("footerEmailLink");if(footerLegalEmail){footerLegalEmail.textContent=settings.email||"";footerLegalEmail.href=settings.email?"mailto:"+settings.email:"#";footerLegalEmail.hidden=!settings.email;}
-  setText("footerLegalName",settings.registeredBusinessName||"");setText("footerLegalOwner",settings.businessOwner||"");setText("footerLegalAddress",settings.businessAddress||settings.address||"");setText("footerLegalJib",settings.businessJib||"");const footerJibRow=document.getElementById("footerJibRow");if(footerJibRow)footerJibRow.hidden=!settings.businessJib;
+  setText("footerLegalName",settings.registeredBusinessName||"");
+  setText("footerLegalAddress",settings.businessAddress||settings.address||"");
   const footerMaps=document.getElementById("footerMapsLink");if(footerMaps){footerMaps.href=settings.mapsUrl||"#";footerMaps.hidden=!settings.mapsUrl;}
-  const footerCompany=document.getElementById("footerCompanyLink");if(footerCompany){footerCompany.href=settings.companyProfileUrl||"#";footerCompany.hidden=!settings.companyProfileUrl;}}
-  setText("footerLegalName",settings.registeredBusinessName||"");setText("footerLegalOwner",settings.businessOwner||"");setText("footerLegalAddress",settings.businessAddress||settings.address||"");setText("footerLegalJib",settings.businessJib||"");
-  const legalEmail=document.getElementById("footerEmailLink");if(legalEmail){legalEmail.textContent=settings.email||"";legalEmail.href=settings.email?"mailto:"+settings.email:"#";legalEmail.hidden=!settings.email;}
-  const mapsLink=document.getElementById("footerMapsLink");if(mapsLink){mapsLink.href=settings.mapsUrl||"#";mapsLink.hidden=!settings.mapsUrl;}
-  const companyLink=document.getElementById("footerCompanyLink");if(companyLink){companyLink.href=settings.companyProfileUrl||"#";companyLink.hidden=!settings.companyProfileUrl;}
+  const footerCompany=document.getElementById("footerCompanyLink");if(footerCompany){footerCompany.href=settings.companyProfileUrl||"#";footerCompany.hidden=!settings.companyProfileUrl;}
   setText("brandTagline",((lang()==="en"?(settings.taglineEn||settings.tagline):settings.tagline)||"").toLocaleUpperCase(lang()==="en"?"en":"bs-BA"));
   ["announcement","navProducts","navAbout","navDelivery","heroEyebrow","heroTitleFirst","heroTitleSecond","heroDescription","heroButton","heroNote","heroPhotoTag","introEyebrow","introTitleFirst","introTitleSecond","introText","productsEyebrow","productsTitle","productsSideText","deliveryEyebrow","deliveryTitleFirst","deliveryTitleSecond","deliveryText","deliveryButton","footerTagline","cartTitle","subtotalLabel","shippingLabel","grandTotalLabel","paymentHeading","codLabel","nameLabel","addressLabel","phoneLabel","dedicationLabel","checkoutNote"].forEach(k=>setText(k,txt(k)));
   const cartButton=document.getElementById("openCart");if(cartButton&&cartButton.firstChild)cartButton.firstChild.textContent=txt("cartButton","Korpa")+" ";
