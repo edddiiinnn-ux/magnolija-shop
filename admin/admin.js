@@ -242,13 +242,36 @@ function visualPanelShow({kind,label,resource,key,productId=null,text=""}){
  $("visualImageFile").value="";
  $("visualHelp").textContent=kind==="text"?"Izmijeni tekst u polju iznad i sačuvaj. Promjena će biti objavljena na web-shopu.":kind==="image"?"Odaberi novu fotografiju. Nakon učitavanja automatski će se sačuvati.":"Ovaj proizvod možeš urediti kroz postojeći obrazac za naziv, opis, cijenu, fotografiju i vidljivost.";
 }
+function applyVisualMode(){
+ const doc=visualFrame?.contentDocument;
+ if(!doc?.body)return;
+ doc.body.classList.toggle("magnolija-edit-mode",visualEditEnabled);
+ let banner=doc.getElementById("magnolija-edit-banner");
+ if(visualEditEnabled&&!banner){
+  banner=doc.createElement("div");banner.id="magnolija-edit-banner";
+  banner.textContent="REŽIM UREĐIVANJA AKTIVAN  ·  Klikni na tekst, fotografiju ili karticu proizvoda";
+  doc.body.prepend(banner);
+ }
+ if(banner)banner.hidden=!visualEditEnabled;
+}
 function installVisualEditor(){
  try{
   const doc=visualFrame.contentDocument;
   if(!doc||!doc.body)return;
   let style=doc.getElementById("magnolija-visual-editor-style");
-  if(!style){style=doc.createElement("style");style.id="magnolija-visual-editor-style";style.textContent="body.magnolija-edit-mode [id],body.magnolija-edit-mode .product-card,body.magnolija-edit-mode img{cursor:crosshair!important;outline:1px dashed transparent;outline-offset:3px}body.magnolija-edit-mode [id]:hover,body.magnolija-edit-mode .product-card:hover,body.magnolija-edit-mode img:hover{outline:2px dashed #b77d83!important;outline-offset:3px}body.magnolija-edit-mode .product-card{cursor:pointer!important}";doc.head.append(style);}
-  doc.body.classList.toggle("magnolija-edit-mode",visualEditEnabled);
+  if(!style){
+   style=doc.createElement("style");style.id="magnolija-visual-editor-style";
+   style.textContent=`
+    #magnolija-edit-banner{position:fixed!important;z-index:2147483647!important;top:0!important;left:0!important;right:0!important;padding:12px 18px!important;background:#29392e!important;color:#fff!important;text-align:center!important;font:700 12px/1.4 Arial,sans-serif!important;letter-spacing:.08em!important;box-shadow:0 3px 14px #0003!important;pointer-events:none!important}
+    body.magnolija-edit-mode{padding-top:42px!important}
+    body.magnolija-edit-mode [id],body.magnolija-edit-mode .product-card,body.magnolija-edit-mode img{cursor:crosshair!important;outline:2px dashed #d49aa0!important;outline-offset:2px!important;transition:outline .12s,box-shadow .12s,background-color .12s!important}
+    body.magnolija-edit-mode [id]:hover,body.magnolija-edit-mode .product-card:hover,body.magnolija-edit-mode img:hover{outline:3px solid #d05c70!important;outline-offset:2px!important;box-shadow:0 0 0 5px #d05c7033!important;background-color:#fff4f5!important}
+    body.magnolija-edit-mode .magnolija-edit-selected{outline:4px solid #d05c70!important;outline-offset:3px!important;box-shadow:0 0 0 7px #d05c7044!important}
+    body.magnolija-edit-mode .product-card{cursor:pointer!important}
+   `;
+   doc.head.append(style);
+  }
+  applyVisualMode();
   if(doc.body.dataset.visualBound==="1")return;
   doc.body.dataset.visualBound="1";
   doc.addEventListener("click",event=>{
@@ -256,19 +279,23 @@ function installVisualEditor(){
    const target=event.target;
    const product=target.closest("[data-product-id]");
    event.preventDefault();event.stopPropagation();
+   doc.querySelectorAll(".magnolija-edit-selected").forEach(el=>el.classList.remove("magnolija-edit-selected"));
    if(product){
+    product.classList.add("magnolija-edit-selected");
     const id=product.dataset.productId,p=(state.data.products||[]).find(x=>x.id===id);
     if(p){visualPanelShow({kind:"product",label:"Proizvod: "+p.name,productId:id});visualMessage("Odabran proizvod: "+p.name);}
     return;
    }
    const image=target.closest("img");
    if(image){
+    image.classList.add("magnolija-edit-selected");
     if(image.id==="heroImage"&&state.data.content){visualPanelShow({kind:"image",label:"Glavna fotografija naslovnice",resource:"content",key:"heroImage"});return;}
     if(image.closest(".brand")&&state.data.settings){visualPanelShow({kind:"image",label:"Logo trgovine",resource:"settings",key:"logo"});return;}
     visualPanelEmpty();visualMessage("Ova fotografija nije direktno povezana s poljem za uređivanje. Fotografije proizvoda mijenjaju se klikom na karticu proizvoda.");return;
    }
    const el=target.closest("[id]");
    if(!el){visualPanelEmpty();return;}
+   el.classList.add("magnolija-edit-selected");
    const key=el.id;
    let resource=null;
    if(Object.prototype.hasOwnProperty.call(state.data.content||{},key))resource="content";
@@ -284,7 +311,7 @@ $("toggleVisualEdit")?.addEventListener("click",()=>{
  visualEditEnabled=!visualEditEnabled;
  $("toggleVisualEdit").textContent=visualEditEnabled?"Završi uređivanje":"Uključi uređivanje";
  $("toggleVisualEdit").classList.toggle("secondary",visualEditEnabled);
- if(visualFrame.contentDocument?.body)visualFrame.contentDocument.body.classList.toggle("magnolija-edit-mode",visualEditEnabled);
+ applyVisualMode();
  visualMessage(visualEditEnabled?"Režim uključen — klikni na element koji želiš urediti.":"Režim uređivanja je isključen.");
  if(!visualEditEnabled)visualPanelEmpty();
 });
@@ -296,7 +323,7 @@ $("saveVisualText")?.addEventListener("click",async()=>{
 });
 $("visualImageFile")?.addEventListener("change",async event=>{
  const file=event.target.files?.[0];if(!file||!visualCurrent||visualCurrent.kind!=="image")return;
- try{const url=await uploadImage(file),{resource,key}=visualCurrent,next={...state.data[resource],[key]:url};await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Fotografija je sačuvana.");showStatus("Fotografija je uspješno promijenjena.");visualFrame.src="/?visual="+Date.now();}
+ try{const url=await uploadImage(file),{resource,key}=visualCurrent,next={...state.data[resource],[key]:url};await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Fotografija je sačuvana.");showStatus("Fotografija je uspješno promijenjena.");await loadVisualPreview();}
  catch(error){showStatus(error.message,true);}
 });
 $("editVisualProduct")?.addEventListener("click",()=>{
