@@ -67,6 +67,7 @@ function applyLanguage(){
  setText("footerTagline",lang()==="en"?(settings.taglineEn||tr("footerTagline","Flowers that speak for you.")):(settings.tagline||""));
  document.title=txt("seoTitle",settings.shopName||"Cvjećara Magnolija");
  const seo=document.getElementById("seoDescription");if(seo)seo.content=txt("seoDescription","");
+ updateShareMetadata();
  document.querySelectorAll(".analytics-disclosure").forEach(el=>el.textContent=tr("analyticsDisclosure",el.textContent));
  const footerAbout=document.getElementById("footerAbout");if(footerAbout)footerAbout.textContent=tr("footerAbout","O nama");
  const footerDelivery=document.getElementById("footerDelivery");if(footerDelivery)footerDelivery.textContent=tr("footerDelivery","Dostava");
@@ -78,6 +79,14 @@ function applyLanguage(){
 }
 
 
+function updateShareMetadata(){
+ const title=document.title||"Cvjećara Magnolija";
+ const description=document.getElementById("seoDescription")?.content||"";
+ const image=document.getElementById("heroImage")?.src||new URL("/uploads/buket-crveni.jpg",window.location.href).href;
+ const assign=(selector,value)=>{const node=document.querySelector(selector);if(node)node.content=value;};
+ assign("#ogTitle",title);assign("#ogDescription",description);assign("#ogImage",image);
+ assign("#twitterTitle",title);assign("#twitterDescription",description);
+}
 function initGoogleIntegrations(storeSettings){
  const verification=String(storeSettings.googleSiteVerification||"").trim();
  let meta=document.querySelector('meta[name="google-site-verification"]');
@@ -126,7 +135,7 @@ async function init(){
   const wa="https://wa.me/"+(settings.whatsapp||"38762149150");const waLink=document.getElementById("whatsappLink");setText("whatsappLink",txt("footerWhatsappLabel","WhatsApp"));waLink.href=wa;
   const deliveryButton=document.getElementById("deliveryButton");if(deliveryButton)deliveryButton.href=wa;
   const hero=document.getElementById("heroImage");if(hero&&content.heroImage)hero.src=content.heroImage;if(hero&&content.heroImageAlt)hero.alt=content.heroImageAlt;
-  document.title=txt("seoTitle",settings.shopName||"Cvjećara Magnolija");const desc=document.getElementById("seoDescription");if(desc)desc.content=txt("seoDescription","");
+  document.title=txt("seoTitle",settings.shopName||"Cvjećara Magnolija");const desc=document.getElementById("seoDescription");if(desc)desc.content=txt("seoDescription","");updateShareMetadata();
   const sort=document.getElementById("productSort");if(sort){sort.onchange=()=>{sortMode=sort.value;renderProducts();};}
   const byId=id=>document.getElementById(id);
   if(byId("customerName"))byId("customerName").placeholder=txt("namePlaceholder","Vaše ime");
