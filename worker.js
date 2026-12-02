@@ -131,8 +131,8 @@ async function api(request,env,url,ctx){
  if(url.pathname==="/api/orders"&&request.method==="POST"){
   const body=await request.json();
   if(clean(body.website,100))return json({ok:true});
-  const name=clean(body.name,120),phone=clean(body.phone,40),address=clean(body.address,300),dedication=clean(body.dedication,1000);
-  if(!name||!phone||!address||!Array.isArray(body.items)||!body.items.length||body.items.length>30)return json({error:"Nedostaju obavezni podaci narudžbe."},400);
+  const name=clean(body.name,120),phone=clean(body.phone,40),address=clean(body.address,300),city=clean(body.city,80),dedication=clean(body.dedication,1000);
+  if(!name||!phone||!address||!city||!Array.isArray(body.items)||!body.items.length||body.items.length>30)return json({error:"Unesite ime, adresu, grad dostave i telefon te dodajte proizvode."},400);
   const [products,settings,commerce,coupons]=await Promise.all(["products","settings","commerce","coupons"].map(key=>readResource(env,key)));
   const requestedPayment=clean(body.paymentMethod||"Pouzećem",40);
   if(requestedPayment!=="Pouzećem")return json({error:"Online kartično plaćanje još nije aktivirano. Odaberite plaćanje pouzećem dok Monri/WSPay ne dostavi produkcijske podatke."},409);
@@ -189,13 +189,15 @@ async function api(request,env,url,ctx){
    const capacity=Math.max(1,Math.min(100,Number(commerce.maxOrdersPerSlot)||4));
    if(Number(countRow?.count||0)>=capacity)return json({error:"Termin je popunjen. Odaberite drugi termin dostave."},409);
   }else delivery={date:"",slotId:"",label:"Dogovor s cvjećarom"};
-  const standardShipping=Number(settings.shipping)||10,free=Number(settings.freeShippingFrom)||0;
-  const shipping=subtotal!==null&&free>0&&subtotal>=free?0:standardShipping;
+  const normalizedCity=city.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("bs");
+  const zoneShipping=["tuzla","kalesija"].includes(normalizedCity)?Math.max(0,Number(settings.deliveryPriceTuzla??7)||0):Math.max(0,Number(settings.deliveryPriceOther??15)||0);
+  const free=Number(settings.freeShippingFrom)||0;
+  const shipping=subtotal!==null&&free>0&&subtotal>=free?0:zoneShipping;
   const discountedSubtotal=subtotal===null?null:Math.max(0,subtotal-discount);
   const total=discountedSubtotal===null?null:Math.round((discountedSubtotal+shipping)*100)/100;
   const gift={anonymous:body.senderAnonymous===true,recipientName:clean(body.recipientName,120),recipientPhone:clean(body.recipientPhone,40),message:clean(body.giftMessage,500)};
   const email=clean(body.email,160);
-  const customer={name,phone,address,email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1)))};
+  const customer={name,phone,address,city,shippingZone:["tuzla","kalesija"].includes(normalizedCity)?"Tuzla i Kalesija":"Ostali gradovi",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1)))};
   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
   await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8)).run();
@@ -205,8 +207,8 @@ async function api(request,env,url,ctx){
   }
   const orderLines=items.map(item=>htmlSafe(item.name)+" × "+item.qty).join("<br>");
   const adminRecipient=clean(settings.notificationEmail||env.ADMIN_EMAIL,160);
-  const orderText="Nova narudžba "+id+"\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nDostava: "+(delivery?.date||"Po dogovoru")+" "+(delivery?.label||"")+"\nUkupno: "+(total===null?"potvrđuje se":total+" KM");
-  const notifications=[sendTransactionalEmail(env,{to:adminRecipient,subject:"Nova narudžba #"+id.slice(0,8)+" – Cvjećara Magnolija",text:orderText,html:"<h2>Nova narudžba</h2><p><b>Broj:</b> "+htmlSafe(id)+"</p><p><b>Kupac:</b> "+htmlSafe(name)+"</p><p><b>Telefon:</b> "+htmlSafe(phone)+"</p><p><b>Adresa:</b> "+htmlSafe(address)+"</p><p><b>Dostava:</b> "+htmlSafe((delivery?.date||"Po dogovoru")+" "+(delivery?.label||""))+"</p><p><b>Proizvodi:</b><br>"+orderLines+"</p><p><b>Ukupno:</b> "+htmlSafe(total===null?"Potvrđuje se":total+" KM")+"</p>"})];
+  const orderText="Nova narudžba "+id+"\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nGrad: "+city+"\nDostava: +(delivery?.date||"Po dogovoru")+" "+(delivery?.label||"")+"\nUkupno: "+(total===null?"potvrđuje se":total+" KM");
+  const notifications=[sendTransactionalEmail(env,{to:adminRecipient,subject:"Nova narudžba #"+id.slice(0,8)+" – Cvjećara Magnolija",text:orderText,html:"<h2>Nova narudžba</h2><p><b>Broj:</b> "+htmlSafe(id)+"</p><p><b>Kupac:</b> "+htmlSafe(name)+"</p><p><b>Telefon:</b> "+htmlSafe(phone)+"</p><p><b>Adresa:</b> "+htmlSafe(address)+"</p><p><b>Grad:</b> "+htmlSafe(city)+"</p><p><b>Dostava:</b> "+htmlSafe((delivery?.date||"Po dogovoru")+" "+(delivery?.label||""))+"</p><p><b>Proizvodi:</b><br>"+orderLines+"</p><p><b>Ukupno:</b> "+htmlSafe(total===null?"Potvrđuje se":total+" KM")+"</p>"})];
   if(email)notifications.push(sendTransactionalEmail(env,{to:email,subject:"Zaprimili smo vašu narudžbu – Cvjećara Magnolija",text:"Poštovani, zaprimili smo vašu narudžbu "+id+". Javit ćemo vam se radi potvrde detalja i dostave.",html:"<p>Poštovani,</p><p>zaprimili smo vašu narudžbu <b>#"+htmlSafe(id.slice(0,8))+"</b>.</p><p>Javit ćemo vam se radi potvrde detalja i dostave.</p><p>Hvala što kupujete u Cvjećari Magnolija.</p>"}));
   ctx.waitUntil(Promise.all(notifications));
   return json({ok:true,id,status:"Novo",subtotal,discount,shipping,total,delivery,loyaltyPoints:customer.loyaltyPointsPending},201);
