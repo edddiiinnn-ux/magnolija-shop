@@ -120,6 +120,7 @@ async function init(){
   commerce=commerce||{};
   applyHomepageLayout(layout);
   applyLanguage();
+  setText("deliveryRatesNote",lang()==="en"?"Fast-post cash-on-delivery: Tuzla and Kalesija 7 KM · All other cities 15 KM.":"Brza pošta uz plaćanje pouzećem: Tuzla i Kalesija 7 KM · Ostali gradovi 15 KM.");
   const logo=document.querySelector(".brand img");if(logo&&settings.logo){logo.src=settings.logo;logo.alt=(settings.shopName||"Magnolija")+" logo";}
   ["shopName","footerShopName","copyrightName"].forEach(id=>setText(id,settings.shopName));
   setText("footerAddress",settings.address||"");setText("footerHours",settings.businessHours||"");
@@ -384,7 +385,7 @@ async function submitOrder(){
   const customerName=payload.senderAnonymous?"Anonimni pošiljalac":name;
   const deliveryText=data.delivery?.date?data.delivery.date+" · "+(data.delivery.label||"termin"):"Po dogovoru";
   const totalText=data.total===null?tr("priceToConfirmLabel","Potvrđuje se"):money(data.total)+(prefs?.getCurrency?.()==="EUR"?" ("+moneyKM(data.total)+")":"");
-  const message="NOVA NARUDŽBA – CVJEĆARA MAGNOLIJA\nBroj: "+data.id+"\nValuta prikaza kupcu: "+payload.displayCurrency+"\n\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nE-mail: "+payload.email+"\nPrimalac: "+(payload.recipientName||"Nije naveden")+"\nTelefon primaoca: "+(payload.recipientPhone||"Nije naveden")+"\nAnonimno prema primaocu: "+(payload.senderAnonymous?"DA":"NE")+"\n\nDostava: "+deliveryText+"\nNačin plaćanja: Pouzećem\n\nProizvodi:\n"+lines.join("\n")+"\n\nPosveta: "+(dedication||payload.giftMessage||"Nije navedena")+"\nPromotivni kod: "+(payload.couponCode||"Nije korišten")+"\nPopust: "+money(data.discount||0)+(prefs?.getCurrency?.()==="EUR"?" ("+moneyKM(data.discount||0)+")":"")+"\nDostava: "+money(data.shipping)+(prefs?.getCurrency?.()==="EUR"?" ("+moneyKM(data.shipping)+")":"")+"\nUkupno: "+totalText+"\nBodovi po završetku: "+(data.loyaltyPoints||0);
+  const message="NOVA NARUDŽBA – CVJEĆARA MAGNOLIJA\nBroj: "+data.id+"\nValuta prikaza kupcu: "+payload.displayCurrency+"\n\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nGrad: "+city+"\nE-mail: "+payload.email+"\nPrimalac: "+(payload.recipientName||"Nije naveden")+"\nTelefon primaoca: "+(payload.recipientPhone||"Nije naveden")+"\nAnonimno prema primaocu: "+(payload.senderAnonymous?"DA":"NE")+"\n\nDostava: "+deliveryText+"\nNačin plaćanja: Pouzećem\n\nProizvodi:\n"+lines.join("\n")+"\n\nPosveta: "+(dedication||payload.giftMessage||"Nije navedena")+"\nPromotivni kod: "+(payload.couponCode||"Nije korišten")+"\nPopust: "+money(data.discount||0)+(prefs?.getCurrency?.()==="EUR"?" ("+moneyKM(data.discount||0)+")":"")+"\nDostava: "+money(data.shipping)+(prefs?.getCurrency?.()==="EUR"?" ("+moneyKM(data.shipping)+")":"")+"\nUkupno: "+totalText+"\nBodovi po završetku: "+(data.loyaltyPoints||0);
   const url="https://wa.me/"+(settings.whatsapp||"38762149150")+"?text="+encodeURIComponent(message);
   if(popup)popup.location.href=url;
   status.textContent=tr("orderSuccess","Narudžba je evidentirana. Broj: ")+data.id.slice(0,8).toUpperCase()+". "+(data.loyaltyPoints>0?tr("loyaltyEarned","Nakon završetka ostvarujete ")+data.loyaltyPoints+" "+tr("points","bodova")+" ":"")+tr("orderWhatsapp","WhatsApp je otvoren radi slanja cvjećari.");
