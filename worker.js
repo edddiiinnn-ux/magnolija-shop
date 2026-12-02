@@ -101,6 +101,7 @@ async function api(request,env,url,ctx){
   const publicResources=new Set(["products","settings","content","pages","gallery","categories","layout","commerce","collections","reviews"]);
   if(!publicResources.has(resource))return json({error:"Nepoznat sadržaj."},400);
   const value=await readResource(env,resource);
+  if(resource==="products")return json((Array.isArray(value)?value:[]).map(({costPrice,internalNote,stockQty,lowStockThreshold,...publicProduct})=>publicProduct));
   if(resource==="reviews")return json((Array.isArray(value)?value:[]).filter(review=>review.approved===true));
   if(resource==="commerce")return json({deliveryEnabled:value.deliveryEnabled!==false,slots:Array.isArray(value.slots)?value.slots:[],maxAdvanceDays:Number(value.maxAdvanceDays)||45,loyaltyPointsPer10:Number(value.loyaltyPointsPer10)||1,cards:{provider:clean(value.cards?.provider||"Monri WSPay",40),enabled:false}});
   if(resource==="collections")return json((Array.isArray(value)?value:[]).filter(item=>item.active!==false));
@@ -150,7 +151,7 @@ async function api(request,env,url,ctx){
   if(requestedPayment!=="Pouzećem")return json({error:"Online kartično plaćanje još nije aktivirano. Odaberite plaćanje pouzećem dok Monri/WSPay ne dostavi produkcijske podatke."},409);
   const items=[];
   for(const entry of body.items){
-   const p=products.find(x=>x.id===clean(entry.id,100)&&x.available!==false);
+   const p=products.find(x=>x.id===clean(entry.id,100)&&x.available!==false&&x.availabilityStatus!=="unavailable");
    const qty=Math.max(1,Math.min(20,Math.floor(Number(entry.qty)||1)));
    if(!p)return json({error:"Jedan od proizvoda više nije dostupan."},400);
    const activeVariants=Array.isArray(p.variants)?p.variants.filter(v=>v.active!==false):[];
@@ -168,7 +169,8 @@ async function api(request,env,url,ctx){
    const basePrice=chosenPrice>0?chosenPrice:null;
    const extrasPrice=extras.reduce((sum,x)=>sum+x.unitPrice,0);
    const unitPrice=basePrice===null?null:basePrice+extrasPrice;
-   items.push({id:p.id,name:clean(p.name,160),qty,variantId:variant?.id||null,variantName:variant?clean(variant.name,100):"",extras,unitPrice,image:clean(p.image,500)});
+   const rawCost=variant&&variant.costPrice!==undefined?variant.costPrice:p.costPrice;const unitCost=rawCost===null||rawCost===undefined||rawCost===""?null:Math.max(0,Number(rawCost)||0);
+   items.push({id:p.id,name:clean(p.name,160),qty,variantId:variant?.id||null,variantName:variant?clean(variant.name,100):"",extras,unitPrice,unitCost,image:clean(p.image,500)});
   }
   const subtotal=items.every(x=>x.unitPrice!==null)?items.reduce((s,x)=>s+x.unitPrice*x.qty,0):null;
   const couponCode=clean(body.couponCode,40).toUpperCase();
