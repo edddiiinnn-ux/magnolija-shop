@@ -2,7 +2,6 @@ const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache
 const EDITABLE = new Set(["products","settings","content","pages","gallery"]);
 const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
 const FIRST_SETUP_HASH = "e6246c4f7a8dc1f8983060f213ad93153f77cded814f4de1b0cb35472e5ad7f2";
-async function sha256(value){const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
 const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("=","").replaceAll("+","-").replaceAll("/","_");
@@ -80,6 +79,10 @@ async function api(request,env,url){
    .bind(id,createdAt,"Novo",JSON.stringify({name,phone,address}),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8)).run();
   return json({ok:true,id,status:"Novo" },201);
  }
+ if(url.pathname==="/api/admin/status"&&request.method==="GET"){
+  const auth=await env.DB.prepare("SELECT password_hash FROM admin_auth WHERE id=1").first();
+  return json({initialized:!!auth?.password_hash});
+ }
  if(url.pathname==="/api/admin/setup"&&request.method==="POST"){
   const body=await request.json();
   const auth=await env.DB.prepare("SELECT setup_token_hash,password_hash FROM admin_auth WHERE id=1").first();
@@ -93,7 +96,8 @@ async function api(request,env,url){
   return json({ok:true,message:"Administratorska lozinka je postavljena."});
  }
  if(url.pathname==="/api/admin/login"&&request.method==="POST"){
-  const auth=await env.DB.prepare("SELECT password_hash,salt FROM admin_auth WHERE id=1").first();\n  if(!auth?.password_hash)return json({error:"Prvo postavite administratorsku lozinku na /admin-setup.html."},503);
+  const auth=await env.DB.prepare("SELECT password_hash,salt FROM admin_auth WHERE id=1").first();
+  if(!auth?.password_hash)return json({error:"Prvo postavite administratorsku lozinku na /admin-setup.html."},503);
   const body=await request.json();
   const supplied=String(body.password||"");
   if(supplied.length<12||supplied.length>128)return json({error:"Neispravna lozinka."},401);
