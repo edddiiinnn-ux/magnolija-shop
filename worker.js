@@ -393,6 +393,7 @@ async function staticFile(path,request){
  let output=upstream.body;
  if(ext==="html"&&!cleanPath.startsWith("/admin/")&&cleanPath!=="/admin.html"){
   let html=await upstream.text();
+  html=html.replace('<div class="footer-brand"><span id="footerShopName">Cvjećara Magnolija</span></div><p id="footerTagline">Cvijeće koje govori umjesto vas.</p><div class="footer-contact"><span id="footerAddress">Tuzla, Bosna i Hercegovina</span><span id="footerHours">Po dogovoru</span></div>',"");
   const requestUrl=new URL(request.url);
   html=html.replaceAll("https://magnolija-shop.edddiiinnn.workers.dev",requestUrl.origin);
   if(!html.includes('rel="canonical"')){
