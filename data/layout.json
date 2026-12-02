@@ -12,7 +12,8 @@
       "background": "#f8f3ee",
       "paddingTop": 30,
       "paddingBottom": 30,
-      "align": "left"
+      "align": "left",
+      "template": "split"
     },
     "intro": {
       "label": "Uvodni tekst",
@@ -20,7 +21,8 @@
       "background": "#f8f3ee",
       "paddingTop": 65,
       "paddingBottom": 65,
-      "align": "center"
+      "align": "center",
+      "template": "centered"
     },
     "products": {
       "label": "Ponuda proizvoda",
@@ -28,15 +30,17 @@
       "background": "#f8f3ee",
       "paddingTop": 70,
       "paddingBottom": 80,
-      "align": "left"
+      "align": "left",
+      "template": "grid-4"
     },
     "banner": {
       "label": "Dostava / poziv na kontakt",
       "visible": true,
-      "background": "#29392e",
+      "background": "#eae0d7",
       "paddingTop": 55,
       "paddingBottom": 55,
-      "align": "left"
+      "align": "left",
+      "template": "split"
     }
   }
 }
