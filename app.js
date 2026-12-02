@@ -213,7 +213,7 @@ async function submitOrder(){
   const message="NOVA NARUDŽBA – CVJEĆARA MAGNOLIJA\nBroj: "+data.id+"\n\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nE-mail: "+payload.email+"\nPrimalac: "+(payload.recipientName||"Nije naveden")+"\nTelefon primaoca: "+(payload.recipientPhone||"Nije naveden")+"\nAnonimno prema primaocu: "+(payload.senderAnonymous?"DA":"NE")+"\n\nDostava: "+deliveryText+"\nNačin plaćanja: Pouzećem\n\nProizvodi:\n"+lines.join("\n")+"\n\nPosveta: "+(dedication||payload.giftMessage||"Nije navedena")+"\nPromotivni kod: "+(data.delivery?.date?payload.couponCode||"Nije korišten":"Nije korišten")+"\nPopust: "+money(data.discount||0)+"\nDostava: "+money(data.shipping)+"\nUkupno: "+totalText+"\nBodovi po završetku: "+(data.loyaltyPoints||0);
   const url="https://wa.me/"+(settings.whatsapp||"38762149150")+"?text="+encodeURIComponent(message);
   if(popup)popup.location.href=url;
-  status.textContent="Narudžba je evidentirana. Broj narudžbe: "+data.id.slice(0,8).toUpperCase()+". WhatsApp je otvoren radi slanja cvjećari.";
+  status.textContent="Narudžba je evidentirana. Broj: "+data.id.slice(0,8).toUpperCase()+". "+(data.loyaltyPoints>0?"Nakon završetka ostvarujete "+data.loyaltyPoints+" bodova lojalnosti. ":"")+"WhatsApp je otvoren radi slanja cvjećari.";
   status.classList.add("success");cart=[];appliedCoupon=null;saveCart();closeCart();
   if(byId("couponStatus"))byId("couponStatus").textContent="";
  }catch(error){if(popup)popup.close();status.textContent=error.message;status.classList.remove("success");}
