@@ -69,9 +69,11 @@ function switchTab(tab){
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
  if(tab==="orders") loadOrders().catch(e=>showStatus(e.message,true));
   if(tab==="dashboard") renderDashboard();
+ if(tab==="business") renderBusinessCenter();
  if(tab==="preview") loadVisualPreview().catch(e=>{visualMessage("Greška pri učitavanju web-shopa: "+e.message);});
 }
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+$("businessRefresh")?.addEventListener("click",()=>loadOrders().then(renderBusinessCenter).catch(e=>showStatus(e.message,true)));
 
 const adminNavSearch=$("adminNavSearch");
 function filterAdminNavigation(){
@@ -116,6 +118,25 @@ function renderDashboard(){
  if(recent)recent.innerHTML=orders.slice(0,6).length?orders.slice(0,6).map(o=>'<div class="dashboard-order"><div><strong>#'+esc(String(o.id||"").slice(0,8).toUpperCase())+'</strong><span>'+esc(o.customer?.name||"Kupac")+'</span><small>'+esc(o.createdAt?new Date(o.createdAt).toLocaleString("bs-BA"):"")+'</small></div><div><b>'+esc(o.total===null?"Na upit":moneyValue(o.total))+'</b><small class="order-status-pill">'+esc(o.status||"Novo")+'</small></div></div>').join(""):'<p class="dashboard-empty">Još nema evidentiranih narudžbi.</p>';
  const stock=$("dashboardLowStock");
  if(stock)stock.innerHTML=low.length?low.slice(0,7).map(p=>'<div class="dashboard-stock"><span>'+esc(p.name||"Proizvod")+'</span><strong>'+esc(Number(p.stockQty)||0)+' kom.</strong></div>').join(""):'<p class="dashboard-empty">Nema proizvoda ispod zadanog praga zalihe.</p>';
+}
+function renderBusinessCenter(){
+ const orders=state.orders||[],products=state.data.products||[];
+ const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo"}).format(new Date());
+ const pending=orders.filter(o=>["Novo","Potvrđeno"].includes(o.status));
+ const preparing=orders.filter(o=>o.status==="U pripremi");
+ const dispatched=orders.filter(o=>o.status==="Poslano");
+ const todayDeliveries=orders.filter(o=>String(o.customer?.delivery?.date||"").slice(0,10)===todayKey&&o.status!=="Otkazano"&&o.status!=="Završeno");
+ const low=products.filter(p=>p.available!==false&&p.stockQty!==null&&p.stockQty!==undefined&&Number(p.stockQty)<=Number(p.lowStockThreshold??2));
+ const fmt=v=>Number(v||0).toLocaleString("bs-BA",{maximumFractionDigits:2})+" KM";
+ const k=$("businessKpis");
+ if(k)k.innerHTML=[["Nove / potvrđene",pending.length,"čekaju odluku"],["U pripremi",preparing.length,"za pripremu"],["Poslane",dispatched.length,"u dostavi"],["Dostave danas",todayDeliveries.length,"prema unesenom datumu"],["Niska zaliha",low.length,"proizvoda za provjeru"]].map(([a,b,c])=>'<article class="business-kpi"><span>'+esc(a)+'</span><strong>'+esc(b)+'</strong><small>'+esc(c)+'</small></article>').join("");
+ const priority=$("businessPriorities");
+ const queue=[...pending,...preparing].slice(0,8);
+ if(priority)priority.innerHTML=queue.length?queue.map(o=>'<div class="business-list-row"><div><strong>#'+esc(String(o.id||"").slice(0,8).toUpperCase())+' · '+esc(o.customer?.name||"Kupac")+'</strong><small>'+esc(o.customer?.city||"Grad nije naveden")+' · '+esc(o.createdAt?new Date(o.createdAt).toLocaleString("bs-BA"):"")+'</small></div><span class="business-status">'+esc(o.status||"Novo")+'</span></div>').join(""):'<p class="dashboard-empty">Nema narudžbi koje čekaju obradu.</p>';
+ const deliveries=$("businessDeliveries");
+ if(deliveries)deliveries.innerHTML=todayDeliveries.length?todayDeliveries.map(o=>'<div class="business-list-row"><div><strong>'+esc(o.customer?.delivery?.label||"Termin po dogovoru")+' · '+esc(o.customer?.name||"Kupac")+'</strong><small>'+esc(o.customer?.city||"")+' · '+esc(o.customer?.address||"Adresa nije navedena")+'</small></div><span class="business-status">'+esc(o.status||"")+'</span></div>').join(""):'<p class="dashboard-empty">Nema evidentiranih dostava za danas.</p>';
+ const stock=$("businessStock");
+ if(stock)stock.innerHTML=low.length?low.slice(0,8).map(p=>'<div class="business-list-row"><div><strong>'+esc(p.name||"Proizvod")+'</strong><small>Prag: '+esc(p.lowStockThreshold??2)+' kom.</small></div><span class="business-status">'+esc(Number(p.stockQty)||0)+' kom.</span></div>').join(""):'<p class="dashboard-empty">Nema proizvoda ispod zadanog praga zalihe.</p>';
 }
 function updateStats(){
  $("statProducts").textContent=state.data.products?.length||0;
@@ -332,6 +353,7 @@ async function loadOrders(){
  knownOrderIds=new Set(fresh.map(o=>o.id));
  state.orders=fresh;renderOrders();updateStats();
  if(state.tab==="dashboard")renderDashboard();
+ if(state.tab==="business")renderBusinessCenter();
  if(incoming.length)notifyNewOrders(incoming);
 }
 function startOrderPolling(){
