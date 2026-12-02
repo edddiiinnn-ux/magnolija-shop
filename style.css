@@ -491,3 +491,6 @@ dialog#cartPanel.cart-panel.open{transform:translateX(0)}
 dialog#cartPanel.cart-panel::backdrop{background:rgba(0,0,0,.52)}
 body.cart-is-open{overflow:hidden}
 @media(max-width:600px){dialog#cartPanel.cart-panel{padding:22px 17px 28px!important}}
+
+
+.availability-pill{display:inline-block;margin:0 0 8px;padding:5px 8px;background:#f3ece5;color:#7c6256;font-size:9px;letter-spacing:.04em}.availability-pill.is-unavailable{background:#f7e9e6;color:#985d54}.availability-pill.is-made-to-order{background:#edf0e9;color:#52694f}.add:disabled{opacity:.5;cursor:not-allowed}
