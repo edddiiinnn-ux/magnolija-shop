@@ -1,0 +1,43 @@
+
+[
+  {
+    "id": "buket-crveni",
+    "name": "Buket crvenih ruža i lala",
+    "category": "Buketi",
+    "description": "Elegantna kombinacija crvenih ruža, lala i nježnih detalja.",
+    "price": 0,
+    "image": "/uploads/buket-crveni.jpg",
+    "featured": true,
+    "available": true
+  },
+  {
+    "id": "box-roze",
+    "name": "Cvjetni box s medvjedićem",
+    "category": "Cvjetni box",
+    "description": "Romantičan aranžman u nježnim ružičastim tonovima.",
+    "price": 0,
+    "image": "/uploads/box-roze.jpg",
+    "featured": true,
+    "available": true
+  },
+  {
+    "id": "aranazman-roze",
+    "name": "Roze cvjetna čarolija",
+    "category": "Aranžmani",
+    "description": "Bogati aranžman u ružičastim tonovima.",
+    "price": 0,
+    "image": "/uploads/aranazman-roze.webp",
+    "featured": true,
+    "available": true
+  },
+  {
+    "id": "buket-plavi",
+    "name": "Plavi buket nježnosti",
+    "category": "Buketi",
+    "description": "Poseban buket u plavim i bijelim tonovima.",
+    "price": 0,
+    "image": "/uploads/buket-plavi.webp",
+    "featured": false,
+    "available": true
+  }
+]
