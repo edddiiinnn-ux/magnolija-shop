@@ -103,7 +103,7 @@ async function api(request,env,url){
   }
   if(request.method==="POST"&&resource==="image"){
    const body=await request.json();
-   if(!/^image\\/(jpeg|png|webp)$/.test(body.contentType||"")||typeof body.base64!=="string"||body.base64.length>700000)return json({error:"Fotografija mora biti JPG, PNG ili WEBP do 500 KB."},400);
+   if(!["image/jpeg","image/png","image/webp"].includes(body.contentType)||typeof body.base64!=="string"||body.base64.length>700000)return json({error:"Fotografija mora biti JPG, PNG ili WEBP do 500 KB."},400);
    const id=crypto.randomUUID();
    await env.DB.prepare("INSERT INTO media(id,content_type,data_base64,created_at) VALUES(?,?,?,?)").bind(id,body.contentType,body.base64,new Date().toISOString()).run();
    return json({ok:true,url:"/api/media?id="+id});
