@@ -152,7 +152,7 @@
   }
   function editCollection(id){
     const c=collections.find(x=>x.id===id);if(!c)return;
-    editingCollectionId=id;$("collectionTitle").value=c.title;$("collectionDescription").value=c.description||"";$("collectionImage").value=c.image||"";
+    editingCollectionId=id;$("collectionTitle").value=c.title;$("collectionTitleEn").value=c.titleEn||"";$("collectionDescription").value=c.description||"";$("collectionDescriptionEn").value=c.descriptionEn||"";$("collectionImage").value=c.image||"";
     $("collectionStart").value=c.startsAt?.slice(0,10)||"";$("collectionEnd").value=c.endsAt?.slice(0,10)||"";$("collectionActive").checked=c.active!==false;
     populateCollectionProducts();[...$("collectionProducts").options].forEach(o=>o.selected=(c.productIds||[]).includes(o.value));
     $("collectionCancel").classList.remove("hidden");$("collectionForm").scrollIntoView({behavior:"smooth",block:"center"});
@@ -161,7 +161,7 @@
     event.preventDefault();
     const title=$("collectionTitle").value.trim(),selected=[...$("collectionProducts").selectedOptions].map(o=>o.value);
     if(!title||!selected.length){status("Unesite naziv i odaberite najmanje jedan proizvod za kolekciju.",true);return;}
-    const item={id:editingCollectionId||"collection-"+slug(title),title,description:$("collectionDescription").value.trim(),image:$("collectionImage").value.trim(),startsAt:asDate($("collectionStart").value),endsAt:$("collectionEnd").value?$("collectionEnd").value+"T23:59:59.999Z":"",productIds:selected,active:$("collectionActive").checked};
+    const item={id:editingCollectionId||"collection-"+slug(title),title,titleEn:$("collectionTitleEn").value.trim(),description:$("collectionDescription").value.trim(),descriptionEn:$("collectionDescriptionEn").value.trim(),image:$("collectionImage").value.trim(),startsAt:asDate($("collectionStart").value),endsAt:$("collectionEnd").value?$("collectionEnd").value+"T23:59:59.999Z":"",productIds:selected,active:$("collectionActive").checked};
     try{const next=editingCollectionId?collections.map(x=>x.id===editingCollectionId?item:x):[item,...collections];await api("collections","PUT",next);collections=next;renderCollections();resetCollectionForm();status("Sezonska kolekcija je sačuvana.");}
     catch(error){status(error.message,true);}
   }
