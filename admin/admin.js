@@ -70,6 +70,35 @@ function switchTab(tab){
  if(tab==="preview") loadVisualPreview().catch(e=>{visualMessage("Greška pri učitavanju web-shopa: "+e.message);});
 }
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+
+const adminNavSearch=$("adminNavSearch");
+function filterAdminNavigation(){
+ const query=(adminNavSearch?.value||"").trim().toLocaleLowerCase("bs");
+ document.querySelectorAll(".tab-group").forEach(group=>{
+  let visible=0;
+  group.querySelectorAll(".tab").forEach(button=>{
+   const haystack=(button.textContent+" "+(button.dataset.search||"")).toLocaleLowerCase("bs");
+   const match=!query||haystack.includes(query);
+   button.hidden=!match;if(match)visible++;
+  });
+  group.hidden=visible===0;
+ });
+}
+if(adminNavSearch){
+ adminNavSearch.addEventListener("input",filterAdminNavigation);
+ adminNavSearch.addEventListener("keydown",event=>{
+  if(event.key==="Enter"){
+   const first=[...document.querySelectorAll(".tab:not([hidden])")][0];
+   if(first){switchTab(first.dataset.tab);adminNavSearch.value="";filterAdminNavigation();adminNavSearch.blur();}
+  }else if(event.key==="Escape"){adminNavSearch.value="";filterAdminNavigation();adminNavSearch.blur();}
+ });
+ document.addEventListener("keydown",event=>{
+  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){
+   event.preventDefault();adminNavSearch.focus();adminNavSearch.select();
+  }
+ });
+}
+
 function renderDashboard(){
  const products=state.data.products||[],orders=state.orders||[];
  const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo"}).format(new Date()),monthKey=todayKey.slice(0,7);
