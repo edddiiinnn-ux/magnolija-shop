@@ -116,7 +116,15 @@ async function init(){
 function applyHomepageLayout(config){
  const selectors={hero:".hero",intro:".intro",products:".products-section",banner:".banner"};
  const main=document.querySelector("main");
- if(main&&Array.isArray(config.order)){config.order.forEach(key=>{const el=main.querySelector(selectors[key]);if(el)main.appendChild(el);});}
+ if(main){
+  // Reorder only CMS-managed sections, keeping fixed sections (collections,
+  // reviews and any future sections) after them in their original order.
+  const managedOrder=Array.isArray(config.order)?config.order.filter((key,index,array)=>selectors[key]&&array.indexOf(key)===index):Object.keys(selectors);
+  const managedElements=managedOrder.map(key=>main.querySelector(selectors[key])).filter(Boolean);
+  const fixedSections=[...main.children].filter(el=>!managedElements.includes(el));
+  const anchor=fixedSections[0]||null;
+  managedElements.forEach(el=>main.insertBefore(el,anchor));
+ }
  for(const [key,selector] of Object.entries(selectors)){
   const el=document.querySelector(selector);if(!el)continue;
   const section=config.sections?.[key]||{};el.hidden=section.visible===false;
