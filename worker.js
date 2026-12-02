@@ -92,6 +92,19 @@ async function api(request,env,url){
   const bytes=Uint8Array.from(atob(row.data_base64),c=>c.charCodeAt(0));
   return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public,max-age=86400","x-content-type-options":"nosniff"}});
  }
+ if(url.pathname==="/api/delivery/availability"&&request.method==="GET"){
+  const date=clean(url.searchParams.get("date"),10),valid=/^\\d{4}-\\d{2}-\\d{2}$/.test(date);
+  if(!valid)return json({error:"Odaberite ispravan datum."},400);
+  const commerce=await readResource(env,"commerce"),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"}),maxDays=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45)),latest=new Date(Date.now()+maxDays*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
+  if(date<today||date>latest)return json({error:"Datum nije u dozvoljenom periodu."},400);
+  const slots=Array.isArray(commerce.slots)?commerce.slots.filter(slot=>slot.active!==false):[],capacity=Math.max(1,Math.min(100,Number(commerce.maxOrdersPerSlot)||4));
+  const availability=await Promise.all(slots.map(async slot=>{
+   const row=await env.DB.prepare("SELECT COUNT(*) AS count FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?").bind(date,clean(slot.id,40)).first();
+   const booked=Number(row?.count||0),remaining=Math.max(0,capacity-booked);
+   return {id:clean(slot.id,40),label:clean(slot.label,60),capacity,booked,remaining,available:remaining>0};
+  }));
+  return json({date,slots:availability});
+ }
  if(url.pathname==="/api/coupons/validate"&&request.method==="POST"){
   const body=await request.json(),code=clean(body.code,40).toUpperCase(),subtotal=Math.max(0,Number(body.subtotal)||0);
   if(!code)return json({error:"Unesite promotivni kod."},400);
