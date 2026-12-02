@@ -264,20 +264,64 @@
     }
   });
 
+  const categoryStructure = [
+    {id:"main-buketi",name:"Buketi i cvjetni aranžmani",nameEn:"Bouquets & floral arrangements",sortOrder:1},
+    {id:"main-biljke",name:"Saksijsko cvijeće i sobne biljke",nameEn:"Potted flowers & indoor plants",sortOrder:2},
+    {id:"main-pokloni",name:"Pokloni i gift box",nameEn:"Gifts & gift boxes",sortOrder:3},
+    {id:"main-prilike",name:"Ljubav i posebne prilike",nameEn:"Love & special occasions",sortOrder:4},
+    {id:"main-saucesce",name:"Saučešće i posljednji pozdrav",nameEn:"Sympathy & condolences",sortOrder:5},
+    {id:"main-vjencanja",name:"Vjenčanja i događaji",nameEn:"Weddings & events",sortOrder:6},
+    {id:"buketi",name:"Buketi",nameEn:"Bouquets",parentId:"main-buketi",sortOrder:1},
+    {id:"ruze",name:"Ruže",nameEn:"Roses",parentId:"main-buketi",sortOrder:2},
+    {id:"cvjetni-box",name:"Cvjetni box",nameEn:"Flower boxes",parentId:"main-buketi",sortOrder:3},
+    {id:"aranzmani",name:"Aranžmani",nameEn:"Arrangements",parentId:"main-buketi",sortOrder:4},
+    {id:"orhideje",name:"Orhideje",nameEn:"Orchids",parentId:"main-biljke",sortOrder:1},
+    {id:"sobne-zelene-biljke",name:"Sobne zelene biljke",nameEn:"Indoor foliage plants",parentId:"main-biljke",sortOrder:2},
+    {id:"cvjetnice",name:"Cvjetnice",nameEn:"Flowering plants",parentId:"main-biljke",sortOrder:3},
+    {id:"sukulenti-kaktusi",name:"Sukulenti i kaktusi",nameEn:"Succulents & cacti",parentId:"main-biljke",sortOrder:4},
+    {id:"bonsai",name:"Bonsai",nameEn:"Bonsai",parentId:"main-biljke",sortOrder:5},
+    {id:"gift-box-pokloni",name:"Gift box & pokloni",nameEn:"Gift boxes & gifts",parentId:"main-pokloni",sortOrder:1},
+    {id:"medvjedici",name:"Medvjedići i plišane igračke",nameEn:"Teddy bears & plush toys",parentId:"main-pokloni",sortOrder:2},
+    {id:"cokolade-slatkisi",name:"Čokolade i slatkiši",nameEn:"Chocolate & sweets",parentId:"main-pokloni",sortOrder:3},
+    {id:"cvijece-poklon",name:"Cvijeće + poklon",nameEn:"Flowers + gifts",parentId:"main-pokloni",sortOrder:4},
+    {id:"personalizovani-pokloni",name:"Personalizovani pokloni",nameEn:"Personalised gifts",parentId:"main-pokloni",sortOrder:5},
+    {id:"rodjendani",name:"Rođendani",nameEn:"Birthdays",parentId:"main-prilike",sortOrder:1},
+    {id:"godisnjice",name:"Godišnjice",nameEn:"Anniversaries",parentId:"main-prilike",sortOrder:2},
+    {id:"valentinovo",name:"Valentinovo",nameEn:"Valentine’s Day",parentId:"main-prilike",sortOrder:3},
+    {id:"dan-zena",name:"Dan žena",nameEn:"International Women’s Day",parentId:"main-prilike",sortOrder:4},
+    {id:"rodjenje-djeteta",name:"Rođenje djeteta",nameEn:"New baby",parentId:"main-prilike",sortOrder:5},
+    {id:"zahvalnice",name:"Zahvalnice",nameEn:"Thank-you gifts",parentId:"main-prilike",sortOrder:6},
+    {id:"vijenci",name:"Vijenci",nameEn:"Wreaths",parentId:"main-saucesce",sortOrder:1},
+    {id:"buketi-saucesce",name:"Buketi za saučešće",nameEn:"Sympathy bouquets",parentId:"main-saucesce",sortOrder:2},
+    {id:"aranzmani-saucesce",name:"Aranžmani za saučešće",nameEn:"Sympathy arrangements",parentId:"main-saucesce",sortOrder:3},
+    {id:"vjencani-buketi",name:"Vjenčani buketi",nameEn:"Wedding bouquets",parentId:"main-vjencanja",sortOrder:1},
+    {id:"dekoracija-stolova",name:"Dekoracija stolova",nameEn:"Table decorations",parentId:"main-vjencanja",sortOrder:2},
+    {id:"dekoracija-prostora",name:"Dekoracija prostora",nameEn:"Venue decorations",parentId:"main-vjencanja",sortOrder:3}
+  ];
+  const normCategory = value => String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("bs").trim();
+  function categoryParentOptions(categories, selected="") {
+    return '<option value="">Glavna kategorija (bez nadređene)</option>' +
+      categories.filter(c=>c.id!==selected).sort((a,b)=>Number(a.sortOrder||999)-Number(b.sortOrder||999))
+        .map(c=>'<option value="'+esc(c.id)+'">'+(c.parentId?'— ':'')+esc(c.name)+'</option>').join("");
+  }
   async function loadCategories() {
     const [categories, products] = await Promise.all([api("categories"), api("products")]);
     const target = $("categoryManagerList");
     if (!target) return;
     const sorted = categories.slice().sort((a, b) => Number(a.sortOrder || 999) - Number(b.sortOrder || 999));
+    const newParent=$("newCategoryParent");
+    if(newParent){const selected=newParent.value;newParent.innerHTML=categoryParentOptions(sorted);newParent.value=selected;}
     if (!sorted.length) {
       target.innerHTML = '<div class="empty">Još nema kategorija. Dodajte prvu kategoriju iznad.</div>';
       return;
     }
     target.innerHTML = sorted.map((category, index) => {
-      const count = products.filter(p => String(p.category).toLocaleLowerCase("bs") === String(category.name).toLocaleLowerCase("bs")).length;
-      return '<article class="category-manager-row" data-category-id="' + esc(category.id) + '">' +
+      const count = products.filter(p => normCategory(p.category) === normCategory(category.name)).length;
+      const parentChoices=categoryParentOptions(sorted,category.id).replace('value="'+esc(category.parentId||"")+'"','value="'+esc(category.parentId||"")+'" selected');
+      return '<article class="category-manager-row '+(category.parentId?'is-subcategory':'is-main-category')+'" data-category-id="' + esc(category.id) + '">' +
         '<div class="category-main"><label>Naziv kategorije<input data-category-name value="' + esc(category.name) + '" maxlength="60"></label>' +
         '<label>Category name (English)<input data-category-name-en value="' + esc(category.nameEn||"") + '" maxlength="60" placeholder="English category name"></label>' +
+        '<label>Nadređena kategorija<select data-category-parent>'+parentChoices+'</select></label>' +
         '<label>Redoslijed<input data-category-order type="number" min="1" step="1" value="' + (Number(category.sortOrder) || index + 1) + '"></label></div>' +
         '<div class="category-row-actions"><span class="category-count">' + count + ' proizvoda</span>' +
         '<label class="category-active"><input data-category-active type="checkbox" ' + (category.active !== false ? "checked" : "") + '> Prikazuj u filterima</label>' +
@@ -287,11 +331,18 @@
       const row = button.closest("[data-category-id]"), id = row.dataset.categoryId;
       const oldCategory = sorted.find(item => item.id === id);
       const newName = row.querySelector("[data-category-name]").value.trim();
+      const parentId=row.querySelector("[data-category-parent]").value||null;
       if (!newName) { status("Naziv kategorije ne može biti prazan.", true); return; }
+      if(parentId===id){status("Kategorija ne može biti nadređena samoj sebi.",true);return;}
+      const descendants=new Set();
+      const collect=idValue=>sorted.filter(c=>c.parentId===idValue).forEach(c=>{descendants.add(c.id);collect(c.id);});
+      collect(id);
+      if(descendants.has(parentId)){status("Nije moguće postaviti podkategoriju kao nadređenu kategoriji iznad nje.",true);return;}
+      if(sorted.some(c=>c.id!==id&&normCategory(c.name)===normCategory(newName))){status("Kategorija s tim nazivom već postoji.",true);return;}
       try {
         const updatedCategories = sorted.map(item => item.id === id ? {
           ...item, name: newName, nameEn: row.querySelector("[data-category-name-en]").value.trim(),
-          sortOrder: Math.max(1, Number(row.querySelector("[data-category-order]").value) || 1),
+          parentId, sortOrder: Math.max(1, Number(row.querySelector("[data-category-order]").value) || 1),
           active: row.querySelector("[data-category-active]").checked
         } : item);
         if (newName !== oldCategory.name) {
@@ -299,23 +350,26 @@
           await api("products", "PUT", updatedProducts);
         }
         await api("categories", "PUT", updatedCategories);
-        reloadAfterSave("Kategorija i povezani proizvodi su ažurirani.");
+        reloadAfterSave("Kategorija, hijerarhija i povezani proizvodi su ažurirani.");
       } catch (error) { status(error.message, true); }
     }));
     target.querySelectorAll("[data-category-delete]").forEach(button => button.addEventListener("click", async () => {
       const row = button.closest("[data-category-id]"), id = row.dataset.categoryId;
       const category = sorted.find(item => item.id === id);
-      const linked = products.filter(p => p.category === category.name);
-      if (!confirm("Obrisati kategoriju „" + category.name + "“? " + linked.length + " proizvoda bit će premješteno u kategoriju „Ostalo“.")) return;
+      const children=sorted.filter(c=>c.parentId===id);
+      const linked = products.filter(p => normCategory(p.category) === normCategory(category.name));
+      const fallback=category.parentId?sorted.find(c=>c.id===category.parentId):null;
+      const fallbackName=fallback?.name||"Ostalo";
+      if (!confirm("Obrisati kategoriju „" + category.name + "“? "+children.length+" podkategorija će biti premješteno na nivo iznad, a "+linked.length+" proizvoda u „"+fallbackName+"“.")) return;
       try {
-        const nextProducts = products.map(p => p.category === category.name ? { ...p, category: "Ostalo" } : p);
-        const nextCategories = sorted.filter(item => item.id !== id);
-        if (linked.length && !nextCategories.some(item => item.name === "Ostalo")) {
+        const nextProducts = products.map(p => normCategory(p.category) === normCategory(category.name) ? { ...p, category: fallbackName } : p);
+        let nextCategories = sorted.filter(item => item.id !== id).map(c=>c.parentId===id?{...c,parentId:category.parentId||null}:c);
+        if (linked.length && !fallback && !nextCategories.some(item => normCategory(item.name) === "ostalo")) {
           nextCategories.push({ id: "ostalo", name: "Ostalo", sortOrder: nextCategories.length + 1, active: true });
         }
         if (linked.length) await api("products", "PUT", nextProducts);
         await api("categories", "PUT", nextCategories);
-        reloadAfterSave("Kategorija je uklonjena. Proizvodi su sačuvani u kategoriji Ostalo.");
+        reloadAfterSave("Kategorija je uklonjena. Proizvodi i podkategorije su sačuvani.");
       } catch (error) { status(error.message, true); }
     }));
   }
@@ -325,15 +379,41 @@
     if (!name) return;
     try {
       const categories = await api("categories");
-      if (categories.some(c => String(c.name).toLocaleLowerCase("bs") === name.toLocaleLowerCase("bs"))) {
+      if (categories.some(c => normCategory(c.name) === normCategory(name))) {
         throw new Error("Kategorija s tim nazivom već postoji.");
       }
-      categories.push({ id: slug(name) || "kategorija-" + Date.now(), name, sortOrder: categories.length + 1, active: true });
+      const parentId=$("newCategoryParent")?.value||null;
+      categories.push({ id: slug(name) || "kategorija-" + Date.now(), name, nameEn:$("newCategoryNameEn")?.value.trim()||"", parentId, sortOrder: categories.filter(c=>c.parentId===parentId).length + 1, active: true });
       await api("categories", "PUT", categories);
       reloadAfterSave("Nova kategorija je dodana.");
     } catch (error) { status(error.message, true); }
   });
-
+  $("installCategoryStructure")?.addEventListener("click",async()=>{
+    const button=$("installCategoryStructure");if(button)button.disabled=true;
+    try{
+      const categories=await api("categories");
+      const byName=new Map(categories.map(c=>[normCategory(c.name),c]));
+      const ids=new Map();
+      for(const def of categoryStructure){
+        const existing=byName.get(normCategory(def.name));
+        const item=existing?{...existing}:{id:def.id,name:def.name,nameEn:def.nameEn,active:true};
+        if(!existing)categories.push(item);
+        item.parentId=def.parentId||null;
+        item.sortOrder=def.sortOrder;
+        if(!item.nameEn)item.nameEn=def.nameEn;
+        ids.set(def.id,item.id);
+        byName.set(normCategory(def.name),item);
+      }
+      for(const item of categories){
+        const def=categoryStructure.find(d=>d.id===item.id);
+        if(def?.parentId)item.parentId=ids.get(def.parentId)||def.parentId;
+      }
+      await api("categories","PUT",categories);
+      status("Preporučene glavne kategorije i podkategorije su postavljene. Postojeći proizvodi su sačuvani; sada ih možeš rasporediti u odgovarajuće podkategorije.");
+      await loadCategories();
+    }catch(error){status(error.message,true);}
+    finally{if(button)button.disabled=false;}
+  });
   async function loadMedia() {
     const target = $("mediaLibrary");
     const summary = $("mediaSummary");
@@ -458,7 +538,7 @@
       const categories = await api("categories");
       const existing = categories.find(c => String(c.name || "").toLocaleLowerCase("bs") === "gift box & pokloni");
       if (existing) { status("Kategorija „Gift box & pokloni” već postoji."); return; }
-      categories.push({ id: "gift-box-pokloni", name: "Gift box & pokloni", nameEn: "Gift boxes & gifts", sortOrder: categories.length + 1, active: true });
+      categories.push({ id: "gift-box-pokloni", name: "Gift box & pokloni", nameEn: "Gift boxes & gifts", parentId: categories.find(c=>c.id==="main-pokloni")?.id||null, sortOrder: categories.filter(c=>c.parentId==="main-pokloni").length+1, active: true });
       await api("categories", "PUT", categories);
       status("Kategorija „Gift box & pokloni” je dodana. Sada joj možete dodijeliti proizvode.");
       await loadCategories();
