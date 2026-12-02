@@ -80,5 +80,8 @@
   "orderFailedMessage": "Narudžbu trenutno nije moguće poslati. Pokušajte ponovo ili nas kontaktirajte putem WhatsAppa.",
   "sendingOrderLabel": "Slanje narudžbe…",
   "orderMissingPriceMessage": "Za proizvode označene cijenom na upit, konačan iznos potvrđujemo prije dostave.",
-  "whatsappHandoffMessage": "Otvoren je WhatsApp s pripremljenom narudžbom. Pritisnite POŠALJI u WhatsAppu da biste je poslali cvjećari."
+  "whatsappHandoffMessage": "Otvoren je WhatsApp s pripremljenom narudžbom. Pritisnite POŠALJI u WhatsAppu da biste je poslali cvjećari.",
+  "orderSendingToAdmin": "Šaljemo narudžbu i otvaramo WhatsApp. Pritisnite Pošalji u WhatsAppu.",
+  "orderSavedMessage": "Narudžba je zabilježena. WhatsApp je otvoren – pritisnite Pošalji da obavijestite cvjećaru.",
+  "orderFallbackMessage": "WhatsApp je otvoren s pripremljenom narudžbom. Pritisnite Pošalji."
 }
