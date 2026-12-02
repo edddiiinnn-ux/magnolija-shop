@@ -57,18 +57,14 @@
     setText("footerShopName", settings.shopName || "Cvjećara Magnolija");
     setText("footerTagline", isEnglish()?(settings.taglineEn||t("footerTagline","Flowers that speak for you.")): (settings.tagline||""));
     setText("footerAddress", settings.address || "");
-    {setText("footerLegalName",settings.registeredBusinessName||"");setText("footerLegalOwner",settings.businessOwner||"");setText("footerLegalAddress",settings.businessAddress||settings.address||"");setText("footerLegalJib",settings.businessJib||"");const footerJibRow=$("footerJibRow");if(footerJibRow)footerJibRow.hidden=!settings.businessJib;const aboutJibRow=$("aboutJibRow");if(aboutJibRow)aboutJibRow.hidden=!settings.businessJib;
-    const footerLegalEmail=$("footerEmailLink");if(footerLegalEmail){footerLegalEmail.textContent=settings.email||"";footerLegalEmail.href=settings.email?"mailto:"+settings.email:"#";footerLegalEmail.hidden=!settings.email;}
+    setText("footerLegalName",settings.registeredBusinessName||"");
+    setText("footerLegalAddress",settings.businessAddress||settings.address||"");
     const footerMaps=$("footerMapsLink");if(footerMaps){footerMaps.href=settings.mapsUrl||"#";footerMaps.hidden=!settings.mapsUrl;}
     const footerCompany=$("footerCompanyLink");if(footerCompany){footerCompany.href=settings.companyProfileUrl||"#";footerCompany.hidden=!settings.companyProfileUrl;}
-    setText("aboutLegalName",settings.registeredBusinessName||"");setText("aboutLegalOwner",settings.businessOwner||"");setText("aboutLegalAddress",settings.businessAddress||settings.address||"");setText("aboutLegalJib",settings.businessJib||"");
-    const aboutCompany=$("aboutCompanyLink");if(aboutCompany){aboutCompany.href=settings.companyProfileUrl||"#";aboutCompany.hidden=!settings.companyProfileUrl;}
-    const aboutMaps=$("aboutMapsLink");if(aboutMaps){aboutMaps.href=settings.mapsUrl||"#";aboutMaps.hidden=!settings.mapsUrl;}}
-    setText("footerLegalName",settings.registeredBusinessName||"");setText("footerLegalOwner",settings.businessOwner||"");setText("footerLegalAddress",settings.businessAddress||settings.address||"");setText("footerLegalJib",settings.businessJib||"");
-    const legalEmail=$("footerEmailLink");if(legalEmail){legalEmail.textContent=settings.email||"";legalEmail.href=settings.email?"mailto:"+settings.email:"#";legalEmail.hidden=!settings.email;}
-    const mapsLink=$("footerMapsLink");if(mapsLink){mapsLink.href=settings.mapsUrl||"#";mapsLink.hidden=!settings.mapsUrl;}
-    const companyLink=$("footerCompanyLink");if(companyLink){companyLink.href=settings.companyProfileUrl||"#";companyLink.hidden=!settings.companyProfileUrl;}
-    setText("aboutLegalName",settings.registeredBusinessName||"");setText("aboutLegalOwner",settings.businessOwner||"");setText("aboutLegalAddress",settings.businessAddress||settings.address||"");setText("aboutLegalJib",settings.businessJib||"");
+    setText("aboutLegalName",settings.registeredBusinessName||"");
+    setText("aboutLegalOwner",settings.businessOwner||"");
+    setText("aboutLegalAddress",settings.businessAddress||settings.address||"");
+    setText("aboutLegalJib",settings.businessJib||"");
     const aboutCompany=$("aboutCompanyLink");if(aboutCompany){aboutCompany.href=settings.companyProfileUrl||"#";aboutCompany.hidden=!settings.companyProfileUrl;}
     const aboutMaps=$("aboutMapsLink");if(aboutMaps){aboutMaps.href=settings.mapsUrl||"#";aboutMaps.hidden=!settings.mapsUrl;}
     setText("footerHours", settings.businessHours || "");
