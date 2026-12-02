@@ -428,6 +428,7 @@ function visualPanelShow({kind,label,resource,key,productId=null,text="",preview
  $("visualSectionControls")?.classList.toggle("hidden",kind!=="section");
  $("visualText").value=text;
  $("visualImageFile").value="";
+ const imageUrlField=$("visualImageUrl");if(imageUrlField)imageUrlField.value="";
  if(kind==="section")loadVisualSectionControls(sectionKey);
  $("visualHelp").textContent=kind==="text"?"Možeš mijenjati tekst direktno u pregledu ili u polju ovdje, zatim pritisni Sačuvaj tekst.":kind==="image"?"Odaberi novu fotografiju. Nakon učitavanja automatski će se sačuvati.":kind==="section"?"Promijeni izgled, vidljivost ili redoslijed odabrane sekcije i sačuvaj.":"Ovaj proizvod možeš urediti kroz obrazac za naziv, opis, cijenu, fotografiju i vidljivost.";
 }
@@ -734,6 +735,21 @@ $("visualImageFile")?.addEventListener("change",async event=>{
   }else next={...state.data[resource],[key]:url};
   await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Fotografija je sačuvana.");showStatus("Fotografija je uspješno promijenjena.");await loadVisualPreview();
  }
+ catch(error){showStatus(error.message,true);}
+});
+$("saveVisualImageUrl")?.addEventListener("click",async()=>{
+ if(!visualCurrent||visualCurrent.kind!=="image")return;
+ const raw=$("visualImageUrl")?.value.trim()||"";
+ let parsed;
+ try{parsed=new URL(raw,location.origin);}catch{showStatus("Unesite ispravan link fotografije.",true);return;}
+ if(!["https:","http:"].includes(parsed.protocol)){showStatus("Link mora počinjati sa HTTPS ili HTTP.",true);return;}
+ const url=raw.startsWith("/")?raw:parsed.href,{resource,key}=visualCurrent;
+ let next;
+ if(resource==="gallery"||resource==="collections"){
+  next=[...(state.data[resource]||[])];
+  next[Number(key)]={...next[Number(key)],image:url};
+ }else next={...state.data[resource],[key]:url};
+ try{await api(resource,"PUT",next);state.data[resource]=next;showStatus("Link fotografije je sačuvan.");visualMessage("Fotografija / animacija je ažurirana.");await loadVisualPreview();}
  catch(error){showStatus(error.message,true);}
 });
 $("editVisualProduct")?.addEventListener("click",()=>{
