@@ -293,3 +293,21 @@ main>section h1,main>section h2,main>section h3{color:var(--section-heading-colo
 main>section .intro h2,main>section .section-head h2,main>section .banner h2{font-size:clamp(28px,var(--section-heading-size,44px),72px)}
 main>section .primary,main>section .outline,main>section .add{border-radius:var(--section-button-radius,0px)}
 @media(max-width:600px){main>section .intro h2,main>section .section-head h2,main>section .banner h2{font-size:clamp(26px,calc(var(--section-heading-size,44px)*.78),52px)}}
+
+/* Delivery zones and Gift Box editorial showcase */
+.delivery-city-note{display:block;margin-top:6px;color:#75695f;font-size:10px;line-height:1.5}
+.gift-highlights-section{padding:78px 8%;background:#29392e;color:#fff}
+.gift-highlights-head{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:28px}
+.gift-highlights-head h2{max-width:560px;margin:8px 0;color:#fff;font:500 clamp(30px,4vw,48px)/1.12 "Playfair Display",serif}
+.gift-highlights-head p:not(.eyebrow){max-width:520px;color:#e2d8cd;font-size:13px;line-height:1.7}
+.gift-highlights-head .eyebrow{color:#d7b7a7}
+.gift-highlights-head .outline{color:#fff;border-color:#cbb5a5}
+.gift-highlights-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.gift-highlight-card{background:#f7f1eb;color:#29392e;overflow:hidden}
+.gift-highlight-card img{display:block;width:100%;height:260px;object-fit:cover}
+.gift-highlight-card>div{padding:22px}
+.gift-highlight-card h3{margin:8px 0;color:#29392e;font:500 22px "Playfair Display",serif}
+.gift-highlight-card p{color:#796d63;font-size:13px}
+.gift-highlight-card .outline{margin-top:12px}
+@media(max-width:760px){.gift-highlights-head{align-items:flex-start;flex-direction:column}.gift-highlights-grid{grid-template-columns:1fr 1fr}.gift-highlight-card img{height:210px}}
+@media(max-width:520px){.gift-highlights-grid{grid-template-columns:1fr}.gift-highlight-card img{height:250px}}
