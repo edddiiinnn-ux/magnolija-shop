@@ -1,19 +1,251 @@
 [
   {
+    "id": "main-buketi",
+    "name": "Buketi i cvjetni aranžmani",
+    "nameEn": "Bouquets & floral arrangements",
+    "sortOrder": 1,
+    "active": true
+  },
+  {
+    "id": "main-biljke",
+    "name": "Saksijsko cvijeće i sobne biljke",
+    "nameEn": "Potted flowers & indoor plants",
+    "sortOrder": 2,
+    "active": true
+  },
+  {
+    "id": "main-pokloni",
+    "name": "Pokloni i gift box",
+    "nameEn": "Gifts & gift boxes",
+    "sortOrder": 3,
+    "active": true
+  },
+  {
+    "id": "main-prilike",
+    "name": "Ljubav i posebne prilike",
+    "nameEn": "Love & special occasions",
+    "sortOrder": 4,
+    "active": true
+  },
+  {
+    "id": "main-saucesce",
+    "name": "Saučešće i posljednji pozdrav",
+    "nameEn": "Sympathy & condolences",
+    "sortOrder": 5,
+    "active": true
+  },
+  {
+    "id": "main-vjencanja",
+    "name": "Vjenčanja i događaji",
+    "nameEn": "Weddings & events",
+    "sortOrder": 6,
+    "active": true
+  },
+  {
     "id": "buketi",
     "name": "Buketi",
+    "nameEn": "Bouquets",
+    "parentId": "main-buketi",
     "sortOrder": 1,
+    "active": true
+  },
+  {
+    "id": "ruze",
+    "name": "Ruže",
+    "nameEn": "Roses",
+    "parentId": "main-buketi",
+    "sortOrder": 2,
     "active": true
   },
   {
     "id": "cvjetni-box",
     "name": "Cvjetni box",
-    "sortOrder": 2,
+    "nameEn": "Flower boxes",
+    "parentId": "main-buketi",
+    "sortOrder": 3,
     "active": true
   },
   {
     "id": "aranzmani",
     "name": "Aranžmani",
+    "nameEn": "Arrangements",
+    "parentId": "main-buketi",
+    "sortOrder": 4,
+    "active": true
+  },
+  {
+    "id": "orhideje",
+    "name": "Orhideje",
+    "nameEn": "Orchids",
+    "parentId": "main-biljke",
+    "sortOrder": 1,
+    "active": true
+  },
+  {
+    "id": "sobne-zelene-biljke",
+    "name": "Sobne zelene biljke",
+    "nameEn": "Indoor foliage plants",
+    "parentId": "main-biljke",
+    "sortOrder": 2,
+    "active": true
+  },
+  {
+    "id": "cvjetnice",
+    "name": "Cvjetnice",
+    "nameEn": "Flowering plants",
+    "parentId": "main-biljke",
+    "sortOrder": 3,
+    "active": true
+  },
+  {
+    "id": "sukulenti-kaktusi",
+    "name": "Sukulenti i kaktusi",
+    "nameEn": "Succulents & cacti",
+    "parentId": "main-biljke",
+    "sortOrder": 4,
+    "active": true
+  },
+  {
+    "id": "bonsai",
+    "name": "Bonsai",
+    "nameEn": "Bonsai",
+    "parentId": "main-biljke",
+    "sortOrder": 5,
+    "active": true
+  },
+  {
+    "id": "gift-box-pokloni",
+    "name": "Gift box & pokloni",
+    "nameEn": "Gift boxes & gifts",
+    "parentId": "main-pokloni",
+    "sortOrder": 1,
+    "active": true
+  },
+  {
+    "id": "medvjedici",
+    "name": "Medvjedići i plišane igračke",
+    "nameEn": "Teddy bears & plush toys",
+    "parentId": "main-pokloni",
+    "sortOrder": 2,
+    "active": true
+  },
+  {
+    "id": "cokolade-slatkisi",
+    "name": "Čokolade i slatkiši",
+    "nameEn": "Chocolate & sweets",
+    "parentId": "main-pokloni",
+    "sortOrder": 3,
+    "active": true
+  },
+  {
+    "id": "cvijece-poklon",
+    "name": "Cvijeće + poklon",
+    "nameEn": "Flowers + gifts",
+    "parentId": "main-pokloni",
+    "sortOrder": 4,
+    "active": true
+  },
+  {
+    "id": "personalizovani-pokloni",
+    "name": "Personalizovani pokloni",
+    "nameEn": "Personalised gifts",
+    "parentId": "main-pokloni",
+    "sortOrder": 5,
+    "active": true
+  },
+  {
+    "id": "rodjendani",
+    "name": "Rođendani",
+    "nameEn": "Birthdays",
+    "parentId": "main-prilike",
+    "sortOrder": 1,
+    "active": true
+  },
+  {
+    "id": "godisnjice",
+    "name": "Godišnjice",
+    "nameEn": "Anniversaries",
+    "parentId": "main-prilike",
+    "sortOrder": 2,
+    "active": true
+  },
+  {
+    "id": "valentinovo",
+    "name": "Valentinovo",
+    "nameEn": "Valentine’s Day",
+    "parentId": "main-prilike",
+    "sortOrder": 3,
+    "active": true
+  },
+  {
+    "id": "dan-zena",
+    "name": "Dan žena",
+    "nameEn": "International Women’s Day",
+    "parentId": "main-prilike",
+    "sortOrder": 4,
+    "active": true
+  },
+  {
+    "id": "rodjenje-djeteta",
+    "name": "Rođenje djeteta",
+    "nameEn": "New baby",
+    "parentId": "main-prilike",
+    "sortOrder": 5,
+    "active": true
+  },
+  {
+    "id": "zahvalnice",
+    "name": "Zahvalnice",
+    "nameEn": "Thank-you gifts",
+    "parentId": "main-prilike",
+    "sortOrder": 6,
+    "active": true
+  },
+  {
+    "id": "vijenci",
+    "name": "Vijenci",
+    "nameEn": "Wreaths",
+    "parentId": "main-saucesce",
+    "sortOrder": 1,
+    "active": true
+  },
+  {
+    "id": "buketi-saucesce",
+    "name": "Buketi za saučešće",
+    "nameEn": "Sympathy bouquets",
+    "parentId": "main-saucesce",
+    "sortOrder": 2,
+    "active": true
+  },
+  {
+    "id": "aranzmani-saucesce",
+    "name": "Aranžmani za saučešće",
+    "nameEn": "Sympathy arrangements",
+    "parentId": "main-saucesce",
+    "sortOrder": 3,
+    "active": true
+  },
+  {
+    "id": "vjencani-buketi",
+    "name": "Vjenčani buketi",
+    "nameEn": "Wedding bouquets",
+    "parentId": "main-vjencanja",
+    "sortOrder": 1,
+    "active": true
+  },
+  {
+    "id": "dekoracija-stolova",
+    "name": "Dekoracija stolova",
+    "nameEn": "Table decorations",
+    "parentId": "main-vjencanja",
+    "sortOrder": 2,
+    "active": true
+  },
+  {
+    "id": "dekoracija-prostora",
+    "name": "Dekoracija prostora",
+    "nameEn": "Venue decorations",
+    "parentId": "main-vjencanja",
     "sortOrder": 3,
     "active": true
   }
