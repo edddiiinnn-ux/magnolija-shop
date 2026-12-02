@@ -361,7 +361,7 @@ $("visualSectionUp")?.addEventListener("click",()=>moveVisualSection(-1));
 $("visualSectionDown")?.addEventListener("click",()=>moveVisualSection(1));
 $("resetVisualLayout")?.addEventListener("click",async()=>{
  if(!confirm("Vratiti početni raspored, pozadine i razmake svih sekcija?"))return;
- try{await saveVisualLayout(JSON.parse(JSON.stringify(DEFAULT_VISUAL_LAYOUT)),"Početni izgled stranice je vraćen.");}
+ try{await saveVisualLayout(JSON.parse(JSON.stringify(DEFAULT_VISUAL_LAYOUT)),"Početni izgled stranice je vraćen.");if(visualCurrent?.sectionKey)loadVisualSectionControls(visualCurrent.sectionKey);}
  catch(error){showStatus(error.message,true);}
 });
 $("visualText")?.addEventListener("input",()=>{
@@ -371,6 +371,7 @@ function applyVisualMode(){
  const doc=visualFrame?.contentDocument;
  if(!doc?.body)return;
  doc.body.classList.toggle("magnolija-edit-mode",visualEditEnabled);
+ if(!visualEditEnabled)doc.querySelectorAll("[contenteditable=true]").forEach(el=>el.removeAttribute("contenteditable"));
  let banner=doc.getElementById("magnolija-edit-banner");
  if(visualEditEnabled&&!banner){
   banner=doc.createElement("div");banner.id="magnolija-edit-banner";
@@ -426,7 +427,8 @@ function installVisualEditor(){
     if(image.closest(".brand")&&state.data.settings){visualPanelShow({kind:"image",label:"Logo trgovine",resource:"settings",key:"logo"});return;}
     const galleryCard=image.closest(".gallery-card");
     if(galleryCard&&Array.isArray(state.data.gallery)){
-     const index=[...doc.querySelectorAll(".gallery-card")].indexOf(galleryCard);
+     const displayedUrl=image.currentSrc||image.src;
+     const index=state.data.gallery.findIndex(item=>{try{return new URL(item.image,location.origin).href===displayedUrl;}catch{return item.image===image.getAttribute("src");}});
      if(index>=0&&state.data.gallery[index]){visualPanelShow({kind:"image",label:"Fotografija galerije "+(index+1),resource:"gallery",key:index});return;}
     }
     visualPanelEmpty();visualMessage("Fotografije proizvoda mijenjaju se klikom na karticu proizvoda. Ostale fotografije uređuju se kroz biblioteku medija.");return;
@@ -441,6 +443,7 @@ function installVisualEditor(){
     if(resource){
      el.classList.add("magnolija-edit-selected");
      el.contentEditable="true";
+     try{el.focus({preventScroll:true});}catch{el.focus();}
      visualPanelShow({kind:"text",label:labels[key]||key,resource,key,text:el.textContent.trim(),previewElement:el});
      visualMessage("Odabran tekst: "+(labels[key]||key)+" — možeš pisa­ti direktno u pregledu.");
      return;
