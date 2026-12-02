@@ -19,8 +19,21 @@
 <section id="appView" class="hidden">
  <div class="welcome"><div><p class="eyebrow">KONTROLNA PLOČA</p><h1>Dobro došli u <em>Magnoliju.</em></h1><p class="lead">Upravljajte ponudom i narudžbama bez uređivanja koda.</p></div><div class="welcome-flower">✿</div></div>
  <div id="stats" class="stats"><div><b id="statProducts">—</b><span>Proizvoda</span></div><div><b id="statOrders">—</b><span>Narudžbi</span></div><div><b id="statNew">—</b><span>Novih narudžbi</span></div></div>
- <nav class="tabs" id="tabs"><button class="tab active" data-tab="products">Proizvodi</button><button class="tab" data-tab="orders">Narudžbe</button><button class="tab" data-tab="settings">Trgovina i dostava</button><button class="tab" data-tab="content">Naslovna i tekstovi</button><button class="tab" data-tab="pages">Informativne stranice</button><button class="tab" data-tab="gallery">Galerija</button><button class="tab" data-tab="preview">Vizuelni editor</button><button class="tab" data-tab="tools">Alati i sigurnost</button></nav>
+ <nav class="tabs" id="tabs"><button class="tab" data-tab="analytics">Statistika</button><button class="tab active" data-tab="products">Proizvodi</button><button class="tab" data-tab="orders">Narudžbe</button><button class="tab" data-tab="settings">Trgovina i dostava</button><button class="tab" data-tab="content">Naslovna i tekstovi</button><button class="tab" data-tab="pages">Informativne stranice</button><button class="tab" data-tab="gallery">Galerija</button><button class="tab" data-tab="preview">Vizuelni editor</button><button class="tab" data-tab="tools">Alati i sigurnost</button></nav>
  <div id="status" class="status" role="status"></div>
+ <section id="panel-analytics" class="panel">
+  <div class="panel-head"><div><p class="eyebrow">POSJEĆENOST I INTERES</p><h2>Statistika web-shopa</h2><p>Pregledi stranica, interes za proizvode i tok narudžbi.</p></div><div class="analytics-controls"><select id="analyticsDays" aria-label="Period statistike"><option value="7">Posljednjih 7 dana</option><option value="30" selected>Posljednjih 30 dana</option><option value="90">Posljednjih 90 dana</option></select><button id="analyticsRefresh" class="secondary">Osvježi statistiku</button></div></div>
+  <p id="analyticsStatus" class="analytics-status" role="status">Statistika će se učitavati kada otvorite ovu karticu.</p>
+  <div id="analyticsStats" class="analytics-stats"><article class="analytics-stat"><span>Pregledi stranica</span><strong>—</strong><small>Čekamo podatke</small></article></div>
+  <div class="analytics-layout">
+   <article class="analytics-card analytics-wide"><div class="analytics-card-head"><h3>Posjete kroz vrijeme</h3><span>Pregledi po danima</span></div><div id="analyticsChart"></div></article>
+   <article class="analytics-card"><div class="analytics-card-head"><h3>Najgledanije stranice</h3></div><div id="analyticsPages"></div></article>
+   <article class="analytics-card"><div class="analytics-card-head"><h3>Najgledaniji proizvodi</h3></div><div id="analyticsProducts"></div></article>
+   <article class="analytics-card"><div class="analytics-card-head"><h3>Odakle dolaze posjete</h3></div><div id="analyticsSources"></div></article>
+   <article class="analytics-card"><div class="analytics-card-head"><h3>Narudžbe u odabranom periodu</h3></div><div id="analyticsOrderSummary" class="analytics-order-summary"><div><span>Učitavanje…</span><strong>—</strong></div></div></article>
+  </div>
+  <p class="analytics-privacy"><strong>Privatnost:</strong> statistika se prikuplja bez kolačića i bez čuvanja IP adresa, imena, telefona ili adresa kupaca. Koristi se nasumični ID sesije u memoriji kartice preglednika. Praćenje ne radi na administratorskim stranicama. Podaci se počinju prikupljati nakon aktivacije ove nadogradnje, pa nema retroaktivnih pregleda.</p>
+ </section>
  <section id="panel-products" class="panel active"><div class="panel-head"><div><p class="eyebrow">KATALOG</p><h2>Proizvodi i cijene</h2><p>Dodajte bukete i aranžmane, promijenite fotografije, cijene ili vidljivost.</p></div><button id="newProduct" class="primary">+ Novi proizvod</button></div><div class="catalog-tools"><input id="productSearch" type="search" placeholder="Pretraži proizvode po nazivu ili kategoriji…"><select id="productFilter"><option value="all">Svi proizvodi</option><option value="active">Aktivni</option><option value="hidden">Skriveni</option><option value="featured">Izdvojeni</option></select><button id="exportProducts" class="secondary">Izvoz proizvoda CSV</button></div><div id="productList" class="product-list"></div></section>
  <section id="panel-orders" class="panel"><div class="panel-head"><div><p class="eyebrow">PRODAJA</p><h2>Primljene narudžbe</h2><p>Pregled narudžbi, kontakt podaci i praćenje statusa.</p></div><button id="refreshOrders" class="secondary">Osvježi</button></div><div id="orderList" class="order-list"></div></section>
  <section id="panel-settings" class="panel"><div class="panel-head"><div><p class="eyebrow">POSTAVKE</p><h2>Trgovina i dostava</h2><p>Kontakt, radno vrijeme, dostava, logo i društvene mreže.</p></div><button class="primary save-json" data-resource="settings">Sačuvaj izmjene</button></div><div id="settingsForm" class="field-grid"></div></section>
@@ -38,5 +51,6 @@
 <div class="footer-note">Izmjene se čuvaju na sigurnoj serverskoj pohrani. Narudžbe i podaci kupaca nisu javno dostupni.</div>
 </section>
 </main>
-<script type="module" src="/admin/admin.js?v=20261202-2"></script>
+<script type="module" src="/admin/admin.js?v=analytics-1"></script>
+<script type="module" src="/admin/analytics.js?v=1"></script>
 </body></html>
