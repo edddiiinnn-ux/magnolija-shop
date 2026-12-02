@@ -158,7 +158,27 @@ async function loadOrders(){
 function renderOrders(){
  const box=$("orderList");
  if(!state.orders.length){box.innerHTML='<div class="empty">Još nema evidentiranih narudžbi. Nove narudžbe će se prikazati ovdje.</div>';return;}
- box.innerHTML=state.orders.map(o=>`<article class="order-card"><div><span class="order-meta">${new Date(o.createdAt).toLocaleString("bs-BA")} · #${esc(o.id.slice(0,8))}</span><h3>${esc(o.customer?.name)} · ${esc(o.customer?.phone)}</h3><p>${esc(o.customer?.address)}</p><div class="order-details">${(o.items||[]).map(i=>esc(i.name)+" × "+i.qty+" — "+(i.unitPrice===null?"cijena na upit":money(i.unitPrice*i.qty))).join("<br>")}<br>Dostava: ${money(o.shipping)} · Ukupno: ${o.total===null?"potvrđuje se":money(o.total)}<br>Plaćanje: pouzećem${o.dedication?"<br>Posveta: "+esc(o.dedication):""}</div></div><div class="order-actions"><select data-order="${esc(o.id)}">${["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"].map(s=>'<option '+(s===o.status?"selected":"")+'>'+s+'</option>').join("")}</select></div></article>`).join("");
+ box.innerHTML=state.orders.map(o=>{
+  const delivery=o.customer?.delivery||{},gift=o.customer?.gift||{};
+  const itemLines=(o.items||[]).map(i=>{
+   const extras=(i.extras||[]).map(x=>x.name).filter(Boolean);
+   return esc(i.name)+(i.variantName?" · "+esc(i.variantName):"")+" × "+i.qty+(extras.length?" · Dodaci: "+esc(extras.join(", ")):"")+" — "+(i.unitPrice===null?"cijena na upit":money(i.unitPrice*i.qty));
+  }).join("<br>");
+  const details=[
+   itemLines,
+   "Dostava: "+esc(delivery.date||"Po dogovoru")+" "+esc(delivery.label||""),
+   "Dostava: "+money(o.shipping)+" · Popust: "+money(o.customer?.discount||0)+" · Ukupno: "+(o.total===null?"potvrđuje se":money(o.total)),
+   "Plaćanje: "+esc(o.paymentMethod||"Pouzećem"),
+   o.customer?.recipientName?"Primalac: "+esc(o.customer.recipientName):"",
+   o.customer?.recipientPhone?"Telefon primaoca: "+esc(o.customer.recipientPhone):"",
+   gift.anonymous?"Anonimni pošiljalac":"",
+   gift.message?"Tekst čestitke: "+esc(gift.message):"",
+   o.customer?.coupon?.code?"Promotivni kod: "+esc(o.customer.coupon.code):"",
+   o.customer?.email?"E-mail: "+esc(o.customer.email):"",
+   o.dedication?"Napomena: "+esc(o.dedication):""
+  ].filter(Boolean).join("<br>");
+  return '<article class="order-card"><div><span class="order-meta">'+new Date(o.createdAt).toLocaleString("bs-BA")+' · #'+esc(o.id.slice(0,8))+'</span><h3>'+esc(o.customer?.name)+' · '+esc(o.customer?.phone)+'</h3><p>'+esc(o.customer?.address)+'</p><div class="order-details">'+details+'</div></div><div class="order-actions"><select data-order="'+esc(o.id)+'">'+["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"].map(s=>'<option '+(s===o.status?"selected":"")+'>'+s+'</option>').join("")+'</select></div></article>';
+ }).join("");
  box.querySelectorAll("[data-order]").forEach(sel=>sel.onchange=async()=>{try{await api("orders","PATCH",{id:sel.dataset.order,status:sel.value});const order=state.orders.find(o=>o.id===sel.dataset.order);if(order)order.status=sel.value;updateStats();showStatus("Status narudžbe je promijenjen.");}catch(e){showStatus(e.message,true);}});
 }
 $("refreshOrders").onclick=()=>loadOrders().then(()=>showStatus("Narudžbe su osvježene.")).catch(e=>showStatus(e.message,true));
