@@ -209,7 +209,7 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
   }catch(err){showStatus(err.message,true);}
  };
 }
-async function deleteProduct(id){if(!confirm("Obrisati ovaj proizvod?"))return;const list=state.data.products.filter(p=>p.id!==id);try{await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod je obrisan.");}catch(e){showStatus(e.message,true);}}
+async function deleteProduct(id){const product=(state.data.products||[]).find(p=>p.id===id);if(!product)return;const name=String(product.name||"ovaj proizvod");if(!confirm("Da li sigurno želiš obrisati proizvod „"+name+"“?\n\nProizvod će biti uklonjen iz kataloga. Već zaprimljene narudžbe i njihove historijske stavke ostaju sačuvane. Ovu radnju nije moguće automatski poništiti."))return;const list=state.data.products.filter(p=>p.id!==id);try{await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod „"+name+"“ je obrisan iz kataloga. Historija narudžbi je sačuvana.");}catch(e){showStatus(e.message,true);}}
 async function optimizeImage(file){
  if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type))throw new Error("Odaberite JPG, PNG, WEBP ili animirani GIF.");
  if(file.type==="image/gif"){if(file.size>480*1024)throw new Error("Animirani GIF mora biti manji od 480 KB kako bi se sačuvala animacija.");return file;}
