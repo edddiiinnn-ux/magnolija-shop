@@ -216,6 +216,8 @@
         if (!id || !name || !/^[a-zA-Z0-9-]+$/.test(id)) { skipped++; continue; }
         const existing = byId.get(id);
         const priceText = value("Cijena KM").replace(",", ".");
+        const costText = value("Nabavna cijena KM").replace(",", ".");
+        const availabilityText = value("Status dostupnosti");
         const stockText = value("Zaliha");
         const thresholdText = value("Prag upozorenja");
         const tags = value("Tagovi").split(/[|,]/).map(x => x.trim()).filter(Boolean);
@@ -223,6 +225,8 @@
           ...(existing || {}),
           id, name, nameEn: value("Naziv EN") || existing?.nameEn || "", category, categoryEn: value("Kategorija EN") || existing?.categoryEn || "",
           price: priceText === "" ? Number(existing?.price || 0) : Math.max(0, Number(priceText) || 0),
+          costPrice: costText === "" ? (existing?.costPrice ?? null) : Math.max(0, Number(costText) || 0),
+          availabilityStatus: ["available","made-to-order","unavailable"].includes(availabilityText) ? availabilityText : (existing?.availabilityStatus || "available"),
           available: csvBool(value("Dostupan"), existing?.available ?? true),
           featured: csvBool(value("Izdvojen"), existing?.featured ?? false),
           image: value("Fotografija") || existing?.image || "",
