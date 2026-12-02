@@ -533,7 +533,7 @@ async function reorderVisualSections(fromKey,toKey,after){
  }catch(error){showStatus(error.message,true);}
 }
 function syncVisualSectionHandles(doc){
- const visualSections={hero:".hero",intro:".intro",products:".products-section",banner:".banner"};
+ const visualSections={hero:".hero",intro:".intro",products:".products-section",banner:".banner",collections:".collections-section",reviews:".reviews-section"};
  for(const [key,selector] of Object.entries(visualSections)){
   const section=doc.querySelector(selector);
   if(!section)continue;
@@ -636,7 +636,7 @@ function installVisualEditor(){
    `;
    doc.head.append(style);
   }
-  const visualSections={hero:".hero",intro:".intro",products:".products-section",banner:".banner"};
+  const visualSections={hero:".hero",intro:".intro",products:".products-section",banner:".banner",collections:".collections-section",reviews:".reviews-section"};
   for(const [key,selector] of Object.entries(visualSections)){
    const section=doc.querySelector(selector);
    if(section)section.dataset.magnoliaSection=key;
