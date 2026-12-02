@@ -22,7 +22,7 @@ content:
         label: Kategorija
         type: string
       - name: description
-        label: Opis
+        label: Opis proizvoda
         type: text
       - name: price
         label: Cijena u KM (0 = cijena na upit)
@@ -38,15 +38,16 @@ content:
         type: boolean
 
   - name: settings
-    label: Podaci trgovine
+    label: Podaci trgovine i kontakt
     type: file
     path: data/settings.json
     fields:
       - name: shopName
         label: Naziv trgovine
         type: string
+        required: true
       - name: tagline
-        label: Kratki slogan
+        label: Slogan trgovine
         type: string
       - name: phone
         label: Telefon
@@ -55,11 +56,92 @@ content:
         label: WhatsApp broj (387...)
         type: string
       - name: shipping
-        label: Dostava u KM
+        label: Cijena dostave u KM
         type: number
       - name: facebook
         label: Facebook stranica
         type: string
       - name: delivery
-        label: Tekst o dostavi
+        label: Područje dostave / kratka informacija
         type: string
+
+  - name: homepage
+    label: Početna stranica i SEO
+    type: file
+    path: data/content.json
+    fields:
+      - name: announcement
+        label: Tekst iznad zaglavlja
+        type: string
+      - name: heroEyebrow
+        label: Naslov iznad glavnog naslova
+        type: string
+      - name: heroTitleFirst
+        label: Glavni naslov – prvi red
+        type: string
+      - name: heroTitleSecond
+        label: Glavni naslov – naglašeni drugi red
+        type: string
+      - name: heroDescription
+        label: Opis početne stranice
+        type: text
+      - name: heroButton
+        label: Tekst glavnog dugmeta
+        type: string
+      - name: heroNote
+        label: Kratka poruka ispod dugmeta
+        type: string
+      - name: heroImage
+        label: Glavna fotografija
+        type: image
+      - name: heroImageAlt
+        label: Opis glavne fotografije (SEO)
+        type: string
+      - name: heroPhotoTag
+        label: Natpis preko fotografije
+        type: string
+      - name: introEyebrow
+        label: O nama – mali naslov
+        type: string
+      - name: introTitleFirst
+        label: O nama – naslov prvi dio
+        type: string
+      - name: introTitleSecond
+        label: O nama – naglašeni dio naslova
+        type: string
+      - name: introText
+        label: O nama – tekst
+        type: text
+      - name: productsEyebrow
+        label: Ponuda – mali naslov
+        type: string
+      - name: productsTitle
+        label: Naslov sekcije proizvoda
+        type: string
+      - name: productsSideText
+        label: Tekst pored naslova ponude
+        type: text
+      - name: deliveryEyebrow
+        label: Dostava – mali naslov
+        type: string
+      - name: deliveryTitleFirst
+        label: Dostava – naslov prvi red
+        type: string
+      - name: deliveryTitleSecond
+        label: Dostava – naglašeni drugi red
+        type: string
+      - name: deliveryText
+        label: Tekst o dostavi
+        type: text
+      - name: deliveryButton
+        label: Tekst dugmeta za kontakt
+        type: string
+      - name: footerTagline
+        label: Tekst u podnožju stranice
+        type: string
+      - name: seoTitle
+        label: SEO naslov stranice
+        type: string
+      - name: seoDescription
+        label: SEO opis stranice
+        type: text
