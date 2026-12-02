@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {},
   "dependencies": {
-    "@netlify/blobs": "latest"
+    "@netlify/blobs": "latest",
+    "@netlify/identity": "latest"
   }
 }
