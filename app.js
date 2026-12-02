@@ -151,22 +151,17 @@ async function init(){
  }catch(e){console.error(e);const target=document.getElementById("products");if(target)target.innerHTML="<p>Ponuda trenutno nije dostupna. Pokušajte ponovo kasnije.</p>";}
 }
 function applyHomepageLayout(config){
- const selectors={hero:".hero",intro:".intro",products:".products-section",banner:".banner"};
+ const selectors={hero:".hero",intro:".intro",products:".products-section",banner:".banner",collections:".collections-section",reviews:".reviews-section"};
  const main=document.querySelector("main");
  if(main){
-  // CMS may reorder only the four editable sections. Always pin collections
-  // and reviews to the end so saved CMS order can never pull them to the top.
-  const managedOrder=Array.isArray(config.order)?config.order.filter((key,index,array)=>selectors[key]&&array.indexOf(key)===index):Object.keys(selectors);
-  const managedElements=managedOrder.map(key=>main.querySelector(selectors[key])).filter(Boolean);
-  managedElements.forEach(el=>main.appendChild(el));
-  [".collections-section",".reviews-section"].forEach(selector=>{
-   const el=main.querySelector(selector);if(el)main.appendChild(el);
-  });
+  const saved=Array.isArray(config.order)?config.order:[];
+  const managedOrder=[...saved.filter((key,index,array)=>selectors[key]&&array.indexOf(key)===index),...Object.keys(selectors).filter(key=>!saved.includes(key))];
+  managedOrder.map(key=>main.querySelector(selectors[key])).filter(Boolean).forEach(el=>main.appendChild(el));
  }
  for(const [key,selector] of Object.entries(selectors)){
   const el=document.querySelector(selector);if(!el)continue;
   const section=config.sections?.[key]||{};el.hidden=section.visible===false;
-  el.dataset.template=String(section.template||({hero:"split",intro:"centered",products:"grid-4",banner:"split"}[key]||""));
+  el.dataset.template=String(section.template||({hero:"split",intro:"centered",products:"grid-4",banner:"split",collections:"grid-3",reviews:"grid-3"}[key]||""));
   if(/^#[0-9a-f]{6}$/i.test(section.background||""))el.style.backgroundColor=section.background;
   const top=Number(section.paddingTop),bottom=Number(section.paddingBottom);
   if(Number.isFinite(top)&&top>=0&&top<=200)el.style.paddingTop=top+"px";
@@ -327,7 +322,7 @@ function setupReviews(){
 function renderCollections(){
  const target=document.getElementById("seasonalCollections");if(!target)return;
  const now=new Date().toISOString(),visible=(collections||[]).filter(c=>c.active!==false&&(!c.startsAt||now>=c.startsAt)&&(!c.endsAt||now<=c.endsAt));
- target.innerHTML=visible.length?visible.map(c=>{const first=products.find(p=>p.id===(c.productIds||[])[0])||products[0];const image=c.image||first?.image||"";const title=lang()==="en"?(c.titleEn||c.title):c.title;const description=lang()==="en"?(c.descriptionEn||c.description||"Thoughtfully selected for special moments."):(c.description||"Odabrano s pažnjom za posebne trenutke.");return '<article class="collection-card"><img src="'+esc(image)+'" alt="'+esc(title)+'" loading="lazy"><div><span class="eyebrow">'+esc(tr("specialCollection","POSEBNA KOLEKCIJA"))+'</span><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><button type="button" class="outline" data-collection="'+esc(c.id)+'">'+esc(tr("viewCollection","Pogledaj kolekciju"))+' ↗</button></div></article>';}).join(""):'<p class="empty">'+esc(tr("collectionEmpty","Nove sezonske kolekcije uskoro."))+'</p>';
+ target.innerHTML=visible.length?visible.map(c=>{const first=products.find(p=>p.id===(c.productIds||[])[0])||products[0];const image=c.image||first?.image||"";const title=lang()==="en"?(c.titleEn||c.title):c.title;const description=lang()==="en"?(c.descriptionEn||c.description||"Thoughtfully selected for special moments."):(c.description||"Odabrano s pažnjom za posebne trenutke.");return '<article class="collection-card" data-collection-card="'+esc(c.id)+'"><img src="'+esc(image)+'" alt="'+esc(title)+'" loading="lazy"><div><span class="eyebrow">'+esc(tr("specialCollection","POSEBNA KOLEKCIJA"))+'</span><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><button type="button" class="outline" data-collection="'+esc(c.id)+'">'+esc(tr("viewCollection","Pogledaj kolekciju"))+' ↗</button></div></article>';}).join(""):'<p class="empty">'+esc(tr("collectionEmpty","Nove sezonske kolekcije uskoro."))+'</p>';
  target.querySelectorAll("[data-collection]").forEach(button=>button.onclick=()=>{const collection=visible.find(c=>c.id===button.dataset.collection);if(!collection)return;collectionProductFilter=Array.isArray(collection.productIds)?collection.productIds:null;activeCategory="Svi proizvodi";renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
 }
 function renderReviews(){
