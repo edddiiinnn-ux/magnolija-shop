@@ -54,7 +54,7 @@
     chooseDate:"Please select a delivery date and time.",checkingOrder:"Checking prices and delivery availability…",
     orderSuccess:"Your order has been recorded. Order number: ",orderWhatsapp:"WhatsApp is open so you can send the order to the florist.",
     loyaltyEarned:"Loyalty points earned after completion: ",unknownPrice:"Price to be confirmed",
-    invalidCoupon:"Please enter a promotional code.",checkingCoupon:"Checking code…",couponAccepted:"Code accepted. You save: ",
+    invalidCoupon:"Please enter a promotional code.",checkingCoupon:"Checking code…",couponAccepted:"Code ",
     cartChanged:"Your bag has changed. Please check your promotional code again.",
     emptyProductCategory:"There are no products in this category yet.",productOption:"Choose an option",
     starsExcellent:"Excellent",starsVeryGood:"Very good",starsGood:"Good",starsFair:"Fair",starsPoor:"Poor",
