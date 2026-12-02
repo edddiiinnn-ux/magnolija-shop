@@ -101,7 +101,7 @@ async function api(request,env,url){
    return json({ok:true,message:"Administratorska lozinka je postavljena."});
   }catch(error){
    console.error("Magnolija setup failed at "+stage,error);
-   return json({error:"Aktivacija nije uspjela. Dijagnostička oznaka: "+stage+"."},500);
+   return json({error:"Aktivacija nije uspjela. Dijagnostička oznaka: "+stage+".",detail:String(error?.name||"Error")+": "+String(error?.message||error).slice(0,240)},500);
   }
  }
  if(url.pathname==="/api/admin/login"&&request.method==="POST"){
