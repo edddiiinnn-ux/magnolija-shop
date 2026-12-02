@@ -192,12 +192,37 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
   const fd=new FormData(form);
   const stockRaw=String(fd.get("stockQty")??"").trim();
   const thresholdRaw=String(fd.get("lowStockThreshold")??"").trim();
-  const parseOptionLines=(raw,kind)=>String(raw||"").split(/\r?\n/).map((line,index)=>{const parts=line.split("|"),name=String(parts[0]||"").trim(),amount=Number(String(parts[1]||"0").replace(",","."));if(!name)return null;const slug=name.toLocaleLowerCase("bs").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||kind+"-"+index;const rawCost=String(parts[3]??"").trim();return {id:slug,name,nameEn:String(parts[2]||"").trim(),price:Math.max(0,Number.isFinite(amount)?amount:0),costPrice:rawCost===""?null:Math.max(0,Number(rawCost.replace(",","."))||0),active:true};}).filter(Boolean);
-  const variants=parseOptionLines(fd.get("variants"),"varijanta"),extras=parseOptionLines(fd.get("extras"),"dodatak");
-  const item={...p,variants,extras,longDescription:String(fd.get("longDescription")||"").trim(),longDescriptionEn:String(fd.get("longDescriptionEn")||"").trim(),details:String(fd.get("details")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),detailsEn:String(fd.get("detailsEn")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),careInstructions:String(fd.get("careInstructions")||"").trim(),careInstructionsEn:String(fd.get("careInstructionsEn")||"").trim(),id:String(fd.get("id")).trim(),nameEn:String(fd.get("nameEn")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),sku:String(fd.get("sku")||"").trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:Number(fd.get("price"))||0,image:String(fd.get("image")||"").trim(),imageAlt:String(fd.get("imageAlt")||"").trim(),badge:String(fd.get("badge")||"").trim(),occasion:String(fd.get("occasion")||"").trim(),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),stockQty:stockRaw===""?null:Math.max(0,Math.floor(Number(stockRaw)||0)),lowStockThreshold:thresholdRaw===""?2:Math.max(0,Math.floor(Number(thresholdRaw)||0)),costPrice:String(fd.get("costPrice")??"").trim()===""?null:Math.max(0,Number(fd.get("costPrice"))||0),availabilityStatus:["available","made-to-order","unavailable"].includes(String(fd.get("availabilityStatus")||""))?String(fd.get("availabilityStatus")):"available",sortOrder:Number(fd.get("sortOrder"))||99,internalNote:String(fd.get("internalNote")||"").trim(),featured:fd.has("featured"),available:fd.has("available")};
+  const readNonNegative=(raw,label,{optional=false,integer=false}={})=>{
+   const value=String(raw??"").trim();
+   if(optional&&!value)return null;
+   if(!/^(?:\\d+)(?:[.,]\\d{1,2})?$/.test(value))throw new Error(label+": unesite ispravan broj nula ili veći.");
+   const number=Number(value.replace(",","."));
+   if(!Number.isFinite(number)||number<0||(integer&&!Number.isInteger(number)))throw new Error(label+(integer?" mora biti cijeli broj nula ili veći.":" mora biti nula ili veći."));
+   return number;
+  };
+  const parseOptionLines=(raw,kind)=>{
+   const rows=String(raw||"").split(/\\r?\\n/).map((line,index)=>{
+    if(!line.trim())return null;
+    const parts=line.split("|"),name=String(parts[0]||"").trim();
+    if(!name)throw new Error("Red "+(index+1)+" u "+kind+": nedostaje naziv.");
+    const amount=readNonNegative(parts[1]??"","Cijena opcije „"+name+"“");
+    const rawCost=String(parts[3]??"").trim();
+    const slug=name.toLocaleLowerCase("bs").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||kind+"-"+index;
+    return {id:slug,name,nameEn:String(parts[2]||"").trim(),price:amount,costPrice:rawCost===""?null:readNonNegative(rawCost,"Nabavna cijena opcije „"+name+"“"),active:true};
+   }).filter(Boolean);
+   const seen=new Set();
+   for(const row of rows){const key=row.name.toLocaleLowerCase("bs");if(seen.has(key))throw new Error("U "+kind+" postoji dupliran naziv: "+row.name+".");seen.add(key);}
+   return rows;
+  };
+  const variants=parseOptionLines(fd.get("variants"),"varijantama"),extras=parseOptionLines(fd.get("extras"),"dodacima");
+  const productPrice=readNonNegative(fd.get("price"),"Prodajna cijena");
+  const productCost=readNonNegative(fd.get("costPrice"),"Nabavna cijena",{optional:true});
+  const stockQty=readNonNegative(stockRaw,"Količina na zalihi",{optional:true,integer:true});
+  const lowStockThreshold=thresholdRaw===""?2:readNonNegative(thresholdRaw,"Prag niske zalihe",{integer:true});
+  const item={...p,variants,extras,longDescription:String(fd.get("longDescription")||"").trim(),longDescriptionEn:String(fd.get("longDescriptionEn")||"").trim(),details:String(fd.get("details")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),detailsEn:String(fd.get("detailsEn")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),careInstructions:String(fd.get("careInstructions")||"").trim(),careInstructionsEn:String(fd.get("careInstructionsEn")||"").trim(),id:String(fd.get("id")).trim(),nameEn:String(fd.get("nameEn")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),sku:String(fd.get("sku")||"").trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:productPrice,image:String(fd.get("image")||"").trim(),imageAlt:String(fd.get("imageAlt")||"").trim(),badge:String(fd.get("badge")||"").trim(),occasion:String(fd.get("occasion")||"").trim(),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),stockQty,lowStockThreshold,costPrice:productCost,availabilityStatus:["available","made-to-order","unavailable"].includes(String(fd.get("availabilityStatus")||""))?String(fd.get("availabilityStatus")):"available",sortOrder:Number(fd.get("sortOrder"))||99,internalNote:String(fd.get("internalNote")||"").trim(),featured:fd.has("featured"),available:fd.has("available")};
   try{
    const file=fd.get("imageFile");if(file&&file.size)item.image=await uploadImage(file);
-   const list=[...(state.data.products||[])];const index=list.findIndex(x=>x.id===item.id);if(index>=0)list[index]=item;else list.push(item);
+   const list=[...(state.data.products||[])];const index=list.findIndex(x=>x.id===item.id);if(index>=0&&(!id||item.id!==id))throw new Error("Ovaj interni ID već koristi drugi proizvod. Unesite jedinstvenu oznaku.");if(index>=0)list[index]=item;else list.push(item);
    await api("products","PUT",list);state.data.products=list;
    const categoriesNext=[...(state.data.categories||[])];
    if(item.category&&!categoriesNext.some(x=>String(x.name).toLocaleLowerCase("bs")===item.category.toLocaleLowerCase("bs"))){
