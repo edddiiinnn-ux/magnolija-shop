@@ -63,6 +63,10 @@ function applyLanguage(){
  const reviewName=document.querySelector('#reviewForm input[name="name"]');if(reviewName)reviewName.placeholder=tr("namePlaceholder","Vaše ime");
  const reviewComment=document.querySelector('#reviewForm textarea[name="comment"]');if(reviewComment)reviewComment.placeholder=tr("reviewPlaceholder","Opišite svoje iskustvo…");
  const deliverySlot=document.getElementById("deliverySlot");if(deliverySlot&&(!deliverySlot.value))deliverySlot.options[0].text=tr("deliverySlotPlaceholder","Odaberite termin");
+ setText("brandTagline",((lang()==="en"?(settings.taglineEn||tr("footerTagline","Flowers that speak for you.")):settings.tagline)||"").toLocaleUpperCase(lang()==="en"?"en":"bs-BA"));
+ setText("footerTagline",lang()==="en"?(settings.taglineEn||tr("footerTagline","Flowers that speak for you.")):(settings.tagline||""));
+ document.title=txt("seoTitle",settings.shopName||"Cvjećara Magnolija");
+ const seo=document.getElementById("seoDescription");if(seo)seo.content=txt("seoDescription","");
  document.querySelectorAll(".analytics-disclosure").forEach(el=>el.textContent=tr("analyticsDisclosure",el.textContent));
  const footerAbout=document.getElementById("footerAbout");if(footerAbout)footerAbout.textContent=tr("footerAbout","O nama");
  const footerDelivery=document.getElementById("footerDelivery");if(footerDelivery)footerDelivery.textContent=tr("footerDelivery","Dostava");
