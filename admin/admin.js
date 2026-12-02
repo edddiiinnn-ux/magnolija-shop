@@ -203,11 +203,11 @@ function csv(rows){
  return "\uFEFF"+rows.map(row=>row.map(quote).join(";")).join("\r\n");
 }
 function exportProducts(){
- const rows=[["ID","Naziv","Kategorija","Cijena KM","Dostupan","Izdvojen","Fotografija","Opis","SKU","Zaliha","Prag upozorenja","Prilika","Tagovi","Alt fotografije","Interna napomena","Redoslijed"],...(state.data.products||[]).map(p=>[p.id,p.name,p.category,p.price,p.available!==false?"Da":"Ne",p.featured?"Da":"Ne",p.image,p.description,p.sku,p.stockQty,p.lowStockThreshold,p.occasion,Array.isArray(p.tags)?p.tags.join(" | "):p.tags,p.imageAlt,p.internalNote,p.sortOrder])];
+ const rows=[["ID","Naziv","Kategorija","Cijena KM","Dostupan","Izdvojen","Fotografija","Opis","SKU","Zaliha","Prag upozorenja","Prilika","Tagovi","Alt fotografije","Interna napomena","Redoslijed","Varijante JSON","Dodaci JSON"],...(state.data.products||[]).map(p=>[p.id,p.name,p.category,p.price,p.available!==false?"Da":"Ne",p.featured?"Da":"Ne",p.image,p.description,p.sku,p.stockQty,p.lowStockThreshold,p.occasion,Array.isArray(p.tags)?p.tags.join(" | "):p.tags,p.imageAlt,p.internalNote,p.sortOrder,JSON.stringify(p.variants||[]),JSON.stringify(p.extras||[])])];
  downloadFile("magnolija-proizvodi.csv",csv(rows),"text/csv;charset=utf-8");
 }
 function exportOrders(){
- const rows=[["Broj","Datum","Status","Ime","Telefon","Adresa","Proizvodi","Dostava","Ukupno","Plaćanje","Posveta"],...state.orders.map(o=>[o.id,o.createdAt,o.status,o.customer?.name,o.customer?.phone,o.customer?.address,(o.items||[]).map(i=>i.name+" x "+i.qty).join(", "),o.shipping,o.total,o.paymentMethod,o.dedication])];
+ const rows=[["Broj","Datum narudžbe","Status","Ime kupca","Telefon","E-mail","Adresa","Datum dostave","Termin","Primalac","Telefon primaoca","Anonimni pošiljalac","Proizvodi / varijante / dodaci","Promotivni kod","Popust KM","Dostava KM","Ukupno KM","Plaćanje","Napomena"],...state.orders.map(o=>{const d=o.customer?.delivery||{},g=o.customer?.gift||{};return [o.id,o.createdAt,o.status,o.customer?.name,o.customer?.phone,o.customer?.email,o.customer?.address,d.date,d.label,g.recipientName,g.recipientPhone,g.anonymous?"Da":"Ne",(o.items||[]).map(i=>i.name+(i.variantName?" / "+i.variantName:"")+(Array.isArray(i.extras)&&i.extras.length?" / "+i.extras.map(x=>x.name).join(", "):"")+" x "+i.qty).join("; "),o.customer?.coupon?.code,o.customer?.discount,o.shipping,o.total,o.paymentMethod,o.dedication||g.message];})];
  downloadFile("magnolija-narudzbe.csv",csv(rows),"text/csv;charset=utf-8");
 }
 async function backupAll(){
