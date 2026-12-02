@@ -1,5 +1,36 @@
 <!doctype html>
-<html lang="bs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Administracija | Magnolija</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/admin/admin.css"></head>
-<body><div id="loginView" class="login-wrap"><div class="login-card"><div class="brand-mark">M</div><p class="eyebrow">CVIJEĆARA MAGNOLIJA</p><h1>Dobro došli u<br><em>administraciju.</em></h1><p class="muted">Prijavite se svojim administratorskim nalogom da uredite web shop.</p><form id="loginForm"><label>E-mail<input id="email" type="email" autocomplete="username" required placeholder="vas@email.com"></label><label>Lozinka<input id="password" type="password" autocomplete="current-password" required placeholder="Vaša lozinka"></label><button class="primary" type="submit">Prijavi se <span>↗</span></button><p id="loginError" class="error" role="alert"></p></form><a class="back-link" href="/">← Nazad na web shop</a></div></div>
-<div id="appView" class="app-shell" hidden><aside class="sidebar"><a class="side-brand" href="/"><span class="brand-mark small">M</span><span><b>Magnolija</b><small>ADMIN PANEL</small></span></a><div class="side-label">UPRAVLJANJE</div><nav id="sideNav"><button class="nav-item active" data-tab="products"><span>✿</span> Proizvodi</button><button class="nav-item" data-tab="homepage"><span>⌂</span> Naslovna stranica</button><button class="nav-item" data-tab="settings"><span>⚙</span> Trgovina i dostava</button><button class="nav-item" data-tab="pages"><span>▤</span> O nama i informacije</button><button class="nav-item" data-tab="gallery"><span>▧</span> Galerija</button><button class="nav-item" data-tab="orders"><span>▣</span> Narudžbe</button></nav><div class="sidebar-bottom"><a href="/" target="_blank">Pogledaj web shop ↗</a><button id="logoutButton" class="logout">Odjavi se</button></div></aside>
-<main class="main"><header class="topbar"><div><p class="eyebrow">DOBRO DOŠLI</p><h1 id="pageHeading">Proizvodi</h1></div><div class="top-actions"><span class="live-dot">Web shop</span><a class="view-site" href="/" target="_blank">Otvori stranicu ↗</a></div></header><div id="notice" class="notice" hidden></div><section id="workspace" class="workspace"><div class="loading">Učitavanje administracije…</div></section><footer class="admin-foot">Magnolija · Administracija <span>Izmjene se objavljuju kroz GitHub i Netlify.</span></footer></main></div><script src="/admin/admin.js"></script></body></html>
+<html lang="bs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f8f3ee">
+<title>Administracija | Cvjećara Magnolija</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="/"><span class="brand-mark">M</span><span><b>Cvjećara Magnolija</b><small>ADMINISTRACIJA</small></span></a><a class="back" href="/">← Pogledaj web shop</a></header>
+<main class="wrap">
+<section class="welcome">
+ <div><p class="eyebrow">DOBRO DOŠLI U VAŠU RADNU ZONU</p><h1>Upravljajte Magnolijom<br><em>na jednom mjestu.</em></h1><p class="lead">Ovdje možete otvoriti uređivanje proizvoda, cijena, fotografija, sadržaja stranice i podataka za dostavu.</p></div>
+ <div class="welcome-art" aria-hidden="true"><span>✿</span><small>CVijeće za posebne trenutke</small></div>
+</section>
+<section class="login-strip"><div class="login-icon">↗</div><div><b>Sigurna prijava za uređivanje</b><p>Prijavite se putem svog GitHub naloga u Pages CMS-u. Ne unosite GitHub lozinku na ovoj stranici.</p></div><a class="primary" href="https://app.pagescms.org/" target="_blank" rel="noopener">Prijava i uređivanje <span>↗</span></a></section>
+<div class="section-heading"><div><p class="eyebrow">UREĐIVANJE WEB SHOPA</p><h2>Šta želite promijeniti?</h2></div><span class="hint">Izmjene se automatski objavljuju nakon čuvanja u CMS-u.</span></div>
+<section class="cards">
+<a class="card" href="https://app.pagescms.org/" target="_blank" rel="noopener"><span class="card-icon">✿</span><span class="card-kicker">KATALOG</span><h3>Proizvodi i cijene</h3><p>Dodajte nove bukete i aranžmane, mijenjajte nazive, opise, kategorije, cijene i fotografije. Uključite ili sakrijte proizvod.</p><b>Otvori uređivanje <span>↗</span></b></a>
+<a class="card" href="https://app.pagescms.org/" target="_blank" rel="noopener"><span class="card-icon">⌂</span><span class="card-kicker">NASLOVNA</span><h3>Početna stranica</h3><p>Promijenite glavni naslov, tekstove, fotografiju naslovnice, natpise, SEO naslov i opis stranice.</p><b>Otvori uređivanje <span>↗</span></b></a>
+<a class="card" href="https://app.pagescms.org/" target="_blank" rel="noopener"><span class="card-icon">⚙</span><span class="card-kicker">POSTAVKE</span><h3>Trgovina i dostava</h3><p>Uredite naziv cvjećare, logo, telefon, WhatsApp, društvene mreže, adresu, radno vrijeme i cijenu dostave.</p><b>Otvori uređivanje <span>↗</span></b></a>
+<a class="card" href="https://app.pagescms.org/" target="_blank" rel="noopener"><span class="card-icon">▤</span><span class="card-kicker">INFORMACIJE</span><h3>O nama i uslovi</h3><p>Uredite priču o Magnoliji, informacije o dostavi, načinu naručivanja i uslovima kupovine.</p><b>Otvori uređivanje <span>↗</span></b></a>
+<a class="card" href="https://app.pagescms.org/" target="_blank" rel="noopener"><span class="card-icon">▧</span><span class="card-kicker">FOTOGRAFIJE</span><h3>Galerija</h3><p>Dodajte fotografije, promijenite opise i redoslijed prikaza ili sakrijte fotografije koje više ne želite prikazivati.</p><b>Otvori uređivanje <span>↗</span></b></a>
+<a class="card card-orders" href="https://app.netlify.com/" target="_blank" rel="noopener"><span class="card-icon">▣</span><span class="card-kicker">PRODAJA</span><h3>Narudžbe</h3><p>Otvorite Netlify i izaberite svoj projekat, pa sekciju Forms ako je obrazac narudžbe aktivan. Tu se mogu pregledati zaprimljene prijave.</p><b>Otvori Netlify <span>↗</span></b></a>
+</section>
+<section class="steps">
+ <div><p class="eyebrow">KAKO POČETI</p><h2>Tri jednostavna koraka.</h2></div>
+ <ol><li><b>Prijava</b><span>Otvorite Pages CMS i prijavite se GitHub nalogom.</span></li><li><b>Odaberite Magnoliju</b><span>Izaberite repository <strong>magnolija-shop</strong>.</span></li><li><b>Uredite i sačuvajte</b><span>Promijenite podatke i kliknite Save. Netlify zatim automatski objavljuje novu verziju.</span></li></ol>
+</section>
+<section class="notice"><b>Važno o narudžbama i plaćanju</b><p>Trenutna kupovina šalje narudžbu kroz WhatsApp, a web obrazac može bilježiti prijave u Netlify Forms ako je aktiviran. Ovaj panel još ne predstavlja zasebnu bazu narudžbi. Online kartično plaćanje nije uključeno i ne treba ga prikazivati kao dostupno dok se ne poveže i testira ovlašteni pružalac plaćanja.</p></section>
+</main>
+<footer><span>✿ Cvjećara Magnolija</span><span>Administracija web shopa</span></footer>
+</body></html>
