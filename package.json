@@ -1,0 +1,9 @@
+{
+  "name": "magnolija-shop",
+  "private": true,
+  "type": "module",
+  "scripts": {},
+  "dependencies": {
+    "@netlify/blobs": "latest"
+  }
+}
