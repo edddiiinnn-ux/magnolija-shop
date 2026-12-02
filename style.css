@@ -241,3 +241,13 @@
 @media(prefers-reduced-motion:reduce){
  .hero-cinematic img,.hero-cinematic .hero-light-sweep{animation:none!important;transform:none!important}
 }
+
+
+/* Permanently suppress the English hero overlay caption */
+.hero-motion-caption,
+.hero-photo .hero-motion-caption,
+.hero-cinematic .hero-motion-caption{
+  display:none!important;
+  visibility:hidden!important;
+  opacity:0!important;
+}
