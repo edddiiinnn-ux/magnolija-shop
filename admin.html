@@ -6,7 +6,7 @@
 <title>Administracija | Cvjećara Magnolija</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/admin.css?v=20261202-dashboard-1">
+<link rel="stylesheet" href="/admin/admin.css?v=20261202-orders-workbench-1">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/"><span class="mark">M</span><span><b>Cvjećara Magnolija</b><small>ADMINISTRACIJA</small></span></a><div class="top-actions"><a href="/" target="_blank">Pogledaj web shop ↗</a><button id="logout" class="ghost hidden">Odjava</button></div></header>
@@ -42,7 +42,7 @@
  </div>
  <div id="bulkToolbar" class="bulk-toolbar"><label class="bulk-select-all"><input id="bulkSelectAll" type="checkbox"> Odaberi prikazane</label><span id="bulkSelectedCount">Nije odabran nijedan proizvod.</span><select id="bulkAction"><option value="">Grupna radnja…</option><option value="show">Prikaži na web-shopu</option><option value="hide">Sakrij sa web-shopa</option><option value="feature">Označi kao izdvojeno</option><option value="unfeature">Ukloni oznaku izdvojeno</option><option value="delete">Obriši odabrane</option></select><select id="bulkCategory"><option value="">Premjesti u kategoriju…</option></select><button id="applyBulkAction" class="secondary">Primijeni</button><button id="clearBulkSelection" class="ghost">Poništi odabir</button></div>
  <div id="productList" class="product-list"></div></section>
- <section id="panel-orders" class="panel"><div class="panel-head"><div><p class="eyebrow">PRODAJA</p><h2>Primljene narudžbe</h2><p>Pregled narudžbi, kontakt podaci i praćenje statusa.</p></div><button id="refreshOrders" class="secondary">Osvježi</button></div><div id="orderList" class="order-list"></div></section>
+ <section id="panel-orders" class="panel"><div class="panel-head"><div><p class="eyebrow">PRODAJA</p><h2>Primljene narudžbe</h2><p>Pretražite narudžbe po kupcu, telefonu, broju narudžbe ili adresi i filtrirajte ih prema statusu.</p></div><button id="refreshOrders" class="secondary">Osvježi</button></div><div class="order-workbench"><div class="order-filter-row"><input id="orderSearch" type="search" placeholder="Pretraži kupca, telefon, e-mail, adresu ili broj narudžbe…"><select id="orderStatusFilter" aria-label="Filtriraj prema statusu"><option value="all">Svi statusi</option><option value="Novo">Nove</option><option value="Potvrđeno">Potvrđene</option><option value="U pripremi">U pripremi</option><option value="Poslano">Poslane</option><option value="Završeno">Završene</option><option value="Otkazano">Otkazane</option></select></div><div id="orderSummary" class="order-summary" aria-live="polite"></div></div><div id="orderList" class="order-list"></div></section>
  <section id="panel-categories" class="panel"><div class="panel-head"><div><p class="eyebrow">ORGANIZACIJA PONUDE</p><h2>Kategorije proizvoda</h2><p>Dodajte, preimenujte, sakrijte ili promijenite redoslijed kategorija. Proizvodi ostaju sačuvani pri izmjeni kategorije.</p></div></div>
  <div class="category-manager"><form id="newCategoryForm" class="category-create"><label>Naziv kategorije<input id="newCategoryName" required maxlength="60" placeholder="Npr. Vjenčani buketi"></label><label>English category name<input id="newCategoryNameEn" maxlength="60" placeholder="E.g. Wedding bouquets"></label><button class="primary" type="submit">+ Dodaj kategoriju</button></form><div id="categoryManagerList" class="category-manager-list"><div class="empty">Učitavanje kategorija…</div></div></div>
  </section>
@@ -81,7 +81,7 @@
 <div class="footer-note">Izmjene se čuvaju na sigurnoj serverskoj pohrani. Narudžbe i podaci kupaca nisu javno dostupni.</div>
 </section>
 </main>
-<script type="module" src="/admin/admin.js?v=dashboard-1"></script>
+<script type="module" src="/admin/admin.js?v=orders-workbench-1"></script>
 <script type="module" src="/admin/analytics.js?v=1"></script>
 <script type="module" src="/admin/management.js?v=1"></script>
 <script type="module" src="/admin/commerce.js?v=1"></script>
