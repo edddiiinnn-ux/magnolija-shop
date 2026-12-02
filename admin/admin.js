@@ -424,7 +424,12 @@ function installVisualEditor(){
     image.classList.add("magnolija-edit-selected");
     if(image.id==="heroImage"&&state.data.content){visualPanelShow({kind:"image",label:"Glavna fotografija naslovnice",resource:"content",key:"heroImage"});return;}
     if(image.closest(".brand")&&state.data.settings){visualPanelShow({kind:"image",label:"Logo trgovine",resource:"settings",key:"logo"});return;}
-    visualPanelEmpty();visualMessage("Ova fotografija nije direktno povezana s poljem za uređivanje. Fotografije proizvoda mijenjaju se klikom na karticu proizvoda.");return;
+    const galleryCard=image.closest(".gallery-card");
+    if(galleryCard&&Array.isArray(state.data.gallery)){
+     const index=[...doc.querySelectorAll(".gallery-card")].indexOf(galleryCard);
+     if(index>=0&&state.data.gallery[index]){visualPanelShow({kind:"image",label:"Fotografija galerije "+(index+1),resource:"gallery",key:index});return;}
+    }
+    visualPanelEmpty();visualMessage("Fotografije proizvoda mijenjaju se klikom na karticu proizvoda. Ostale fotografije uređuju se kroz biblioteku medija.");return;
    }
    const el=target.closest("[id]");
    if(el){
@@ -451,6 +456,10 @@ function installVisualEditor(){
    }
    visualPanelEmpty();
   },true);
+  doc.addEventListener("input",event=>{
+   if(!visualEditEnabled||!visualCurrent||visualCurrent.kind!=="text")return;
+   if(event.target===visualCurrent.previewElement)$("visualText").value=event.target.textContent||"";
+  },true);
  }catch(error){visualMessage("Pregled nije dostupan za vizuelno uređivanje. Osvježi prikaz.");}
 }
 visualFrame?.addEventListener("load",installVisualEditor);
@@ -464,13 +473,23 @@ $("toggleVisualEdit")?.addEventListener("click",()=>{
 });
 $("saveVisualText")?.addEventListener("click",async()=>{
  if(!visualCurrent||visualCurrent.kind!=="text")return;
- const {resource,key}=visualCurrent,next={...state.data[resource],[key]:$("visualText").value};
+ const {resource,key}=visualCurrent;
+ const value=visualCurrent.previewElement?(visualCurrent.previewElement.textContent||"").trim():$("visualText").value;
+ const next={...state.data[resource],[key]:value};
  try{await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Tekst je sačuvan.");showStatus("Tekst je uspješno ažuriran.");await loadVisualPreview();}
  catch(error){showStatus(error.message,true);}
 });
 $("visualImageFile")?.addEventListener("change",async event=>{
  const file=event.target.files?.[0];if(!file||!visualCurrent||visualCurrent.kind!=="image")return;
- try{const url=await uploadImage(file),{resource,key}=visualCurrent,next={...state.data[resource],[key]:url};await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Fotografija je sačuvana.");showStatus("Fotografija je uspješno promijenjena.");await loadVisualPreview();}
+ try{
+  const url=await uploadImage(file),{resource,key}=visualCurrent;
+  let next;
+  if(resource==="gallery"){
+   next=[...(state.data.gallery||[])];
+   next[Number(key)]={...next[Number(key)],image:url};
+  }else next={...state.data[resource],[key]:url};
+  await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Fotografija je sačuvana.");showStatus("Fotografija je uspješno promijenjena.");await loadVisualPreview();
+ }
  catch(error){showStatus(error.message,true);}
 });
 $("editVisualProduct")?.addEventListener("click",()=>{
