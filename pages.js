@@ -4,6 +4,45 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[ch]);
   const setText = (id, value) => { const el=$(id); if(el && value!==undefined && value!==null) el.textContent=value; };
+  const prefs=window.MagnolijaPrefs;
+  const isEnglish=()=>prefs?.getLanguage?.()==="en";
+  const t=(key,fallback)=>prefs?.text(key,fallback)||fallback;
+  const PAGE_EN={
+    aboutTitle:"The Magnolija Story",
+    aboutLead:"Flowers are our way of turning care, love and warm wishes into something beautiful you can give.",
+    aboutStory:"At Cvjećara Magnolija, we believe every flower carries a story. That is why we prepare every bouquet and arrangement with care, attention to detail and the wish to make your gift bring a genuine smile.",
+    aboutPromiseTitle:"Our promise",
+    aboutPromise:"We carefully select our flowers, pay attention to every detail and strive to make each arrangement special. Have something particular in mind? Get in touch and we will be happy to create a gift together.",
+    aboutValuesTitle:"What guides us",
+    aboutValues:"Attention to detail · Friendly service · Flowers for every meaningful moment",
+    deliveryTitle:"Flower delivery",
+    deliveryLead:"Surprise someone special, even when you are not in the same city.",
+    deliveryPriceTitle:"Delivery price",
+    deliveryPriceText:"Standard delivery costs 10 KM. Any special conditions or different prices for a particular location are confirmed before the order is finalised.",
+    deliveryAreaTitle:"Delivery area",
+    deliveryAreaText:"Delivery throughout Bosnia and Herzegovina, subject to confirmation of availability and the preferred delivery time.",
+    deliveryStepsTitle:"How to order",
+    deliveryStepsText:"1. Choose your bouquet or arrangement. 2. Add it to your bag and enter the recipient's details. 3. Add a personal message if you wish. 4. Send your order via WhatsApp and wait for our confirmation.",
+    deliveryNote:"Delivery is arranged after the order is confirmed. For urgent orders and special time requests, please contact us first.",
+    termsTitle:"Terms of purchase",
+    termsLead:"Important information before placing your order.",
+    termsOrdersTitle:"Orders and confirmation",
+    termsOrdersText:"An order submitted through the website is prepared as a WhatsApp message. It is considered accepted only after Cvjećara Magnolija confirms product availability, price and delivery time.",
+    termsPaymentTitle:"Payment",
+    termsPaymentText:"Payment is cash on delivery. Online card payments are not currently available.",
+    termsDeliveryTitle:"Delivery and prices",
+    termsDeliveryText:"Standard delivery costs 10 KM. The final amount and delivery time are confirmed before fulfilment. Photos are illustrative; due to seasonal flower availability, colours and some details may vary while we aim to maintain the overall look and value of each arrangement.",
+    termsChangesTitle:"Changes and special requests",
+    termsChangesText:"To change or cancel an order, please contact us by phone or WhatsApp as soon as possible. Changes depend on whether preparation or delivery has already begun.",
+    termsContactTitle:"Contact",
+    termsContactText:"For questions about orders, delivery or special requests, contact us on 062 149 150 or via WhatsApp.",
+    galleryTitle:"Gallery",
+    galleryLead:"A little inspiration from our floral world."
+  };
+  const replaceKM=value=>{
+    if(!prefs||prefs.getCurrency()==="KM")return value;
+    return String(value||"").replace(/(\\d+(?:[.,]\\d+)?)\\s*KM/g,(match,amount)=>prefs.format(Number(String(amount).replace(",","."))||0));
+  };
 
   async function read(resource) {
     const response = await fetch("/api/storefront?resource=" + encodeURIComponent(resource), { cache:"no-store" });
@@ -37,9 +76,16 @@
     if(instagram){instagram.href=settings.instagram||"#";instagram.hidden=!settings.instagram;}
     const tiktok=$("tiktokLink");
     if(tiktok){tiktok.href=settings.tiktok||"#";tiktok.hidden=!settings.tiktok;}
-    setText("navProducts",content.navProducts||"Ponuda");
-    setText("navAbout",content.navAbout||"O nama");
-    setText("navDelivery",content.navDelivery||"Dostava");
+    setText("navProducts",isEnglish()?t("navProducts","Shop"):(content.navProducts||"Ponuda"));
+    setText("navAbout",isEnglish()?t("navAbout","Our story"):(content.navAbout||"O nama"));
+    setText("navDelivery",isEnglish()?t("navDelivery","Delivery"):(content.navDelivery||"Dostava"));
+    setText("navGallery",t("navGallery","Galerija"));
+    setText("pageContact",t("contactButton","Kontaktirajte nas"));
+    setText("footerAbout",t("footerAbout","O nama"));setText("footerDelivery",t("footerDelivery","Dostava"));
+    setText("footerTerms",t("footerTerms","Uslovi kupovine"));setText("footerGallery",t("footerGallery","Galerija"));
+    setText("analyticsDisclosure",t("analyticsDisclosure",$("analyticsDisclosure")?.textContent||""));
+    setText("pageNoteAbout",t("pageNoteAbout","Svaki aranžman pripremamo pažljivo, uz želju da svaki poseban trenutak učinimo još ljepšim."));
+    setText("termsPrivacyNote",isEnglish()?"Visit statistics use a random session identifier in browser memory. No advertising cookies or IP addresses are stored in the analytics database. Order data is handled separately for order processing.":$("termsPrivacyNote")?.textContent||"");
   }
 
   function applyPage(pages, page) {
@@ -49,9 +95,26 @@
       terms: ["termsTitle","termsLead","termsOrdersTitle","termsOrdersText","termsPaymentTitle","termsPaymentText","termsDeliveryTitle","termsDeliveryText","termsChangesTitle","termsChangesText","termsContactTitle","termsContactText"],
       gallery: ["galleryTitle","galleryLead"]
     };
-    (mappings[page]||[]).forEach(key=>setText(key,pages[key]||""));
+    (mappings[page]||[]).forEach(key=>{
+      const english=isEnglish();
+      const value=english?(pages[key+"En"]||PAGE_EN[key]||pages[key]||""):(pages[key]||"");
+      setText(key,replaceKM(value));
+    });
+    if(page==="about")setText("aboutStoryHeading",isEnglish()?"Our story":"Naša priča");
+    setText("pageWelcome",t("pageWelcome","DOBRO DOŠLI U MAGNOLIJU"));
+    setText("deliveryPageEyebrow",t("deliveryPageEyebrow","OD NAS DO VAMA DRAGIH OSOBA"));
+    setText("deliveryPriceHeading",isEnglish()?"Delivery price":"Cijena dostave");
+    setText("deliveryAreaHeading",isEnglish()?"Delivery area":"Područje dostave");
+    setText("deliveryStepsHeading",isEnglish()?"How to order":"Kako naručiti");
+    setText("termsEyebrow",t("termsEyebrow","VAŽNE INFORMACIJE"));
+    setText("termsOrdersHeading",isEnglish()?"Orders and confirmation":"Narudžbe i potvrda");
+    setText("termsPaymentHeading",isEnglish()?"Payment":"Plaćanje");
+    setText("termsDeliveryHeading",isEnglish()?"Delivery and prices":"Dostava i cijene");
+    setText("termsChangesHeading",isEnglish()?"Changes and special requests":"Izmjene i posebni zahtjevi");
+    setText("termsContactHeading",isEnglish()?"Contact":"Kontakt");
+    setText("galleryEyebrow",t("galleryEyebrow","INSPIRACIJA IZ NAŠEG CVJETNOG SVIJETA"));
     const titleKey=page==="about"?"aboutTitle":page==="delivery"?"deliveryTitle":page==="terms"?"termsTitle":"galleryTitle";
-    const title=pages[titleKey]||"Cvjećara Magnolija";
+    const title=isEnglish()?(pages[titleKey+"En"]||PAGE_EN[titleKey]||pages[titleKey]||"Cvjećara Magnolija"):(pages[titleKey]||"Cvjećara Magnolija");
     document.title=title+" | Cvjećara Magnolija";
   }
 
