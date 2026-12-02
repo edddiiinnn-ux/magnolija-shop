@@ -17,6 +17,7 @@ const categoryName=(name,english="")=>lang()==="en"?(categories.find(c=>c.name==
 const setText=(id,value)=>{const el=document.getElementById(id);if(el&&value!==undefined&&value!==null)el.textContent=value;};
 
 const dateInSarajevo=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const originalBosnianText=new Map();
 function applyLanguage(){
  const fields={
   announcement:"announcement",navProducts:"navProducts",navAbout:"navAbout",navDelivery:"navDelivery",navGallery:"navGallery",cartTitle:"cartTitle",
@@ -33,7 +34,13 @@ function applyLanguage(){
   deliveryScheduleTitle:"deliveryScheduleTitle",giftDetailsTitle:"giftDetailsTitle",recipientNameLabel:"recipientNameLabel",recipientPhoneLabel:"recipientPhoneLabel",
   anonymousGiftLabel:"anonymousGiftLabel",giftMessageLabel:"giftMessageLabel",couponLabel:"couponLabel",cardPaymentNote:"cardPaymentNote"
  };
- Object.entries(fields).forEach(([id,key])=>setText(id,txt(key,tr(key,""))));
+ Object.entries(fields).forEach(([id,key])=>{
+  const element=document.getElementById(id);
+  if(!originalBosnianText.has(id))originalBosnianText.set(id,element?.textContent||"");
+  const bosnian=content[key]??originalBosnianText.get(id)??"";
+  const english=content[key+"En"]??tr(key,originalBosnianText.get(id)??"");
+  setText(id,lang()==="en"?english:bosnian);
+ });
  const cartButton=document.getElementById("openCart");if(cartButton&&cartButton.firstChild)cartButton.firstChild.textContent=tr("cartButton","Korpa")+" ";
  const wishButton=document.getElementById("showWishlist");if(wishButton&&wishButton.firstChild)wishButton.firstChild.textContent=tr("wishlistButton","♡ Sačuvani")+" ";
  const sort=document.getElementById("productSort");
