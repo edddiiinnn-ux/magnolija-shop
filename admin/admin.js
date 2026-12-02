@@ -242,12 +242,30 @@ async function uploadImage(file){
 }
 function renderJsonForm(resource,targetId=null,onlyKeys=null){
  const box=$(targetId||resource+"Form"),data=state.data[resource]||{};
- box.innerHTML=Object.entries(data).filter(([key])=>(!onlyKeys||onlyKeys.includes(key))&&!(resource==="settings"&&["shipping","freeShippingFrom"].includes(key))).map(([key,value])=>{
+ const integrationKeys=["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"];
+ const fieldMarkup=([key,value])=>{
   const label=labels[key]||key;
   if(typeof value==="boolean")return `<div class="field"><label class="checkline"><input type="checkbox" data-key="${esc(key)}" ${value?"checked":""}> ${esc(label)}</label></div>`;
   const isImage=["logo","heroImage"].includes(key),isLong=typeof value==="string"&&(value.length>90||/Text|Description|Story|Promise|Values|Lead|delivery|terms/i.test(key));
-  return `<div class="field ${isLong?"wide":""}"><label>${esc(label)}${isImage?'<span class="hint"> · putanja ili URL fotografije</span>':""}${isLong?'<textarea data-key="'+esc(key)+'" rows="3">'+esc(value)+'</textarea>':'<input data-key="'+esc(key)+'" value="'+esc(value)+'" '+(typeof value==="number"?'type="number" step="any"':(["email","notificationEmail"].includes(key)?'type="email"':(["companyProfileUrl","mapsUrl"].includes(key)?'type="url"':'')) )+'>'}</label></div>`;
- }).join("");
+  return `<div class="field ${isLong?"wide":""}"><label>${esc(label)}${isImage?'<span class="hint"> · putanja ili URL fotografije</span>':""}${isLong?'<textarea data-key="'+esc(key)+'" rows="3">'+esc(value)+'</textarea>':'<input data-key="'+esc(key)+'" value="'+esc(value)+'" '+(typeof value==="number"?'type="number" step="any"':(["email","notificationEmail"].includes(key)?'type="email"':(["companyProfileUrl","mapsUrl","facebook","instagram","tiktok"].includes(key)?'type="url"':'')) )+'>'}</label></div>`;
+ };
+ let entries=Object.entries(data).filter(([key])=>(!onlyKeys||onlyKeys.includes(key))&&!(resource==="settings"&&(["shipping","freeShippingFrom"].includes(key)||(!targetId&&integrationKeys.includes(key)))));
+ if(resource==="settings"&&!targetId){
+  const groups=[
+   ["KONTAKT I PODACI TRGOVINE",["shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery"]],
+   ["REGISTROVANO POSLOVANJE",["registeredBusinessName","businessOwner","businessAddress","businessJib","companyProfileUrl","mapsUrl"]],
+   ["CIJENE I PODRUČJE DOSTAVE",["deliveryPriceTuzla","deliveryPriceOther"]]
+  ];
+  const used=new Set();
+  box.innerHTML=groups.map(([title,keys])=>{
+   const selected=entries.filter(([key])=>keys.includes(key));selected.forEach(([key])=>used.add(key));
+   return selected.length?`<section class="settings-group"><h3>${title}</h3><div class="settings-group-fields">${selected.map(fieldMarkup).join("")}</div></section>`:"";
+  }).join("");
+  const other=entries.filter(([key])=>!used.has(key));
+  if(other.length)box.innerHTML+=`<section class="settings-group"><h3>OSTALE POSTAVKE</h3><div class="settings-group-fields">${other.map(fieldMarkup).join("")}</div></section>`;
+  return;
+ }
+ box.innerHTML=entries.map(fieldMarkup).join("");
 }
 document.querySelectorAll(".save-json").forEach(btn=>btn.onclick=async()=>{
  const resource=btn.dataset.resource,data={...state.data[resource]};
