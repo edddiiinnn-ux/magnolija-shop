@@ -129,7 +129,7 @@ async function api(request,env,url){
     if(!extra)return json({error:"Jedan od dodataka više nije dostupan."},400);
     extras.push({id:extra.id,name:clean(extra.name,100),unitPrice:Math.max(0,Number(extra.price)||0)});
    }
-   const chosenPrice=variant?Number(variant.price):Number(p.price);
+   const chosenPrice=variant&&Number(variant.price)>0?Number(variant.price):Number(p.price);
    const basePrice=chosenPrice>0?chosenPrice:null;
    const extrasPrice=extras.reduce((sum,x)=>sum+x.unitPrice,0);
    const unitPrice=basePrice===null?null:basePrice+extrasPrice;
