@@ -2,7 +2,17 @@ const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache
 const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews"]);
 const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
+
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
+const htmlSafe=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+async function sendTransactionalEmail(env,{to,subject,text,html}){
+ if(!env.RESEND_API_KEY||!env.EMAIL_FROM||!to)return false;
+ try{
+  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:env.EMAIL_FROM,to:Array.isArray(to)?to:[to],subject,text,html})});
+  if(!response.ok)console.error("Magnolija email provider returned",response.status,(await response.text()).slice(0,300));
+  return response.ok;
+ }catch(error){console.error("Magnolija email notification failed",error);return false;}
+}
 const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("=","").replaceAll("+","-").replaceAll("/","_");
 const unb64url = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4)),c=>c.charCodeAt(0));
 async function sign(value,secret){
@@ -193,6 +203,11 @@ async function api(request,env,url){
    const next=(Array.isArray(coupons)?coupons:[]).map(item=>String(item.code||"").toUpperCase()===couponCode?{...item,usedCount:Number(item.usedCount||0)+1}:item);
    await writeResource(env,"coupons",next);
   }
+  const orderLines=items.map(item=>htmlSafe(item.name)+" × "+item.qty).join("<br>");
+  const adminRecipient=clean(settings.notificationEmail||env.ADMIN_EMAIL,160);
+  const orderText="Nova narudžba "+id+"\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nDostava: "+(delivery?.date||"Po dogovoru")+" "+(delivery?.label||"")+"\nUkupno: "+(total===null?"potvrđuje se":total+" KM");
+  await sendTransactionalEmail(env,{to:adminRecipient,subject:"Nova narudžba #"+id.slice(0,8)+" – Cvjećara Magnolija",text:orderText,html:"<h2>Nova narudžba</h2><p><b>Broj:</b> "+htmlSafe(id)+"</p><p><b>Kupac:</b> "+htmlSafe(name)+"</p><p><b>Telefon:</b> "+htmlSafe(phone)+"</p><p><b>Adresa:</b> "+htmlSafe(address)+"</p><p><b>Dostava:</b> "+htmlSafe((delivery?.date||"Po dogovoru")+" "+(delivery?.label||""))+"</p><p><b>Proizvodi:</b><br>"+orderLines+"</p><p><b>Ukupno:</b> "+htmlSafe(total===null?"Potvrđuje se":total+" KM")+"</p>"});
+  if(email)await sendTransactionalEmail(env,{to:email,subject:"Zaprimili smo vašu narudžbu – Cvjećara Magnolija",text:"Poštovani, zaprimili smo vašu narudžbu "+id+". Javit ćemo vam se radi potvrde detalja i dostave.",html:"<p>Poštovani,</p><p>zaprimili smo vašu narudžbu <b>#"+htmlSafe(id.slice(0,8))+"</b>.</p><p>Javit ćemo vam se radi potvrde detalja i dostave.</p><p>Hvala što kupujete u Cvjećari Magnolija.</p>"});
   return json({ok:true,id,status:"Novo",subtotal,discount,shipping,total,delivery,loyaltyPoints:customer.loyaltyPointsPending},201);
  }
  if(url.pathname==="/api/reviews"&&request.method==="POST"){
@@ -278,8 +293,16 @@ async function api(request,env,url){
   }
   if(request.method==="PATCH"&&resource==="orders"){
    const body=await request.json();if(!/^[a-zA-Z0-9-]{8,80}$/.test(body.id||"")||!STATUSES.has(body.status))return json({error:"Neispravan status narudžbe."},400);
+   const existing=await env.DB.prepare("SELECT customer_json,status FROM orders WHERE id=?").bind(body.id).first();
+   if(!existing)return json({error:"Narudžba nije pronađena."},404);
    const result=await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(body.status,body.id).run();
    if(!result.meta?.changes)return json({error:"Narudžba nije pronađena."},404);
+   if(existing.status!==body.status){
+    try{
+     const customer=JSON.parse(existing.customer_json||"{}"),recipient=clean(customer.email,160);
+     if(recipient)await sendTransactionalEmail(env,{to:recipient,subject:"Ažuriranje narudžbe – "+body.status+" | Cvjećara Magnolija",text:"Status vaše narudžbe "+body.id+" je promijenjen u: "+body.status+". Za dodatne informacije kontaktirajte Cvjećaru Magnolija na 062 149 150.",html:"<p>Poštovani,</p><p>status vaše narudžbe <b>#"+htmlSafe(body.id.slice(0,8))+"</b> je ažuriran:</p><p style='font-size:18px'><b>"+htmlSafe(body.status)+"</b></p><p>Za dodatne informacije kontaktirajte Cvjećaru Magnolija na 062 149 150.</p><p>Hvala na povjerenju.</p>"});
+    }catch(error){console.error("Magnolija status email failed",error);}
+   }
    return json({ok:true});
   }
   if(request.method==="POST"&&resource==="image"){
@@ -307,7 +330,7 @@ async function api(request,env,url){
 }
 
 const STATIC_PREFIXES=["/uploads/","/admin/"];
-const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/preferences.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/favicon.ico","/robots.txt"]);
+const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/preferences.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/favicon.ico","/robots.txt","/sitemap.xml"]);
 async function staticFile(path,request){
  let cleanPath=decodeURIComponent(path||"/");
  if(cleanPath==="/")cleanPath="/index.html";
@@ -317,7 +340,7 @@ async function staticFile(path,request){
  const upstream=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath,{headers:{accept:request.headers.get("accept")||"*/*"},cf:isCodeAsset?{cacheTtl:0}:{cacheTtl:120,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
- headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("x-frame-options");headers.delete("cross-origin-resource-policy");const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isCodeAsset?"no-store":"public, max-age=120");headers.set("x-content-type-options","nosniff");
+ headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("x-frame-options");headers.delete("cross-origin-resource-policy");const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isCodeAsset?"no-store":"public, max-age=120");headers.set("x-content-type-options","nosniff");
  let output=upstream.body;
  if(ext==="html"&&!cleanPath.startsWith("/admin/")&&cleanPath!=="/admin.html"){
   let html=await upstream.text();
