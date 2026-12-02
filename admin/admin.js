@@ -9,9 +9,9 @@ const labels = {
 };
 
 function showStatus(message, error=false){ $("status").textContent=message; $("status").className="status show"+(error?" error":""); window.scrollTo({top:0,behavior:"smooth"}); }
-async function authHeaders(){ const user=window.netlifyIdentity?.currentUser(); if(!user) return {}; const token=await user.jwt(); return {Authorization:"Bearer "+token}; }
+function authHeaders(){const token=sessionStorage.getItem("magnolija-admin-token");return token?{Authorization:"Bearer "+token}:{};}
 async function api(resource, method="GET", body=null){
- const response=await fetch("/.netlify/functions/admin?resource="+encodeURIComponent(resource),{method,headers:{"Content-Type":"application/json",...await authHeaders()},body:body===null?undefined:JSON.stringify(body),credentials:"include"});
+ const response=await fetch("/api/admin?resource="+encodeURIComponent(resource),{method,headers:{"Content-Type":"application/json",...authHeaders()},body:body===null?undefined:JSON.stringify(body),credentials:"include"});
  const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
  if(!response.ok) throw new Error(data.error||"Greška "+response.status);
  return data;
@@ -71,7 +71,7 @@ async function deleteProduct(id){if(!confirm("Obrisati ovaj proizvod?"))return;c
 async function uploadImage(file){
  if(file.size>5*1024*1024)throw new Error("Fotografija je veća od 5 MB.");
  const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=reject;r.readAsDataURL(file);});
- const response=await fetch("/.netlify/functions/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",...await authHeaders()},credentials:"include",body:JSON.stringify({contentType:file.type,base64})});
+ const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",...await authHeaders()},credentials:"include",body:JSON.stringify({contentType:file.type,base64})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||"Fotografija nije sačuvana.");return data.url;
 }
 function renderJsonForm(resource){
@@ -107,18 +107,15 @@ function renderGallery(){
 $("newGallery").onclick=async()=>{
  const fileInput=document.createElement("input");fileInput.type="file";fileInput.accept="image/jpeg,image/png,image/webp";fileInput.onchange=async()=>{const file=fileInput.files[0];if(!file)return;try{const url=await uploadImage(file);const next=[...(state.data.gallery||[]),{id:crypto.randomUUID(),image:url,alt:file.name,caption:"",sortOrder:state.data.gallery.length+1,available:true}];await api("gallery","PUT",next);state.data.gallery=next;renderGallery();showStatus("Fotografija je dodana u galeriju.");}catch(e){showStatus(e.message,true);}};fileInput.click();
 };
-async function start(){
- try{const identity=window.netlifyIdentity;if(!identity)throw new Error("Sigurna prijava se nije učitala. Osvježite stranicu.");identity.init();identity.on("init",async user=>{if(user)await enterApp();});}
- catch(e){$("loginMessage").textContent=e.message;}
-}
+async function start(){if(sessionStorage.getItem("magnolija-admin-token"))await enterApp();}
 async function enterApp(){
  $("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("logout").classList.remove("hidden");
  try{await loadAll();}catch(e){showStatus(e.message,true);}
 }
 $("loginForm").onsubmit=async e=>{
  e.preventDefault();$("loginMessage").textContent="Prijavljivanje…";
- try{const identity=window.netlifyIdentity;if(!identity)throw new Error("Prijava nije učitana.");await identity.login($("email").value.trim(),$("password").value,true);await enterApp();}
- catch(err){$("loginMessage").textContent="Prijava nije uspjela. Provjerite podatke i da li je administratoru dodijeljena uloga admin.";}
+ try{const response=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Prijava nije uspjela.");sessionStorage.setItem("magnolija-admin-token",data.token);await enterApp();}
+ catch(err){$("loginMessage").textContent=err.message||"Prijava nije uspjela.";}
 };
-$("logout").onclick=async()=>{await window.netlifyIdentity?.logout();location.reload();};
+$("logout").onclick=()=>{sessionStorage.removeItem("magnolija-admin-token");location.reload();};
 start();
