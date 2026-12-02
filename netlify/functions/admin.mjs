@@ -1,4 +1,5 @@
 import { getStore } from "@netlify/blobs";
+import { getUser } from "@netlify/identity";
 
 const editable = new Set(["products", "settings", "content", "pages", "gallery"]);
 const statuses = new Set(["Novo", "Potvrđeno", "U pripremi", "Poslano", "Završeno", "Otkazano"]);
@@ -7,18 +8,10 @@ function response(data, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-async function requireAdmin(request) {
-  const header = request.headers.get("authorization") || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  if (!token) return null;
-  const origin = new URL(request.url).origin;
-  const verified = await fetch(`${origin}/.netlify/identity/user`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  if (!verified.ok) return null;
-  const user = await verified.json();
-  const roles = user?.app_metadata?.roles || user?.app_metadata?.authorization?.roles || [];
-  return Array.isArray(roles) && roles.includes("admin") ? user : null;
+async function requireAdmin() {
+  const user = await getUser();
+  if (!user || !Array.isArray(user.roles) || !user.roles.includes("admin")) return null;
+  return user;
 }
 
 export default async (request) => {
@@ -26,7 +19,7 @@ export default async (request) => {
     return response({ error: "Metoda nije podržana." }, 405);
   }
   try {
-    const user = await requireAdmin(request);
+    const user = await requireAdmin();
     if (!user) return response({ error: "Pristup je dozvoljen samo prijavljenom administratoru." }, 401);
     const store = getStore("magnolija-data");
     const url = new URL(request.url);
