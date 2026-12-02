@@ -93,7 +93,7 @@ async function api(request,env,url){
   return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public,max-age=86400","x-content-type-options":"nosniff"}});
  }
  if(url.pathname==="/api/delivery/availability"&&request.method==="GET"){
-  const date=clean(url.searchParams.get("date"),10),valid=/^\\d{4}-\\d{2}-\\d{2}$/.test(date);
+  const date=clean(url.searchParams.get("date"),10),valid=/^\d{4}-\d{2}-\d{2}$/.test(date);
   if(!valid)return json({error:"Odaberite ispravan datum."},400);
   const commerce=await readResource(env,"commerce"),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"}),maxDays=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45)),latest=new Date(Date.now()+maxDays*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
   if(date<today||date>latest)return json({error:"Datum nije u dozvoljenom periodu."},400);
