@@ -1,5 +1,5 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
-const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout"]);
+const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews"]);
 const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
@@ -32,12 +32,17 @@ async function authorized(request,env){
   return data.scope==="admin"&&data.exp>Date.now();
  }catch{return false;}
 }
+const DEFAULT_RESOURCES={
+ commerce:{deliveryEnabled:true,slots:[{id:"09-12",label:"09:00–12:00"},{id:"12-15",label:"12:00–15:00"},{id:"15-18",label:"15:00–18:00"}],maxOrdersPerSlot:4,maxAdvanceDays:45,loyaltyPointsPer10:1,cards:{provider:"Monri WSPay",enabled:false}},
+ coupons:[],collections:[],reviews:[]
+};
 async function readResource(env,resource){
  const saved=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
  if(saved?.value){try{return JSON.parse(saved.value)}catch{}}
  const file={products:"products.json",settings:"settings.json",content:"content.json",pages:"pages.json",gallery:"gallery.json",categories:"categories.json",layout:"layout.json"}[resource];
+ if(!file)return structuredClone(DEFAULT_RESOURCES[resource]??{});
  const response=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main/data/"+file,{cf:{cacheTtl:60,cacheEverything:true}});
- if(!response.ok)return resource==="gallery"||resource==="pages"||resource==="content"||resource==="categories"?[]:{};
+ if(!response.ok)return ["gallery","pages","content","categories"].includes(resource)?[]:{};
  return response.json();
 }
 async function writeResource(env,resource,value){
@@ -71,8 +76,13 @@ async function api(request,env,url){
  }
  if(url.pathname==="/api/storefront"){
   const resource=url.searchParams.get("resource");
-  if(!EDITABLE.has(resource))return json({error:"Nepoznat sadržaj."},400);
-  return json(await readResource(env,resource));
+  const publicResources=new Set(["products","settings","content","pages","gallery","categories","layout","commerce","collections","reviews"]);
+  if(!publicResources.has(resource))return json({error:"Nepoznat sadržaj."},400);
+  const value=await readResource(env,resource);
+  if(resource==="reviews")return json((Array.isArray(value)?value:[]).filter(review=>review.approved===true));
+  if(resource==="commerce")return json({deliveryEnabled:value.deliveryEnabled!==false,slots:Array.isArray(value.slots)?value.slots:[],maxAdvanceDays:Number(value.maxAdvanceDays)||45,loyaltyPointsPer10:Number(value.loyaltyPointsPer10)||1,cards:{provider:clean(value.cards?.provider||"Monri WSPay",40),enabled:false}});
+  if(resource==="collections")return json((Array.isArray(value)?value:[]).filter(item=>item.active!==false));
+  return json(value);
  }
  if(url.pathname==="/api/media"){
   const id=url.searchParams.get("id")||"";
@@ -87,21 +97,88 @@ async function api(request,env,url){
   if(clean(body.website,100))return json({ok:true});
   const name=clean(body.name,120),phone=clean(body.phone,40),address=clean(body.address,300),dedication=clean(body.dedication,1000);
   if(!name||!phone||!address||!Array.isArray(body.items)||!body.items.length||body.items.length>30)return json({error:"Nedostaju obavezni podaci narudžbe."},400);
-  const [products,settings]=await Promise.all([readResource(env,"products"),readResource(env,"settings")]);
+  const [products,settings,commerce,coupons]=await Promise.all(["products","settings","commerce","coupons"].map(key=>readResource(env,key)));
+  const requestedPayment=clean(body.paymentMethod||"Pouzećem",40);
+  if(requestedPayment!=="Pouzećem")return json({error:"Online kartično plaćanje još nije aktivirano. Odaberite plaćanje pouzećem dok Monri/WSPay ne dostavi produkcijske podatke."},409);
   const items=[];
   for(const entry of body.items){
    const p=products.find(x=>x.id===clean(entry.id,100)&&x.available!==false);
    const qty=Math.max(1,Math.min(20,Math.floor(Number(entry.qty)||1)));
    if(!p)return json({error:"Jedan od proizvoda više nije dostupan."},400);
-   items.push({id:p.id,name:clean(p.name,160),qty,unitPrice:Number(p.price)>0?Number(p.price):null});
+   const activeVariants=Array.isArray(p.variants)?p.variants.filter(v=>v.active!==false):[];
+   const variant=activeVariants.length?activeVariants.find(v=>v.id===clean(entry.variantId,100)):null;
+   if(activeVariants.length&&!variant)return json({error:"Odaberite važeću varijantu proizvoda: "+clean(p.name,120)+"."},400);
+   const requestedExtras=Array.isArray(entry.extras)?entry.extras.map(x=>clean(x,100)).slice(0,10):[];
+   const activeExtras=Array.isArray(p.extras)?p.extras.filter(x=>x.active!==false):[];
+   const extras=[];
+   for(const extraId of requestedExtras){
+    const extra=activeExtras.find(x=>x.id===extraId);
+    if(!extra)return json({error:"Jedan od dodataka više nije dostupan."},400);
+    extras.push({id:extra.id,name:clean(extra.name,100),unitPrice:Math.max(0,Number(extra.price)||0)});
+   }
+   const chosenPrice=variant?Number(variant.price):Number(p.price);
+   const basePrice=chosenPrice>0?chosenPrice:null;
+   const extrasPrice=extras.reduce((sum,x)=>sum+x.unitPrice,0);
+   const unitPrice=basePrice===null?null:basePrice+extrasPrice;
+   items.push({id:p.id,name:clean(p.name,160),qty,variantId:variant?.id||null,variantName:variant?clean(variant.name,100):"",extras,unitPrice,image:clean(p.image,500)});
   }
   const subtotal=items.every(x=>x.unitPrice!==null)?items.reduce((s,x)=>s+x.unitPrice*x.qty,0):null;
+  const couponCode=clean(body.couponCode,40).toUpperCase();
+  let appliedCoupon=null,discount=0;
+  if(couponCode){
+   if(subtotal===null)return json({error:"Promotivni kod može se obračunati tek nakon potvrde cijena proizvoda."},400);
+   const now=new Date().toISOString();
+   const coupon=(Array.isArray(coupons)?coupons:[]).find(x=>String(x.code||"").toUpperCase()===couponCode&&x.active!==false);
+   if(!coupon)return json({error:"Promotivni kod nije važeći."},400);
+   if(coupon.startsAt&&now<coupon.startsAt)return json({error:"Promotivni kod još nije aktivan."},400);
+   if(coupon.endsAt&&now>coupon.endsAt)return json({error:"Promotivni kod je istekao."},400);
+   if(Number(coupon.usageLimit)>0&&Number(coupon.usedCount||0)>=Number(coupon.usageLimit))return json({error:"Promotivni kod je dostigao maksimalan broj korištenja."},400);
+   if(subtotal<Number(coupon.minSubtotal||0))return json({error:"Minimalni iznos za ovaj kod je "+Number(coupon.minSubtotal||0)+" KM."},400);
+   discount=coupon.type==="fixed"?Math.min(subtotal,Math.max(0,Number(coupon.value)||0)):Math.min(subtotal,subtotal*Math.min(100,Math.max(0,Number(coupon.value)||0))/100);
+   discount=Math.round(discount*100)/100;
+   appliedCoupon={code:couponCode,type:coupon.type,value:Number(coupon.value)||0,discount};
+  }
+  const deliveryDate=clean(body.deliveryDate,10),slotId=clean(body.deliverySlot,40);
+  let delivery={date:deliveryDate,slotId,label:""};
+  if(commerce.deliveryEnabled!==false){
+   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(deliveryDate))return json({error:"Odaberite datum dostave."},400);
+   const today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
+   const maxDays=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45));
+   const latest=new Date(Date.now()+maxDays*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
+   if(deliveryDate<today||deliveryDate>latest)return json({error:"Odabrani datum dostave nije u dozvoljenom periodu."},400);
+   const slot=(Array.isArray(commerce.slots)?commerce.slots:[]).find(x=>x.id===slotId&&x.active!==false);
+   if(!slot)return json({error:"Odaberite važeći termin dostave."},400);
+   delivery.label=clean(slot.label,60);
+   const countRow=await env.DB.prepare("SELECT COUNT(*) AS count FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?").bind(deliveryDate,slotId).first();
+   const capacity=Math.max(1,Math.min(100,Number(commerce.maxOrdersPerSlot)||4));
+   if(Number(countRow?.count||0)>=capacity)return json({error:"Termin je popunjen. Odaberite drugi termin dostave."},409);
+  }else delivery={date:"",slotId:"",label:"Dogovor s cvjećarom"};
   const standardShipping=Number(settings.shipping)||10,free=Number(settings.freeShippingFrom)||0;
   const shipping=subtotal!==null&&free>0&&subtotal>=free?0:standardShipping;
-  const id=crypto.randomUUID(),createdAt=new Date().toISOString(),total=subtotal===null?null:subtotal+shipping;
+  const discountedSubtotal=subtotal===null?null:Math.max(0,subtotal-discount);
+  const total=discountedSubtotal===null?null:Math.round((discountedSubtotal+shipping)*100)/100;
+  const gift={anonymous:body.senderAnonymous===true,recipientName:clean(body.recipientName,120),recipientPhone:clean(body.recipientPhone,40),message:clean(body.giftMessage,500)};
+  const email=clean(body.email,160);
+  const customer={name,phone,address,email,delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)};
+  const id=crypto.randomUUID(),createdAt=new Date().toISOString();
   await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-   .bind(id,createdAt,"Novo",JSON.stringify({name,phone,address}),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8)).run();
-  return json({ok:true,id,status:"Novo" },201);
+   .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8)).run();
+  if(appliedCoupon){
+   const next=(Array.isArray(coupons)?coupons:[]).map(item=>String(item.code||"").toUpperCase()===couponCode?{...item,usedCount:Number(item.usedCount||0)+1}:item);
+   await writeResource(env,"coupons",next);
+  }
+  return json({ok:true,id,status:"Novo",subtotal,discount,shipping,total,delivery,loyaltyPoints:customer.loyaltyPointsPending},201);
+ }
+ if(url.pathname==="/api/reviews"&&request.method==="POST"){
+  const body=await request.json();
+  const productId=clean(body.productId,100),name=clean(body.name,80),comment=clean(body.comment,1200),rating=Math.round(Number(body.rating));
+  if(!productId||!name||!comment||rating<1||rating>5)return json({error:"Unesite ime, ocjenu od 1 do 5 i komentar."},400);
+  const products=await readResource(env,"products");
+  if(!products.some(item=>item.id===productId&&item.available!==false))return json({error:"Proizvod nije pronađen."},404);
+  const reviews=await readResource(env,"reviews");
+  const review={id:crypto.randomUUID(),productId,name,rating,comment,createdAt:new Date().toISOString(),approved:false};
+  await writeResource(env,"reviews",[review,...(Array.isArray(reviews)?reviews:[])].slice(0,1000));
+  return json({ok:true,message:"Recenzija je zaprimljena i bit će prikazana nakon pregleda."},201);
  }
  if(url.pathname==="/api/admin/status"&&request.method==="GET"){
   const auth=await env.DB.prepare("SELECT password_hash FROM admin_auth WHERE id=1").first();
@@ -204,7 +281,7 @@ async function api(request,env,url){
 }
 
 const STATIC_PREFIXES=["/uploads/","/admin/"];
-const STATIC_FILES=new Set(["/pages.js","/analytics.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/favicon.ico","/robots.txt"]);
+const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/favicon.ico","/robots.txt"]);
 async function staticFile(path,request){
  let cleanPath=decodeURIComponent(path||"/");
  if(cleanPath==="/")cleanPath="/index.html";
