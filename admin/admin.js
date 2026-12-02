@@ -55,21 +55,40 @@ async function loadAll(){
  state.data.pages={...DEFAULT_PAGES_EN,...(state.data.pages||{})};
  renderProducts(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]); renderJsonForm("content"); renderJsonForm("pages"); renderGallery();
  await loadOrders();
+ renderDashboard();
 }
 function switchTab(tab){
  state.tab=tab;
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
  if(tab==="orders") loadOrders().catch(e=>showStatus(e.message,true));
+  if(tab==="dashboard") renderDashboard();
  if(tab==="preview") loadVisualPreview().catch(e=>{visualMessage("Greška pri učitavanju web-shopa: "+e.message);});
 }
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+function renderDashboard(){
+ const products=state.data.products||[],orders=state.orders||[];
+ const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo"}).format(new Date()),monthKey=todayKey.slice(0,7);
+ const todayOrders=orders.filter(o=>String(o.createdAt||"").slice(0,10)===todayKey);
+ const monthOrders=orders.filter(o=>String(o.createdAt||"").slice(0,7)===monthKey&&o.status!=="Otkazano");
+ const revenue=monthOrders.reduce((sum,o)=>sum+(Number(o.total)||0),0);
+ const pending=orders.filter(o=>["Novo","Potvrđeno","U pripremi"].includes(o.status)).length;
+ const low=products.filter(p=>p.available!==false&&p.stockQty!==null&&p.stockQty!==undefined&&Number(p.stockQty)<=Number(p.lowStockThreshold??2));
+ const moneyValue=value=>Number(value||0).toLocaleString("bs-BA",{maximumFractionDigits:2})+" KM";
+ const kpis=$("dashboardKpis");
+ if(kpis)kpis.innerHTML=[["Danas",todayOrders.length,"narudžbi"],["Čeka obradu",pending,"aktivnih narudžbi"],["Promet ovog mjeseca",moneyValue(revenue),"bez otkazanih narudžbi"],["Niska zaliha",low.length,"proizvoda za provjeru"]].map(([label,value,note])=>'<article class="dashboard-kpi"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong><small>'+esc(note)+'</small></article>').join("");
+ const recent=$("dashboardRecentOrders");
+ if(recent)recent.innerHTML=orders.slice(0,6).length?orders.slice(0,6).map(o=>'<div class="dashboard-order"><div><strong>#'+esc(String(o.id||"").slice(0,8).toUpperCase())+'</strong><span>'+esc(o.customer?.name||"Kupac")+'</span><small>'+esc(o.createdAt?new Date(o.createdAt).toLocaleString("bs-BA"):"")+'</small></div><div><b>'+esc(o.total===null?"Na upit":moneyValue(o.total))+'</b><small class="order-status-pill">'+esc(o.status||"Novo")+'</small></div></div>').join(""):'<p class="dashboard-empty">Još nema evidentiranih narudžbi.</p>';
+ const stock=$("dashboardLowStock");
+ if(stock)stock.innerHTML=low.length?low.slice(0,7).map(p=>'<div class="dashboard-stock"><span>'+esc(p.name||"Proizvod")+'</span><strong>'+esc(Number(p.stockQty)||0)+' kom.</strong></div>').join(""):'<p class="dashboard-empty">Nema proizvoda ispod zadanog praga zalihe.</p>';
+}
 function updateStats(){
  $("statProducts").textContent=state.data.products?.length||0;
  $("statOrders").textContent=state.orders.length;
  $("statNew").textContent=state.orders.filter(o=>o.status==="Novo").length;
  if($("statLowStock"))$("statLowStock").textContent=(state.data.products||[]).filter(p=>p.stockQty!==null&&p.stockQty!==undefined&&Number(p.stockQty)<=Number(p.lowStockThreshold??2)).length;
  if($("statCategories"))$("statCategories").textContent=(state.data.categories||[]).filter(c=>c.active!==false).length;
+  renderDashboard();
 }
 function renderProducts(){
  const list=$("productList");
@@ -248,8 +267,14 @@ function exportOrders(){
  downloadFile("magnolija-narudzbe.csv",csv(rows),"text/csv;charset=utf-8");
 }
 async function backupAll(){
- try{const backup={app:"Magnolija CMS",version:1,createdAt:new Date().toISOString(),data:{...state.data}};downloadFile("magnolija-sigurnosna-kopija.json",JSON.stringify(backup,null,2),"application/json");showStatus("Sigurnosna kopija je preuzeta.");}catch(e){showStatus(e.message,true);}
+  try{
+   await loadOrders();
+   const backup={app:"Magnolija CMS",version:2,createdAt:new Date().toISOString(),data:{...state.data},orderArchive:state.orders||[],notes:["Kopija sadrži CMS postavke i arhivu narudžbi.","Fotografije iz biblioteke medija ostaju na serverskoj pohrani; u kopiji su sačuvane njihove putanje.","Vraćanje kopije obnavlja CMS sadržaj, ali ne prepisuje historiju narudžbi."]};
+   downloadFile("magnolija-sigurnosna-kopija.json",JSON.stringify(backup,null,2),"application/json");
+   showStatus("Sigurnosna kopija preuzeta je zajedno s arhivom narudžbi.");
+  }catch(e){showStatus(e.message,true);}
 }
+
 async function restoreBackup(file){
  if(!file)return;
  if(!confirm("Uvoz će zamijeniti trenutno sačuvane proizvode, postavke, tekstove, stranice i galeriju. Nastaviti?"))return;
@@ -296,7 +321,7 @@ $("exportProducts")?.addEventListener("click",exportProducts);
 $("exportOrders")?.addEventListener("click",exportOrders);
 $("backupAll")?.addEventListener("click",backupAll);
 $("restoreBackup")?.addEventListener("change",e=>restoreBackup(e.target.files?.[0]));
-$("refreshPreview")?.addEventListener("click",()=>loadVisualPreview().catch(e=>visualMessage("Greška: "+e.message)));
+$("refreshPreview")?.addEventListener("click",()=>loadVisualPreview().catch(e=>visualMessage("Greška: "+e.message)));\n $("refreshDashboard")?.addEventListener("click",async()=>{try{await loadOrders();renderDashboard();showStatus("Pregled poslovanja je osvježen.");}catch(e){showStatus(e.message,true);}});\n document.querySelectorAll("[data-go-tab]").forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.goTab)));
 $("applyPriceAdjustment")?.addEventListener("click",async()=>{
  const percent=Number($("priceAdjustment").value);
  if(!Number.isFinite(percent)||percent===0||percent<=-100||percent>500){showStatus("Unesite procenat između -99 i 500.",true);return;}
