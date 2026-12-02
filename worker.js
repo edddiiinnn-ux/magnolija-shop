@@ -240,6 +240,9 @@ async function api(request,env,url,ctx){
  if(url.pathname==="/api/reviews"&&request.method==="POST"){
   const body=await request.json();
   const productId=clean(body.productId,100),name=clean(body.name,80),comment=clean(body.comment,1200),rating=Math.round(Number(body.rating));
+  if(!productId||!name||!comment||rating<1||rating>5)return json({error:"Unesite ime, ocjenu od 1 do 5 i komentar."},400);
+  const products=await readResource(env,"products");
+  if(!products.some(item=>item.id===productId&&item.available!==false))return json({error:"Proizvod nije pronađen."},404);
   let photoUrl="";
   if(body.photo){
    const photo=body.photo;
@@ -248,9 +251,6 @@ async function api(request,env,url,ctx){
    await env.DB.prepare("INSERT INTO media(id,content_type,data_base64,created_at) VALUES(?,?,?,?)").bind(imageId,photo.contentType,photo.base64,new Date().toISOString()).run();
    photoUrl="/api/media?id="+imageId;
   }
-  if(!productId||!name||!comment||rating<1||rating>5)return json({error:"Unesite ime, ocjenu od 1 do 5 i komentar."},400);
-  const products=await readResource(env,"products");
-  if(!products.some(item=>item.id===productId&&item.available!==false))return json({error:"Proizvod nije pronađen."},404);
   const reviews=await readResource(env,"reviews");
   const review={id:crypto.randomUUID(),productId,name,rating,comment,photoUrl,createdAt:new Date().toISOString(),approved:false};
   await writeResource(env,"reviews",[review,...(Array.isArray(reviews)?reviews:[])].slice(0,1000));
