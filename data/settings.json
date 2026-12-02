@@ -13,5 +13,7 @@
   "facebook": "https://www.facebook.com/p/Cvjecara-Magnolija-61589730171277/",
   "instagram": "",
   "tiktok": "",
-  "delivery": "Dostava širom Bosne i Hercegovine"
+  "delivery": "Dostava širom Bosne i Hercegovine",
+  "paymentMethod": "Pouzećem – gotovinom prilikom preuzimanja",
+  "orderStorage": "Netlify Forms"
 }
