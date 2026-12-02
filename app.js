@@ -31,7 +31,7 @@ async function init(){
   if(byId("customerPhone"))byId("customerPhone").placeholder=txt("phonePlaceholder","Broj telefona");
   if(byId("dedication"))byId("dedication").placeholder=txt("dedicationPlaceholder","Napomena za cvjećaru…");
   if(byId("year"))byId("year").textContent=new Date().getFullYear();
-  setupDeliveryFields();setupReviews();renderFilters();renderProducts();renderCollections();renderReviews();updateCart();updateWishlistCount();
+  await setupDeliveryFields();setupReviews();renderFilters();renderProducts();renderCollections();renderReviews();updateCart();updateWishlistCount();
   byId("showWishlist")?.addEventListener("click",()=>{activeCategory=activeCategory==="__wishlist__"?"Svi proizvodi":"__wishlist__";collectionProductFilter=null;renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
   byId("reviewForm")?.addEventListener("submit",submitReview);
   byId("sendOrder")?.addEventListener("click",submitOrder);
@@ -130,14 +130,31 @@ function updateCart(){
 function removeCartItem(index){cart.splice(index,1);saveCart();}
 function openCart(){document.getElementById("cartPanel")?.classList.add("open");document.getElementById("overlay")?.classList.add("show");}
 function closeCart(){document.getElementById("cartPanel")?.classList.remove("open");document.getElementById("overlay")?.classList.remove("show");}
-function setupDeliveryFields(){
+async function setupDeliveryFields(){
  const dateInput=document.getElementById("deliveryDate"),slotSelect=document.getElementById("deliverySlot"),wrap=document.querySelector(".delivery-schedule");
  if(!dateInput||!slotSelect)return;
- if(commerce.deliveryEnabled===false){wrap.hidden=true;return;}
+ if(commerce.deliveryEnabled===false){if(wrap)wrap.hidden=true;return;}
  const today=dateInSarajevo(),advance=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45));
  const max=new Date(Date.now()+advance*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
  dateInput.min=today;dateInput.max=max;dateInput.value=today;
- slotSelect.innerHTML='<option value="">Odaberite termin</option>'+(commerce.slots||[]).filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.label)+'</option>').join("");
+ dateInput.addEventListener("change",refreshDeliveryAvailability);
+ await refreshDeliveryAvailability();
+}
+async function refreshDeliveryAvailability(){
+ const dateInput=document.getElementById("deliveryDate"),slotSelect=document.getElementById("deliverySlot"),note=document.getElementById("deliveryScheduleNote");
+ if(!dateInput||!slotSelect||!dateInput.value)return;
+ const selected=slotSelect.value;
+ slotSelect.disabled=true;if(note)note.textContent="Provjeravamo slobodne termine…";
+ try{
+  const response=await fetch("/api/delivery/availability?date="+encodeURIComponent(dateInput.value),{cache:"no-store"});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Termine trenutno nije moguće provjeriti.");
+  slotSelect.innerHTML='<option value="">Odaberite termin</option>'+(data.slots||[]).map(slot=>'<option value="'+esc(slot.id)+'" '+(!slot.available?"disabled":"")+'>'+esc(slot.label)+' · '+(slot.available?slot.remaining+" slobodno":"POPUNJENO")+'</option>').join("");
+  if(selected&&data.slots?.some(slot=>slot.id===selected&&slot.available))slotSelect.value=selected;
+  if(note)note.textContent=(data.slots||[]).some(slot=>slot.available)?"Prikazani su samo raspoloživi termini. Termin se konačno rezerviše nakon slanja narudžbe.":"Za ovaj datum nema slobodnih termina. Odaberite drugi datum.";
+ }catch(error){
+  slotSelect.innerHTML='<option value="">Termin nije dostupan</option>';
+  if(note)note.textContent=error.message;
+ }finally{slotSelect.disabled=false;}
 }
 function currentSubtotal(){
  let subtotal=0,unknown=false;
