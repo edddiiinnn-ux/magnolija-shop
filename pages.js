@@ -51,11 +51,11 @@
   }
 
   function applyShared(settings, content) {
-    setText("announcement", content.announcement || "Pažljivo odabrano cvijeće · Dostava širom Bosne i Hercegovine");
+    setText("announcement", isEnglish()?(content.announcementEn||t("announcement","Carefully selected flowers · Delivery across Bosnia and Herzegovina")):(content.announcement||"Pažljivo odabrano cvijeće · Dostava širom Bosne i Hercegovine"));
     setText("shopName", settings.shopName || "Cvjećara Magnolija");
     setText("brandTagline", ((isEnglish()?(settings.taglineEn||settings.tagline):settings.tagline)||"").toLocaleUpperCase(isEnglish()?"en":"bs-BA"));
     setText("footerShopName", settings.shopName || "Cvjećara Magnolija");
-    setText("footerTagline", isEnglish()?(settings.taglineEn||settings.tagline||""): (settings.tagline||""));
+    setText("footerTagline", isEnglish()?(settings.taglineEn||t("footerTagline","Flowers that speak for you.")): (settings.tagline||""));
     setText("footerAddress", settings.address || "");
     setText("footerHours", settings.businessHours || "");
     setText("copyrightName", settings.shopName || "Cvjećara Magnolija");
@@ -76,11 +76,11 @@
     if(instagram){instagram.href=settings.instagram||"#";instagram.hidden=!settings.instagram;}
     const tiktok=$("tiktokLink");
     if(tiktok){tiktok.href=settings.tiktok||"#";tiktok.hidden=!settings.tiktok;}
-    setText("navProducts",isEnglish()?t("navProducts","Shop"):(content.navProducts||"Ponuda"));
-    setText("navAbout",isEnglish()?t("navAbout","Our story"):(content.navAbout||"O nama"));
-    setText("navDelivery",isEnglish()?t("navDelivery","Delivery"):(content.navDelivery||"Dostava"));
+    setText("navProducts",isEnglish()?(content.navProductsEn||t("navProducts","Shop")):(content.navProducts||"Ponuda"));
+    setText("navAbout",isEnglish()?(content.navAboutEn||t("navAbout","Our story")):(content.navAbout||"O nama"));
+    setText("navDelivery",isEnglish()?(content.navDeliveryEn||t("navDelivery","Delivery")):(content.navDelivery||"Dostava"));
     setText("navGallery",t("navGallery","Galerija"));
-    setText("footerTagline",isEnglish()?(settings.taglineEn||settings.tagline||""):settings.tagline||"");
+    setText("footerTagline",isEnglish()?(settings.taglineEn||t("footerTagline","Flowers that speak for you.")):settings.tagline||"");
     setText("pageContact",t("contactButton","Kontaktirajte nas"));
     setText("footerAbout",t("footerAbout","O nama"));setText("footerDelivery",t("footerDelivery","Dostava"));
     setText("footerTerms",t("footerTerms","Uslovi kupovine"));setText("footerGallery",t("footerGallery","Galerija"));
