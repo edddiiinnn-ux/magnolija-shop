@@ -15,5 +15,9 @@
   "tiktok": "",
   "delivery": "Dostava širom Bosne i Hercegovine",
   "paymentMethod": "Pouzećem – gotovinom prilikom preuzimanja",
-  "orderStorage": "Netlify Forms"
+  "orderStorage": "Netlify Forms",
+  "googleAnalyticsId": "",
+  "googleSiteVerification": "",
+  "notificationEmail": "",
+  "facebookPixelId": ""
 }
