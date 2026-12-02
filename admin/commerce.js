@@ -110,7 +110,7 @@
   function exportCustomers(){
     const rows=[["Ime kupca","Telefon","E-mail","Grad","Broj narudžbi","Završene narudžbe","Ostvarena kupovina KM","Bodovi lojalnosti","Posljednja narudžba"],...customerRows().map(c=>[c.name,c.phone,c.email,c.city,c.orders.length,c.completed,c.spent,c.points,c.lastOrder])];
     const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
-    const content="\\uFEFF"+rows.map(row=>row.map(quote).join(";")).join("\\r\\n");
+    const content="\uFEFF"+rows.map(row=>row.map(quote).join(";")).join("\r\n");
     const blob=new Blob([content],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
     link.href=url;link.download="magnolija-kupci.csv";link.click();URL.revokeObjectURL(url);
     status("Evidencija kupaca je preuzeta u CSV formatu.");
