@@ -28,9 +28,9 @@ function openCart(){document.getElementById("cartPanel").classList.add("open");d
 function closeCart(){document.getElementById("cartPanel").classList.remove("open");document.getElementById("overlay").classList.remove("show");}
 document.getElementById("openCart").onclick=openCart;document.getElementById("closeCart").onclick=closeCart;document.getElementById("overlay").onclick=closeCart;
 document.getElementById("sendOrder").onclick=()=>{
- if(!cart.length){alert("Korpa je prazna.");return;}
+ if(!cart.length){alert("Vaša korpa je prazna.");return;}
  const name=document.getElementById("customerName").value.trim(),address=document.getElementById("customerAddress").value.trim(),phone=document.getElementById("customerPhone").value.trim(),dedication=document.getElementById("dedication").value.trim();
- if(!name||!address||!phone){alert("Molimo unesite ime, adresu i broj telefona.");return;}
+ if(!name||!address||!phone){alert("Molimo vas da unesete ime i prezime, adresu za dostavu i broj telefona.");return;}
  let lines=cart.map(x=>{let p=products.find(p=>p.id===x.id);return `- ${p.name} x ${x.qty}: ${Number(p.price)>0?money(Number(p.price)*x.qty):"cijena na upit"}`});
  const total=cart.reduce((n,x)=>{let p=products.find(p=>p.id===x.id);return n+Number(p?.price||0)*x.qty},0);
  const msg=`NARUDŽBA – CVJEĆARA MAGNOLIJA\n\nIme: ${name}\nAdresa: ${address}\nTelefon: ${phone}\n\nProizvodi:\n${lines.join("\n")}\n\nDostava: ${money(settings.shipping||10)}\nUkupno proizvodi: ${money(total)}\n\nPosveta: ${dedication||"Nije navedena"}\n\nMolim potvrdu narudžbe i konačne cijene.`;
