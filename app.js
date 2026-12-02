@@ -326,8 +326,8 @@ function updateCart(){
 }
 function removeCartItem(index){cart.splice(index,1);saveCart();}
 function changeCartQuantity(index,delta){const item=cart[index];if(!item)return;item.qty=Math.max(1,Math.min(20,item.qty+delta));saveCart();}
-function openCart(){document.getElementById("cartPanel")?.classList.add("open");document.getElementById("overlay")?.classList.add("show");}
-function closeCart(){document.getElementById("cartPanel")?.classList.remove("open");document.getElementById("overlay")?.classList.remove("show");}
+function openCart(){const panel=document.getElementById("cartPanel");if(!panel)return;if(!panel.open)panel.showModal();panel.classList.add("open");document.body.classList.add("cart-is-open");}
+function closeCart(){const panel=document.getElementById("cartPanel");if(!panel)return;panel.classList.remove("open");document.body.classList.remove("cart-is-open");if(panel.open)panel.close();}
 async function setupDeliveryFields(){
  const dateInput=document.getElementById("deliveryDate"),slotSelect=document.getElementById("deliverySlot"),wrap=document.querySelector(".delivery-schedule");
  if(!dateInput||!slotSelect)return;
@@ -444,6 +444,6 @@ document.querySelectorAll("[data-marketing-kind]").forEach(form=>form.addEventLi
 document.querySelectorAll('[data-marketing-kind="reminder"] input[name="date"],[data-marketing-kind="event"] input[name="date"]').forEach(input=>{input.min=new Date().toLocaleDateString("en-CA");});
 document.getElementById("openCart")?.addEventListener("click",openCart);
 document.getElementById("closeCart")?.addEventListener("click",closeCart);
-document.getElementById("overlay")?.addEventListener("click",closeCart);
+const cartDialog=document.getElementById("cartPanel");cartDialog?.addEventListener("cancel",event=>{event.preventDefault();closeCart();});cartDialog?.addEventListener("click",event=>{if(event.target===cartDialog)closeCart();});
 document.addEventListener("magnolija:preferences-change",()=>{if(!products.length)return;applyLanguage();renderFilters();renderProducts();renderCollections();renderReviews();setupReviews();updateCart();updateWishlistCount();refreshDeliveryAvailability();});
 init();
