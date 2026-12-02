@@ -15,7 +15,7 @@
 <div class="topline" id="announcement">Pažljivo odabrano cvijeće · Dostava širom Bosne i Hercegovine</div>
 <header class="header">
   <a class="brand" href="#"><img src="/uploads/magnolija-logo.jpg" alt="Cvjećara Magnolija logo"><span><b id="shopName">Cvjećara Magnolija</b><small id="brandTagline">CVIJEĆE ZA POSEBNE TRENUTKE</small></span></a>
-  <nav><a href="#ponuda">Ponuda</a><a href="#o-nama">O nama</a><a href="#dostava">Dostava</a></nav>
+  <nav><a id="navProducts" href="#ponuda">Ponuda</a><a id="navAbout" href="#o-nama">O nama</a><a id="navDelivery" href="#dostava">Dostava</a></nav>
   <button class="cart-button" id="openCart" aria-label="Otvori korpu">Korpa <span id="cartCount">0</span></button>
 </header>
 <main>
@@ -33,24 +33,24 @@
 <section class="intro" id="o-nama"><p class="eyebrow" id="introEyebrow">DOBRO DOŠLI U MAGNOLIJU</p><h2><span id="introTitleFirst">Ljepota je u</span> <em id="introTitleSecond">malim detaljima.</em></h2><p id="introText">Od svakodnevnih znakova pažnje do najvažnijih životnih trenutaka — pronađite cvjetni poklon koji će reći baš ono što želite.</p></section>
 <section class="products-section" id="ponuda">
   <div class="section-head"><div><p class="eyebrow" id="productsEyebrow">ODABRANO ZA VAS</p><h2 id="productsTitle">Naša ponuda</h2></div><p id="productsSideText">Pronađite inspiraciju,<br>mi ćemo se pobrinuti za ostalo.</p></div>
-  <div class="product-grid" id="products"><div class="loading">Učitavanje ponude…</div></div>
+  <div class="product-toolbar"><div class="category-filters" id="categoryFilters"></div><select class="product-sort" id="productSort" aria-label="Sortiranje proizvoda"><option value="default">Preporučeno</option><option value="price-asc">Cijena: niža prvo</option><option value="price-desc">Cijena: viša prvo</option><option value="name">Naziv A–Ž</option></select></div><div class="product-grid" id="products"><div class="loading">Učitavanje ponude…</div></div>
 </section>
 <section class="banner" id="dostava"><div><p class="eyebrow" id="deliveryEyebrow">MALI ZNAK PAŽNJE, VELIKA RADOST</p><h2><span id="deliveryTitleFirst">Pošaljite cvijeće</span><br><em id="deliveryTitleSecond">gdje god da je ljubav.</em></h2><p id="deliveryText">Dostava širom Bosne i Hercegovine. Cijena dostave prikazana je prije slanja narudžbe.</p></div><a class="outline" id="deliveryButton" href="https://wa.me/38762149150" target="_blank" rel="noopener">Kontaktirajte nas ↗</a></section>
 </main>
 <footer><div class="footer-brand"><span id="footerShopName">Cvjećara</span> <em>Magnolija</em></div><p id="footerTagline">Cvijeće koje govori umjesto vas.</p><div class="footer-links"><a id="phoneLink" href="tel:062149150">062 149 150</a><a id="facebookLink" href="https://www.facebook.com/p/Cvjecara-Magnolija-61589730171277/" target="_blank" rel="noopener">Facebook</a><a id="whatsappLink" href="https://wa.me/38762149150" target="_blank" rel="noopener">WhatsApp</a></div><small>© <span id="year"></span> <span id="copyrightName">Cvjećara Magnolija</span>. Sva prava zadržana.</small></footer>
 <div class="overlay" id="overlay"></div>
 <aside class="cart-panel" id="cartPanel" aria-label="Korpa">
-  <div class="cart-head"><h2>Vaša korpa</h2><button id="closeCart" class="close">×</button></div>
+  <div class="cart-head"><h2 id="cartTitle">Vaša korpa</h2><button id="closeCart" class="close">×</button></div>
   <div id="cartItems" class="cart-items"><p class="empty">Vaša korpa je trenutno prazna.</p></div>
   <div class="checkout">
-    <div class="total-line"><span>Ukupno proizvodi</span><b id="subtotal">0 KM</b></div>
-    <div class="total-line"><span>Dostava</span><b id="shipping">10 KM</b></div>
-    <label>Ime i prezime<input id="customerName" placeholder="Vaše ime"></label>
-    <label>Adresa za dostavu<input id="customerAddress" placeholder="Ulica, grad"></label>
-    <label>Broj telefona<input id="customerPhone" placeholder="Broj telefona"></label>
-    <label>Posveta uz cvijeće<textarea id="dedication" rows="3" placeholder="Napišite poruku koju želite da priložimo…"></textarea></label>
+    <div class="total-line"><span id="subtotalLabel">Ukupno proizvodi</span><b id="subtotal">0 KM</b></div>
+    <div class="total-line"><span id="shippingLabel">Dostava</span><b id="shipping">10 KM</b></div>
+    <label><span id="nameLabel">Ime i prezime</span><input id="customerName" placeholder="Vaše ime" autocomplete="name"></label>
+    <label><span id="addressLabel">Adresa za dostavu</span><input id="customerAddress" placeholder="Ulica, broj, grad" autocomplete="street-address"></label>
+    <label><span id="phoneLabel">Broj telefona</span><input id="customerPhone" placeholder="Broj telefona" autocomplete="tel"></label>
+    <label><span id="dedicationLabel">Posveta uz cvijeće</span><textarea id="dedication" rows="3" placeholder="Napišite poruku koju želite da priložimo…"></textarea></label>
     <button class="primary send-order" id="sendOrder">Pošalji narudžbu putem WhatsAppa ↗</button>
-    <small class="checkout-note">Narudžba se šalje kao WhatsApp poruka. Plaćanje i detalje potvrđujete direktno s cvjećarom.</small>
+    <small class="checkout-note" id="checkoutNote">Narudžba se šalje kao WhatsApp poruka. Plaćanje i detalje potvrđujete direktno s cvjećarom.</small>
   </div>
 </aside>
 <script src="/app.js"></script>
