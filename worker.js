@@ -420,7 +420,7 @@ async function staticFile(path,request){
 
 export default {async fetch(request,env,ctx){
  const url=new URL(request.url);
- if(url.hostname==="www.cvjecaramagnolija.com")return Response.redirect("https://cvjecaramagnolija.com"+url.pathname+url.search,301);
+ if(url.hostname==="www.cvjecaramagnolija.com"||url.hostname==="magnolija-shop.edddiiinnn.workers.dev")return Response.redirect("https://cvjecaramagnolija.com"+url.pathname+url.search,301);
  if(url.pathname==="/robots.txt"){
   const body="User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nSitemap: https://cvjecaramagnolija.com/sitemap.xml\n";
   return new Response(body,{headers:{"content-type":"text/plain; charset=utf-8","cache-control":"public, max-age=3600"}});
