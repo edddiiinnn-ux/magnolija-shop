@@ -368,3 +368,106 @@ html,body{max-width:100%;overflow-x:hidden}
  .service-contact-note{padding:20px}
  .service-contact-note h2{font-size:22px}
 }
+
+
+/* Magnolija storefront refinement — elegant navigation and controls */
+.header{
+  position:sticky;top:0;z-index:20;height:auto;min-height:88px;
+  padding:12px clamp(18px,4.2vw,68px);gap:22px;
+  background:rgba(251,248,244,.96);backdrop-filter:blur(16px);
+  box-shadow:0 5px 22px rgba(47,37,28,.035)
+}
+.header nav{
+  align-items:center;justify-content:center;gap:4px;
+  padding:5px;background:#f2ece5;border:1px solid #e9dfd5;border-radius:40px;
+}
+.header nav a{
+  display:inline-flex;align-items:center;min-height:37px;padding:0 13px;
+  border-radius:30px;color:#62584f;font-size:11px;font-weight:600;
+  letter-spacing:.015em;white-space:nowrap;transition:background .2s,color .2s,transform .2s
+}
+.header nav a:hover,.header nav a:focus-visible{
+  color:#29392e;background:#fff;box-shadow:0 3px 10px rgba(50,40,30,.07);transform:translateY(-1px)
+}
+.header nav a[href="/services.html"]{color:#8c6661}
+.header-actions{gap:7px;padding:5px;background:#f4eee8;border:1px solid #e9dfd5;border-radius:40px}
+.store-preferences{gap:4px}
+.preference-control select{
+  min-width:0;height:34px;padding:0 23px 0 10px;border:1px solid transparent;border-radius:24px;
+  background-color:#fff;color:#4b5549;font-size:10px;font-weight:700;
+  box-shadow:0 1px 4px rgba(42,34,27,.04);transition:border-color .2s,background .2s
+}
+.preference-control select:hover{border-color:#d7c7b9;background:#fffdfb}
+.preference-control select:focus-visible{outline:2px solid #b38b82;outline-offset:2px}
+.wishlist-button{
+  height:36px;padding:0 11px;border-color:transparent;background:transparent;
+  color:#62584f;font-size:10px;transition:background .2s,border-color .2s
+}
+.wishlist-button:hover{background:#fff;border-color:#e8ddd3}
+.wishlist-button span{background:#eadbd5;color:#815c58}
+.cart-button{
+  height:36px;padding:0 13px;border:1px solid #29392e;background:#29392e;color:#fff;
+  font:600 11px "DM Sans",sans-serif;letter-spacing:.02em;transition:background .2s,transform .2s,box-shadow .2s
+}
+.cart-button:before{content:"♧";font-size:15px;margin-right:7px;vertical-align:-1px}
+.cart-button:hover{background:#3d5142;box-shadow:0 5px 14px rgba(41,57,46,.18);transform:translateY(-1px)}
+.cart-button span{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;background:#f1e4dc;color:#29392e;margin-left:7px}
+.product-toolbar{
+  padding:13px 15px;background:#f5f0ea;border:1px solid #ece3da;border-radius:14px;
+  margin-bottom:28px
+}
+.category-filters{gap:7px;row-gap:8px}
+.filter-chip{padding:9px 14px;border-radius:24px;background:#fff;border-color:#e6dcd2;color:#6a5e54;font-size:10px}
+.filter-chip.category-parent{background:#fff;border-color:#e4d8cd;color:#455144}
+.filter-chip.category-parent.active,.filter-chip.category-parent:hover{background:#29392e;border-color:#29392e;color:#fff}
+.filter-chip.category-child{background:#f8f4ef}
+.product-sort{border-radius:24px;border-color:#e3d8ce;background:#fff;padding:10px 34px 10px 14px;font-size:11px}
+.cart-panel{
+  width:min(490px,100%);padding:28px 27px 34px;background:#fcfaf7;
+  box-shadow:-18px 0 55px rgba(34,27,21,.12)
+}
+.cart-head{padding-bottom:19px;border-color:#e9e0d7}
+.cart-head h2{font-size:29px;color:#29392e}
+.close{width:36px;height:36px;border:1px solid #e7ddd4;border-radius:50%;color:#62584f;line-height:1}
+.close:hover{background:#f1e9e1}
+.cart-items{padding:17px 0}
+.cart-row{padding:15px 0;border-color:#eee6de;font-size:13px}
+.checkout{padding-top:18px;border-color:#e9e0d7}
+.total-line{font-size:13px}
+.grand-total{padding:13px 14px;background:#f1ebe4;border-radius:10px;color:#29392e}
+.checkout input,.checkout textarea,.checkout select{
+  border:1px solid #e4d9cf;border-radius:8px;background:#fff;padding:12px 13px
+}
+.checkout input:focus,.checkout textarea:focus,.checkout select:focus{outline:2px solid #c9a99d;outline-offset:1px}
+.send-order{width:100%;border-radius:30px;justify-content:center;min-height:49px;letter-spacing:.01em}
+@media(max-width:1120px){
+ .header{gap:12px;padding-left:20px;padding-right:20px}
+ .brand{gap:8px}.brand img{width:46px;height:46px}.brand b{font-size:17px}
+ .header nav{gap:1px}.header nav a{padding:0 9px;font-size:10px}
+}
+@media(max-width:900px){
+ .header{position:relative;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:11px 18px}
+ .header nav{order:3;width:100%;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;border-radius:12px;padding:5px;scrollbar-width:none}
+ .header nav::-webkit-scrollbar{display:none}
+ .header nav a{flex:0 0 auto}
+ .header-actions{margin-left:auto}
+}
+@media(max-width:520px){
+ .header{padding:10px 12px;gap:9px}
+ .brand img{width:40px;height:40px}.brand b{font-size:15px}.brand small{font-size:7px;letter-spacing:.15em}
+ .header-actions{gap:3px;padding:4px}
+ .preference-control select{height:32px;padding-left:8px;padding-right:17px;font-size:9px}
+ .wishlist-button{height:32px;padding:0 7px;font-size:0}
+ .wishlist-button:before{content:"♡";font-size:17px}
+ .wishlist-button span{font-size:9px;min-width:17px;height:17px;margin-left:3px}
+ .cart-button{height:32px;padding:0 9px;font-size:10px}
+ .cart-button:before{margin-right:4px}
+ .header nav{gap:2px}
+ .header nav a{min-height:34px;padding:0 10px;font-size:10px}
+ .product-toolbar{padding:11px;border-radius:12px}
+ .product-sort{width:100%}
+ .cart-panel{padding:22px 17px 28px}
+}
+@media(prefers-reduced-motion:reduce){
+ .header nav a,.cart-button,.filter-chip{transition:none}
+}
