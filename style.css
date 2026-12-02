@@ -558,3 +558,35 @@ dialog#cartPanel.cart-panel.checkout-fullscreen{inset:0!important;width:100vw!im
 .checkout-fullscreen .payment-choice{padding:20px;font-size:14px}
 .checkout-fullscreen .send-order{width:100%;justify-content:center;padding:18px;font-size:14px}
 @media(max-width:760px){dialog#cartPanel.cart-panel.checkout-fullscreen{padding:18px 16px 30px!important}.checkout-fullscreen .cart-head{top:-18px}.checkout-fullscreen .checkout{display:block}.checkout-fullscreen .checkout>.total-line,.checkout-fullscreen .checkout-next,.checkout-fullscreen .currency-display-note{display:none}.checkout-fullscreen .checkout-details:not([hidden]){display:block}.checkout-fullscreen .checkout-details>label{display:block;margin:14px 0}.checkout-fullscreen .delivery-fields,.checkout-fullscreen .gift-fields{display:block}.checkout-fullscreen .checkout-step-heading h3{font-size:25px}}
+
+
+/* Reliable vertical scrolling in the full-screen checkout dialog */
+html:has(dialog#cartPanel.checkout-fullscreen),
+body.cart-is-open{overscroll-behavior-y:contain}
+dialog#cartPanel.cart-panel.checkout-fullscreen{
+  display:block!important;
+  box-sizing:border-box!important;
+  overflow-x:hidden!important;
+  overflow-y:scroll!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+  scrollbar-gutter:stable;
+  min-height:0!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout{
+  min-height:min-content;
+  padding-bottom:48px!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+  min-height:min-content;
+  padding-bottom:30px!important;
+}
+@media(max-width:760px){
+  dialog#cartPanel.cart-panel.checkout-fullscreen{
+    height:100dvh!important;
+    max-height:100dvh!important;
+    overflow-y:scroll!important;
+    padding-bottom:calc(30px + env(safe-area-inset-bottom))!important;
+  }
+}
