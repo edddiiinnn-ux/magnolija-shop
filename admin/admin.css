@@ -345,3 +345,15 @@
 .customer-summary strong{color:var(--green);font-size:12px}
 @media(max-width:900px){.order-filter-row{grid-template-columns:repeat(2,minmax(0,1fr))}.order-filter-row input{grid-column:1/-1}}
 @media(max-width:600px){.order-filter-row{grid-template-columns:1fr}.order-filter-row input{grid-column:auto}.customer-toolbar{grid-template-columns:1fr}.customer-toolbar button{width:100%}}
+
+/* Live new-order alerts in the admin workspace */
+.order-notification{position:sticky;top:10px;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 18px;padding:15px 18px;background:#f4eee6;border:1px solid #d8c7b5;box-shadow:0 8px 24px rgba(47,39,31,.09)}
+.order-notification[hidden]{display:none}
+.order-notification-copy{display:grid;gap:4px;min-width:0}
+.order-notification-copy strong{font:600 14px "DM Sans",sans-serif;color:#344437}
+.order-notification-copy span{font:12px "DM Sans",sans-serif;color:#625c55;overflow-wrap:anywhere}
+.order-notification-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.order-notification-actions .primary{padding:9px 13px;font-size:11px}
+.order-notification-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;margin-left:8px;padding:0 5px;border-radius:50px;background:#9c6257;color:#fff;font-size:10px;line-height:1}
+.order-notification-count[hidden]{display:none}
+@media(max-width:600px){.order-notification{align-items:flex-start;flex-direction:column}.order-notification-actions{width:100%;justify-content:flex-end}}
