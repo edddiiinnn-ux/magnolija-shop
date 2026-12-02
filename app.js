@@ -188,19 +188,41 @@ function applyHomepageLayout(config){
   if(["left","center","right"].includes(section.align))el.style.textAlign=section.align;
  }
 }
+function categoryMatches(productCategory,selectedName){
+ if(!selectedName||selectedName==="Svi proizvodi"||selectedName==="__wishlist__")return true;
+ const selected=(categories||[]).find(c=>c.name===selectedName);
+ if(!selected)return productCategory===selectedName;
+ const byId=new Map((categories||[]).map(c=>[c.id,c]));
+ const item=(categories||[]).find(c=>c.name===productCategory);
+ if(!item)return productCategory===selectedName;
+ let current=item,guard=0;
+ while(current&&guard++<30){if(current.id===selected.id)return true;current=byId.get(current.parentId);}
+ return false;
+}
 function renderFilters(){
  const box=document.getElementById("categoryFilters");if(!box)return;
- const configured=(categories||[]).filter(c=>c.active!==false).sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999)).map(c=>c.name).filter(Boolean);
+ const sorted=(categories||[]).filter(c=>c.active!==false).sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999));
+ const configured=sorted.map(c=>c.name).filter(Boolean);
  const existing=products.filter(p=>p.available!==false).map(p=>p.category).filter(Boolean);
- const cats=[...new Set([...configured,...existing])];
+ const known=new Set(configured);
+ const extras=[...new Set(existing.filter(name=>!known.has(name)))];
+ const roots=sorted.filter(c=>!c.parentId);
+ const children=sorted.filter(c=>c.parentId);
  const allLabel=tr("filterAll","Svi proizvodi");
- const filters=[{value:"Svi proizvodi",label:allLabel},...cats.map(name=>({value:name,label:categoryName(name)}))];
- box.innerHTML=filters.map(item=>'<button class="filter-chip '+((activeCategory===item.value)? "active":"")+'" data-category="'+esc(item.value)+'">'+esc(item.label)+'</button>').join("")+
-  '<button class="filter-chip '+(activeCategory==="__wishlist__"?"active":"")+'" data-category="__wishlist__">'+esc(tr("wishlistButton","♡ Sačuvani"))+'</button>';
+ let html='<button class="filter-chip category-all '+(activeCategory==="Svi proizvodi"?"active":"")+'" data-category="Svi proizvodi">'+esc(allLabel)+'</button>';
+ for(const root of roots){
+  html+='<button class="filter-chip category-parent '+(activeCategory===root.name?"active":"")+'" data-category="'+esc(root.name)+'">'+esc(categoryName(root.name,root.nameEn))+'</button>';
+  children.filter(c=>c.parentId===root.id).forEach(child=>{
+   html+='<button class="filter-chip category-child '+(activeCategory===child.name?"active":"")+'" data-category="'+esc(child.name)+'">'+esc(categoryName(child.name,child.nameEn))+'</button>';
+  });
+ }
+ extras.forEach(name=>html+='<button class="filter-chip category-child '+(activeCategory===name?"active":"")+'" data-category="'+esc(name)+'">'+esc(categoryName(name))+'</button>');
+ html+='<button class="filter-chip '+(activeCategory==="__wishlist__"?"active":"")+'" data-category="__wishlist__">'+esc(tr("wishlistButton","♡ Sačuvani"))+'</button>';
+ box.innerHTML=html;
  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;collectionProductFilter=null;renderFilters();renderProducts();});
 }
 function renderProducts(){
- let list=products.filter(p=>p.available!==false&&(activeCategory==="__wishlist__"?wishlist.includes(p.id):(activeCategory==="Svi proizvodi"||p.category===activeCategory))&&(!collectionProductFilter||collectionProductFilter.includes(p.id)));
+ let list=products.filter(p=>p.available!==false&&(activeCategory==="__wishlist__"?wishlist.includes(p.id):(activeCategory==="Svi proizvodi"||categoryMatches(p.category,activeCategory)))&&(!collectionProductFilter||collectionProductFilter.includes(p.id)));
  if(sortMode==="price-asc")list.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
  if(sortMode==="price-desc")list.sort((a,b)=>(Number(b.price)||0)-(Number(a.price)||0));
  if(sortMode==="name")list.sort((a,b)=>productName(a).localeCompare(productName(b),lang()==="en"?"en":"bs"));
