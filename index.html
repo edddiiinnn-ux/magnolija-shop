@@ -15,7 +15,7 @@
 <div class="topline" id="announcement">Pažljivo odabrano cvijeće · Dostava širom Bosne i Hercegovine</div>
 <header class="header">
   <a class="brand" href="#"><img src="/uploads/magnolija-logo.jpg" alt="Cvjećara Magnolija logo"><span><b id="shopName">Cvjećara Magnolija</b><small id="brandTagline">CVIJEĆE ZA POSEBNE TRENUTKE</small></span></a>
-  <nav><a id="navProducts" href="#ponuda">Ponuda</a><a id="navAbout" href="#o-nama">O nama</a><a id="navDelivery" href="#dostava">Dostava</a></nav>
+  <nav><a id="navProducts" href="#ponuda">Ponuda</a><a id="navAbout" href="about.html">O nama</a><a id="navDelivery" href="delivery.html">Dostava</a><a href="gallery.html">Galerija</a></nav>
   <button class="cart-button" id="openCart" aria-label="Otvori korpu">Korpa <span id="cartCount">0</span></button>
 </header>
 <main>
@@ -37,7 +37,7 @@
 </section>
 <section class="banner" id="dostava"><div><p class="eyebrow" id="deliveryEyebrow">MALI ZNAK PAŽNJE, VELIKA RADOST</p><h2><span id="deliveryTitleFirst">Pošaljite cvijeće</span><br><em id="deliveryTitleSecond">gdje god da je ljubav.</em></h2><p id="deliveryText">Dostava širom Bosne i Hercegovine. Cijena dostave prikazana je prije slanja narudžbe.</p></div><a class="outline" id="deliveryButton" href="https://wa.me/38762149150" target="_blank" rel="noopener">Kontaktirajte nas ↗</a></section>
 </main>
-<footer><div class="footer-brand"><span id="footerShopName">Cvjećara Magnolija</span></div><p id="footerTagline">Cvijeće koje govori umjesto vas.</p><div class="footer-contact"><span id="footerAddress">Tuzla, Bosna i Hercegovina</span><span id="footerHours">Po dogovoru</span></div><div class="footer-links"><a id="phoneLink" href="tel:062149150">062 149 150</a><a id="facebookLink" href="https://www.facebook.com/p/Cvjecara-Magnolija-61589730171277/" target="_blank" rel="noopener">Facebook</a><a id="whatsappLink" href="https://wa.me/38762149150" target="_blank" rel="noopener">WhatsApp</a></div><small>© <span id="year"></span> <span id="copyrightName">Cvjećara Magnolija</span>. Sva prava zadržana.</small></footer>
+<footer><div class="footer-brand"><span id="footerShopName">Cvjećara Magnolija</span></div><p id="footerTagline">Cvijeće koje govori umjesto vas.</p><div class="footer-contact"><span id="footerAddress">Tuzla, Bosna i Hercegovina</span><span id="footerHours">Po dogovoru</span></div><div class="footer-links"><a href="about.html">O nama</a><a href="delivery.html">Dostava</a><a href="terms.html">Uslovi kupovine</a><a href="gallery.html">Galerija</a><a id="phoneLink" href="tel:062149150">062 149 150</a><a id="facebookLink" href="https://www.facebook.com/p/Cvjecara-Magnolija-61589730171277/" target="_blank" rel="noopener">Facebook</a><a id="whatsappLink" href="https://wa.me/38762149150" target="_blank" rel="noopener">WhatsApp</a></div><small>© <span id="year"></span> <span id="copyrightName">Cvjećara Magnolija</span>. Sva prava zadržana.</small></footer>
 <div class="overlay" id="overlay"></div>
 <aside class="cart-panel" id="cartPanel" aria-label="Korpa">
   <div class="cart-head"><h2 id="cartTitle">Vaša korpa</h2><button id="closeCart" class="close">×</button></div>
@@ -54,5 +54,6 @@
     <small class="checkout-note" id="checkoutNote">Plaćanje pouzećem: gotovinom prilikom preuzimanja. Nakon slanja narudžbe sačekajte potvrdu cvjećare.</small>
   </div>
 </aside>
+<form name="narudzbe" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="hidden" name="form-name" value="narudzbe"><input name="bot-field"><input name="ime"><input name="telefon"><input name="adresa"><input name="proizvodi"><input name="iznos-proizvoda"><input name="dostava"><input name="ukupno"><input name="nacin-placanja"><input name="posveta"></form>
 <script src="/app.js"></script>
 </body></html>
