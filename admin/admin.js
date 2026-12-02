@@ -26,6 +26,7 @@ function switchTab(tab){
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
  if(tab==="orders") loadOrders().catch(e=>showStatus(e.message,true));
+ if(tab==="preview") loadVisualPreview().catch(e=>{visualMessage("Greška pri učitavanju web-shopa: "+e.message);});
 }
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
 function updateStats(){
@@ -183,7 +184,7 @@ $("exportProducts")?.addEventListener("click",exportProducts);
 $("exportOrders")?.addEventListener("click",exportOrders);
 $("backupAll")?.addEventListener("click",backupAll);
 $("restoreBackup")?.addEventListener("change",e=>restoreBackup(e.target.files?.[0]));
-$("refreshPreview")?.addEventListener("click",()=>{$("storePreview").src="/?preview="+Date.now();});
+$("refreshPreview")?.addEventListener("click",()=>loadVisualPreview().catch(e=>visualMessage("Greška: "+e.message)));
 $("applyPriceAdjustment")?.addEventListener("click",async()=>{
  const percent=Number($("priceAdjustment").value);
  if(!Number.isFinite(percent)||percent===0||percent<=-100||percent>500){showStatus("Unesite procenat između -99 i 500.",true);return;}
@@ -194,9 +195,35 @@ $("applyPriceAdjustment")?.addEventListener("click",async()=>{
 
 
 // VISUAL CMS: select editable storefront elements directly inside the preview.
-let visualEditEnabled=false, visualCurrent=null;
+let visualEditEnabled=false, visualCurrent=null, visualPreviewLoading=false;
 const visualFrame=$("storePreview");
+let visualDevice="desktop";
 function visualMessage(message){$("visualHint").textContent=message;}
+async function loadVisualPreview(){
+ if(visualPreviewLoading)return;
+ visualPreviewLoading=true;
+ visualMessage("Učitavam stvarnu stranicu Magnolije…");
+ try{
+  const response=await fetch("/?visualPreview="+Date.now(),{cache:"no-store",credentials:"same-origin"});
+  if(!response.ok)throw new Error("Web-shop nije dostupan (HTTP "+response.status+").");
+  let page=await response.text();
+  if(!page.includes("<html"))throw new Error("Server nije vratio HTML web-stranice.");
+  page=page.replace(/<meta[^>]+http-equiv=["']Content-Security-Policy["'][^>]*>/ig,"");
+  page=page.replace(/<head([^>]*)>/i,'<head$1><base href="/">');
+  visualFrame.srcdoc=page;
+  visualMessage("Prikazuje se stvarna početna stranica. Uključi uređivanje i klikni na element.");
+ }finally{visualPreviewLoading=false;}
+}
+function setVisualDevice(device){
+ visualDevice=device;
+ const widths={desktop:"100%",tablet:"768px",mobile:"390px"};
+ visualFrame.style.width=widths[device]||"100%";
+ visualFrame.style.maxWidth="100%";
+ document.querySelectorAll(".device-btn").forEach(b=>b.classList.toggle("active",b.dataset.device===device));
+ visualMessage("Prikaz: "+({desktop:"desktop",tablet:"tablet",mobile:"mobitel"}[device]||"desktop")+".");
+}
+document.querySelectorAll(".device-btn").forEach(b=>b.addEventListener("click",()=>setVisualDevice(b.dataset.device)));
+
 function visualPanelEmpty(){
  $("visualSelection").classList.add("hidden");
  $("visualSidebar").querySelector(".visual-empty").classList.remove("hidden");
@@ -264,7 +291,7 @@ $("toggleVisualEdit")?.addEventListener("click",()=>{
 $("saveVisualText")?.addEventListener("click",async()=>{
  if(!visualCurrent||visualCurrent.kind!=="text")return;
  const {resource,key}=visualCurrent,next={...state.data[resource],[key]:$("visualText").value};
- try{await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Tekst je sačuvan.");showStatus("Tekst je uspješno ažuriran.");visualFrame.src="/?visual="+Date.now();}
+ try{await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Tekst je sačuvan.");showStatus("Tekst je uspješno ažuriran.");await loadVisualPreview();}
  catch(error){showStatus(error.message,true);}
 });
 $("visualImageFile")?.addEventListener("change",async event=>{
