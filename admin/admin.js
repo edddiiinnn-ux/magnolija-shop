@@ -48,11 +48,12 @@ function renderProducts(){
 function money(n){return Number(n||0).toLocaleString("bs-BA")+" KM";}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 $("newProduct").onclick=()=>productForm(null);
-function productForm(id){
- const p=(state.data.products||[]).find(x=>x.id===id)||{id:"",name:"",category:"Buketi",description:"",price:0,image:"",featured:false,available:true,sortOrder:99};
+function productForm(id,seed=null){
+ const p=seed||(state.data.products||[]).find(x=>x.id===id)||{id:"",name:"",category:"Buketi",description:"",price:0,image:"",featured:false,available:true,sortOrder:99};
  const old=$("productEditor");if(old)old.remove();
  const form=document.createElement("form");form.id="productEditor";form.className="product-form";
  form.innerHTML=`<h3>${id?"Uredi proizvod":"Novi proizvod"}</h3>
+ <div class="product-image-preview wide" ${p.image?"":"hidden"}><img id="productImagePreview" src="${esc(p.image||"")}" alt="Trenutna fotografija proizvoda"></div>
  <label>Naziv proizvoda<input name="name" required value="${esc(p.name)}"></label>
  <label>Interni ID<input name="id" required pattern="[a-zA-Z0-9-]+" value="${esc(p.id)}" ${id?"readonly":""}></label>
  <label>Kategorija<input name="category" required value="${esc(p.category)}" placeholder="Buketi, Aranžmani, Cvjetni box"></label>
@@ -64,6 +65,8 @@ function productForm(id){
  <div><label class="checkline"><input type="checkbox" name="featured" ${p.featured?"checked":""}> Izdvojen proizvod</label><label class="checkline"><input type="checkbox" name="available" ${p.available!==false?"checked":""}> Prikazuj na web shopu</label></div>
  <div class="form-actions"><button type="button" class="secondary" id="cancelProduct">Odustani</button><button class="primary" type="submit">Sačuvaj proizvod</button></div>`;
  $("productList").prepend(form);$("cancelProduct").onclick=()=>form.remove();
+ const imageInput=form.querySelector('[name="imageFile"]');
+ imageInput.onchange=()=>{const file=imageInput.files?.[0];if(!file)return;const preview=form.querySelector(".product-image-preview");let img=preview.querySelector("img");if(!img){img=document.createElement("img");img.id="productImagePreview";img.alt="Nova fotografija proizvoda";preview.append(img);}img.src=URL.createObjectURL(file);preview.hidden=false;};
  form.onsubmit=async e=>{
   e.preventDefault();const fd=new FormData(form),item={...p,id:String(fd.get("id")).trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:Number(fd.get("price"))||0,image:String(fd.get("image")),badge:String(fd.get("badge")).trim(),sortOrder:Number(fd.get("sortOrder"))||99,featured:fd.has("featured"),available:fd.has("available")};
   try{const file=fd.get("imageFile");if(file&&file.size){item.image=await uploadImage(file);}
@@ -108,7 +111,7 @@ function duplicateProduct(id){
  const original=(state.data.products||[]).find(p=>p.id===id);if(!original)return;
  const copy={...original,id:original.id+"-kopija",name:original.name+" – kopija",available:false,featured:false};
  let n=2;while(state.data.products.some(p=>p.id===copy.id)){copy.id=original.id+"-kopija-"+n++;}
- state.data.products.push(copy);productForm(copy.id);showStatus("Kopija je pripremljena. Uredi je i sačuvaj da bi se pojavila u katalogu.");
+ productForm(null,copy);showStatus("Kopija je pripremljena. Uredi je i sačuvaj da bi se pojavila u katalogu.");
 }
 function previewProduct(id){
  const p=state.data.products.find(x=>x.id===id);if(!p)return;
