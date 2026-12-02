@@ -90,7 +90,7 @@
       const key=phone||order.id;
       if(!groups.has(key))groups.set(key,{name:order.customer?.name||"Kupac",phone:order.customer?.phone||"",email:order.customer?.email||"",orders:[],spent:0,points:0});
       const customer=groups.get(key);customer.orders.push(order);
-      if(order.status==="Završeno"&&Number.isFinite(Number(order.total))){customer.spent+=Number(order.total);customer.points+=Math.floor(Number(order.total)/10)*rate;}
+      if(order.status==="Završeno"&&Number.isFinite(Number(order.total))){customer.spent+=Number(order.total);customer.points+=Math.max(0,Number(order.customer?.loyaltyPointsPending??(Math.floor(Number(order.total)/10)*rate))||0);}
       if(!customer.email&&order.customer?.email)customer.email=order.customer.email;
     }
     const q=($("customerSearch")?.value||"").trim().toLocaleLowerCase("bs");
