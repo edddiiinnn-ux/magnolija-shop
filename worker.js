@@ -349,7 +349,7 @@ async function staticFile(path,request){
   html=html.replaceAll("https://magnolija-shop.edddiiinnn.workers.dev",requestUrl.origin);
   if(!html.includes('rel="canonical"')){
    const headClose=html.toLowerCase().indexOf("</head>");
-   if(headClose>=0)html=html.slice(0,headClose)+'<link rel="canonical" href="'+new URL(cleanPath,requestUrl.origin).href+'">\\n'+html.slice(headClose);
+   if(headClose>=0)html=html.slice(0,headClose)+'<link rel="canonical" href="'+new URL(cleanPath,requestUrl.origin).href+'">\n'+html.slice(headClose);
   }
   html=html.replace('content="/uploads/buket-crveni.jpg"','content="'+new URL("/uploads/buket-crveni.jpg",requestUrl.origin).href+'"');
   const isVisualPreview=requestUrl.searchParams.has("visualPreview");
@@ -366,12 +366,12 @@ async function staticFile(path,request){
 export default {async fetch(request,env,ctx){
  const url=new URL(request.url);
  if(url.pathname==="/robots.txt"){
-  const body="User-agent: *\\nAllow: /\\nDisallow: /admin/\\nDisallow: /api/\\nSitemap: "+url.origin+"/sitemap.xml\\n";
+  const body="User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nSitemap: "+url.origin+"/sitemap.xml\n";
   return new Response(body,{headers:{"content-type":"text/plain; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
  if(url.pathname==="/sitemap.xml"){
   const paths=["/","/about.html","/delivery.html","/gallery.html","/terms.html"];
-  const body='<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map((path,index)=>'<url><loc>'+url.origin+path+'</loc><changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority></url>').join("")+'</urlset>';
+  const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map((path,index)=>'<url><loc>'+url.origin+path+'</loc><changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority></url>').join("")+'</urlset>';
   return new Response(body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
  if(url.pathname==="/admin"||url.pathname==="/admin/"){
