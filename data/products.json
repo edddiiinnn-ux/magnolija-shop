@@ -1,11 +1,10 @@
-
 [
   {
     "id": "buket-crveni",
     "name": "Buket crvenih ruža i lala",
     "category": "Buketi",
     "description": "Elegantna kombinacija crvenih ruža, lala i nježnih detalja.",
-    "price": 0,
+    "price": 55,
     "image": "/uploads/buket-crveni.jpg",
     "featured": true,
     "available": true
