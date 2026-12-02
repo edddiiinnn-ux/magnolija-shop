@@ -357,3 +357,31 @@
 .order-notification-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;margin-left:8px;padding:0 5px;border-radius:50px;background:#9c6257;color:#fff;font-size:10px;line-height:1}
 .order-notification-count[hidden]{display:none}
 @media(max-width:600px){.order-notification{align-items:flex-start;flex-direction:column}.order-notification-actions{width:100%;justify-content:flex-end}}
+
+/* Detaljan pregled narudžbe */
+.order-actions{flex-wrap:wrap;justify-content:flex-end}
+.order-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(35,31,27,.58);display:grid;place-items:center;padding:22px;overflow:auto}
+.order-modal{width:min(820px,100%);max-height:min(92vh,980px);background:#fbf8f4;border:1px solid #e4d9ce;box-shadow:0 24px 80px rgba(0,0,0,.24);display:flex;flex-direction:column}
+.order-modal-head{display:flex;align-items:flex-start;justify-content:space-between;padding:24px 28px;background:#fff;border-bottom:1px solid var(--line)}
+.order-modal-head h2{font:500 30px "Playfair Display",serif;margin:4px 0}
+.order-modal-head p:last-child{font-size:11px;color:var(--muted);margin:5px 0 0}
+.order-modal-status{color:var(--green);font-weight:700}
+.order-modal-close{border:0;background:#f3eee8;width:36px;height:36px;font-size:24px;cursor:pointer;color:var(--ink)}
+.order-modal-body{padding:8px 28px 24px;overflow:auto}
+.order-modal-section{padding:18px 0;border-bottom:1px solid var(--line)}
+.order-modal-section h3{font:500 18px "Playfair Display",serif;margin:0 0 14px}
+.order-modal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
+.order-modal-field span,.order-modal-note span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#93877b;margin-bottom:4px}
+.order-modal-field strong{font-size:12px;font-weight:500;overflow-wrap:anywhere}
+.order-modal-table-wrap{overflow-x:auto}
+.order-modal-table{width:100%;border-collapse:collapse;font-size:11px}
+.order-modal-table th,.order-modal-table td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.order-modal-table th{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.order-modal-table small{display:block;color:var(--muted);margin-top:4px}
+.order-modal-total{max-width:330px;margin:18px 0 0 auto}
+.order-modal-total div{display:flex;justify-content:space-between;gap:20px;padding:7px 0;font-size:12px}
+.order-modal-total .grand{border-top:1px solid #cfc2b6;margin-top:7px;padding-top:13px;font-size:15px;color:var(--green)}
+.order-modal-note{background:#f2ece5;padding:12px 14px;margin-top:10px}
+.order-modal-note p{white-space:pre-wrap;font-size:12px;line-height:1.6;margin:0}
+.order-modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 28px;background:#fff;border-top:1px solid var(--line)}
+@media(max-width:600px){.order-modal-backdrop{padding:0;align-items:end}.order-modal{max-height:96vh;width:100%}.order-modal-head,.order-modal-body{padding-left:18px;padding-right:18px}.order-modal-grid{grid-template-columns:1fr 1fr;gap:12px}.order-modal-footer{padding:14px 18px}.order-modal-table{min-width:540px}.order-actions{justify-content:flex-start}}
