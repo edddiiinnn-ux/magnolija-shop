@@ -44,7 +44,7 @@ async function authorized(request,env){
 }
 const DEFAULT_RESOURCES={
  commerce:{deliveryEnabled:true,slots:[{id:"09-12",label:"09:00–12:00"},{id:"12-15",label:"12:00–15:00"},{id:"15-18",label:"15:00–18:00"}],maxOrdersPerSlot:4,maxAdvanceDays:45,loyaltyPointsPer10:1,cards:{provider:"Monri WSPay",enabled:false}},
- coupons:[],collections:[],reviews:[]
+ coupons:[],collections:[],reviews:[],marketingLeads:[]
 };
 async function readResource(env,resource){
  const saved=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
