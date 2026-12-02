@@ -1,2 +1,124 @@
-// Admin portal uses Pages CMS for authenticated editing. No passwords or tokens are stored in this site.
-document.documentElement.classList.add("admin-portal-ready");
+import { login, logout, getUser, handleAuthCallback } from "https://esm.sh/@netlify/identity@2.0.1";
+
+const $ = (id) => document.getElementById(id);
+const resources = ["products","settings","content","pages","gallery"];
+const state = { data:{}, orders:[], tab:"products" };
+const labels = {
+ shopName:"Naziv trgovine",tagline:"Slogan",logo:"Logo trgovine",phone:"Telefon",whatsapp:"WhatsApp broj",email:"E-mail",address:"Adresa",businessHours:"Radno vrijeme",shipping:"Cijena dostave (KM)",freeShippingFrom:"Besplatna dostava od (KM)",delivery:"Područje dostave",currency:"Valuta",facebook:"Facebook",instagram:"Instagram",tiktok:"TikTok",
+ announcement:"Gornja traka",heroEyebrow:"Mali naslov naslovnice",heroTitleFirst:"Glavni naslov – prvi red",heroTitleSecond:"Glavni naslov – drugi red",heroDescription:"Opis naslovnice",heroButton:"Tekst glavnog dugmeta",heroNote:"Napomena ispod dugmeta",heroImage:"Glavna fotografija",heroImageAlt:"Opis glavne fotografije",heroPhotoTag:"Natpis na fotografiji",introEyebrow:"O nama – mali naslov",introTitleFirst:"O nama – prvi red",introTitleSecond:"O nama – drugi red",introText:"O nama – tekst",productsEyebrow:"Ponuda – mali naslov",productsTitle:"Naslov ponude",productsSideText:"Dodatni tekst ponude",deliveryEyebrow:"Dostava – mali naslov",deliveryTitleFirst:"Dostava – prvi red",deliveryTitleSecond:"Dostava – drugi red",deliveryText:"Tekst o dostavi",deliveryButton:"Dugme dostave",footerTagline:"Slogan u podnožju",seoTitle:"SEO naslov",seoDescription:"SEO opis",aboutTitle:"O nama – naslov",aboutLead:"O nama – uvod",aboutStory:"Naša priča",aboutPromiseTitle:"Naše obećanje – naslov",aboutPromise:"Naše obećanje",aboutValuesTitle:"Naše vrijednosti – naslov",aboutValues:"Naše vrijednosti",deliveryTitle:"Dostava – naslov",deliveryLead:"Dostava – uvod",deliveryPriceTitle:"Cijena dostave – naslov",deliveryPriceText:"Cijena dostave – tekst",deliveryAreaTitle:"Područje dostave – naslov",deliveryAreaText:"Područje dostave – tekst",deliveryStepsTitle:"Kako naručiti – naslov",deliveryStepsText:"Kako naručiti – koraci",deliveryNote:"Napomena o dostavi",termsTitle:"Uslovi kupovine – naslov",termsLead:"Uslovi – uvod",termsOrdersTitle:"Narudžbe – naslov",termsOrdersText:"Narudžbe – tekst",termsPaymentTitle:"Plaćanje – naslov",termsPaymentText:"Plaćanje – tekst",termsDeliveryTitle:"Dostava – naslov",termsDeliveryText:"Dostava – tekst",termsChangesTitle:"Izmjene i otkazivanje – naslov",termsChangesText:"Izmjene i otkazivanje – tekst",termsContactTitle:"Kontakt – naslov",termsContactText:"Kontakt – tekst",galleryTitle:"Galerija – naslov",galleryLead:"Galerija – uvod"
+};
+
+function showStatus(message, error=false){ $("status").textContent=message; $("status").className="status show"+(error?" error":""); window.scrollTo({top:0,behavior:"smooth"}); }
+function authHeaders(){ return {}; }
+async function api(resource, method="GET", body=null){
+ const response=await fetch("/.netlify/functions/admin?resource="+encodeURIComponent(resource),{method,headers:{"Content-Type":"application/json",...authHeaders()},body:body===null?undefined:JSON.stringify(body),credentials:"include"});
+ const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
+ if(!response.ok) throw new Error(data.error||"Greška "+response.status);
+ return data;
+}
+async function loadAll(){
+ for(const resource of resources) state.data[resource]=await api(resource);
+ renderProducts(); renderJsonForm("settings"); renderJsonForm("content"); renderJsonForm("pages"); renderGallery();
+ await loadOrders();
+}
+function switchTab(tab){
+ state.tab=tab;
+ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
+ if(tab==="orders") loadOrders().catch(e=>showStatus(e.message,true));
+}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+function updateStats(){
+ $("statProducts").textContent=state.data.products?.length||0;
+ $("statOrders").textContent=state.orders.length;
+ $("statNew").textContent=state.orders.filter(o=>o.status==="Novo").length;
+}
+function renderProducts(){
+ const list=$("productList"), products=state.data.products||[];
+ if(!products.length){list.innerHTML='<div class="empty">Još nema proizvoda. Dodajte prvi proizvod.</div>';return;}
+ list.innerHTML=products.map(p=>`<article class="product-row"><img src="${esc(p.image||"")}" alt=""><div><h3>${esc(p.name)}</h3><p>${esc(p.category||"Bez kategorije")} · ${Number(p.price)>0?money(p.price):"Cijena na upit"} · ${p.available===false?"Skriven":"Aktivan"}</p></div><div class="row-actions"><button class="small-btn" data-edit="${esc(p.id)}">Uredi</button><button class="small-btn danger" data-delete="${esc(p.id)}">Obriši</button></div></article>`).join("");
+ list.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>productForm(b.dataset.edit));
+ list.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteProduct(b.dataset.delete));
+}
+function money(n){return Number(n||0).toLocaleString("bs-BA")+" KM";}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("newProduct").onclick=()=>productForm(null);
+function productForm(id){
+ const p=(state.data.products||[]).find(x=>x.id===id)||{id:"",name:"",category:"Buketi",description:"",price:0,image:"",featured:false,available:true,sortOrder:99};
+ const old=$("productEditor");if(old)old.remove();
+ const form=document.createElement("form");form.id="productEditor";form.className="product-form";
+ form.innerHTML=`<h3>${id?"Uredi proizvod":"Novi proizvod"}</h3>
+ <label>Naziv proizvoda<input name="name" required value="${esc(p.name)}"></label>
+ <label>Interni ID<input name="id" required pattern="[a-zA-Z0-9-]+" value="${esc(p.id)}" ${id?"readonly":""}></label>
+ <label>Kategorija<input name="category" required value="${esc(p.category)}" placeholder="Buketi, Aranžmani, Cvjetni box"></label>
+ <label>Cijena u KM<input name="price" type="number" min="0" step="0.01" value="${Number(p.price)||0}"></label>
+ <label class="wide">Opis<textarea name="description" rows="3">${esc(p.description)}</textarea></label>
+ <label>Fotografija proizvoda<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><input type="hidden" name="image" value="${esc(p.image)}"><span class="hint">JPG, PNG ili WEBP · do 5 MB</span></label>
+ <label>Oznaka<input name="badge" value="${esc(p.badge||"")}" placeholder="Novo, Bestseller..."></label>
+ <label>Redoslijed<input name="sortOrder" type="number" value="${Number(p.sortOrder)||99}"></label>
+ <div><label class="checkline"><input type="checkbox" name="featured" ${p.featured?"checked":""}> Izdvojen proizvod</label><label class="checkline"><input type="checkbox" name="available" ${p.available!==false?"checked":""}> Prikazuj na web shopu</label></div>
+ <div class="form-actions"><button type="button" class="secondary" id="cancelProduct">Odustani</button><button class="primary" type="submit">Sačuvaj proizvod</button></div>`;
+ $("productList").prepend(form);$("cancelProduct").onclick=()=>form.remove();
+ form.onsubmit=async e=>{
+  e.preventDefault();const fd=new FormData(form),item={...p,id:String(fd.get("id")).trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:Number(fd.get("price"))||0,image:String(fd.get("image")),badge:String(fd.get("badge")).trim(),sortOrder:Number(fd.get("sortOrder"))||99,featured:fd.has("featured"),available:fd.has("available")};
+  try{const file=fd.get("imageFile");if(file&&file.size){item.image=await uploadImage(file);}
+   const list=[...(state.data.products||[])];const index=list.findIndex(x=>x.id===item.id);if(index>=0)list[index]=item;else list.push(item);
+   await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod je sačuvan.");}
+  catch(err){showStatus(err.message,true);}
+ };
+}
+async function deleteProduct(id){if(!confirm("Obrisati ovaj proizvod?"))return;const list=state.data.products.filter(p=>p.id!==id);try{await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod je obrisan.");}catch(e){showStatus(e.message,true);}}
+async function uploadImage(file){
+ if(file.size>5*1024*1024)throw new Error("Fotografija je veća od 5 MB.");
+ const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=reject;r.readAsDataURL(file);});
+ const response=await fetch("/.netlify/functions/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({contentType:file.type,base64})});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||"Fotografija nije sačuvana.");return data.url;
+}
+function renderJsonForm(resource){
+ const box=$(resource+"Form"),data=state.data[resource]||{};
+ box.innerHTML=Object.entries(data).map(([key,value])=>{
+  const label=labels[key]||key;
+  if(typeof value==="boolean")return `<div class="field"><label class="checkline"><input type="checkbox" data-key="${esc(key)}" ${value?"checked":""}> ${esc(label)}</label></div>`;
+  const isImage=["logo","heroImage"].includes(key),isLong=typeof value==="string"&&(value.length>90||/Text|Description|Story|Promise|Values|Lead|delivery|terms/i.test(key));
+  return `<div class="field ${isLong?"wide":""}"><label>${esc(label)}${isImage?'<span class="hint"> · putanja ili URL fotografije</span>':""}${isLong?'<textarea data-key="'+esc(key)+'" rows="3">'+esc(value)+'</textarea>':'<input data-key="'+esc(key)+'" value="'+esc(value)+'" '+(typeof value==="number"?'type="number" step="any"':'')+'>'}</label></div>`;
+ }).join("");
+}
+document.querySelectorAll(".save-json").forEach(btn=>btn.onclick=async()=>{
+ const resource=btn.dataset.resource,data={...state.data[resource]};
+ $(resource+"Form").querySelectorAll("[data-key]").forEach(el=>{const key=el.dataset.key;if(typeof data[key]==="boolean")data[key]=el.checked;else if(typeof data[key]==="number")data[key]=Number(el.value)||0;else data[key]=el.value;});
+ try{await api(resource,"PUT",data);state.data[resource]=data;showStatus("Izmjene su sačuvane.");}catch(e){showStatus(e.message,true);}
+});
+async function loadOrders(){
+ state.orders=await api("orders");renderOrders();updateStats();
+}
+function renderOrders(){
+ const box=$("orderList");
+ if(!state.orders.length){box.innerHTML='<div class="empty">Još nema evidentiranih narudžbi. Nove narudžbe će se prikazati ovdje.</div>';return;}
+ box.innerHTML=state.orders.map(o=>`<article class="order-card"><div><span class="order-meta">${new Date(o.createdAt).toLocaleString("bs-BA")} · #${esc(o.id.slice(0,8))}</span><h3>${esc(o.customer?.name)} · ${esc(o.customer?.phone)}</h3><p>${esc(o.customer?.address)}</p><div class="order-details">${(o.items||[]).map(i=>esc(i.name)+" × "+i.qty+" — "+(i.unitPrice===null?"cijena na upit":money(i.unitPrice*i.qty))).join("<br>")}<br>Dostava: ${money(o.shipping)} · Ukupno: ${o.total===null?"potvrđuje se":money(o.total)}<br>Plaćanje: pouzećem${o.dedication?"<br>Posveta: "+esc(o.dedication):""}</div></div><div class="order-actions"><select data-order="${esc(o.id)}">${["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"].map(s=>'<option '+(s===o.status?"selected":"")+'>'+s+'</option>').join("")}</select></div></article>`).join("");
+ box.querySelectorAll("[data-order]").forEach(sel=>sel.onchange=async()=>{try{await api("orders","PATCH",{id:sel.dataset.order,status:sel.value});const order=state.orders.find(o=>o.id===sel.dataset.order);if(order)order.status=sel.value;updateStats();showStatus("Status narudžbe je promijenjen.");}catch(e){showStatus(e.message,true);}});
+}
+$("refreshOrders").onclick=()=>loadOrders().then(()=>showStatus("Narudžbe su osvježene.")).catch(e=>showStatus(e.message,true));
+function renderGallery(){
+ const box=$("galleryList"),items=state.data.gallery||[];
+ box.innerHTML=items.length?items.map((g,i)=>`<div class="gallery-card"><img src="${esc(g.image)}" alt=""><input data-caption="${i}" value="${esc(g.caption||"")}" placeholder="Natpis fotografije"><button class="small-btn danger" data-remove-gallery="${i}">Ukloni</button></div>`).join(""):'<div class="empty">Galerija je prazna. Dodajte fotografiju.</div>';
+ box.querySelectorAll("[data-remove-gallery]").forEach(b=>b.onclick=async()=>{const next=state.data.gallery.filter((_,i)=>i!==Number(b.dataset.removeGallery));try{await api("gallery","PUT",next);state.data.gallery=next;renderGallery();showStatus("Fotografija je uklonjena iz galerije.");}catch(e){showStatus(e.message,true);}});
+ box.querySelectorAll("[data-caption]").forEach(inp=>inp.onchange=async()=>{const next=[...state.data.gallery];next[Number(inp.dataset.caption)].caption=inp.value;try{await api("gallery","PUT",next);state.data.gallery=next;showStatus("Natpis je sačuvan.");}catch(e){showStatus(e.message,true);}});
+}
+$("newGallery").onclick=async()=>{
+ const fileInput=document.createElement("input");fileInput.type="file";fileInput.accept="image/jpeg,image/png,image/webp";fileInput.onchange=async()=>{const file=fileInput.files[0];if(!file)return;try{const url=await uploadImage(file);const next=[...(state.data.gallery||[]),{id:crypto.randomUUID(),image:url,alt:file.name,caption:"",sortOrder:state.data.gallery.length+1,available:true}];await api("gallery","PUT",next);state.data.gallery=next;renderGallery();showStatus("Fotografija je dodana u galeriju.");}catch(e){showStatus(e.message,true);}};fileInput.click();
+};
+async function start(){
+ try{await handleAuthCallback();const user=await getUser();if(user){await enterApp();}}
+ catch(e){$("loginMessage").textContent=e.message;}
+}
+async function enterApp(){
+ $("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("logout").classList.remove("hidden");
+ try{await loadAll();}catch(e){showStatus(e.message,true);}
+}
+$("loginForm").onsubmit=async e=>{
+ e.preventDefault();$("loginMessage").textContent="Prijavljivanje…";
+ try{await login($("email").value.trim(),$("password").value);await enterApp();}
+ catch(err){$("loginMessage").textContent="Prijava nije uspjela. Provjerite podatke i da li je administratoru dodijeljena uloga admin.";}
+};
+$("logout").onclick=async()=>{await logout();location.reload();};
+start();
