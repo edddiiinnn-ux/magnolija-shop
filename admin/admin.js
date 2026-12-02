@@ -432,17 +432,23 @@ function visualPanelShow({kind,label,resource,key,productId=null,text="",preview
  $("visualHelp").textContent=kind==="text"?"Možeš mijenjati tekst direktno u pregledu ili u polju ovdje, zatim pritisni Sačuvaj tekst.":kind==="image"?"Odaberi novu fotografiju. Nakon učitavanja automatski će se sačuvati.":kind==="section"?"Promijeni izgled, vidljivost ili redoslijed odabrane sekcije i sačuvaj.":"Ovaj proizvod možeš urediti kroz obrazac za naziv, opis, cijenu, fotografiju i vidljivost.";
 }
 const DEFAULT_VISUAL_LAYOUT={
- order:["hero","intro","products","banner"],
+ order:["hero","intro","products","banner","collections","reviews"],
  sections:{
   hero:{label:"Glavna naslovnica",visible:true,background:"#f8f3ee",paddingTop:30,paddingBottom:30,align:"left",template:"split"},
   intro:{label:"Uvodni tekst",visible:true,background:"#f8f3ee",paddingTop:65,paddingBottom:65,align:"center",template:"centered"},
   products:{label:"Ponuda proizvoda",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:80,align:"left",template:"grid-4"},
-  banner:{label:"Dostava / poziv na kontakt",visible:true,background:"#eae0d7",paddingTop:55,paddingBottom:55,align:"left",template:"split"}
+  banner:{label:"Dostava / poziv na kontakt",visible:true,background:"#eae0d7",paddingTop:55,paddingBottom:55,align:"left",template:"split"},
+  collections:{label:"Sezonske kolekcije",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:70,align:"left",template:"grid-3"},
+  reviews:{label:"Recenzije kupaca",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:70,align:"left",template:"grid-3"}
  }
 };
-const VISUAL_SECTION_NAMES={hero:"Glavna naslovnica",intro:"Uvodni tekst",products:"Ponuda proizvoda",banner:"Dostava / poziv na kontakt"};
+const VISUAL_SECTION_NAMES={hero:"Glavna naslovnica",intro:"Uvodni tekst",products:"Ponuda proizvoda",banner:"Dostava / poziv na kontakt",collections:"Sezonske kolekcije",reviews:"Recenzije kupaca"};
 function visualLayoutCopy(){
- return JSON.parse(JSON.stringify(state.data.layout||DEFAULT_VISUAL_LAYOUT));
+ const saved=JSON.parse(JSON.stringify(state.data.layout||{}));
+ saved.order=Array.isArray(saved.order)?saved.order.filter((key,index,array)=>DEFAULT_VISUAL_LAYOUT.order.includes(key)&&array.indexOf(key)===index):[];
+ saved.order=[...saved.order,...DEFAULT_VISUAL_LAYOUT.order.filter(key=>!saved.order.includes(key))];
+ saved.sections={...DEFAULT_VISUAL_LAYOUT.sections,...(saved.sections||{})};
+ return saved;
 }
 function loadVisualSectionControls(key){
  const layout=visualLayoutCopy(),config=layout.sections?.[key]||DEFAULT_VISUAL_LAYOUT.sections[key]||{};
@@ -452,6 +458,8 @@ function loadVisualSectionControls(key){
  $("visualSectionBottom").value=Number(config.paddingBottom??0);
  $("visualSectionAlign").value=["left","center","right"].includes(config.align)?config.align:"left";
  const templateOptions={
+  collections:[["grid-3","Kolekcije – 3 kolone"],["grid-2","Kolekcije – 2 kolone"]],
+  reviews:[["grid-3","Recenzije – 3 kolone"],["grid-2","Recenzije – 2 kolone"]],
   hero:[["split","Tekst i fotografija – uporedo"],["centered","Centralni naslov i fotografija ispod"],["image-left","Fotografija lijevo, tekst desno"]],
   intro:[["centered","Uvod – centrirano"],["wide","Širi tekst"]],
   products:[["grid-4","Katalog – 4 kolone"],["grid-3","Katalog – 3 kolone"],["grid-2","Katalog – 2 kolone"]],
@@ -651,8 +659,13 @@ function installVisualEditor(){
    const image=target.closest("img");
    if(image){
     image.classList.add("magnolija-edit-selected");
-    if(image.id==="heroImage"&&state.data.content){visualPanelShow({kind:"image",label:"Glavna fotografija naslovnice",resource:"content",key:"heroImage"});return;}
+    if(image.id==="heroImage"&&state.data.content){visualPanelShow({kind:"image",label:"Glavna animirana fotografija naslovnice (GIF)",resource:"content",key:"heroImage"});return;}
     if(image.closest(".brand")&&state.data.settings){visualPanelShow({kind:"image",label:"Logo trgovine",resource:"settings",key:"logo"});return;}
+    const collectionCard=image.closest("[data-collection-card]");
+    if(collectionCard&&Array.isArray(state.data.collections)){
+     const collectionIndex=state.data.collections.findIndex(item=>item.id===collectionCard.dataset.collectionCard);
+     if(collectionIndex>=0){visualPanelShow({kind:"image",label:"Fotografija kolekcije: "+(state.data.collections[collectionIndex].title||"Kolekcija"),resource:"collections",key:collectionIndex});return;}
+    }
     const galleryCard=image.closest(".gallery-card");
     if(galleryCard&&Array.isArray(state.data.gallery)){
      const displayedUrl=image.currentSrc||image.src;
@@ -715,8 +728,8 @@ $("visualImageFile")?.addEventListener("change",async event=>{
  try{
   const url=await uploadImage(file),{resource,key}=visualCurrent;
   let next;
-  if(resource==="gallery"){
-   next=[...(state.data.gallery||[])];
+  if(resource==="gallery"||resource==="collections"){
+   next=[...(state.data[resource]||[])];
    next[Number(key)]={...next[Number(key)],image:url};
   }else next={...state.data[resource],[key]:url};
   await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Fotografija je sačuvana.");showStatus("Fotografija je uspješno promijenjena.");await loadVisualPreview();
