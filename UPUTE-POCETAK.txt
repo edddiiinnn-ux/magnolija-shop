@@ -1,0 +1,38 @@
+CVJEĆARA MAGNOLIJA – BESPLATNI NETLIFY STARTER
+
+ŠTA JE UKLJUČENO
+- Javna, responzivna web stranica.
+- Logo i 4 fotografije koje je korisnik dostavio.
+- Katalog, korpa u pregledniku i WhatsApp narudžba.
+- Polje za posvetu uz cvijeće.
+- Dostava prikazana kao 10 KM (može se promijeniti).
+- Pages CMS konfiguracija za uređivanje proizvoda, cijena, fotografija i podataka trgovine.
+
+VAŽNO
+Ovo je statična web stranica. Korpa se čuva u pregledniku kupca, a narudžba se šalje kao WhatsApp poruka. Nema baze narudžbi, automatskog skladišta, online kartičnog plaćanja ni sigurnog server-side checkouta. Cijene proizvoda su postavljene na 0, pa se prikazuje "Cijena na upit" dok ih vlasnik ne unese.
+
+KAKO OBJAVITI BESPLATNO
+1. Napraviti GitHub nalog i novi PUBLIC repository, npr. magnolija-shop.
+2. Raspakovati ZIP na računaru.
+3. U GitHub repository dodati sve fajlove i foldere iz ovog paketa (uključujući .pages.yml).
+4. Otvoriti https://app.netlify.com/ i prijaviti se.
+5. Add new project / Import an existing project -> GitHub -> izabrati magnolija-shop.
+6. Build command ostaviti prazno. Publish directory postaviti na "." (root projekta). Zatim Publish.
+7. Netlify će dodijeliti javnu adresu oblika https://neki-naziv.netlify.app. U Site configuration / Domain management možeš promijeniti Netlify poddomenu ako je slobodna.
+
+KAKO UREĐIVATI PROIZVODE
+1. Otvoriti https://app.pagescms.org/ i prijaviti se putem GitHub-a.
+2. Dozvoliti Pages CMS aplikaciji pristup repository-ju magnolija-shop.
+3. Otvoriti projekat/repository magnolija-shop. Pages CMS čita .pages.yml.
+4. U sekciji Proizvodi mijenjati naziv, opis, kategoriju, cijenu, fotografiju, istaknutost i vidljivost.
+5. Za novi proizvod dodati novi red u listi proizvoda. Polje ID mora biti jedinstveno i bez razmaka, npr. buket-lila-01.
+6. Sačuvati izmjene. Pages CMS ih upisuje u GitHub; Netlify automatski objavljuje promjene nakon novog commita.
+7. U Podaci trgovine mogu se promijeniti telefon, WhatsApp, Facebook i cijena dostave.
+
+Ako Netlify ne pokrene automatsku objavu nakon izmjene, provjeriti da je GitHub repository povezan s Netlify projektom i otvoriti Deploys -> Trigger deploy.
+
+BESPLATNI NALOZI
+GitHub, Netlify i Pages CMS imaju opcije korištenja bez plaćanja. Netlify poddomena je besplatna; naziv magnolija-shop nije garantovano slobodan. Uslovi i limiti besplatnih planova mogu se mijenjati.
+
+SIGURNOST
+Ne dijeliti lozinke, recovery kodove ili pristupne tokene. Za naloge i eventualne buduće ugovore o kartičnom plaćanju neka se pobrine vlasnik poslovanja odnosno odrasla odgovorna osoba.

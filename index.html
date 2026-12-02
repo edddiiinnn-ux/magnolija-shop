@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f3ee">
+<meta name="description" content="Cvjećara Magnolija – buketi i cvjetni aranžmani. Dostava širom Bosne i Hercegovine.">
+<title>Cvjećara Magnolija | Cvijeće koje govori</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="topline">Pažljivo odabrano cvijeće · Dostava širom Bosne i Hercegovine</div>
+<header class="header">
+  <a class="brand" href="#"><img src="/uploads/magnolija-logo.jpg" alt="Cvjećara Magnolija logo"><span><b>Cvjećara Magnolija</b><small>FLOWERS & LITTLE MOMENTS</small></span></a>
+  <nav><a href="#ponuda">Ponuda</a><a href="#o-nama">O nama</a><a href="#dostava">Dostava</a></nav>
+  <button class="cart-button" id="openCart" aria-label="Otvori korpu">Korpa <span id="cartCount">0</span></button>
+</header>
+<main>
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">CVJEĆE ZA SVAKU PRIČU</p>
+    <h1>Male pažnje.<br><em>Velike emocije.</em></h1>
+    <p class="hero-text">Buket koji izmami osmijeh, aranžman koji ostaje u sjećanju i detalji koji svaki trenutak čine posebnim.</p>
+    <a class="primary" href="#ponuda">Istraži našu ponudu <span>↗</span></a>
+    <div class="hero-note"><span>✿</span> Svaki aranžman pripremamo s posebnom pažnjom.</div>
+  </div>
+  <div class="hero-photo"><img src="/uploads/buket-crveni.jpg" alt="Buket cvijeća ispred Cvjećare Magnolija"><div class="photo-tag">S ljubavlju, Magnolija</div></div>
+  <div class="hero-stamp">FLOWERS<br>MAKE<br>US HAPPY</div>
+</section>
+<section class="intro" id="o-nama"><p class="eyebrow">DOBRO DOŠLI U MAGNOLIJU</p><h2>Ljepota je u <em>malim detaljima.</em></h2><p>Od svakodnevnih znakova pažnje do najvažnijih životnih trenutaka — pronađite cvjetni poklon koji će reći baš ono što želite.</p></section>
+<section class="products-section" id="ponuda">
+  <div class="section-head"><div><p class="eyebrow">ODABRANO ZA VAS</p><h2>Naša ponuda</h2></div><p>Pronađite inspiraciju,<br>mi ćemo se pobrinuti za ostalo.</p></div>
+  <div class="product-grid" id="products"><div class="loading">Učitavanje ponude…</div></div>
+</section>
+<section class="banner" id="dostava"><div><p class="eyebrow">MALI ZNAK PAŽNJE, VELIKA RADOST</p><h2>Pošaljite cvijeće<br><em>gdje god da je ljubav.</em></h2><p>Dostava širom Bosne i Hercegovine. Cijena dostave prikazana je prije slanja narudžbe.</p></div><a class="outline" href="https://wa.me/38762149150" target="_blank" rel="noopener">Kontaktirajte nas ↗</a></section>
+</main>
+<footer><div class="footer-brand">Cvjećara <em>Magnolija</em></div><p>Cvijeće koje govori umjesto vas.</p><div class="footer-links"><a id="phoneLink" href="tel:062149150">062 149 150</a><a id="facebookLink" href="https://www.facebook.com/p/Cvjecara-Magnolija-61589730171277/" target="_blank" rel="noopener">Facebook</a><a href="https://wa.me/38762149150" target="_blank" rel="noopener">WhatsApp</a></div><small>© <span id="year"></span> Cvjećara Magnolija. Sva prava zadržana.</small></footer>
+<div class="overlay" id="overlay"></div>
+<aside class="cart-panel" id="cartPanel" aria-label="Korpa">
+  <div class="cart-head"><h2>Vaša korpa</h2><button id="closeCart" class="close">×</button></div>
+  <div id="cartItems" class="cart-items"><p class="empty">Vaša korpa je trenutno prazna.</p></div>
+  <div class="checkout">
+    <div class="total-line"><span>Ukupno proizvodi</span><b id="subtotal">0 KM</b></div>
+    <div class="total-line"><span>Dostava</span><b id="shipping">10 KM</b></div>
+    <label>Ime i prezime<input id="customerName" placeholder="Vaše ime"></label>
+    <label>Adresa za dostavu<input id="customerAddress" placeholder="Ulica, grad"></label>
+    <label>Broj telefona<input id="customerPhone" placeholder="Broj telefona"></label>
+    <label>Posveta uz cvijeće<textarea id="dedication" rows="3" placeholder="Napišite poruku koju želite da priložimo…"></textarea></label>
+    <button class="primary send-order" id="sendOrder">Pošalji narudžbu putem WhatsAppa ↗</button>
+    <small class="checkout-note">Narudžba se šalje kao WhatsApp poruka. Plaćanje i detalje potvrđujete direktno s cvjećarom.</small>
+  </div>
+</aside>
+<script src="/app.js"></script>
+</body></html>

@@ -1,0 +1,65 @@
+media:
+  input: uploads
+  output: /uploads
+  rename: safe
+
+content:
+  - name: products
+    label: Proizvodi
+    type: file
+    path: data/products.json
+    list: true
+    fields:
+      - name: id
+        label: Interni ID (bez razmaka)
+        type: string
+        required: true
+      - name: name
+        label: Naziv proizvoda
+        type: string
+        required: true
+      - name: category
+        label: Kategorija
+        type: string
+      - name: description
+        label: Opis
+        type: text
+      - name: price
+        label: Cijena u KM (0 = cijena na upit)
+        type: number
+      - name: image
+        label: Fotografija proizvoda
+        type: image
+      - name: featured
+        label: Istaknut na početnoj
+        type: boolean
+      - name: available
+        label: Prikazuj proizvod
+        type: boolean
+
+  - name: settings
+    label: Podaci trgovine
+    type: file
+    path: data/settings.json
+    fields:
+      - name: shopName
+        label: Naziv trgovine
+        type: string
+      - name: tagline
+        label: Kratki slogan
+        type: string
+      - name: phone
+        label: Telefon
+        type: string
+      - name: whatsapp
+        label: WhatsApp broj (387...)
+        type: string
+      - name: shipping
+        label: Dostava u KM
+        type: number
+      - name: facebook
+        label: Facebook stranica
+        type: string
+      - name: delivery
+        label: Tekst o dostavi
+        type: string
