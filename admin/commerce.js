@@ -43,6 +43,7 @@
     $("refreshReviews")?.addEventListener("click",()=>loadReviews().catch(e=>status(e.message,true)));
     $("calendarDate")?.addEventListener("change",()=>renderCalendar());
     $("customerSearch")?.addEventListener("input",renderCustomers);
+    $("exportCustomers")?.addEventListener("click",exportCustomers);
     $("couponForm")?.addEventListener("submit",saveCoupon);
     $("couponCancel")?.addEventListener("click",resetCouponForm);
     $("collectionForm")?.addEventListener("submit",saveCollection);
@@ -82,26 +83,37 @@
     }).join("");
   }
   async function loadCustomers(){await loadCommon();renderCustomers();}
+  function customerRows(){
+    const rate=Math.max(0,Number(commerce.loyaltyPointsPer10)||1),groups=new Map();
+    for(const order of orders){
+      const phone=String(order.customer?.phone||"").replace(/\\D/g,""),email=String(order.customer?.email||"").trim().toLocaleLowerCase("bs");
+      const key=phone||email||("order:"+order.id);
+      if(!groups.has(key))groups.set(key,{name:order.customer?.name||"Kupac",phone:order.customer?.phone||"",email:order.customer?.email||"",city:order.customer?.city||"",orders:[],spent:0,points:0,lastOrder:""});
+      const customer=groups.get(key);customer.orders.push(order);
+      if(!customer.email&&order.customer?.email)customer.email=order.customer.email;
+      if(!customer.city&&order.customer?.city)customer.city=order.customer.city;
+      if(order.status==="Završeno"&&Number.isFinite(Number(order.total))){customer.spent+=Number(order.total);customer.points+=Math.max(0,Number(order.customer?.loyaltyPointsPending??(Math.floor(Number(order.total)/10)*rate))||0);}
+    }
+    return [...groups.values()].map(c=>{c.orders.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));c.lastOrder=c.orders[0]?.createdAt||"";c.completed=c.orders.filter(o=>o.status==="Završeno").length;return c;});
+  }
   function renderCustomers(){
     const target=$("customerList");if(!target)return;
-    const rate=Math.max(0,Number(commerce.loyaltyPointsPer10)||1);
-    const groups=new Map();
-    for(const order of orders){
-      const phone=String(order.customer?.phone||"").replace(/\D/g,"");
-      const key=phone||order.id;
-      if(!groups.has(key))groups.set(key,{name:order.customer?.name||"Kupac",phone:order.customer?.phone||"",email:order.customer?.email||"",orders:[],spent:0,points:0});
-      const customer=groups.get(key);customer.orders.push(order);
-      if(order.status==="Završeno"&&Number.isFinite(Number(order.total))){customer.spent+=Number(order.total);customer.points+=Math.max(0,Number(order.customer?.loyaltyPointsPending??(Math.floor(Number(order.total)/10)*rate))||0);}
-      if(!customer.email&&order.customer?.email)customer.email=order.customer.email;
-    }
     const q=($("customerSearch")?.value||"").trim().toLocaleLowerCase("bs");
-    const rows=[...groups.values()].filter(c=>!q||[c.name,c.phone,c.email].join(" ").toLocaleLowerCase("bs").includes(q)).sort((a,b)=>b.orders.length-a.orders.length);
-    if(!rows.length){target.innerHTML='<div class="empty">Još nema kupaca u evidenciji.</div>';return;}
+    const all=customerRows(),rows=all.filter(c=>[c.name,c.phone,c.email,c.city].join(" ").toLocaleLowerCase("bs").includes(q)).sort((a,b)=>b.orders.length-a.orders.length||b.spent-a.spent);
+    const totalSpent=all.reduce((sum,c)=>sum+c.spent,0),repeat=all.filter(c=>c.orders.length>1).length;
+    const summary=$("customerSummary");if(summary)summary.innerHTML='<span>Ukupno kupaca: <strong>'+all.length+'</strong></span><span>Ponovljene kupovine: <strong>'+repeat+'</strong></span><span>Promet završenih narudžbi: <strong>'+money(totalSpent)+'</strong></span><span>Prikazano: <strong>'+rows.length+'</strong></span>';
+    if(!rows.length){target.innerHTML='<div class="empty">Nema kupaca koji odgovaraju pretrazi.</div>';return;}
     target.innerHTML=rows.map(c=>{
-      c.orders.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
-      const completed=c.orders.filter(o=>o.status==="Završeno").length;
-      return '<article class="customer-card"><div class="customer-top"><div><h3>'+esc(c.name)+'</h3><span>'+esc(c.phone||"Bez telefona")+(c.email?" · "+esc(c.email):"")+'</span></div><div class="customer-points"><strong>'+c.points+'</strong><small>bodova</small></div></div><div class="customer-metrics"><span><b>'+c.orders.length+'</b> narudžbi</span><span><b>'+completed+'</b> završeno</span><span><b>'+money(c.spent)+'</b> ostvarena kupovina</span></div><details><summary>Historija narudžbi</summary>'+c.orders.map(o=>'<div class="customer-history-row"><span>#'+esc(o.id.slice(0,8).toUpperCase())+' · '+esc(localDateTime(o.createdAt))+' · '+esc(o.status)+'</span><b>'+money(o.total)+'</b></div>').join("")+'</details></article>';
+      return '<article class="customer-card"><div class="customer-top"><div><h3>'+esc(c.name)+'</h3><span>'+esc(c.phone||"Bez telefona")+(c.email?" · "+esc(c.email):"")+(c.city?" · "+esc(c.city):"")+'</span></div><div class="customer-points"><strong>'+c.points+'</strong><small>bodova</small></div></div><div class="customer-metrics"><span><b>'+c.orders.length+'</b> narudžbi</span><span><b>'+c.completed+'</b> završeno</span><span><b>'+money(c.spent)+'</b> ostvarena kupovina</span><span><b>'+esc(c.lastOrder?localDateTime(c.lastOrder):"—")+'</b> posljednja narudžba</span></div><details><summary>Historija narudžbi</summary>'+c.orders.map(o=>'<div class="customer-history-row"><span>#'+esc(o.id.slice(0,8).toUpperCase())+' · '+esc(localDateTime(o.createdAt))+' · '+esc(o.status)+' · '+esc(o.customer?.city||"")+'</span><b>'+money(o.total)+'</b></div>').join("")+'</details></article>';
     }).join("");
+  }
+  function exportCustomers(){
+    const rows=[["Ime kupca","Telefon","E-mail","Grad","Broj narudžbi","Završene narudžbe","Ostvarena kupovina KM","Bodovi lojalnosti","Posljednja narudžba"],...customerRows().map(c=>[c.name,c.phone,c.email,c.city,c.orders.length,c.completed,c.spent,c.points,c.lastOrder])];
+    const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+    const content="\\uFEFF"+rows.map(row=>row.map(quote).join(";")).join("\\r\\n");
+    const blob=new Blob([content],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download="magnolija-kupci.csv";link.click();URL.revokeObjectURL(url);
+    status("Evidencija kupaca je preuzeta u CSV formatu.");
   }
   function couponDate(value,end=false){if(!value)return "";return value.slice(0,10);}
   function renderCoupons(){
