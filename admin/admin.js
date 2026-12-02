@@ -393,8 +393,16 @@ function installVisualEditor(){
     body.magnolija-edit-mode [id]:hover,body.magnolija-edit-mode .product-card:hover,body.magnolija-edit-mode img:hover{outline:3px solid #d05c70!important;outline-offset:2px!important;box-shadow:0 0 0 5px #d05c7033!important;background-color:#fff4f5!important}
     body.magnolija-edit-mode .magnolija-edit-selected{outline:4px solid #d05c70!important;outline-offset:3px!important;box-shadow:0 0 0 7px #d05c7044!important}
     body.magnolija-edit-mode .product-card{cursor:pointer!important}
+    body.magnolija-edit-mode [data-magnolia-section]{outline:2px dashed #b4a58f!important;outline-offset:-3px!important;cursor:crosshair!important}
+    body.magnolija-edit-mode [data-magnolia-section]:hover{outline:3px solid #c78c8c!important;outline-offset:-4px!important}
+    body.magnolija-edit-mode [contenteditable="true"]{outline:3px solid #b76f78!important;outline-offset:3px!important;cursor:text!important}
    `;
    doc.head.append(style);
+  }
+  const visualSections={hero:".hero",intro:".intro",products:".products-section",banner:".banner"};
+  for(const [key,selector] of Object.entries(visualSections)){
+   const section=doc.querySelector(selector);
+   if(section)section.dataset.magnoliaSection=key;
   }
   applyVisualMode();
   if(doc.body.dataset.visualBound==="1")return;
@@ -419,15 +427,29 @@ function installVisualEditor(){
     visualPanelEmpty();visualMessage("Ova fotografija nije direktno povezana s poljem za uređivanje. Fotografije proizvoda mijenjaju se klikom na karticu proizvoda.");return;
    }
    const el=target.closest("[id]");
-   if(!el){visualPanelEmpty();return;}
-   el.classList.add("magnolija-edit-selected");
-   const key=el.id;
-   let resource=null;
-   if(Object.prototype.hasOwnProperty.call(state.data.content||{},key))resource="content";
-   else if(Object.prototype.hasOwnProperty.call(state.data.settings||{},key))resource="settings";
-   if(!resource){visualPanelEmpty();visualMessage("Ovaj element nije povezan s tekstualnim poljem u CMS-u. Pokušaj kliknuti direktno na tekst ili naslov.");return;}
-   visualPanelShow({kind:"text",label:labels[key]||key,resource,key,text:el.textContent.trim()});
-   visualMessage("Odabran tekst: "+(labels[key]||key));
+   if(el){
+    const key=el.id;
+    let resource=null;
+    if(Object.prototype.hasOwnProperty.call(state.data.content||{},key))resource="content";
+    else if(Object.prototype.hasOwnProperty.call(state.data.settings||{},key))resource="settings";
+    else if(Object.prototype.hasOwnProperty.call(state.data.pages||{},key))resource="pages";
+    if(resource){
+     el.classList.add("magnolija-edit-selected");
+     el.contentEditable="true";
+     visualPanelShow({kind:"text",label:labels[key]||key,resource,key,text:el.textContent.trim(),previewElement:el});
+     visualMessage("Odabran tekst: "+(labels[key]||key)+" — možeš pisa­ti direktno u pregledu.");
+     return;
+    }
+   }
+   const section=target.closest("[data-magnolia-section]");
+   if(section){
+    section.classList.add("magnolija-edit-selected");
+    const key=section.dataset.magnoliaSection;
+    visualPanelShow({kind:"section",label:VISUAL_SECTION_NAMES[key]||key,sectionKey:key});
+    visualMessage("Odabrana sekcija: "+(VISUAL_SECTION_NAMES[key]||key)+".");
+    return;
+   }
+   visualPanelEmpty();
   },true);
  }catch(error){visualMessage("Pregled nije dostupan za vizuelno uređivanje. Osvježi prikaz.");}
 }
