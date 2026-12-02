@@ -112,7 +112,7 @@ function openProductCustomizer(id){
  modal.querySelector("#confirmCustomize").onclick=()=>addToCart(id,{variantId:modal.querySelector("#customVariant")?.value||null,extras:[...modal.querySelectorAll(".customizer-extra input:checked")].map(x=>x.value),qty:modal.querySelector("#customQty").value});
 }
 function closeProductCustomizer(){document.getElementById("productCustomizer")?.remove();}
-function saveCart(){localStorage.setItem("magnolija-cart",JSON.stringify(cart));updateCart();}
+function saveCart(){localStorage.setItem("magnolija-cart",JSON.stringify(cart));if(appliedCoupon){appliedCoupon=null;const note=document.getElementById("couponStatus");if(note)note.textContent="Korpa je promijenjena. Ponovo provjerite promotivni kod."; }updateCart();}
 function updateCart(){
  const count=cart.reduce((n,x)=>n+x.qty,0),countNode=document.getElementById("cartCount");if(countNode)countNode.textContent=count;
  const valid=cart.filter(x=>products.some(p=>p.id===x.id));let subtotal=0,unknown=false;
