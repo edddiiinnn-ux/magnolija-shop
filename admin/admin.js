@@ -253,18 +253,21 @@ function visualMessage(message){$("visualHint").textContent=message;}
 async function loadVisualPreview(){
  if(visualPreviewLoading)return;
  visualPreviewLoading=true;
- visualMessage("Učitavam stvarnu stranicu Magnolije…");
+ const pagePath=$("previewPage")?.value||"/";
+ visualMessage("Učitavam: "+( $("previewPage")?.selectedOptions?.[0]?.textContent||"web-stranicu" )+"…");
  try{
-  const response=await fetch("/?visualPreview="+Date.now(),{cache:"no-store",credentials:"same-origin"});
-  if(!response.ok)throw new Error("Web-shop nije dostupan (HTTP "+response.status+").");
+  const separator=pagePath.includes("?")?"&":"?";
+  const response=await fetch(pagePath+separator+"visualPreview="+Date.now(),{cache:"no-store",credentials:"same-origin"});
+  if(!response.ok)throw new Error("Web-stranica nije dostupna (HTTP "+response.status+").");
   let page=await response.text();
   if(!page.includes("<html"))throw new Error("Server nije vratio HTML web-stranice.");
   page=page.replace(/<meta[^>]+http-equiv=["']Content-Security-Policy["'][^>]*>/ig,"");
   page=page.replace(/<head([^>]*)>/i,'<head$1><base href="/">');
   visualFrame.srcdoc=page;
-  visualMessage("Prikazuje se stvarna početna stranica. Uključi uređivanje i klikni na element.");
+  visualMessage("Prikaz: "+($("previewPage")?.selectedOptions?.[0]?.textContent||"Početna")+". Uključi uređivanje i klikni na tekst ili sekciju.");
  }finally{visualPreviewLoading=false;}
 }
+$("previewPage")?.addEventListener("change",()=>{visualPanelEmpty();loadVisualPreview().catch(e=>visualMessage("Greška: "+e.message));});
 function setVisualDevice(device){
  visualDevice=device;
  const widths={desktop:"100%",tablet:"768px",mobile:"390px"};
