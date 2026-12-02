@@ -41,7 +41,7 @@
   };
   const replaceKM=value=>{
     if(!prefs||prefs.getCurrency()==="KM")return value;
-    return String(value||"").replace(/(\\d+(?:[.,]\\d+)?)\\s*KM/g,(match,amount)=>prefs.format(Number(String(amount).replace(",","."))||0));
+    return String(value||"").replace(/(\d+(?:[.,]\d+)?)\s*KM/g,(match,amount)=>prefs.format(Number(String(amount).replace(",","."))||0));
   };
 
   async function read(resource) {
@@ -53,9 +53,9 @@
   function applyShared(settings, content) {
     setText("announcement", content.announcement || "Pažljivo odabrano cvijeće · Dostava širom Bosne i Hercegovine");
     setText("shopName", settings.shopName || "Cvjećara Magnolija");
-    setText("brandTagline", (settings.tagline || "").toLocaleUpperCase("bs-BA"));
+    setText("brandTagline", ((isEnglish()?(settings.taglineEn||settings.tagline):settings.tagline)||"").toLocaleUpperCase(isEnglish()?"en":"bs-BA"));
     setText("footerShopName", settings.shopName || "Cvjećara Magnolija");
-    setText("footerTagline", settings.tagline || "");
+    setText("footerTagline", isEnglish()?(settings.taglineEn||settings.tagline||""): (settings.tagline||""));
     setText("footerAddress", settings.address || "");
     setText("footerHours", settings.businessHours || "");
     setText("copyrightName", settings.shopName || "Cvjećara Magnolija");
@@ -80,6 +80,7 @@
     setText("navAbout",isEnglish()?t("navAbout","Our story"):(content.navAbout||"O nama"));
     setText("navDelivery",isEnglish()?t("navDelivery","Delivery"):(content.navDelivery||"Dostava"));
     setText("navGallery",t("navGallery","Galerija"));
+    setText("footerTagline",isEnglish()?(settings.taglineEn||settings.tagline||""):settings.tagline||"");
     setText("pageContact",t("contactButton","Kontaktirajte nas"));
     setText("footerAbout",t("footerAbout","O nama"));setText("footerDelivery",t("footerDelivery","Dostava"));
     setText("footerTerms",t("footerTerms","Uslovi kupovine"));setText("footerGallery",t("footerGallery","Galerija"));
@@ -138,5 +139,12 @@
       if(target)target.textContent="Sadržaj trenutno nije moguće učitati. Pokušajte ponovo kasnije.";
     }
   }
+  document.addEventListener("magnolija:preferences-change",async()=>{
+    try{
+      const [settings,content,pages]=await Promise.all([read("settings"),read("content"),read("pages")]);
+      applyShared(settings,content);applyPage(pages,document.body.dataset.page||"about");
+      if((document.body.dataset.page||"")==="gallery")renderGallery(await read("gallery"));
+    }catch(error){console.error("Magnolija page preferences",error);}
+  });
   init();
 })();
