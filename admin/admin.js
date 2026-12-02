@@ -1,7 +1,7 @@
 
 
 const $ = (id) => document.getElementById(id);
-const resources = ["products","settings","content","pages","gallery","categories","layout"];
+const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews"];
 const state = { data:{}, orders:[], tab:"products", search:"", filter:"all" };
 const labels = {
  shopName:"Naziv trgovine",tagline:"Slogan",logo:"Logo trgovine",phone:"Telefon",whatsapp:"WhatsApp broj",email:"E-mail",address:"Adresa",businessHours:"Radno vrijeme",shipping:"Cijena dostave (KM)",freeShippingFrom:"Besplatna dostava od (KM)",delivery:"Područje dostave",currency:"Valuta",facebook:"Facebook",instagram:"Instagram",tiktok:"TikTok",
@@ -75,6 +75,8 @@ function productForm(id,seed=null){
  <label class="wide">Alternativni tekst fotografije<input name="imageAlt" value="${esc(p.imageAlt||p.name||"")}" placeholder="Kratak opis fotografije radi pristupačnosti"></label>
  <label>Oznaka na kartici<input name="badge" value="${esc(p.badge||"")}" placeholder="Novo, Bestseller, Poklon..."></label>
  <label>Ključne riječi<input name="tags" value="${esc(Array.isArray(p.tags)?p.tags.join(", "):(p.tags||""))}" placeholder="ruže, roze, poklon"></label>
+ <label class="wide">Varijante proizvoda (jedna po redu: Naziv|konačna cijena)<textarea name="variants" rows="3" placeholder="Standard|55\nDeluxe|75\nPremium|95">${esc((p.variants||[]).map(x=>x.name+"|"+(x.price||0)).join("\n"))}</textarea><span class="hint">Ostavite prazno ako proizvod nema varijante. Cijena varijante je konačna cijena po komadu.</span></label>
+ <label class="wide">Dodaci uz proizvod (jedan po redu: Naziv|doplata)<textarea name="extras" rows="3" placeholder="Čestitka|3\nČokolada|8\nPlišana igračka|15">${esc((p.extras||[]).map(x=>x.name+"|"+(x.price||0)).join("\n"))}</textarea><span class="hint">Kupac može izabrati više dodataka; doplata se obračunava po komadu.</span></label>
  <label>Stanje / zaliha<input name="stockQty" type="number" min="0" step="1" value="${stockValue}" placeholder="Prazno = ne prati se"><span class="hint">Interna evidencija, nije automatsko skidanje zaliha.</span></label>
  <label>Upozori kada zaliha padne na<input name="lowStockThreshold" type="number" min="0" step="1" value="${p.lowStockThreshold??2}"></label>
  <label>Redoslijed prikaza<input name="sortOrder" type="number" value="${Number(p.sortOrder)||99}"></label>
@@ -89,7 +91,9 @@ function productForm(id,seed=null){
   const fd=new FormData(form);
   const stockRaw=String(fd.get("stockQty")??"").trim();
   const thresholdRaw=String(fd.get("lowStockThreshold")??"").trim();
-  const item={...p,id:String(fd.get("id")).trim(),sku:String(fd.get("sku")||"").trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:Number(fd.get("price"))||0,image:String(fd.get("image")||"").trim(),imageAlt:String(fd.get("imageAlt")||"").trim(),badge:String(fd.get("badge")||"").trim(),occasion:String(fd.get("occasion")||"").trim(),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),stockQty:stockRaw===""?null:Math.max(0,Math.floor(Number(stockRaw)||0)),lowStockThreshold:thresholdRaw===""?2:Math.max(0,Math.floor(Number(thresholdRaw)||0)),sortOrder:Number(fd.get("sortOrder"))||99,internalNote:String(fd.get("internalNote")||"").trim(),featured:fd.has("featured"),available:fd.has("available")};
+  const parseOptionLines=(raw,kind)=>String(raw||"").split(/\r?\n/).map((line,index)=>{const parts=line.split("|"),name=String(parts[0]||"").trim(),amount=Number(String(parts[1]||"0").replace(",","."));if(!name)return null;const slug=name.toLocaleLowerCase("bs").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||kind+"-"+index;return {id:slug,name,price:Math.max(0,Number.isFinite(amount)?amount:0),active:true};}).filter(Boolean);
+  const variants=parseOptionLines(fd.get("variants"),"varijanta"),extras=parseOptionLines(fd.get("extras"),"dodatak");
+  const item={...p,variants,extras,id:String(fd.get("id")).trim(),sku:String(fd.get("sku")||"").trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:Number(fd.get("price"))||0,image:String(fd.get("image")||"").trim(),imageAlt:String(fd.get("imageAlt")||"").trim(),badge:String(fd.get("badge")||"").trim(),occasion:String(fd.get("occasion")||"").trim(),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),stockQty:stockRaw===""?null:Math.max(0,Math.floor(Number(stockRaw)||0)),lowStockThreshold:thresholdRaw===""?2:Math.max(0,Math.floor(Number(thresholdRaw)||0)),sortOrder:Number(fd.get("sortOrder"))||99,internalNote:String(fd.get("internalNote")||"").trim(),featured:fd.has("featured"),available:fd.has("available")};
   try{
    const file=fd.get("imageFile");if(file&&file.size)item.image=await uploadImage(file);
    const list=[...(state.data.products||[])];const index=list.findIndex(x=>x.id===item.id);if(index>=0)list[index]=item;else list.push(item);
