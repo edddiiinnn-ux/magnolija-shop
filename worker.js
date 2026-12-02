@@ -56,6 +56,7 @@ async function readResource(env,resource){
    const merged={...defaults,...parsed};
    if(!merged.email)merged.email=defaults.email||"";
    if(!merged.notificationEmail)merged.notificationEmail=defaults.notificationEmail||"";
+   if(!merged.businessJib)merged.businessJib=defaults.businessJib||"";
    return merged;
   }
   return parsed;
