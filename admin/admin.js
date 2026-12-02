@@ -53,6 +53,8 @@ async function loadAll(){
  state.data.settings={...DEFAULT_SETTINGS,taglineEn:"",...(state.data.settings||{})};
  if(!state.data.settings.email)state.data.settings.email=DEFAULT_SETTINGS.email;
  if(!state.data.settings.notificationEmail)state.data.settings.notificationEmail=DEFAULT_SETTINGS.notificationEmail;
+ if(!state.data.settings.email)state.data.settings.email=DEFAULT_SETTINGS.email;
+ if(!state.data.settings.notificationEmail)state.data.settings.notificationEmail=DEFAULT_SETTINGS.notificationEmail;
  state.data.content={...DEFAULT_CONTENT_EN,...(state.data.content||{})};
  state.data.pages={...DEFAULT_PAGES_EN,...(state.data.pages||{})};
  renderProducts(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]); renderJsonForm("content"); renderJsonForm("pages"); renderGallery();
