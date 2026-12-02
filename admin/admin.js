@@ -207,7 +207,7 @@ async function uploadImage(file){
 }
 function renderJsonForm(resource,targetId=null,onlyKeys=null){
  const box=$(targetId||resource+"Form"),data=state.data[resource]||{};
- box.innerHTML=Object.entries(data).filter(([key])=>!onlyKeys||onlyKeys.includes(key)).map(([key,value])=>{
+ box.innerHTML=Object.entries(data).filter(([key])=>(!onlyKeys||onlyKeys.includes(key))&&!(resource==="settings"&&["shipping","freeShippingFrom"].includes(key))).map(([key,value])=>{
   const label=labels[key]||key;
   if(typeof value==="boolean")return `<div class="field"><label class="checkline"><input type="checkbox" data-key="${esc(key)}" ${value?"checked":""}> ${esc(label)}</label></div>`;
   const isImage=["logo","heroImage"].includes(key),isLong=typeof value==="string"&&(value.length>90||/Text|Description|Story|Promise|Values|Lead|delivery|terms/i.test(key));
