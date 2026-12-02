@@ -5,9 +5,15 @@ const moneyKM=n=>prefs?prefs.formatKM(n):Number(n||0).toLocaleString("bs-BA")+" 
 const lang=()=>prefs?.getLanguage?.()||"bs";
 const tr=(key,fallback="")=>prefs?.text(key,fallback)||fallback;
 const txt=(key,fallback="")=>lang()==="en"?(content[key+"En"]??tr(key,fallback)):content[key]??fallback;
-const productName=p=>lang()==="en"?(p?.nameEn||p?.name||""):(p?.name||"");
-const productDescription=p=>lang()==="en"?(p?.descriptionEn||p?.description||""):(p?.description||"");
-const categoryName=(name,english="")=>lang()==="en"?(english||categories.find(c=>c.name===name)?.nameEn||({"Buketi":"Bouquets","Cvjetni box":"Flower boxes","Aranžmani":"Arrangements"}[name]||name)):name;
+const PRODUCT_EN_DEFAULTS={
+ "buket-crveni":["Red Rose & Tulip Bouquet","An elegant combination of red roses, tulips and delicate details."],
+ "box-roze":["Pink Flower Box with Teddy Bear","A romantic floral box in soft pink tones."],
+ "aranazman-roze":["Pink Floral Arrangement","A rich floral arrangement in delicate pink tones."],
+ "buket-plavi":["Blue Bouquet of Delicate Blooms","A special bouquet in blue and white tones."]
+};
+const productName=p=>lang()==="en"?(p?.nameEn||PRODUCT_EN_DEFAULTS[p?.id]?.[0]||p?.name||""):(p?.name||"");
+const productDescription=p=>lang()==="en"?(p?.descriptionEn||PRODUCT_EN_DEFAULTS[p?.id]?.[1]||p?.description||""):(p?.description||"");
+const categoryName=(name,english="")=>lang()==="en"?(categories.find(c=>c.name===name)?.nameEn||english||({"Buketi":"Bouquets","Cvjetni box":"Flower boxes","Aranžmani":"Arrangements"}[name]||name)):name;
 const setText=(id,value)=>{const el=document.getElementById(id);if(el&&value!==undefined&&value!==null)el.textContent=value;};
 
 const dateInSarajevo=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -23,7 +29,7 @@ function applyLanguage(){
   reviewNameLabel:"reviewNameLabel",reviewProductLabel:"reviewProductLabel",reviewRatingLabel:"reviewRatingLabel",reviewCommentLabel:"reviewCommentLabel",
   reviewSubmitButton:"reviewSubmitButton",reviewModerationNote:"reviewModerationNote",
   subtotalLabel:"subtotalLabel",shippingLabel:"shippingLabel",grandTotalLabel:"grandTotalLabel",paymentHeading:"paymentHeading",codLabel:"codLabel",
-  nameLabel:"nameLabel",addressLabel:"addressLabel",phoneLabel:"phoneLabel",dedicationLabel:"dedicationLabel",checkoutNote:"checkoutNote",
+  nameLabel:"nameLabel",addressLabel:"addressLabel",phoneLabel:"phoneLabel",dedicationLabel:"dedicationLabel",checkoutNote:"checkoutNote",emailLabel:"emailLabel",deliveryDateLabel:"deliveryDateLabel",deliverySlotLabel:"deliverySlotLabel",cardPaymentLabel:"cardPaymentLabel",
   deliveryScheduleTitle:"deliveryScheduleTitle",giftDetailsTitle:"giftDetailsTitle",recipientNameLabel:"recipientNameLabel",recipientPhoneLabel:"recipientPhoneLabel",
   anonymousGiftLabel:"anonymousGiftLabel",giftMessageLabel:"giftMessageLabel",couponLabel:"couponLabel",cardPaymentNote:"cardPaymentNote"
  };
@@ -71,7 +77,7 @@ async function init(){
   const logo=document.querySelector(".brand img");if(logo&&settings.logo){logo.src=settings.logo;logo.alt=(settings.shopName||"Magnolija")+" logo";}
   ["shopName","footerShopName","copyrightName"].forEach(id=>setText(id,settings.shopName));
   setText("footerAddress",settings.address||"");setText("footerHours",settings.businessHours||"");
-  setText("brandTagline",(settings.tagline||"").toLocaleUpperCase("bs-BA"));
+  setText("brandTagline",((lang()==="en"?(settings.taglineEn||settings.tagline):settings.tagline)||"").toLocaleUpperCase(lang()==="en"?"en":"bs-BA"));
   ["announcement","navProducts","navAbout","navDelivery","heroEyebrow","heroTitleFirst","heroTitleSecond","heroDescription","heroButton","heroNote","heroPhotoTag","introEyebrow","introTitleFirst","introTitleSecond","introText","productsEyebrow","productsTitle","productsSideText","deliveryEyebrow","deliveryTitleFirst","deliveryTitleSecond","deliveryText","deliveryButton","footerTagline","cartTitle","subtotalLabel","shippingLabel","grandTotalLabel","paymentHeading","codLabel","nameLabel","addressLabel","phoneLabel","dedicationLabel","checkoutNote"].forEach(k=>setText(k,txt(k)));
   const cartButton=document.getElementById("openCart");if(cartButton&&cartButton.firstChild)cartButton.firstChild.textContent=txt("cartButton","Korpa")+" ";
   setText("sendOrder",txt("sendOrderButton","Pošalji narudžbu putem WhatsAppa – pouzeće"));
