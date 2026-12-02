@@ -107,7 +107,16 @@ function renderGallery(){
 $("newGallery").onclick=async()=>{
  const fileInput=document.createElement("input");fileInput.type="file";fileInput.accept="image/jpeg,image/png,image/webp";fileInput.onchange=async()=>{const file=fileInput.files[0];if(!file)return;try{const url=await uploadImage(file);const next=[...(state.data.gallery||[]),{id:crypto.randomUUID(),image:url,alt:file.name,caption:"",sortOrder:state.data.gallery.length+1,available:true}];await api("gallery","PUT",next);state.data.gallery=next;renderGallery();showStatus("Fotografija je dodana u galeriju.");}catch(e){showStatus(e.message,true);}};fileInput.click();
 };
-async function start(){if(sessionStorage.getItem("magnolija-admin-token"))await enterApp();}
+async function start(){
+ if(sessionStorage.getItem("magnolija-admin-token")){await enterApp();return;}
+ try{const response=await fetch("/api/admin/status");const data=await response.json();$("loginForm").classList.toggle("hidden",!data.initialized);$("setupForm").classList.toggle("hidden",data.initialized);}
+ catch(e){$("loginMessage").textContent="Server trenutno nije dostupan. Osvježite stranicu.";}
+}
+$("setupForm").onsubmit=async e=>{
+ e.preventDefault();$("setupMessage").textContent="Postavljanje lozinke…";
+ try{const response=await fetch("/api/admin/setup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({setupToken:$("setupToken").value,password:$("setupPassword").value})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Postavljanje nije uspjelo.");$("setupForm").classList.add("hidden");$("loginForm").classList.remove("hidden");$("loginMessage").textContent="Lozinka je postavljena. Sada se prijavite.";}
+ catch(err){$("setupMessage").textContent=err.message;}
+};
 async function enterApp(){
  $("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("logout").classList.remove("hidden");
  try{await loadAll();}catch(e){showStatus(e.message,true);}
