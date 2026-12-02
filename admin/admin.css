@@ -312,3 +312,5 @@
 .order-summary{display:flex;gap:22px;flex-wrap:wrap;padding-top:13px;color:var(--muted);font-size:10px}
 .order-summary strong{color:var(--green);font-size:12px}
 @media(max-width:600px){.order-filter-row{grid-template-columns:1fr}.order-summary{gap:9px 16px}}
+
+.order-actions{flex-wrap:wrap;justify-content:flex-end}.order-actions .small-btn{white-space:nowrap}
