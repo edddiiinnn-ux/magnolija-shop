@@ -163,13 +163,13 @@ async function api(request,env,url,ctx){
    for(const extraId of requestedExtras){
     const extra=activeExtras.find(x=>x.id===extraId);
     if(!extra)return json({error:"Jedan od dodataka više nije dostupan."},400);
-    extras.push({id:extra.id,name:clean(extra.name,100),unitPrice:Math.max(0,Number(extra.price)||0)});
+    extras.push({id:extra.id,name:clean(extra.name,100),unitPrice:Math.max(0,Number(extra.price)||0),unitCost:extra.costPrice===null||extra.costPrice===undefined?null:Math.max(0,Number(extra.costPrice)||0)});
    }
    const chosenPrice=variant&&Number(variant.price)>0?Number(variant.price):Number(p.price);
    const basePrice=chosenPrice>0?chosenPrice:null;
    const extrasPrice=extras.reduce((sum,x)=>sum+x.unitPrice,0);
    const unitPrice=basePrice===null?null:basePrice+extrasPrice;
-   const rawCost=variant&&variant.costPrice!==undefined?variant.costPrice:p.costPrice;const unitCost=rawCost===null||rawCost===undefined||rawCost===""?null:Math.max(0,Number(rawCost)||0);
+   const rawCost=variant&&variant.costPrice!==null&&variant.costPrice!==undefined?variant.costPrice:p.costPrice;const baseCost=rawCost===null||rawCost===undefined||rawCost===""?null:Math.max(0,Number(rawCost)||0);const unitCost=baseCost===null?null:baseCost+extras.reduce((sum,x)=>sum+(x.unitCost===null?0:Number(x.unitCost)||0),0);
    items.push({id:p.id,name:clean(p.name,160),qty,variantId:variant?.id||null,variantName:variant?clean(variant.name,100):"",extras,unitPrice,unitCost,image:clean(p.image,500)});
   }
   const subtotal=items.every(x=>x.unitPrice!==null)?items.reduce((s,x)=>s+x.unitPrice*x.qty,0):null;
