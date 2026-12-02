@@ -350,9 +350,9 @@ function updateCart(){
 }
 function removeCartItem(index){cart.splice(index,1);saveCart();}
 function changeCartQuantity(index,delta){const item=cart[index];if(!item)return;item.qty=Math.max(1,Math.min(20,item.qty+delta));saveCart();}
-function openCart(){const panel=document.getElementById("cartPanel");if(!panel)return;const details=document.getElementById("checkoutDetails"),next=document.getElementById("goToCheckout");if(details)details.hidden=true;if(next)next.hidden=false;if(!panel.open)panel.showModal();panel.classList.add("open");document.body.classList.add("cart-is-open");}
+function openCart(){const panel=document.getElementById("cartPanel");if(!panel)return;const details=document.getElementById("checkoutDetails"),next=document.getElementById("goToCheckout");if(details)details.hidden=true;if(next)next.hidden=false;panel.classList.add("open");document.body.classList.add("cart-is-open");if(!panel.open){try{if(typeof panel.showModal==="function")panel.showModal();else panel.setAttribute("open","");}catch(error){panel.setAttribute("open","");}}}
 function setCheckoutStep(step){const details=document.getElementById("checkoutDetails"),next=document.getElementById("goToCheckout");if(!details||!next)return;if(step==="checkout"){if(!cart.length)return;details.hidden=false;next.hidden=true;details.scrollIntoView({behavior:"smooth",block:"start"});}else{details.hidden=true;next.hidden=false;document.getElementById("cartItems")?.scrollIntoView({behavior:"smooth",block:"nearest"});}}
-function closeCart(){const panel=document.getElementById("cartPanel");if(!panel)return;panel.classList.remove("open");document.body.classList.remove("cart-is-open");if(panel.open)panel.close();}
+function closeCart(){const panel=document.getElementById("cartPanel");if(!panel)return;panel.classList.remove("open");document.body.classList.remove("cart-is-open");if(panel.open){try{if(typeof panel.close==="function")panel.close();else panel.removeAttribute("open");}catch(error){panel.removeAttribute("open");}}}
 async function setupDeliveryFields(){
  const dateInput=document.getElementById("deliveryDate"),slotSelect=document.getElementById("deliverySlot"),wrap=document.querySelector(".delivery-schedule");
  if(!dateInput||!slotSelect)return;
