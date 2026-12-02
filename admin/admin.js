@@ -141,7 +141,7 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
  <label class="wide">Alternativni tekst fotografije<input name="imageAlt" value="${esc(p.imageAlt||p.name||"")}" placeholder="Kratak opis fotografije radi pristupačnosti"></label>
  <label>Oznaka na kartici<input name="badge" value="${esc(p.badge||"")}" placeholder="Novo, Bestseller, Poklon..."></label>
  <label>Ključne riječi<input name="tags" value="${esc(Array.isArray(p.tags)?p.tags.join(", "):(p.tags||""))}" placeholder="ruže, roze, poklon"></label>
- <label class="wide">Varijante proizvoda (Naziv|cijena|English name)<textarea name="variants" rows="3" placeholder="Standard|55|Standard\nDeluxe|75|Deluxe\nPremium|95|Premium">${esc((p.variants||[]).map(x=>x.name+"|"+(x.price||0)+"|"+(x.nameEn||"")).join("\n"))}</textarea><span class="hint">Cijena varijante je konačna cijena po komadu. Treća kolona je naziv na engleskom.</span></label>
+ <label class="wide">Veličine / cjenovne varijante istog proizvoda (Naziv|cijena|English name)<textarea name="variants" rows="4" placeholder="Manji buket|45|Small bouquet\nBogati buket|65|Deluxe bouquet\nPremium buket|85|Premium bouquet">${esc((p.variants||[]).map(x=>x.name+"|"+(x.price||0)+"|"+(x.nameEn||"")).join("\n"))}</textarea><span class="hint">Jedan red = jedna opcija. Npr. Manji / Standard / Bogatiji / Premium. Kupac bira varijantu na istom proizvodu, a cijena u korpi i narudžbi prati njegov izbor.</span></label>
  <label class="wide">Dodaci uz proizvod (Naziv|doplata|English name)<textarea name="extras" rows="3" placeholder="Čestitka|3|Greeting card\nČokolada|8|Chocolate\nPlišana igračka|15|Teddy bear">${esc((p.extras||[]).map(x=>x.name+"|"+(x.price||0)+"|"+(x.nameEn||"")).join("\n"))}</textarea><span class="hint">Kupac može izabrati više dodataka; treća kolona je engleski naziv.</span></label>
  <label>Stanje / zaliha<input name="stockQty" type="number" min="0" step="1" value="${stockValue}" placeholder="Prazno = ne prati se"><span class="hint">Interna evidencija, nije automatsko skidanje zaliha.</span></label>
  <label>Upozori kada zaliha padne na<input name="lowStockThreshold" type="number" min="0" step="1" value="${p.lowStockThreshold??2}"></label>
@@ -458,6 +458,12 @@ function loadVisualSectionControls(key){
  $("visualSectionTop").value=Number(config.paddingTop??0);
  $("visualSectionBottom").value=Number(config.paddingBottom??0);
  $("visualSectionAlign").value=["left","center","right"].includes(config.align)?config.align:"left";
+ $("visualSectionTextColor").value=/^#[0-9a-f]{6}$/i.test(config.textColor||"")?config.textColor:"#5f574f";
+ $("visualSectionHeadingColor").value=/^#[0-9a-f]{6}$/i.test(config.headingColor||"")?config.headingColor:"#29392e";
+ $("visualSectionBodyFont").value=["DM Sans","Playfair Display","Georgia","Arial"].includes(config.bodyFont)?config.bodyFont:"DM Sans";
+ $("visualSectionHeadingFont").value=["DM Sans","Playfair Display","Georgia","Arial"].includes(config.headingFont)?config.headingFont:"Playfair Display";
+ $("visualSectionHeadingSize").value=Number(config.headingSize)>=24&&Number(config.headingSize)<=72?Number(config.headingSize):44;
+ $("visualSectionButtonRadius").value=Number(config.buttonRadius)>=0&&Number(config.buttonRadius)<=40?Number(config.buttonRadius):0;
  const templateOptions={
   collections:[["grid-3","Kolekcije – 3 kolone"],["grid-2","Kolekcije – 2 kolone"]],
   reviews:[["grid-3","Recenzije – 3 kolone"],["grid-2","Recenzije – 2 kolone"]],
@@ -494,6 +500,12 @@ $("saveVisualSection")?.addEventListener("click",async()=>{
   background:$("visualSectionColor").value,
   paddingTop:top,paddingBottom:bottom,
   align:$("visualSectionAlign").value,
+  textColor:$("visualSectionTextColor").value,
+  headingColor:$("visualSectionHeadingColor").value,
+  bodyFont:$("visualSectionBodyFont").value,
+  headingFont:$("visualSectionHeadingFont").value,
+  headingSize:Math.max(24,Math.min(72,Number($("visualSectionHeadingSize").value)||44)),
+  buttonRadius:Math.max(0,Math.min(40,Number($("visualSectionButtonRadius").value)||0)),
   template:$("visualSectionTemplate").value
  };
  try{await saveVisualLayout(layout,"Izgled sekcije je sačuvan.");}
