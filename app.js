@@ -117,13 +117,14 @@ function applyHomepageLayout(config){
  const selectors={hero:".hero",intro:".intro",products:".products-section",banner:".banner"};
  const main=document.querySelector("main");
  if(main){
-  // Reorder only CMS-managed sections, keeping fixed sections (collections,
-  // reviews and any future sections) after them in their original order.
+  // CMS may reorder only the four editable sections. Always pin collections
+  // and reviews to the end so saved CMS order can never pull them to the top.
   const managedOrder=Array.isArray(config.order)?config.order.filter((key,index,array)=>selectors[key]&&array.indexOf(key)===index):Object.keys(selectors);
   const managedElements=managedOrder.map(key=>main.querySelector(selectors[key])).filter(Boolean);
-  const fixedSections=[...main.children].filter(el=>!managedElements.includes(el));
-  const anchor=fixedSections[0]||null;
-  managedElements.forEach(el=>main.insertBefore(el,anchor));
+  managedElements.forEach(el=>main.appendChild(el));
+  [".collections-section",".reviews-section"].forEach(selector=>{
+   const el=main.querySelector(selector);if(el)main.appendChild(el);
+  });
  }
  for(const [key,selector] of Object.entries(selectors)){
   const el=document.querySelector(selector);if(!el)continue;
