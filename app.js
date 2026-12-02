@@ -124,7 +124,7 @@ async function init(){
   ["shopName","footerShopName","copyrightName"].forEach(id=>setText(id,settings.shopName));
   setText("footerAddress",settings.address||"");setText("footerHours",settings.businessHours||"");
   setText("brandTagline",((lang()==="en"?(settings.taglineEn||settings.tagline):settings.tagline)||"").toLocaleUpperCase(lang()==="en"?"en":"bs-BA"));
-  ["announcement","navProducts","navAbout","navDelivery","heroEyebrow","heroTitleFirst","heroTitleSecond","heroDescription","heroButton","heroNote","heroPhotoTag","introEyebrow","introTitleFirst","introTitleSecond","introText","productsEyebrow","productsTitle","productsSideText","deliveryEyebrow","deliveryTitleFirst","deliveryTitleSecond","deliveryText","deliveryButton","footerTagline","cartTitle","subtotalLabel","shippingLabel","grandTotalLabel","paymentHeading","codLabel","nameLabel","addressLabel","phoneLabel","dedicationLabel","checkoutNote"].forEach(k=>setText(k,txt(k)));
+  ["announcement","navProducts","navAbout","navDelivery","cityLabel","heroEyebrow","heroTitleFirst","heroTitleSecond","heroDescription","heroButton","heroNote","heroPhotoTag","introEyebrow","introTitleFirst","introTitleSecond","introText","productsEyebrow","productsTitle","productsSideText","deliveryEyebrow","deliveryTitleFirst","deliveryTitleSecond","deliveryText","deliveryButton","footerTagline","cartTitle","subtotalLabel","shippingLabel","grandTotalLabel","paymentHeading","codLabel","nameLabel","addressLabel","phoneLabel","dedicationLabel","checkoutNote"].forEach(k=>setText(k,txt(k)));
   const cartButton=document.getElementById("openCart");if(cartButton&&cartButton.firstChild)cartButton.firstChild.textContent=txt("cartButton","Korpa")+" ";
   setText("sendOrder",txt("sendOrderButton","Pošalji narudžbu putem WhatsAppa – pouzeće"));
   const phone=document.getElementById("phoneLink");setText("phoneLink",settings.phone||"");phone.href="tel:"+(settings.phone||"").replace(/\s/g,"");
@@ -149,11 +149,12 @@ async function init(){
   if(byId("customerPhone"))byId("customerPhone").placeholder=txt("phonePlaceholder","Broj telefona");
   if(byId("dedication"))byId("dedication").placeholder=txt("dedicationPlaceholder","Napomena za cvjećaru…");
   if(byId("year"))byId("year").textContent=new Date().getFullYear();
-  await setupDeliveryFields();setupReviews();renderFilters();renderProducts();renderCollections();renderReviews();updateCart();updateWishlistCount();
+  await setupDeliveryFields();setupReviews();renderFilters();renderProducts();renderGiftHighlights();renderCollections();renderReviews();updateCart();updateWishlistCount();
   byId("showWishlist")?.addEventListener("click",()=>{activeCategory=activeCategory==="__wishlist__"?"Svi proizvodi":"__wishlist__";collectionProductFilter=null;renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
   byId("applyCoupon")?.addEventListener("click",validateCoupon);
   byId("reviewForm")?.addEventListener("submit",submitReview);
   byId("sendOrder")?.addEventListener("click",submitOrder);
+  byId("customerCity")?.addEventListener("input",updateCart);
  }catch(e){console.error(e);const target=document.getElementById("products");if(target)target.innerHTML="<p>Ponuda trenutno nije dostupna. Pokušajte ponovo kasnije.</p>";}
 }
 function applyHomepageLayout(config){
@@ -272,14 +273,17 @@ function updateCart(){
  if(cartTarget)cartTarget.innerHTML=valid.length?valid.map(x=>{const cartIndex=cart.indexOf(x),p=products.find(p=>p.id===x.id),unit=productUnitPrice(p,x);if(unit===null)unknown=true;else subtotal+=unit*x.qty;const variant=(p.variants||[]).find(v=>v.id===x.variantId),extraNames=(x.extras||[]).map(id=>(p.extras||[]).find(e=>e.id===id)).filter(Boolean).map(e=>lang()==="en"?(e.nameEn||e.name):e.name);return '<div class="cart-row"><span><strong>'+esc(productName(p))+'</strong>'+(variant?'<small>'+esc(tr("variantLabel","Varijanta"))+': '+esc(lang()==="en"?(variant.nameEn||variant.name):variant.name)+'</small>':"")+(extraNames.length?'<small>'+esc(tr("extrasLabel","Dodaci"))+': '+esc(extraNames.join(", "))+'</small>':"")+'<small>'+ (unit===null?esc(tr("productPriceOnRequest","Cijena na upit")):money(unit*x.qty))+'</small><span class="cart-quantity"><button type="button" data-cart-qty="'+cartIndex+'" data-delta="-1" aria-label="Smanji količinu">−</button><b>'+x.qty+'</b><button type="button" data-cart-qty="'+cartIndex+'" data-delta="1" aria-label="Povećaj količinu">+</button></span></span><button type="button" onclick="removeCartItem('+cartIndex+')">'+esc(tr("removeItemLabel","Ukloni"))+'</button></div>';}).join(""):'<div class="cart-empty"><strong>'+esc(tr("cartEmptyTitle","Vaša korpa je prazna"))+'</strong>'+esc(tr("cartEmptyText","Dodajte neki od naših aranžmana i obradujte dragu osobu."))+'</div>';
  cartTarget?.querySelectorAll("[data-cart-qty]").forEach(button=>button.addEventListener("click",()=>changeCartQuantity(Number(button.dataset.cartQty),Number(button.dataset.delta))));
  const subtotalNode=document.getElementById("subtotal");if(subtotalNode)subtotalNode.textContent=unknown?txt("priceToConfirmLabel","Cijena na upit"):money(subtotal);
- const free=Number(settings.freeShippingFrom)||0,shipping=free>0&&!unknown&&subtotal>=free?0:Number(settings.shipping)||10;
+ const free=Number(settings.freeShippingFrom)||0,city=(document.getElementById("customerCity")?.value||"").trim();
+ const normalizedCity=city.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs");
+ const zoneShipping=["tuzla","kalesija"].includes(normalizedCity)?Math.max(0,Number(settings.deliveryPriceTuzla??7)||0):Math.max(0,Number(settings.deliveryPriceOther??15)||0);
+ const shipping=free>0&&!unknown&&subtotal>=free?0:zoneShipping;
  const shippingNode=document.getElementById("shipping");if(shippingNode)shippingNode.textContent=shipping===0&&free>0?txt("freeShippingLabel","Besplatno"):money(shipping);
  const discount=appliedCoupon?Number(appliedCoupon.discount)||0:0;
  const discountNode=document.getElementById("couponDiscountLine");if(discountNode)discountNode.textContent=discount?("-"+money(discount)):"";
  const discountRow=document.getElementById("couponDiscountRow");if(discountRow)discountRow.hidden=!discount;
  const currencyNote=document.getElementById("currencyDisplayNote");if(currencyNote){currencyNote.hidden=prefs?.getCurrency?.()!=="EUR";currencyNote.textContent=tr("currencyDisplayNote","EUR cijene služe samo za prikaz; narudžbe se evidentiraju u KM.");}
  const totalNode=document.getElementById("grandTotal");if(totalNode)totalNode.textContent=unknown?txt("priceToConfirmLabel","Cijena se potvrđuje"):money(Math.max(0,subtotal-discount)+shipping);
- const guidance=document.getElementById("checkoutGuidance");if(guidance){const threshold=Number(settings.freeShippingFrom)||0;guidance.textContent=unknown?tr("checkoutGuidanceUnknown","Dostava se obračunava nakon potvrde cijene proizvoda."):threshold>0&&subtotal<threshold?tr("checkoutGuidanceThreshold","Dostava: ")+money(shipping)+". "+tr("checkoutFreeShippingFrom","Besplatna dostava od ")+money(threshold)+".":shipping===0?tr("checkoutGuidanceFree","Ostvarili ste besplatnu dostavu."):tr("checkoutGuidanceShipping","Trošak dostave je prikazan u ukupnom iznosu iznad.");}
+ const guidance=document.getElementById("checkoutGuidance");if(guidance){const threshold=Number(settings.freeShippingFrom)||0;guidance.textContent=unknown?tr("checkoutGuidanceUnknown","Dostava se obračunava nakon potvrde cijene proizvoda."):threshold>0&&subtotal>=threshold?tr("checkoutGuidanceFree","Ostvarili ste besplatnu dostavu."):("Dostava za "+(city||"odabrani grad")+": "+money(shipping)+". Tuzla i Kalesija 7 KM, ostali gradovi 15 KM.");}
 }
 function removeCartItem(index){cart.splice(index,1);saveCart();}
 function changeCartQuantity(index,delta){const item=cart[index];if(!item)return;item.qty=Math.max(1,Math.min(20,item.qty+delta));saveCart();}
@@ -331,6 +335,17 @@ async function validateCoupon(){
 function setupReviews(){
  const select=document.getElementById("reviewProduct");if(select)select.innerHTML=products.filter(p=>p.available!==false).map(p=>'<option value="'+esc(p.id)+'">'+esc(productName(p))+'</option>').join("");
 }
+function renderGiftHighlights(){
+ const section=document.getElementById("gift-highlights"),target=document.getElementById("giftHighlightsProducts");
+ if(!section||!target)return;
+ const category=(categories||[]).find(c=>String(c.name||"").toLocaleLowerCase("bs")==="gift box & pokloni");
+ const giftProducts=category?products.filter(p=>p.available!==false&&p.category===category.name):[];
+ section.hidden=!giftProducts.length;
+ if(!giftProducts.length)return;
+ target.innerHTML=giftProducts.slice(0,3).map(p=>'<article class="gift-highlight-card"><img src="'+esc(p.image||"")+'" alt="'+esc(productName(p))+'" loading="lazy"><div><span class="eyebrow">POKLON KOJI SE PAMTI</span><h3>'+esc(productName(p))+'</h3><p>'+(Number(p.price)>0?esc(money(p.price)):"Cijena na upit")+'</p><button type="button" class="outline" data-gift-product="'+esc(p.id)+'">Pogledaj poklon ↗</button></div></article>').join("");
+ target.querySelectorAll("[data-gift-product]").forEach(button=>button.onclick=()=>{activeCategory=category.name;collectionProductFilter=[button.dataset.giftProduct];renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
+ document.getElementById("giftHighlightsAll")?.addEventListener("click",()=>{activeCategory=category.name;collectionProductFilter=null;renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});},{once:true});
+}
 function renderCollections(){
  const target=document.getElementById("seasonalCollections");if(!target)return;
  const now=new Date().toISOString(),visible=(collections||[]).filter(c=>c.active!==false&&(!c.startsAt||now>=c.startsAt)&&(!c.endsAt||now<=c.endsAt));
@@ -352,15 +367,15 @@ async function submitOrder(){
  if(orderSending)return;
  if(!cart.length){alert(tr("emptyCartAlert","Vaša korpa je prazna."));return;}
  const byId=id=>document.getElementById(id);
- const name=byId("customerName").value.trim(),address=byId("customerAddress").value.trim(),phone=byId("customerPhone").value.trim(),dedication=byId("dedication").value.trim();
- if(!name||!address||!phone){alert(tr("requiredFieldsAlert","Molimo unesite ime i prezime, adresu za dostavu i broj telefona."));return;}
+ const name=byId("customerName").value.trim(),address=byId("customerAddress").value.trim(),city=byId("customerCity").value.trim(),phone=byId("customerPhone").value.trim(),dedication=byId("dedication").value.trim();
+ if(!name||!address||!city||!phone){alert(tr("requiredFieldsAlert","Molimo unesite ime i prezime, adresu za dostavu i broj telefona."));return;}
  const emailInput=byId("customerEmail");if(emailInput?.value.trim()&&!emailInput.checkValidity()){emailInput.focus();emailInput.reportValidity();return;}
  if(phone.replace(/\D/g,"").length<6){byId("customerPhone").focus();alert(tr("phoneValidation","Unesite ispravan broj telefona."));return;}
  if(commerce.deliveryEnabled!==false&&(!byId("deliveryDate").value||!byId("deliverySlot").value)){alert(tr("chooseDate","Odaberite datum i termin dostave."));return;}
  const {subtotal,unknown}=currentSubtotal(),items=cart.map(x=>({id:x.id,qty:x.qty,variantId:x.variantId||null,extras:x.extras||[]}));
  const button=byId("sendOrder"),status=byId("orderStatus"),popup=window.open("about:blank","_blank");
  orderSending=true;button.disabled=true;status.textContent=tr("checkingOrder","Provjeravam dostupnost, cijene i termin dostave…");status.classList.remove("success");
- const payload={name,phone,address,email:byId("customerEmail")?.value.trim()||"",dedication,items,deliveryDate:byId("deliveryDate")?.value||"",deliverySlot:byId("deliverySlot")?.value||"",senderAnonymous:byId("senderAnonymous")?.checked===true,recipientName:byId("recipientName")?.value.trim()||"",recipientPhone:byId("recipientPhone")?.value.trim()||"",giftMessage:byId("giftMessage")?.value.trim()||"",couponCode:appliedCoupon?.code||byId("couponCode")?.value.trim().toUpperCase()||"",paymentMethod:"Pouzećem",displayCurrency:prefs?.getCurrency?.()||"KM"};
+ const payload={name,phone,address,city,email:byId("customerEmail")?.value.trim()||"",dedication,items,deliveryDate:byId("deliveryDate")?.value||"",deliverySlot:byId("deliverySlot")?.value||"",senderAnonymous:byId("senderAnonymous")?.checked===true,recipientName:byId("recipientName")?.value.trim()||"",recipientPhone:byId("recipientPhone")?.value.trim()||"",giftMessage:byId("giftMessage")?.value.trim()||"",couponCode:appliedCoupon?.code||byId("couponCode")?.value.trim().toUpperCase()||"",paymentMethod:"Pouzećem",displayCurrency:prefs?.getCurrency?.()||"KM"};
  try{
   const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Narudžbu nije moguće poslati.");
