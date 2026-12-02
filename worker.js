@@ -13,14 +13,21 @@ async function tokenFor(secret){
  const payload=b64url(new TextEncoder().encode(JSON.stringify({exp:Date.now()+12*60*60*1000,scope:"admin"})));
  return payload+"."+await sign(payload,secret);
 }
+async function sha256(value){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function derivePassword(password,salt){
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(salt.match(/.{2}/g),x=>parseInt(x,16)),iterations:310000,hash:"SHA-256"},key,256);
+ return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
 async function authorized(request,env){
- if(!env.SESSION_SECRET)return false;
+ const auth=await env.DB.prepare("SELECT password_hash FROM admin_auth WHERE id=1").first();
+ if(!auth?.password_hash)return false;
  const h=request.headers.get("authorization")||"";
  const token=h.startsWith("Bearer ")?h.slice(7):"";
  const [payload,signature]=token.split(".");
  if(!payload||!signature)return false;
  try{
-  if(await sign(payload,env.SESSION_SECRET)!==signature)return false;
+  if(await sign(payload,auth.password_hash)!==signature)return false;
   const data=JSON.parse(new TextDecoder().decode(unb64url(payload)));
   return data.scope==="admin"&&data.exp>Date.now();
  }catch{return false;}
@@ -71,14 +78,26 @@ async function api(request,env,url){
    .bind(id,createdAt,"Novo",JSON.stringify({name,phone,address}),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8)).run();
   return json({ok:true,id,status:"Novo" },201);
  }
+ if(url.pathname==="/api/admin/setup"&&request.method==="POST"){
+  const body=await request.json();
+  const auth=await env.DB.prepare("SELECT setup_token_hash,password_hash FROM admin_auth WHERE id=1").first();
+  if(!auth?.setup_token_hash||auth.password_hash)return json({error:"Početno postavljanje je već iskorišteno."},409);
+  const token=clean(body.setupToken,200),password=String(body.password||"");
+  if(!token||await sha256(token)!==auth.setup_token_hash)return json({error:"Neispravan jednokratni kod."},403);
+  if(password.length<12||password.length>128)return json({error:"Lozinka mora imati najmanje 12 znakova."},400);
+  const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");
+  const passwordHash=await derivePassword(password,salt);
+  await env.DB.prepare("UPDATE admin_auth SET password_hash=?,salt=?,setup_token_hash=NULL,created_at=? WHERE id=1").bind(passwordHash,salt,new Date().toISOString()).run();
+  return json({ok:true,message:"Administratorska lozinka je postavljena."});
+ }
  if(url.pathname==="/api/admin/login"&&request.method==="POST"){
-  if(!env.ADMIN_PASSWORD||!env.SESSION_SECRET)return json({error:"Prijava još nije konfigurirana."},503);
+  const auth=await env.DB.prepare("SELECT password_hash,salt FROM admin_auth WHERE id=1").first();\n  if(!auth?.password_hash)return json({error:"Prvo postavite administratorsku lozinku na /admin-setup.html."},503);
   const body=await request.json();
   const supplied=String(body.password||"");
-  let diff=supplied.length^env.ADMIN_PASSWORD.length;
-  for(let i=0;i<Math.max(supplied.length,env.ADMIN_PASSWORD.length);i++)diff|=(supplied.charCodeAt(i)||0)^(env.ADMIN_PASSWORD.charCodeAt(i)||0);
-  if(diff!==0)return json({error:"Neispravna lozinka."},401);
-  return json({ok:true,token:await tokenFor(env.SESSION_SECRET)});
+  if(supplied.length<12||supplied.length>128)return json({error:"Neispravna lozinka."},401);
+  const passwordHash=await derivePassword(supplied,auth.salt);
+  if(passwordHash!==auth.password_hash)return json({error:"Neispravna lozinka."},401);
+  return json({ok:true,token:await tokenFor(auth.password_hash)});
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
