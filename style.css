@@ -224,3 +224,20 @@
  .hero-copy,.hero-photo,.hero-cinematic img,.hero-light-sweep{animation:none!important;transform:none!important;will-change:auto}
  .hero .primary{transition:none}
 }
+
+
+/* Motion visibility refinement — December 2026 */
+.hero-cinematic{position:relative}
+.hero-cinematic img{
+ animation:magnolijaHeroDrift 12s ease-in-out infinite alternate!important;
+}
+.hero-cinematic .hero-light-sweep{
+ animation:magnolijaLightSweep 8s ease-in-out infinite!important;
+}
+@keyframes magnolijaHeroDrift{
+ 0%{transform:scale(1.02) translate3d(-1.2%,0,0)}
+ 100%{transform:scale(1.13) translate3d(1.2%,-.8%,0)}
+}
+@media(prefers-reduced-motion:reduce){
+ .hero-cinematic img,.hero-cinematic .hero-light-sweep{animation:none!important;transform:none!important}
+}
