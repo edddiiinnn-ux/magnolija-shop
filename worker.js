@@ -106,7 +106,17 @@ export default {
     if(request.method!=="POST")return json({error:"Metoda nije podržana."},405);
     const body=await request.json(),email=clean(body.email,254).toLowerCase(),password=String(body.password||"");
     if(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD||!env.SESSION_SECRET)return json({error:"Administratorska prijava još nije podešena."},503);
-    if(email!==String(env.ADMIN_EMAIL).toLowerCase()||password!==env.ADMIN_PASSWORD)return json({error:"Pogrešan e-mail ili lozinka."},401);
+    const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+    const ipHash=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ip)));
+    const now=Date.now(),windowStart=new Date(now-15*60*1000).toISOString();
+    const attempts=await env.DB.prepare("SELECT attempts,window_start FROM login_attempts WHERE ip_hash=?").bind(ipHash).first();
+    if(attempts&&attempts.window_start>windowStart&&Number(attempts.attempts)>=10)return json({error:"Previše pokušaja prijave. Pokušajte ponovo za 15 minuta."},429);
+    if(email!==String(env.ADMIN_EMAIL).toLowerCase()||password!==env.ADMIN_PASSWORD){
+      const count=attempts&&attempts.window_start>windowStart?Number(attempts.attempts)+1:1;
+      await env.DB.prepare("INSERT INTO login_attempts(ip_hash,attempts,window_start) VALUES(?,?,?) ON CONFLICT(ip_hash) DO UPDATE SET attempts=excluded.attempts,window_start=excluded.window_start").bind(ipHash,count,new Date(now).toISOString()).run();
+      return json({error:"Pogrešan e-mail ili lozinka."},401);
+    }
+    await env.DB.prepare("DELETE FROM login_attempts WHERE ip_hash=?").bind(ipHash).run();
     return json({ok:true,token:await issueToken(email,env.SESSION_SECRET)});
    }
    if(path==="/api/admin")return await adminApi(request,env,url);
