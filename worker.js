@@ -58,7 +58,7 @@ async function readResource(env,resource){
 async function writeResource(env,resource,value){
  await env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(resource,JSON.stringify(value),new Date().toISOString()).run();
 }
-async function api(request,env,url){
+async function api(request,env,url,ctx){
  if(url.pathname==="/api/analytics"&&request.method==="POST"){
   try{
    const body=await request.json();
@@ -206,8 +206,9 @@ async function api(request,env,url){
   const orderLines=items.map(item=>htmlSafe(item.name)+" × "+item.qty).join("<br>");
   const adminRecipient=clean(settings.notificationEmail||env.ADMIN_EMAIL,160);
   const orderText="Nova narudžba "+id+"\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nDostava: "+(delivery?.date||"Po dogovoru")+" "+(delivery?.label||"")+"\nUkupno: "+(total===null?"potvrđuje se":total+" KM");
-  await sendTransactionalEmail(env,{to:adminRecipient,subject:"Nova narudžba #"+id.slice(0,8)+" – Cvjećara Magnolija",text:orderText,html:"<h2>Nova narudžba</h2><p><b>Broj:</b> "+htmlSafe(id)+"</p><p><b>Kupac:</b> "+htmlSafe(name)+"</p><p><b>Telefon:</b> "+htmlSafe(phone)+"</p><p><b>Adresa:</b> "+htmlSafe(address)+"</p><p><b>Dostava:</b> "+htmlSafe((delivery?.date||"Po dogovoru")+" "+(delivery?.label||""))+"</p><p><b>Proizvodi:</b><br>"+orderLines+"</p><p><b>Ukupno:</b> "+htmlSafe(total===null?"Potvrđuje se":total+" KM")+"</p>"});
-  if(email)await sendTransactionalEmail(env,{to:email,subject:"Zaprimili smo vašu narudžbu – Cvjećara Magnolija",text:"Poštovani, zaprimili smo vašu narudžbu "+id+". Javit ćemo vam se radi potvrde detalja i dostave.",html:"<p>Poštovani,</p><p>zaprimili smo vašu narudžbu <b>#"+htmlSafe(id.slice(0,8))+"</b>.</p><p>Javit ćemo vam se radi potvrde detalja i dostave.</p><p>Hvala što kupujete u Cvjećari Magnolija.</p>"});
+  const notifications=[sendTransactionalEmail(env,{to:adminRecipient,subject:"Nova narudžba #"+id.slice(0,8)+" – Cvjećara Magnolija",text:orderText,html:"<h2>Nova narudžba</h2><p><b>Broj:</b> "+htmlSafe(id)+"</p><p><b>Kupac:</b> "+htmlSafe(name)+"</p><p><b>Telefon:</b> "+htmlSafe(phone)+"</p><p><b>Adresa:</b> "+htmlSafe(address)+"</p><p><b>Dostava:</b> "+htmlSafe((delivery?.date||"Po dogovoru")+" "+(delivery?.label||""))+"</p><p><b>Proizvodi:</b><br>"+orderLines+"</p><p><b>Ukupno:</b> "+htmlSafe(total===null?"Potvrđuje se":total+" KM")+"</p>"})];
+  if(email)notifications.push(sendTransactionalEmail(env,{to:email,subject:"Zaprimili smo vašu narudžbu – Cvjećara Magnolija",text:"Poštovani, zaprimili smo vašu narudžbu "+id+". Javit ćemo vam se radi potvrde detalja i dostave.",html:"<p>Poštovani,</p><p>zaprimili smo vašu narudžbu <b>#"+htmlSafe(id.slice(0,8))+"</b>.</p><p>Javit ćemo vam se radi potvrde detalja i dostave.</p><p>Hvala što kupujete u Cvjećari Magnolija.</p>"}));
+  ctx.waitUntil(Promise.all(notifications));
   return json({ok:true,id,status:"Novo",subtotal,discount,shipping,total,delivery,loyaltyPoints:customer.loyaltyPointsPending},201);
  }
  if(url.pathname==="/api/reviews"&&request.method==="POST"){
@@ -300,7 +301,7 @@ async function api(request,env,url){
    if(existing.status!==body.status){
     try{
      const customer=JSON.parse(existing.customer_json||"{}"),recipient=clean(customer.email,160);
-     if(recipient)await sendTransactionalEmail(env,{to:recipient,subject:"Ažuriranje narudžbe – "+body.status+" | Cvjećara Magnolija",text:"Status vaše narudžbe "+body.id+" je promijenjen u: "+body.status+". Za dodatne informacije kontaktirajte Cvjećaru Magnolija na 062 149 150.",html:"<p>Poštovani,</p><p>status vaše narudžbe <b>#"+htmlSafe(body.id.slice(0,8))+"</b> je ažuriran:</p><p style='font-size:18px'><b>"+htmlSafe(body.status)+"</b></p><p>Za dodatne informacije kontaktirajte Cvjećaru Magnolija na 062 149 150.</p><p>Hvala na povjerenju.</p>"});
+     if(recipient)ctx.waitUntil(sendTransactionalEmail(env,{to:recipient,subject:"Ažuriranje narudžbe – "+body.status+" | Cvjećara Magnolija",text:"Status vaše narudžbe "+body.id+" je promijenjen u: "+body.status+". Za dodatne informacije kontaktirajte Cvjećaru Magnolija na 062 149 150.",html:"<p>Poštovani,</p><p>status vaše narudžbe <b>#"+htmlSafe(body.id.slice(0,8))+"</b> je ažuriran:</p><p style='font-size:18px'><b>"+htmlSafe(body.status)+"</b></p><p>Za dodatne informacije kontaktirajte Cvjećaru Magnolija na 062 149 150.</p><p>Hvala na povjerenju.</p>"}));
     }catch(error){console.error("Magnolija status email failed",error);}
    }
    return json({ok:true});
@@ -360,6 +361,6 @@ export default {async fetch(request,env){
  if(url.pathname==="/admin"||url.pathname==="/admin/"){
   return staticFile("/admin.html",request);
  }
- if(url.pathname.startsWith("/api/")){try{return await api(request,env,url)}catch(error){console.error("Magnolija API",error);return json({error:"Greška na serveru. Pokušajte ponovo."},500)}}
+ if(url.pathname.startsWith("/api/")){try{return await api(request,env,url,ctx)}catch(error){console.error("Magnolija API",error);return json({error:"Greška na serveru. Pokušajte ponovo."},500)}}
  return staticFile(url.pathname,request);
 }};
