@@ -216,12 +216,12 @@ async function api(request,env,url,ctx){
   const body=await request.json();
   if(clean(body.website,120))return json({ok:true});
   const kind=clean(body.kind,20),name=clean(body.name,100),email=clean(body.email,160).toLowerCase(),phone=clean(body.phone,40);
-  if(!["reminder","subscription","event"].includes(kind)||!name||(!email&&!phone)||email&&(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)))return json({error:"Unesite ime i ispravan e-mail ili broj telefona."},400);
+  if(!["reminder","subscription","event"].includes(kind)||!name||(!email&&!phone)||email&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))return json({error:"Unesite ime i ispravan e-mail ili broj telefona."},400);
   const lead={id:crypto.randomUUID(),kind,name,email,phone,createdAt:new Date().toISOString(),status:"Novo",consent:body.consent===true};
   if(!lead.consent)return json({error:"Potrebna je saglasnost za obradu podataka radi odgovora na upit."},400);
   if(kind==="reminder"){
    const date=clean(body.date,10),eventType=clean(body.eventType,40);
-   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||date<new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"})||!eventType||!email)return json({error:"Za podsjetnik unesite e-mail, datum i vrstu prilike."},400);
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"})||!eventType||!email)return json({error:"Za podsjetnik unesite e-mail, datum i vrstu prilike."},400);
    lead.date=date;lead.eventType=eventType;lead.recurring=body.recurring===true;lead.reminderSentYear=0;
   }else if(kind==="subscription"){
    const frequency=clean(body.frequency,30),budget=Number(body.budget)||0;
@@ -230,7 +230,7 @@ async function api(request,env,url,ctx){
   }else{
    const eventDate=clean(body.date,10),eventType=clean(body.eventType,60),guests=Math.max(0,Math.min(5000,Math.floor(Number(body.guests)||0)));
    if(!eventType)return json({error:"Odaberite vrstu događaja."},400);
-   if(eventDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(eventDate))return json({error:"Unesite ispravan datum događaja."},400);
+   if(eventDate&&!/^\d{4}-\d{2}-\d{2}$/.test(eventDate))return json({error:"Unesite ispravan datum događaja."},400);
    lead.date=eventDate;lead.eventType=eventType;lead.guests=guests;lead.note=clean(body.note,700);
   }
   const leads=await readResource(env,"marketingLeads");
