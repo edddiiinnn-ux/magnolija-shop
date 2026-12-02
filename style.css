@@ -286,3 +286,10 @@
 .cart-row>span{min-width:0}
 .cart-row>button{white-space:nowrap}
 @media(max-width:480px){.cart-row{gap:8px}.checkout-guidance{font-size:10px}}
+
+/* Visual editor section-level design tokens */
+main>section{color:var(--section-text-color,inherit);font-family:var(--section-body-font,"DM Sans",sans-serif)}
+main>section h1,main>section h2,main>section h3{color:var(--section-heading-color,inherit);font-family:var(--section-heading-font,"Playfair Display",serif)}
+main>section .intro h2,main>section .section-head h2,main>section .banner h2{font-size:clamp(28px,var(--section-heading-size,44px),72px)}
+main>section .primary,main>section .outline,main>section .add{border-radius:var(--section-button-radius,0px)}
+@media(max-width:600px){main>section .intro h2,main>section .section-head h2,main>section .banner h2{font-size:clamp(26px,calc(var(--section-heading-size,44px)*.78),52px)}}
