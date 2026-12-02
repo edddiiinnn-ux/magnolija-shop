@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=20261202-2">
+<link rel="stylesheet" href="/style.css?v=commerce-1">
 </head>
 <body>
 <div class="topline" id="announcement">Pažljivo odabrano cvijeće · Dostava širom Bosne i Hercegovine</div>
@@ -46,7 +46,7 @@
   <div id="cartItems" class="cart-items"><p class="empty">Vaša korpa je trenutno prazna.</p></div>
   <div class="checkout">
     <div class="total-line"><span id="subtotalLabel">Ukupno proizvodi</span><b id="subtotal">0 KM</b></div>
-    <div class="total-line"><span id="shippingLabel">Dostava</span><b id="shipping">10 KM</b></div><div class="total-line grand-total"><strong id="grandTotalLabel">Ukupno za plaćanje pouzećem</strong><strong id="grandTotal">10 KM</strong></div><div class="payment-choice"><span id="paymentHeading">Način plaćanja</span><label class="payment-option"><input type="radio" name="paymentMethod" value="Pouzećem" checked><span id="codLabel">Plaćanje pouzećem – gotovinom prilikom preuzimanja</span></label><label class="payment-option payment-disabled"><input type="radio" name="paymentMethod" value="Kartica" disabled><span>Kartično plaćanje – uskoro dostupno putem Monri/WSPay</span></label><small class="payment-note">Podaci kartice će se unositi na sigurnoj stranici platnog procesora, nakon aktivacije ugovora.</small></div>
+    <div class="total-line"><span id="shippingLabel">Dostava</span><b id="shipping">10 KM</b></div><div class="total-line coupon-discount-row" id="couponDiscountRow" hidden><span>Promotivni popust</span><b id="couponDiscountLine"></b></div><div class="total-line grand-total"><strong id="grandTotalLabel">Ukupno za plaćanje pouzećem</strong><strong id="grandTotal">10 KM</strong></div><div class="payment-choice"><span id="paymentHeading">Način plaćanja</span><label class="payment-option"><input type="radio" name="paymentMethod" value="Pouzećem" checked><span id="codLabel">Plaćanje pouzećem – gotovinom prilikom preuzimanja</span></label><label class="payment-option payment-disabled"><input type="radio" name="paymentMethod" value="Kartica" disabled><span>Kartično plaćanje – uskoro dostupno putem Monri/WSPay</span></label><small class="payment-note">Podaci kartice će se unositi na sigurnoj stranici platnog procesora, nakon aktivacije ugovora.</small></div>
     <label><span id="nameLabel">Ime i prezime</span><input id="customerName" placeholder="Vaše ime" autocomplete="name"></label>
     <label><span id="addressLabel">Adresa za dostavu</span><input id="customerAddress" placeholder="Ulica, broj, grad" autocomplete="street-address"></label>
     <label><span id="phoneLabel">Broj telefona</span><input id="customerPhone" placeholder="Broj telefona" autocomplete="tel"></label>
