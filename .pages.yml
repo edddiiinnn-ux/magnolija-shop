@@ -343,3 +343,122 @@ content:
       - name: seoDescription
         label: SEO – opis stranice
         type: text
+  - name: pages
+    label: Informativne stranice – O nama, dostava i uslovi
+    type: file
+    path: data/pages.json
+    fields:
+      - name: aboutTitle
+        label: aboutTitle
+        type: text
+      - name: aboutLead
+        label: aboutLead
+        type: text
+      - name: aboutStory
+        label: aboutStory
+        type: text
+      - name: aboutPromiseTitle
+        label: aboutPromiseTitle
+        type: text
+      - name: aboutPromise
+        label: aboutPromise
+        type: text
+      - name: aboutValuesTitle
+        label: aboutValuesTitle
+        type: text
+      - name: aboutValues
+        label: aboutValues
+        type: text
+      - name: deliveryTitle
+        label: deliveryTitle
+        type: text
+      - name: deliveryLead
+        label: deliveryLead
+        type: text
+      - name: deliveryPriceTitle
+        label: deliveryPriceTitle
+        type: text
+      - name: deliveryPriceText
+        label: deliveryPriceText
+        type: text
+      - name: deliveryAreaTitle
+        label: deliveryAreaTitle
+        type: text
+      - name: deliveryAreaText
+        label: deliveryAreaText
+        type: text
+      - name: deliveryStepsTitle
+        label: deliveryStepsTitle
+        type: text
+      - name: deliveryStepsText
+        label: deliveryStepsText
+        type: text
+      - name: deliveryNote
+        label: deliveryNote
+        type: text
+      - name: termsTitle
+        label: termsTitle
+        type: text
+      - name: termsLead
+        label: termsLead
+        type: text
+      - name: termsOrdersTitle
+        label: termsOrdersTitle
+        type: text
+      - name: termsOrdersText
+        label: termsOrdersText
+        type: text
+      - name: termsPaymentTitle
+        label: termsPaymentTitle
+        type: text
+      - name: termsPaymentText
+        label: termsPaymentText
+        type: text
+      - name: termsDeliveryTitle
+        label: termsDeliveryTitle
+        type: text
+      - name: termsDeliveryText
+        label: termsDeliveryText
+        type: text
+      - name: termsChangesTitle
+        label: termsChangesTitle
+        type: text
+      - name: termsChangesText
+        label: termsChangesText
+        type: text
+      - name: termsContactTitle
+        label: termsContactTitle
+        type: text
+      - name: termsContactText
+        label: termsContactText
+        type: text
+      - name: galleryTitle
+        label: galleryTitle
+        type: text
+      - name: galleryLead
+        label: galleryLead
+        type: text
+  - name: gallery
+    label: Galerija fotografija
+    type: file
+    path: data/gallery.json
+    list: true
+    fields:
+      - name: id
+        label: Interni ID
+        type: string
+      - name: image
+        label: Fotografija
+        type: image
+      - name: alt
+        label: Opis fotografije
+        type: string
+      - name: caption
+        label: Natpis ispod fotografije
+        type: string
+      - name: sortOrder
+        label: Redoslijed
+        type: number
+      - name: available
+        label: Prikazuj fotografiju
+        type: boolean
