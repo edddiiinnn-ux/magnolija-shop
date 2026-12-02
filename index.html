@@ -73,9 +73,9 @@
 <aside class="consent-banner" id="consentBanner" hidden aria-label="Postavke privatnosti">
   <div><strong>Vaša privatnost nam je važna.</strong><p>Analitičke kolačiće koristimo samo uz vašu saglasnost. Osnovna statistika prodavnice radi odvojeno.</p></div>
   <div class="consent-actions"><button type="button" id="consentReject">Samo neophodno</button><button type="button" id="consentAccept">Prihvati analitiku</button></div>
-</aside>
+</dialog>
 <div class="overlay" id="overlay"></div>
-<aside class="cart-panel" id="cartPanel" aria-label="Korpa">
+<dialog class="cart-panel" id="cartPanel" aria-label="Korpa">
   <div class="cart-head"><h2 id="cartTitle">Vaša korpa</h2><button id="closeCart" class="close">×</button></div>
   <div id="cartItems" class="cart-items"><p class="empty">Vaša korpa je trenutno prazna.</p></div>
   <div class="checkout"><p class="checkout-guidance" id="checkoutGuidance" aria-live="polite">Trošak dostave bit će jasno prikazan prije slanja narudžbe.</p>
@@ -97,5 +97,5 @@
 </aside>
 <form name="narudzbe" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="hidden" name="form-name" value="narudzbe"><input name="bot-field"><input name="ime"><input name="telefon"><input name="adresa"><input name="proizvodi"><input name="iznos-proizvoda"><input name="dostava"><input name="ukupno"><input name="nacin-placanja"><input name="posveta"></form>
 <script src="/preferences.js?v=1"></script>
-<script src="/app.js?v=20261202-services-1"></script>
+<script src="/app.js?v=20261202-dialogcart-3"></script>
 </body></html>
