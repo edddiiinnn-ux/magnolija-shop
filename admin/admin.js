@@ -420,7 +420,11 @@ $("backupAll")?.addEventListener("click",backupAll);
 $("restoreBackup")?.addEventListener("change",e=>restoreBackup(e.target.files?.[0]));
 $("refreshPreview")?.addEventListener("click",()=>loadVisualPreview().catch(e=>visualMessage("Greška: "+e.message)));
  $("refreshDashboard")?.addEventListener("click",async()=>{try{await loadOrders();renderDashboard();showStatus("Pregled poslovanja je osvježen.");}catch(e){showStatus(e.message,true);}});
- document.querySelectorAll("[data-go-tab]").forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.goTab)));
+ document.querySelectorAll("[data-go-tab]").forEach(button=>button.addEventListener("click",()=>{
+ const target=button.dataset.goTab;
+ switchTab(target);
+ if(button.dataset.goAction==="new-product") requestAnimationFrame(()=>productForm(null));
+}));
 $("applyPriceAdjustment")?.addEventListener("click",async()=>{
  const percent=Number($("priceAdjustment").value);
  if(!Number.isFinite(percent)||percent===0||percent<=-100||percent>500){showStatus("Unesite procenat između -99 i 500.",true);return;}
