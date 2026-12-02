@@ -2,12 +2,6 @@ name = "magnolija-shop"
 main = "worker.js"
 compatibility_date = "2026-12-02"
 
-[assets]
-directory = "."
-binding = "ASSETS"
-run_worker_first = ["/api/*"]
-exclude = ["worker.js", "wrangler.toml", "package.json", "package-lock.json", "netlify/**", ".git/**", ".github/**", "node_modules/**", "UPUTE-POCETAK.txt"]
-
 [[d1_databases]]
 binding = "DB"
 database_name = "magnolija-data"
