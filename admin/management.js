@@ -189,7 +189,7 @@
     anchor.href = url; anchor.download = name; anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const csvHeaders = ["ID","Naziv","Kategorija","Cijena KM","Dostupan","Izdvojen","Fotografija","Opis","SKU","Zaliha","Prag upozorenja","Prilika","Tagovi","Alt fotografije","Interna napomena","Redoslijed","Varijante JSON","Dodaci JSON"];
+  const csvHeaders = ["ID","Naziv","Naziv EN","Kategorija","Kategorija EN","Cijena KM","Dostupan","Izdvojen","Fotografija","Opis","Opis EN","SKU","Zaliha","Prag upozorenja","Prilika","Tagovi","Alt fotografije","Interna napomena","Redoslijed","Varijante JSON","Dodaci JSON"];
   $("downloadProductTemplate")?.addEventListener("click", () => {
     downloadCsv("magnolija-katalog-sablon.csv", [csvHeaders]);
   });
@@ -221,12 +221,13 @@
         const tags = value("Tagovi").split(/[|,]/).map(x => x.trim()).filter(Boolean);
         const product = {
           ...(existing || {}),
-          id, name, category,
+          id, name, nameEn: value("Naziv EN") || existing?.nameEn || "", category, categoryEn: value("Kategorija EN") || existing?.categoryEn || "",
           price: priceText === "" ? Number(existing?.price || 0) : Math.max(0, Number(priceText) || 0),
           available: csvBool(value("Dostupan"), existing?.available ?? true),
           featured: csvBool(value("Izdvojen"), existing?.featured ?? false),
           image: value("Fotografija") || existing?.image || "",
           description: value("Opis") || existing?.description || "",
+          descriptionEn: value("Opis EN") || existing?.descriptionEn || "",
           sku: value("SKU") || existing?.sku || "",
           stockQty: stockText === "" ? (existing?.stockQty ?? null) : Math.max(0, Math.floor(Number(stockText) || 0)),
           lowStockThreshold: thresholdText === "" ? (existing?.lowStockThreshold ?? 2) : Math.max(0, Math.floor(Number(thresholdText) || 0)),
@@ -249,7 +250,7 @@
       const categories = await api("categories");
       for (const name of importedCategories) {
         if (!categories.some(c => String(c.name).toLocaleLowerCase("bs") === name.toLocaleLowerCase("bs"))) {
-          categories.push({ id: slug(name) || "kategorija-" + Date.now(), name, sortOrder: categories.length + 1, active: true });
+          categories.push({ id: slug(name) || "kategorija-" + Date.now(), name, nameEn: $("newCategoryNameEn")?.value.trim()||"", sortOrder: categories.length + 1, active: true });
         }
       }
       await api("categories", "PUT", categories);
@@ -276,6 +277,7 @@
       const count = products.filter(p => String(p.category).toLocaleLowerCase("bs") === String(category.name).toLocaleLowerCase("bs")).length;
       return '<article class="category-manager-row" data-category-id="' + esc(category.id) + '">' +
         '<div class="category-main"><label>Naziv kategorije<input data-category-name value="' + esc(category.name) + '" maxlength="60"></label>' +
+        '<label>Category name (English)<input data-category-name-en value="' + esc(category.nameEn||"") + '" maxlength="60" placeholder="English category name"></label>' +
         '<label>Redoslijed<input data-category-order type="number" min="1" step="1" value="' + (Number(category.sortOrder) || index + 1) + '"></label></div>' +
         '<div class="category-row-actions"><span class="category-count">' + count + ' proizvoda</span>' +
         '<label class="category-active"><input data-category-active type="checkbox" ' + (category.active !== false ? "checked" : "") + '> Prikazuj u filterima</label>' +
@@ -288,7 +290,7 @@
       if (!newName) { status("Naziv kategorije ne može biti prazan.", true); return; }
       try {
         const updatedCategories = sorted.map(item => item.id === id ? {
-          ...item, name: newName,
+          ...item, name: newName, nameEn: row.querySelector("[data-category-name-en]").value.trim(),
           sortOrder: Math.max(1, Number(row.querySelector("[data-category-order]").value) || 1),
           active: row.querySelector("[data-category-active]").checked
         } : item);
