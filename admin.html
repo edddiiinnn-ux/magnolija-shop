@@ -6,7 +6,7 @@
 <title>Administracija | Cvjećara Magnolija</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/admin.css?v=20261202-registered-business-2">
+<link rel="stylesheet" href="/admin/admin.css?v=20261202-live-order-alerts-1">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/"><span class="mark">M</span><span><b>Cvjećara Magnolija</b><small>ADMINISTRACIJA</small></span></a><div class="top-actions"><a href="/" target="_blank">Pogledaj web shop ↗</a><button id="logout" class="ghost hidden">Odjava</button></div></header>
@@ -28,7 +28,7 @@
  <div class="tab-group"><span class="tab-group-label">IZGLED I SADRŽAJ</span><button class="tab" data-tab="content" data-search="naslovna početna stranica tekstovi hero seo naslov fotografija">Naslovna i tekstovi</button><button class="tab" data-tab="pages" data-search="informativne stranice o nama dostava uslovi privatnost">Informativne stranice</button><button class="tab" data-tab="gallery" data-search="galerija fotografije portfolio slike">Galerija</button><button class="tab" data-tab="preview" data-search="vizuelni editor izgled dizajn uređivanje stranice boje raspored">Vizuelni editor</button></div>
  <div class="tab-group"><span class="tab-group-label">POSTAVKE I SIGURNOST</span><button class="tab" data-tab="settings" data-search="trgovina dostava kontakt adresa telefon email radno vrijeme cijene dostave">Trgovina i dostava</button><button class="tab" data-tab="integrations" data-search="integracije automatizacija google analytics search console facebook instagram email">Integracije i automatizacija</button><button class="tab" data-tab="tools" data-search="alati sigurnost backup sigurnosna kopija uvoz izvoz cijene arhiva">Alati i sigurnost</button></div>
 </nav>
- <div id="status" class="status" role="status"></div>
+ <div id="status" class="status" role="status"></div><section id="orderNotification" class="order-notification" role="alert" aria-live="assertive" hidden></section>
  <section id="panel-dashboard" class="panel active"><div class="panel-head"><div><p class="eyebrow">DNEVNI PREGLED</p><h2>Pregled poslovanja</h2><p>Najvažnije informacije o narudžbama, prodaji i zalihama na jednom mjestu.</p></div><button id="refreshDashboard" class="secondary">Osvježi pregled</button></div><div id="dashboardKpis" class="dashboard-kpis"></div><div class="dashboard-grid"><article class="dashboard-card"><div class="dashboard-card-head"><h3>Najnovije narudžbe</h3><button class="text-action" data-go-tab="orders">Sve narudžbe →</button></div><div id="dashboardRecentOrders"></div></article><article class="dashboard-card"><div class="dashboard-card-head"><h3>Proizvodi za provjeru</h3><button class="text-action" data-go-tab="products">Upravljaj proizvodima →</button></div><div id="dashboardLowStock"></div></article></div><article class="dashboard-card dashboard-shortcuts"><h3>Brze radnje</h3><div class="dashboard-shortcut-grid"><button data-go-tab="products" data-go-action="new-product">＋ Dodaj proizvod</button><button data-go-tab="orders">▤ Obradi narudžbe</button><button data-go-tab="preview">✎ Uredi izgled stranice</button><button data-go-tab="marketing">％ Kreiraj promociju</button><button data-go-tab="gallery">▧ Dodaj fotografiju</button><button data-go-tab="settings">⚙ Postavke trgovine</button></div></article></section>
  <section id="panel-analytics" class="panel">
   <div class="panel-head"><div><p class="eyebrow">POSJEĆENOST I INTERES</p><h2>Statistika web-shopa</h2><p>Pregledi stranica, interes za proizvode i tok narudžbi.</p></div><div class="analytics-controls"><select id="analyticsDays" aria-label="Period statistike"><option value="7">Posljednjih 7 dana</option><option value="30" selected>Posljednjih 30 dana</option><option value="90">Posljednjih 90 dana</option></select><button id="analyticsRefresh" class="secondary">Osvježi statistiku</button></div></div>
@@ -91,7 +91,7 @@
 <div class="footer-note">Izmjene se čuvaju na sigurnoj serverskoj pohrani. Narudžbe i podaci kupaca nisu javno dostupni.</div>
 </section>
 </main>
-<script type="module" src="/admin/admin.js?v=20261202-orders-customers-1"></script>
+<script type="module" src="/admin/admin.js?v=20261202-live-order-alerts-1"></script>
 <script type="module" src="/admin/analytics.js?v=1"></script>
 <script type="module" src="/admin/management.js?v=20261202-category-tree-1"></script>
 <script type="module" src="/admin/commerce.js?v=20261202-orders-customers-1"></script>
