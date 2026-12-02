@@ -1,7 +1,7 @@
 
 
 const $ = (id) => document.getElementById(id);
-const resources = ["products","settings","content","pages","gallery","categories"];
+const resources = ["products","settings","content","pages","gallery","categories","layout"];
 const state = { data:{}, orders:[], tab:"products", search:"", filter:"all" };
 const labels = {
  shopName:"Naziv trgovine",tagline:"Slogan",logo:"Logo trgovine",phone:"Telefon",whatsapp:"WhatsApp broj",email:"E-mail",address:"Adresa",businessHours:"Radno vrijeme",shipping:"Cijena dostave (KM)",freeShippingFrom:"Besplatna dostava od (KM)",delivery:"Područje dostave",currency:"Valuta",facebook:"Facebook",instagram:"Instagram",tiktok:"TikTok",
@@ -278,10 +278,11 @@ document.querySelectorAll(".device-btn").forEach(b=>b.addEventListener("click",(
 function visualPanelEmpty(){
  $("visualSelection").classList.add("hidden");
  $("visualSidebar").querySelector(".visual-empty").classList.remove("hidden");
+ $("visualSectionControls")?.classList.add("hidden");
  visualCurrent=null;
 }
-function visualPanelShow({kind,label,resource,key,productId=null,text=""}){
- visualCurrent={kind,resource,key,productId};
+function visualPanelShow({kind,label,resource,key,productId=null,text="",previewElement=null,sectionKey=null}){
+ visualCurrent={kind,resource,key,productId,previewElement,sectionKey};
  $("visualSidebar").querySelector(".visual-empty").classList.add("hidden");
  $("visualSelection").classList.remove("hidden");
  $("visualElementName").textContent=label;
@@ -289,9 +290,11 @@ function visualPanelShow({kind,label,resource,key,productId=null,text=""}){
  $("saveVisualText").classList.toggle("hidden",kind!=="text");
  $("visualImageWrap").classList.toggle("hidden",kind!=="image");
  $("editVisualProduct").classList.toggle("hidden",kind!=="product");
+ $("visualSectionControls")?.classList.toggle("hidden",kind!=="section");
  $("visualText").value=text;
  $("visualImageFile").value="";
- $("visualHelp").textContent=kind==="text"?"Izmijeni tekst u polju iznad i sačuvaj. Promjena će biti objavljena na web-shopu.":kind==="image"?"Odaberi novu fotografiju. Nakon učitavanja automatski će se sačuvati.":"Ovaj proizvod možeš urediti kroz postojeći obrazac za naziv, opis, cijenu, fotografiju i vidljivost.";
+ if(kind==="section")loadVisualSectionControls(sectionKey);
+ $("visualHelp").textContent=kind==="text"?"Možeš mijenjati tekst direktno u pregledu ili u polju ovdje, zatim pritisni Sačuvaj tekst.":kind==="image"?"Odaberi novu fotografiju. Nakon učitavanja automatski će se sačuvati.":kind==="section"?"Promijeni izgled, vidljivost ili redoslijed odabrane sekcije i sačuvaj.":"Ovaj proizvod možeš urediti kroz obrazac za naziv, opis, cijenu, fotografiju i vidljivost.";
 }
 function applyVisualMode(){
  const doc=visualFrame?.contentDocument;
