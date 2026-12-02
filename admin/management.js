@@ -189,7 +189,7 @@
     anchor.href = url; anchor.download = name; anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const csvHeaders = ["ID","Naziv","Kategorija","Cijena KM","Dostupan","Izdvojen","Fotografija","Opis","SKU","Zaliha","Prag upozorenja","Prilika","Tagovi","Alt fotografije","Interna napomena","Redoslijed"];
+  const csvHeaders = ["ID","Naziv","Kategorija","Cijena KM","Dostupan","Izdvojen","Fotografija","Opis","SKU","Zaliha","Prag upozorenja","Prilika","Tagovi","Alt fotografije","Interna napomena","Redoslijed","Varijante JSON","Dodaci JSON"];
   $("downloadProductTemplate")?.addEventListener("click", () => {
     downloadCsv("magnolija-katalog-sablon.csv", [csvHeaders]);
   });
@@ -234,6 +234,8 @@
           tags: tags.length ? tags : (existing?.tags || []),
           imageAlt: value("Alt fotografije") || existing?.imageAlt || name,
           internalNote: value("Interna napomena") || existing?.internalNote || "",
+          variants: value("Varijante JSON") ? JSON.parse(value("Varijante JSON")) : (existing?.variants || []),
+          extras: value("Dodaci JSON") ? JSON.parse(value("Dodaci JSON")) : (existing?.extras || []),
           sortOrder: value("Redoslijed") === "" ? (existing?.sortOrder ?? 99) : Number(value("Redoslijed")) || 99
         };
         if (existing) updated++; else added++;
