@@ -10,7 +10,7 @@ async function init(){
   ["shopName","footerShopName","copyrightName"].forEach(id=>setText(id,settings.shopName));
   setText("brandTagline",(settings.tagline||"").toLocaleUpperCase("bs-BA"));
   ["announcement","navProducts","navAbout","navDelivery","heroEyebrow","heroTitleFirst","heroTitleSecond","heroDescription","heroButton","heroNote","heroPhotoTag","introEyebrow","introTitleFirst","introTitleSecond","introText","productsEyebrow","productsTitle","productsSideText","deliveryEyebrow","deliveryTitleFirst","deliveryTitleSecond","deliveryText","deliveryButton","footerTagline","cartTitle","subtotalLabel","shippingLabel","nameLabel","addressLabel","phoneLabel","dedicationLabel","checkoutNote"].forEach(k=>setText(k,txt(k)));
-  setText("openCart",txt("cartButton","Korpa")+" ");
+  const cartButton=document.getElementById("openCart");if(cartButton&&cartButton.firstChild)cartButton.firstChild.textContent=txt("cartButton","Korpa")+" ";
   setText("sendOrder",txt("sendOrderButton","Pošalji narudžbu putem WhatsAppa ↗"));
   const phone=document.getElementById("phoneLink");setText("phoneLink",settings.phone||"");phone.href="tel:"+(settings.phone||"").replace(/\s/g,"");
   const fb=document.getElementById("facebookLink");setText("facebookLink",txt("footerFacebookLabel","Facebook"));fb.href=settings.facebook||"#";
