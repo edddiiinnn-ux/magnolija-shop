@@ -248,7 +248,7 @@ $("applyPriceAdjustment")?.addEventListener("click",async()=>{
 // VISUAL CMS: select editable storefront elements directly inside the preview.
 let visualEditEnabled=false, visualCurrent=null, visualPreviewLoading=false;
 const visualFrame=$("storePreview");
-let visualDevice="desktop";
+let visualDevice="desktop", visualDraggedSection=null;
 function visualMessage(message){$("visualHint").textContent=message;}
 async function loadVisualPreview(){
  if(visualPreviewLoading)return;
@@ -414,6 +414,7 @@ function syncVisualSectionHandles(doc){
    handle.draggable=true;
    handle.addEventListener("dragstart",event=>{
     if(!visualEditEnabled){event.preventDefault();return;}
+    visualDraggedSection=key;
     event.dataTransfer?.setData("text/plain",key);
     if(event.dataTransfer)event.dataTransfer.effectAllowed="move";
     section.classList.add("magnolia-dragging");
@@ -421,6 +422,7 @@ function syncVisualSectionHandles(doc){
    });
    handle.addEventListener("dragend",()=>{
     doc.querySelectorAll(".magnolia-dragging,.magnolia-drop-before,.magnolia-drop-after").forEach(el=>el.classList.remove("magnolia-dragging","magnolia-drop-before","magnolia-drop-after"));
+    visualDraggedSection=null;
    });
    section.prepend(handle);
   }
@@ -428,7 +430,7 @@ function syncVisualSectionHandles(doc){
    section.dataset.magnoliaDragBound="1";
    section.addEventListener("dragover",event=>{
     if(!visualEditEnabled)return;
-    const fromKey=event.dataTransfer?.getData("text/plain");
+    const fromKey=visualDraggedSection;
     if(!fromKey||fromKey===key)return;
     event.preventDefault();
     if(event.dataTransfer)event.dataTransfer.dropEffect="move";
@@ -443,7 +445,7 @@ function syncVisualSectionHandles(doc){
    });
    section.addEventListener("drop",event=>{
     if(!visualEditEnabled)return;
-    const fromKey=event.dataTransfer?.getData("text/plain");
+    const fromKey=visualDraggedSection||event.dataTransfer?.getData("text/plain");
     if(!fromKey||fromKey===key)return;
     event.preventDefault();
     const after=section.dataset.magnoliaDropSide==="after";
@@ -484,6 +486,12 @@ function installVisualEditor(){
     body.magnolija-edit-mode [data-magnolia-section]{outline:2px dashed #b4a58f!important;outline-offset:-3px!important;cursor:crosshair!important}
     body.magnolija-edit-mode [data-magnolia-section]:hover{outline:3px solid #c78c8c!important;outline-offset:-4px!important}
     body.magnolija-edit-mode [contenteditable="true"]{outline:3px solid #b76f78!important;outline-offset:3px!important;cursor:text!important}
+    body.magnolija-edit-mode [data-magnolia-section]{position:relative!important}
+    body.magnolija-edit-mode .magnolia-section-handle{position:absolute!important;z-index:2147483000!important;top:12px!important;right:12px!important;border:1px solid #b9a99a!important;border-radius:3px!important;background:#29392e!important;color:#fff!important;padding:9px 12px!important;font:700 10px/1 Arial,sans-serif!important;letter-spacing:.08em!important;cursor:grab!important;box-shadow:0 2px 9px #0002!important;outline:none!important}
+    body.magnolija-edit-mode .magnolia-section-handle:active{cursor:grabbing!important}
+    body.magnolija-edit-mode .magnolia-dragging{opacity:.55!important}
+    body.magnolija-edit-mode .magnolia-drop-before{box-shadow:inset 0 7px 0 #bd7880!important}
+    body.magnolija-edit-mode .magnolia-drop-after{box-shadow:inset 0 -7px 0 #bd7880!important}
    `;
    doc.head.append(style);
   }
