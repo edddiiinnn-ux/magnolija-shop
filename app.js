@@ -343,7 +343,7 @@ async function submitOrder(){
  const name=byId("customerName").value.trim(),address=byId("customerAddress").value.trim(),phone=byId("customerPhone").value.trim(),dedication=byId("dedication").value.trim();
  if(!name||!address||!phone){alert(tr("requiredFieldsAlert","Molimo unesite ime i prezime, adresu za dostavu i broj telefona."));return;}
  const emailInput=byId("customerEmail");if(emailInput?.value.trim()&&!emailInput.checkValidity()){emailInput.focus();emailInput.reportValidity();return;}
- if(phone.replace(/\\D/g,"").length<6){byId("customerPhone").focus();alert(tr("phoneValidation","Unesite ispravan broj telefona."));return;}
+ if(phone.replace(/\D/g,"").length<6){byId("customerPhone").focus();alert(tr("phoneValidation","Unesite ispravan broj telefona."));return;}
  if(commerce.deliveryEnabled!==false&&(!byId("deliveryDate").value||!byId("deliverySlot").value)){alert(tr("chooseDate","Odaberite datum i termin dostave."));return;}
  const {subtotal,unknown}=currentSubtotal(),items=cart.map(x=>({id:x.id,qty:x.qty,variantId:x.variantId||null,extras:x.extras||[]}));
  const button=byId("sendOrder"),status=byId("orderStatus"),popup=window.open("about:blank","_blank");
