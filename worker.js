@@ -97,7 +97,7 @@ async function api(request,env,url){
  }
  if(url.pathname==="/api/admin/login"&&request.method==="POST"){
   const auth=await env.DB.prepare("SELECT password_hash,salt FROM admin_auth WHERE id=1").first();
-  if(!auth?.password_hash)return json({error:"Prvo postavite administratorsku lozinku na /admin-setup.html."},503);
+  if(!auth?.password_hash)return json({error:"Prvo postavite administratorsku lozinku na /admin."},503);
   const body=await request.json();
   const supplied=String(body.password||"");
   if(supplied.length<12||supplied.length>128)return json({error:"Neispravna lozinka."},401);
