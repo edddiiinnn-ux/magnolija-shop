@@ -44,6 +44,31 @@ async function writeResource(env,resource,value){
  await env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(resource,JSON.stringify(value),new Date().toISOString()).run();
 }
 async function api(request,env,url){
+ if(url.pathname==="/api/analytics"&&request.method==="POST"){
+  try{
+   const body=await request.json();
+   const eventType=clean(body.eventType,30);
+   if(!["page_view","product_view","add_to_cart","checkout_start"].includes(eventType))return json({ok:false},400);
+   const path=clean(body.path,180).split(/[?#]/)[0];
+   if(!path.startsWith("/")||path.startsWith("/admin")||path.startsWith("/api/"))return json({ok:false},400);
+   const visitor=clean(body.sessionId,80);
+   if(!visitor)return json({ok:false},400);
+   const visitorKey=await sha256(visitor);
+   const productId=clean(body.productId,100)||null;
+   const title=clean(body.title,160);
+   let referrer="";
+   try{
+    const ref=new URL(String(body.referrer||""));
+    if(ref.hostname&&ref.hostname!==url.hostname)referrer=ref.hostname.slice(0,120);
+   }catch{}
+   await env.DB.prepare("INSERT INTO analytics_events(id,created_at,event_type,path,title,product_id,referrer,visitor_key) VALUES(?,?,?,?,?,?,?,?)")
+    .bind(crypto.randomUUID(),new Date().toISOString(),eventType,path,title,productId,referrer,visitorKey).run();
+   return json({ok:true});
+  }catch(error){
+   console.error("Magnolija analytics",error);
+   return json({ok:false},200);
+  }
+ }
  if(url.pathname==="/api/storefront"){
   const resource=url.searchParams.get("resource");
   if(!EDITABLE.has(resource))return json({error:"Nepoznat sadržaj."},400);
@@ -119,6 +144,20 @@ async function api(request,env,url){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  if(url.pathname==="/api/admin/analytics"&&request.method==="GET"){
+   const requested=Number(url.searchParams.get("days")||30);
+   const days=[7,30,90].includes(requested)?requested:30;
+   const range=String(days);
+   const [totals,daily,pages,products,referrers,orders]=await Promise.all([
+    env.DB.prepare("SELECT COUNT(CASE WHEN event_type='page_view' THEN 1 END) AS views, COUNT(DISTINCT CASE WHEN event_type='page_view' THEN visitor_key END) AS visitors, COALESCE(SUM(CASE WHEN event_type='product_view' THEN 1 ELSE 0 END),0) AS product_views, COALESCE(SUM(CASE WHEN event_type='add_to_cart' THEN 1 ELSE 0 END),0) AS cart_adds, COALESCE(SUM(CASE WHEN event_type='checkout_start' THEN 1 ELSE 0 END),0) AS checkout_starts FROM analytics_events WHERE julianday(created_at)>=julianday('now','-' || ? || ' days')").bind(range).first(),
+    env.DB.prepare("SELECT substr(created_at,1,10) AS day, COUNT(CASE WHEN event_type='page_view' THEN 1 END) AS views, COUNT(DISTINCT CASE WHEN event_type='page_view' THEN visitor_key END) AS visitors, SUM(CASE WHEN event_type='product_view' THEN 1 ELSE 0 END) AS product_views, SUM(CASE WHEN event_type='add_to_cart' THEN 1 ELSE 0 END) AS cart_adds FROM analytics_events WHERE julianday(created_at)>=julianday('now','-' || ? || ' days') GROUP BY substr(created_at,1,10) ORDER BY day").bind(range).all(),
+    env.DB.prepare("SELECT path,COUNT(*) AS views FROM analytics_events WHERE event_type='page_view' AND julianday(created_at)>=julianday('now','-' || ? || ' days') GROUP BY path ORDER BY views DESC LIMIT 8").bind(range).all(),
+    env.DB.prepare("SELECT product_id,SUM(CASE WHEN event_type='product_view' THEN 1 ELSE 0 END) AS views,SUM(CASE WHEN event_type='add_to_cart' THEN 1 ELSE 0 END) AS cart_adds FROM analytics_events WHERE product_id IS NOT NULL AND julianday(created_at)>=julianday('now','-' || ? || ' days') GROUP BY product_id ORDER BY views DESC,cart_adds DESC LIMIT 8").bind(range).all(),
+    env.DB.prepare("SELECT CASE WHEN referrer='' THEN 'Direktan / nepoznat' ELSE referrer END AS source,COUNT(*) AS visits FROM analytics_events WHERE event_type='page_view' AND julianday(created_at)>=julianday('now','-' || ? || ' days') GROUP BY source ORDER BY visits DESC LIMIT 8").bind(range).all(),
+    env.DB.prepare("SELECT COUNT(*) AS orders, SUM(CASE WHEN status='Novo' THEN 1 ELSE 0 END) AS new_orders, COALESCE(SUM(CASE WHEN status<>'Otkazano' THEN COALESCE(total,0) ELSE 0 END),0) AS recorded_value FROM orders WHERE julianday(created_at)>=julianday('now','-' || ? || ' days')").bind(range).first()
+   ]);
+   return json({days,totals:totals||{},daily:daily.results||[],pages:pages.results||[],products:products.results||[],referrers:referrers.results||[],orders:orders||{}});
+  }
   const resource=url.searchParams.get("resource");
   if(request.method==="GET"&&resource==="orders"){
    const {results=[]}=await env.DB.prepare("SELECT * FROM orders ORDER BY created_at DESC LIMIT 500").all();
@@ -151,7 +190,7 @@ async function api(request,env,url){
 }
 
 const STATIC_PREFIXES=["/uploads/","/admin/"];
-const STATIC_FILES=new Set(["/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/favicon.ico","/robots.txt"]);
+const STATIC_FILES=new Set(["/analytics.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/favicon.ico","/robots.txt"]);
 async function staticFile(path,request){
  let cleanPath=decodeURIComponent(path||"/");
  if(cleanPath==="/")cleanPath="/index.html";
@@ -162,7 +201,13 @@ async function staticFile(path,request){
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("x-frame-options");headers.delete("cross-origin-resource-policy");const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isCodeAsset?"no-store":"public, max-age=120");headers.set("x-content-type-options","nosniff");
- return new Response(upstream.body,{status:upstream.status,headers});
+ let output=upstream.body;
+ if(ext==="html"&&!cleanPath.startsWith("/admin/")&&cleanPath!=="/admin.html"){
+  let html=await upstream.text();
+  if(!html.includes("/analytics.js"))html=html.replace(/<\\/body>/i,'<script defer src="/analytics.js?v=1"></script></body>');
+  output=html;
+ }
+ return new Response(output,{status:upstream.status,headers});
 }
 
 export default {async fetch(request,env){
