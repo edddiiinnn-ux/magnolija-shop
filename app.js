@@ -278,7 +278,7 @@ function updateCart(){
  const city=(document.getElementById("customerCity")?.value||"").trim();
  const normalizedCity=city.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs");
  const shipping=["tuzla","kalesija"].includes(normalizedCity)?Math.max(0,Number(settings.deliveryPriceTuzla??7)||0):Math.max(0,Number(settings.deliveryPriceOther??15)||0);
- const shippingNode=document.getElementById("shipping");if(shippingNode)shippingNode.textContent=shipping===0&&free>0?txt("freeShippingLabel","Besplatno"):money(shipping);
+ const shippingNode=document.getElementById("shipping");if(shippingNode)shippingNode.textContent=money(shipping);
  const discount=appliedCoupon?Number(appliedCoupon.discount)||0:0;
  const discountNode=document.getElementById("couponDiscountLine");if(discountNode)discountNode.textContent=discount?("-"+money(discount)):"";
  const discountRow=document.getElementById("couponDiscountRow");if(discountRow)discountRow.hidden=!discount;
