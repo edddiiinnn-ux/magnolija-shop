@@ -17,3 +17,13 @@
 .cart-empty{padding:28px 12px;text-align:center;color:#82786e;font-size:13px;line-height:1.7}
 .cart-empty strong{display:block;font:22px "Playfair Display",serif;color:#3c3933;margin-bottom:7px}
 @media(max-width:600px){.product-toolbar{align-items:stretch}.category-filters{gap:6px}.filter-chip{padding:8px 11px}.product-sort{width:100%}}
+
+/* Checkout: clear total, COD choice and order feedback */
+.grand-total{border-top:1px solid #d9cec4;padding-top:14px;margin-top:14px;font-size:15px;color:#29392e;gap:14px}
+.payment-choice{background:#f1eae3;border:1px solid #e4d9ce;padding:14px;margin:15px 0;color:#5f554c;font-size:12px}
+.payment-option{display:flex!important;align-items:flex-start;gap:9px;margin:10px 0 0!important;line-height:1.5}
+.payment-option input{width:auto!important;margin:2px 0 0!important;accent-color:#29392e}
+.order-status{display:none;padding:12px;margin:10px 0;font-size:12px;line-height:1.6;background:#f7eee7;color:#71574e}
+.order-status:not(:empty){display:block}
+.order-status.success{background:#eaf1e9;color:#294b32}
+.send-order:disabled{opacity:.65;cursor:wait}
