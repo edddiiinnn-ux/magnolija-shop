@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=20261202-product-details-2">
+<link rel="stylesheet" href="/style.css?v=20261202-checkout-1">
 <script type="application/ld+json" id="magnolijaStructuredData">
 {
   "@context":"https://schema.org",
@@ -74,12 +74,12 @@
 <aside class="cart-panel" id="cartPanel" aria-label="Korpa">
   <div class="cart-head"><h2 id="cartTitle">Vaša korpa</h2><button id="closeCart" class="close">×</button></div>
   <div id="cartItems" class="cart-items"><p class="empty">Vaša korpa je trenutno prazna.</p></div>
-  <div class="checkout">
+  <div class="checkout"><p class="checkout-guidance" id="checkoutGuidance" aria-live="polite">Trošak dostave bit će jasno prikazan prije slanja narudžbe.</p>
     <div class="total-line"><span id="subtotalLabel">Ukupno proizvodi</span><b id="subtotal">0 KM</b></div>
     <div class="total-line"><span id="shippingLabel">Dostava</span><b id="shipping">10 KM</b></div><div class="total-line coupon-discount-row" id="couponDiscountRow" hidden><span id="couponDiscountLabel">Promotivni popust</span><b id="couponDiscountLine"></b></div><div class="total-line grand-total"><strong id="grandTotalLabel">Ukupno za plaćanje pouzećem</strong><strong id="grandTotal">10 KM</strong></div><small class="currency-display-note" id="currencyDisplayNote" hidden>EUR prices are for display only; orders are recorded in KM.</small><div class="payment-choice"><span id="paymentHeading">Način plaćanja</span><label class="payment-option"><input type="radio" name="paymentMethod" value="Pouzećem" checked><span id="codLabel">Plaćanje pouzećem – gotovinom prilikom preuzimanja</span></label><label class="payment-option payment-disabled"><input type="radio" name="paymentMethod" value="Kartica" disabled><span id="cardPaymentLabel">Kartično plaćanje – uskoro dostupno putem Monri/WSPay</span></label><small class="payment-note">Podaci kartice će se unositi na sigurnoj stranici platnog procesora, nakon aktivacije ugovora.</small></div>
-    <label><span id="nameLabel">Ime i prezime</span><input id="customerName" placeholder="Vaše ime" autocomplete="name"></label>
-    <label><span id="addressLabel">Adresa za dostavu</span><input id="customerAddress" placeholder="Ulica, broj, grad" autocomplete="street-address"></label>
-    <label><span id="phoneLabel">Broj telefona</span><input id="customerPhone" placeholder="Broj telefona" autocomplete="tel"></label>
+    <label><span id="nameLabel">Ime i prezime</span><input id="customerName" placeholder="Vaše ime" autocomplete="name" required maxlength="120"></label>
+    <label><span id="addressLabel">Adresa za dostavu</span><input id="customerAddress" placeholder="Ulica, broj, grad" autocomplete="street-address" required maxlength="300"></label>
+    <label><span id="phoneLabel">Broj telefona</span><input id="customerPhone" placeholder="Broj telefona" autocomplete="tel" required maxlength="40" inputmode="tel"></label>
     <label><span id="emailLabel">E-mail (opcionalno)</span><input id="customerEmail" type="email" autocomplete="email" placeholder="vas@email.com"></label>
     <div class="delivery-schedule"><strong id="deliveryScheduleTitle">Zakazivanje dostave</strong><div class="delivery-fields"><label><span id="deliveryDateLabel">Datum dostave</span><input id="deliveryDate" type="date" required></label><label><span id="deliverySlotLabel">Termin dostave</span><select id="deliverySlot" required><option value="">Odaberite termin</option></select></label></div><small id="deliveryScheduleNote">Odaberite datum i raspoloživi termin. Termin se potvrđuje nakon prijema narudžbe.</small></div>
     <div class="gift-fields"><strong id="giftDetailsTitle">Podaci o poklonu</strong><label><span id="recipientNameLabel">Ime primaoca (opcionalno)</span><input id="recipientName" maxlength="120" placeholder="Ime osobe kojoj šaljete cvijeće"></label><label><span id="recipientPhoneLabel">Telefon primaoca (opcionalno)</span><input id="recipientPhone" maxlength="40" placeholder="Kontakt primaoca"></label><label class="payment-option"><input id="senderAnonymous" type="checkbox"><span id="anonymousGiftLabel">Pošalji anonimno – ne otkrivaj moje ime primaocu</span></label><label><span id="giftMessageLabel">Poruka za čestitku</span><textarea id="giftMessage" rows="2" maxlength="500" placeholder="Tekst koji želite priložiti uz poklon"></textarea></label></div>
@@ -92,5 +92,5 @@
 </aside>
 <form name="narudzbe" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="hidden" name="form-name" value="narudzbe"><input name="bot-field"><input name="ime"><input name="telefon"><input name="adresa"><input name="proizvodi"><input name="iznos-proizvoda"><input name="dostava"><input name="ukupno"><input name="nacin-placanja"><input name="posveta"></form>
 <script src="/preferences.js?v=1"></script>
-<script src="/app.js?v=20261202-product-details-2"></script>
+<script src="/app.js?v=20261202-checkout-1"></script>
 </body></html>
