@@ -1,5 +1,5 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
-const EDITABLE = new Set(["products","settings","content","pages","gallery"]);
+const EDITABLE = new Set(["products","settings","content","pages","gallery","categories"]);
 const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
@@ -35,9 +35,9 @@ async function authorized(request,env){
 async function readResource(env,resource){
  const saved=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
  if(saved?.value){try{return JSON.parse(saved.value)}catch{}}
- const file={products:"products.json",settings:"settings.json",content:"content.json",pages:"pages.json",gallery:"gallery.json"}[resource];
+ const file={products:"products.json",settings:"settings.json",content:"content.json",pages:"pages.json",gallery:"gallery.json",categories:"categories.json"}[resource];
  const response=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main/data/"+file,{cf:{cacheTtl:60,cacheEverything:true}});
- if(!response.ok)return resource==="gallery"||resource==="pages"||resource==="content"?[]:{};
+ if(!response.ok)return resource==="gallery"||resource==="pages"||resource==="content"||resource==="categories"?[]:{};
  return response.json();
 }
 async function writeResource(env,resource,value){
@@ -161,6 +161,10 @@ async function api(request,env,url){
    const {results=[]}=await env.DB.prepare("SELECT * FROM orders ORDER BY created_at DESC LIMIT 500").all();
    return json(results.map(o=>({id:o.id,createdAt:o.created_at,status:o.status,customer:JSON.parse(o.customer_json),items:JSON.parse(o.items_json),dedication:o.dedication,subtotal:o.subtotal,shipping:o.shipping,total:o.total,currency:o.currency,paymentMethod:o.payment_method})));
   }
+  if(request.method==="GET"&&resource==="media"){
+   const {results=[]}=await env.DB.prepare("SELECT id,content_type,created_at,length(data_base64) AS bytes FROM media ORDER BY created_at DESC LIMIT 500").all();
+   return json(results.map(row=>({id:row.id,contentType:row.content_type,createdAt:row.created_at,bytes:Math.round((row.bytes||0)*0.75),url:"/api/media?id="+row.id})));
+  }
   if(request.method==="GET"&&EDITABLE.has(resource))return json(await readResource(env,resource));
   if(request.method==="PUT"&&EDITABLE.has(resource)){
    const raw=await request.text();if(raw.length>1000000)return json({error:"Sadržaj je prevelik."},413);
@@ -182,6 +186,18 @@ async function api(request,env,url){
    await env.DB.prepare("INSERT INTO media(id,content_type,data_base64,created_at) VALUES(?,?,?,?)").bind(id,body.contentType,body.base64,new Date().toISOString()).run();
    return json({ok:true,url:"/api/media?id="+id});
   }
+  if(request.method==="DELETE"&&resource==="media"){
+   const body=await request.json();
+   const id=clean(body.id,80);
+   if(!/^[a-f0-9-]{36}$/i.test(id))return json({error:"Neispravan ID fotografije."},400);
+   const imageUrl="/api/media?id="+id;
+   const [products,settings,content,pages,gallery]=await Promise.all(["products","settings","content","pages","gallery"].map(key=>readResource(env,key)));
+   const used=[products,settings,content,pages,gallery].some(value=>JSON.stringify(value).includes(imageUrl));
+   if(used)return json({error:"Ova fotografija se koristi na web-shopu. Prvo je zamijenite ili uklonite iz proizvoda, logotipa, naslovnice ili galerije."},409);
+   await env.DB.prepare("DELETE FROM media WHERE id=?").bind(id).run();
+   return json({ok:true});
+  }
+
   return json({error:"Nepoznat zahtjev."},400);
  }
  return new Response("Not found",{status:404});
