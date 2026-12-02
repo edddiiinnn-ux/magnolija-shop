@@ -471,3 +471,8 @@ html,body{max-width:100%;overflow-x:hidden}
 @media(prefers-reduced-motion:reduce){
  .header nav a,.cart-button,.filter-chip{transition:none}
 }
+
+
+/* Keep the cart drawer and its dimming layer above the entire storefront header */
+.overlay{z-index:100}
+.cart-panel{z-index:101}
