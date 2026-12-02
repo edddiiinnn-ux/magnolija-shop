@@ -298,10 +298,10 @@
     {id:"dekoracija-stolova",name:"Dekoracija stolova",nameEn:"Table decorations",parentId:"main-vjencanja",sortOrder:2},
     {id:"dekoracija-prostora",name:"Dekoracija prostora",nameEn:"Venue decorations",parentId:"main-vjencanja",sortOrder:3}
   ];
-  const normCategory = value => String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("bs").trim();
+  const normCategory = value => String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs").trim();
   function categoryParentOptions(categories, selected="") {
     return '<option value="">Glavna kategorija (bez nadređene)</option>' +
-      categories.filter(c=>c.id!==selected).sort((a,b)=>Number(a.sortOrder||999)-Number(b.sortOrder||999))
+      categories.filter(c=>!c.parentId&&c.id!==selected).sort((a,b)=>Number(a.sortOrder||999)-Number(b.sortOrder||999))
         .map(c=>'<option value="'+esc(c.id)+'">'+(c.parentId?'— ':'')+esc(c.name)+'</option>').join("");
   }
   async function loadCategories() {
@@ -392,21 +392,21 @@
     const button=$("installCategoryStructure");if(button)button.disabled=true;
     try{
       const categories=await api("categories");
-      const byName=new Map(categories.map(c=>[normCategory(c.name),c]));
       const ids=new Map();
       for(const def of categoryStructure){
-        const existing=byName.get(normCategory(def.name));
-        const item=existing?{...existing}:{id:def.id,name:def.name,nameEn:def.nameEn,active:true};
-        if(!existing)categories.push(item);
-        item.parentId=def.parentId||null;
-        item.sortOrder=def.sortOrder;
-        if(!item.nameEn)item.nameEn=def.nameEn;
-        ids.set(def.id,item.id);
-        byName.set(normCategory(def.name),item);
+        const index=categories.findIndex(c=>normCategory(c.name)===normCategory(def.name));
+        if(index<0){
+          categories.push({id:def.id,name:def.name,nameEn:def.nameEn,active:true,sortOrder:def.sortOrder,parentId:null});
+          ids.set(def.id,def.id);
+        }else{
+          const existing=categories[index];
+          categories[index]={...existing,nameEn:existing.nameEn||def.nameEn,sortOrder:def.sortOrder};
+          ids.set(def.id,existing.id);
+        }
       }
-      for(const item of categories){
-        const def=categoryStructure.find(d=>d.id===item.id);
-        if(def?.parentId)item.parentId=ids.get(def.parentId)||def.parentId;
+      for(const def of categoryStructure){
+        const item=categories.find(c=>normCategory(c.name)===normCategory(def.name));
+        if(item)item.parentId=def.parentId?(ids.get(def.parentId)||def.parentId):null;
       }
       await api("categories","PUT",categories);
       status("Preporučene glavne kategorije i podkategorije su postavljene. Postojeći proizvodi su sačuvani; sada ih možeš rasporediti u odgovarajuće podkategorije.");
