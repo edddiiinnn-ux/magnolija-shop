@@ -427,8 +427,8 @@ export default {async fetch(request,env,ctx){
  }
  if(url.pathname==="/sitemap.xml"){
   const paths=["/","/about.html","/delivery.html","/gallery.html","/services.html","/terms.html"];
-  const lastmod="2026-12-03";
-  const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map((path,index)=>'<url><loc>https://cvjecaramagnolija.com'+path+'</loc><lastmod>'+lastmod+'</lastmod><changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority></url>').join("")+'</urlset>';
+  const updatedPaths=new Set(["/","/delivery.html","/terms.html"]);
+  const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map((path,index)=>'<url><loc>https://cvjecaramagnolija.com'+path+'</loc>'+(updatedPaths.has(path)?'<lastmod>2026-12-03</lastmod>':'')+'<changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority></url>').join("")+'</urlset>';
   return new Response(body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
  if(url.pathname==="/admin"||url.pathname==="/admin/"){
