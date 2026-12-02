@@ -3,6 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads"];
 const state = { data:{}, orders:[], tab:"products", search:"", filter:"all" };
+let knownOrderIds=null,orderNotificationCount=0,orderPollTimer=null;
 const DEFAULT_SETTINGS={googleAnalyticsId:"",googleSiteVerification:"",email:"edddiiinnn@gmail.com",notificationEmail:"edddiiinnn@gmail.com",registeredBusinessName:"Trgovinska radnja Cvjećara \"Magnolija\"",businessOwner:"Imamović Sedina",businessAddress:"Ismeta Mujezinovića 39, Tuzla",businessJib:"4312136900001",companyProfileUrl:"https://www.companywall.ba/firma/trgovinska-radnja-cvjecara-magnolija-vl-imamovic-sedina-tuzla/MMx6Nj05q",mapsUrl:"https://www.google.com/maps/place/Cvjecara+Magnolija/@44.5325081,18.7043986,17z/",deliveryPriceTuzla:7,deliveryPriceOther:15};
 
 const labels = {
@@ -63,6 +64,7 @@ async function loadAll(){
 }
 function switchTab(tab){
  state.tab=tab;
+ if(tab==="orders")clearOrderNotification();
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
  if(tab==="orders") loadOrders().catch(e=>showStatus(e.message,true));
@@ -297,8 +299,45 @@ document.querySelectorAll(".save-json").forEach(btn=>btn.onclick=async()=>{
  $(btn.dataset.form||resource+"Form").querySelectorAll("[data-key]").forEach(el=>{const key=el.dataset.key;if(typeof data[key]==="boolean")data[key]=el.checked;else if(typeof data[key]==="number")data[key]=Number(el.value)||0;else data[key]=el.value;});
  try{await api(resource,"PUT",data);state.data[resource]=data;showStatus("Izmjene su sačuvane.");}catch(e){showStatus(e.message,true);}
 });
+function clearOrderNotification(){
+ orderNotificationCount=0;
+ const badge=document.querySelector('[data-tab="orders"] .order-notification-count');
+ if(badge){badge.textContent="";badge.hidden=true;}
+ const alert=$("orderNotification");if(alert)alert.hidden=true;
+ document.title="Administracija | Cvjećara Magnolija";
+}
+function notifyNewOrders(incoming){
+ orderNotificationCount+=incoming.length;
+ const badge=document.querySelector('[data-tab="orders"]');
+ if(badge){
+  let count=badge.querySelector(".order-notification-count");
+  if(!count){count=document.createElement("span");count.className="order-notification-count";badge.append(count);}
+  count.textContent=String(orderNotificationCount);count.hidden=false;
+ }
+ document.title="("+orderNotificationCount+") Nova narudžba | Magnolija";
+ const alert=$("orderNotification");if(!alert)return;
+ const names=incoming.slice(0,3).map(o=>(o.customer?.name||"Kupac")+" · #"+String(o.id||"").slice(0,8).toUpperCase());
+ const more=incoming.length>3?" i još "+(incoming.length-3):"";
+ alert.innerHTML='<div class="order-notification-copy"><strong>Nova narudžba je zaprimljena</strong><span>'+incoming.length+' nova narudžba'+(incoming.length===1?"":"")+' · '+names.map(esc).join(" / ")+more+'</span></div><div class="order-notification-actions"><button type="button" class="primary" data-open-new-orders>Otvori narudžbe</button><button type="button" class="ghost" data-dismiss-order-notice aria-label="Zatvori obavijest">×</button></div>';
+ alert.hidden=false;
+ alert.querySelector("[data-open-new-orders]")?.addEventListener("click",()=>{switchTab("orders");clearOrderNotification();});
+ alert.querySelector("[data-dismiss-order-notice]")?.addEventListener("click",()=>{alert.hidden=true;});
+ if("Notification" in window&&Notification.permission==="granted"){
+  try{new Notification("Nova narudžba – Cvjećara Magnolija",{body:names.join("\n")+more,tag:"magnolija-new-order"});}catch{}
+ }
+}
 async function loadOrders(){
- state.orders=await api("orders");renderOrders();updateStats();
+ const fresh=await api("orders");
+ const incoming=knownOrderIds===null?[]:fresh.filter(o=>!knownOrderIds.has(o.id));
+ knownOrderIds=new Set(fresh.map(o=>o.id));
+ state.orders=fresh;renderOrders();updateStats();
+ if(state.tab==="dashboard")renderDashboard();
+ if(incoming.length)notifyNewOrders(incoming);
+}
+function startOrderPolling(){
+ if(orderPollTimer)clearInterval(orderPollTimer);
+ orderPollTimer=setInterval(()=>{if(!document.hidden)loadOrders().catch(()=>{});},20000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadOrders().catch(()=>{});});
 }
 function printOrder(id){
  const o=(state.orders||[]).find(item=>item.id===id);if(!o)return;
@@ -438,7 +477,7 @@ $("setupForm").onsubmit=async e=>{
 };
 async function enterApp(){
  $("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("logout").classList.remove("hidden");
- try{await loadAll();}catch(e){showStatus(e.message,true);}
+ try{await loadAll();startOrderPolling();}catch(e){showStatus(e.message,true);}
 }
 $("loginForm").onsubmit=async e=>{
  e.preventDefault();$("loginMessage").textContent="Prijavljivanje…";
