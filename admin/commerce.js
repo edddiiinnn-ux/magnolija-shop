@@ -223,16 +223,30 @@
     const observer=new MutationObserver(()=>addOrderMessageLinks());observer.observe(list,{childList:true,subtree:true});
     addOrderMessageLinks();
   }
-  async function start(){
+  let initialLoadDone=false;
+  async function loadInitialData(){
+    const app=$("appView");
+    if(initialLoadDone||!token()||app?.classList.contains("hidden"))return;
+    initialLoadDone=true;
+    try{
+      await loadCommon();populateCollectionProducts();renderCoupons();renderCollections();
+      renderCalendar();renderCustomers();renderReviews();renderCommerceSettings();installOrderMessageObserver();
+    }catch(error){initialLoadDone=false;status(error.message,true);}
+  }
+  function start(){
     attachTabs();
     if($("calendarDate"))$("calendarDate").value=today();
-    try{await loadCommon();populateCollectionProducts();renderCoupons();renderCollections();renderCalendar();renderCustomers();renderReviews();renderCommerceSettings();installOrderMessageObserver();}
-    catch(error){status(error.message,true);}
     const app=$("appView");
     if(app){
-      const observer=new MutationObserver(()=>{if(!app.classList.contains("hidden"))installOrderMessageObserver();});
+      const observer=new MutationObserver(()=>{
+        if(!app.classList.contains("hidden")){
+          loadInitialData();
+          installOrderMessageObserver();
+        }
+      });
       observer.observe(app,{attributes:true,attributeFilter:["class"]});
     }
+    loadInitialData();
   }
   start();
 })();
