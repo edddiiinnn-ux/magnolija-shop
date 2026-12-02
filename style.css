@@ -311,3 +311,5 @@ main>section .primary,main>section .outline,main>section .add{border-radius:var(
 .gift-highlight-card .outline{margin-top:12px}
 @media(max-width:760px){.gift-highlights-head{align-items:flex-start;flex-direction:column}.gift-highlights-grid{grid-template-columns:1fr 1fr}.gift-highlight-card img{height:210px}}
 @media(max-width:520px){.gift-highlights-grid{grid-template-columns:1fr}.gift-highlight-card img{height:250px}}
+
+.delivery-rates-note{margin-top:12px;color:#f2e4d8;font-size:11px;letter-spacing:.02em;line-height:1.6}
