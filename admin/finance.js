@@ -14,12 +14,12 @@ async function load(){
   const byProduct=new Map();
   for(const order of done){
    const orderItems=Array.isArray(order.items)?order.items:[];
-   const orderRevenue=Number(order.subtotal??orderItems.reduce((s,i)=>s+(Number(i.unitPrice)||0)*Number(i.qty||0),0))-Number(order.customer?.discount||0);
+   const grossItems=orderItems.reduce((s,i)=>s+(Number(i.unitPrice)||0)*Number(i.qty||0),0);const orderRevenue=Number(order.subtotal??grossItems)-Number(order.customer?.discount||0);const discountFactor=grossItems>0?Math.max(0,orderRevenue)/grossItems:1;
    revenue+=Math.max(0,orderRevenue);
    const hasCosts=orderItems.every(i=>i.unitCost!==null&&i.unitCost!==undefined&&Number.isFinite(Number(i.unitCost)));
    if(hasCosts)knownOrders++;else missingOrders++;
    for(const item of orderItems){
-    const q=Math.max(0,Number(item.qty)||0),sales=Math.max(0,Number(item.unitPrice)||0)*q,cogs=hasCosts?Math.max(0,Number(item.unitCost)||0)*q:null;
+    const q=Math.max(0,Number(item.qty)||0),sales=Math.max(0,Number(item.unitPrice)||0)*q*discountFactor,cogs=hasCosts?Math.max(0,Number(item.unitCost)||0)*q:null;
     units+=q;if(hasCosts)cost+=cogs;
     const key=String(item.id||item.name),row=byProduct.get(key)||{name:item.name||key,qty:0,sales:0,cost:0,known:true};
     row.qty+=q;row.sales+=sales;if(cogs===null)row.known=false;else row.cost+=cogs;byProduct.set(key,row);
