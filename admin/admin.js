@@ -302,10 +302,10 @@ function visualPanelShow({kind,label,resource,key,productId=null,text="",preview
 const DEFAULT_VISUAL_LAYOUT={
  order:["hero","intro","products","banner"],
  sections:{
-  hero:{label:"Glavna naslovnica",visible:true,background:"#f8f3ee",paddingTop:30,paddingBottom:30,align:"left"},
-  intro:{label:"Uvodni tekst",visible:true,background:"#f8f3ee",paddingTop:65,paddingBottom:65,align:"center"},
-  products:{label:"Ponuda proizvoda",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:80,align:"left"},
-  banner:{label:"Dostava / poziv na kontakt",visible:true,background:"#29392e",paddingTop:55,paddingBottom:55,align:"left"}
+  hero:{label:"Glavna naslovnica",visible:true,background:"#f8f3ee",paddingTop:30,paddingBottom:30,align:"left",template:"split"},
+  intro:{label:"Uvodni tekst",visible:true,background:"#f8f3ee",paddingTop:65,paddingBottom:65,align:"center",template:"centered"},
+  products:{label:"Ponuda proizvoda",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:80,align:"left",template:"grid-4"},
+  banner:{label:"Dostava / poziv na kontakt",visible:true,background:"#eae0d7",paddingTop:55,paddingBottom:55,align:"left",template:"split"}
  }
 };
 const VISUAL_SECTION_NAMES={hero:"Glavna naslovnica",intro:"Uvodni tekst",products:"Ponuda proizvoda",banner:"Dostava / poziv na kontakt"};
@@ -319,6 +319,16 @@ function loadVisualSectionControls(key){
  $("visualSectionTop").value=Number(config.paddingTop??0);
  $("visualSectionBottom").value=Number(config.paddingBottom??0);
  $("visualSectionAlign").value=["left","center","right"].includes(config.align)?config.align:"left";
+ const templateOptions={
+  hero:[["split","Tekst i fotografija – uporedo"],["centered","Centralni naslov i fotografija ispod"],["image-left","Fotografija lijevo, tekst desno"]],
+  intro:[["centered","Uvod – centrirano"],["wide","Širi tekst"]],
+  products:[["grid-4","Katalog – 4 kolone"],["grid-3","Katalog – 3 kolone"],["grid-2","Katalog – 2 kolone"]],
+  banner:[["split","Tekst i dugme – uporedo"],["centered","Centrirani poziv na kontakt"]]
+ };
+ const options=templateOptions[key]||[];
+ $("visualSectionTemplate").innerHTML=options.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join("");
+ $("visualSectionTemplate").value=options.some(option=>option[0]===config.template)?config.template:(options[0]?.[0]||"");
+
  const index=(layout.order||DEFAULT_VISUAL_LAYOUT.order).indexOf(key);
  $("visualSectionUp").disabled=index<=0;
  $("visualSectionDown").disabled=index<0||index>=(layout.order||DEFAULT_VISUAL_LAYOUT.order).length-1;
@@ -342,7 +352,8 @@ $("saveVisualSection")?.addEventListener("click",async()=>{
   visible:$("visualSectionVisible").checked,
   background:$("visualSectionColor").value,
   paddingTop:top,paddingBottom:bottom,
-  align:$("visualSectionAlign").value
+  align:$("visualSectionAlign").value,
+  template:$("visualSectionTemplate").value
  };
  try{await saveVisualLayout(layout,"Izgled sekcije je sačuvan.");}
  catch(error){showStatus(error.message,true);}
