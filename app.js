@@ -77,6 +77,31 @@ function applyLanguage(){
  document.title=txt("seoTitle",settings.shopName||"Cvjećara Magnolija");const meta=document.getElementById("seoDescription");if(meta)meta.content=txt("seoDescription","");
 }
 
+
+function initGoogleIntegrations(storeSettings){
+ const verification=String(storeSettings.googleSiteVerification||"").trim();
+ let meta=document.querySelector('meta[name="google-site-verification"]');
+ if(verification){if(!meta){meta=document.createElement("meta");meta.name="google-site-verification";document.head.appendChild(meta);}meta.content=verification;}
+ const gaId=String(storeSettings.googleAnalyticsId||"").trim();
+ const banner=document.getElementById("consentBanner");
+ const consentKey="magnolija-analytics-consent";
+ const loadGA=()=>{
+  if(!/^G-[A-Z0-9]+$/i.test(gaId)||window.__magnolijaGAStarted)return;
+  window.__magnolijaGAStarted=true;
+  window.dataLayer=window.dataLayer||[];
+  window.gtag=function(){window.dataLayer.push(arguments);};
+  window.gtag("consent","default",{analytics_storage:"granted",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});
+  window.gtag("js",new Date());
+  window.gtag("config",gaId,{anonymize_ip:true,send_page_view:true});
+  const script=document.createElement("script");script.async=true;script.src="https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(gaId);document.head.appendChild(script);
+ };
+ let choice="";try{choice=localStorage.getItem(consentKey)||"";}catch{}
+ if(choice==="granted")loadGA();
+ else if(!choice&&banner)banner.hidden=false;
+ document.getElementById("consentAccept")?.addEventListener("click",()=>{try{localStorage.setItem(consentKey,"granted");}catch{}if(banner)banner.hidden=true;loadGA();});
+ document.getElementById("consentReject")?.addEventListener("click",()=>{try{localStorage.setItem(consentKey,"denied");}catch{}if(banner)banner.hidden=true;});
+}
+
 async function init(){
  try{
   const keys=["products","settings","content","categories","layout","commerce","collections","reviews"];
@@ -94,7 +119,10 @@ async function init(){
   const cartButton=document.getElementById("openCart");if(cartButton&&cartButton.firstChild)cartButton.firstChild.textContent=txt("cartButton","Korpa")+" ";
   setText("sendOrder",txt("sendOrderButton","Pošalji narudžbu putem WhatsAppa – pouzeće"));
   const phone=document.getElementById("phoneLink");setText("phoneLink",settings.phone||"");phone.href="tel:"+(settings.phone||"").replace(/\s/g,"");
-  const fb=document.getElementById("facebookLink");setText("facebookLink",txt("footerFacebookLabel","Facebook"));fb.href=settings.facebook||"#";
+  const fb=document.getElementById("facebookLink");setText("facebookLink",txt("footerFacebookLabel","Facebook"));fb.href=settings.facebook||"#";fb.hidden=!settings.facebook;
+  for(const [id,url,label] of [["instagramLink",settings.instagram,"Instagram"],["tiktokLink",settings.tiktok,"TikTok"]]){const link=document.getElementById(id);if(link){link.href=url||"#";link.hidden=!url;link.textContent=label;}}
+  initGoogleIntegrations(settings);
+  const structured=document.getElementById("magnolijaStructuredData");if(structured){try{const data=JSON.parse(structured.textContent);data.sameAs=[settings.facebook,settings.instagram,settings.tiktok].filter(Boolean);data.telephone=settings.phone||data.telephone;data.name=settings.shopName||data.name;structured.textContent=JSON.stringify(data);}catch{}}
   const wa="https://wa.me/"+(settings.whatsapp||"38762149150");const waLink=document.getElementById("whatsappLink");setText("whatsappLink",txt("footerWhatsappLabel","WhatsApp"));waLink.href=wa;
   const deliveryButton=document.getElementById("deliveryButton");if(deliveryButton)deliveryButton.href=wa;
   const hero=document.getElementById("heroImage");if(hero&&content.heroImage)hero.src=content.heroImage;if(hero&&content.heroImageAlt)hero.alt=content.heroImageAlt;
