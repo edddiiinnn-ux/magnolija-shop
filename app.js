@@ -1,4 +1,4 @@
-let products=[],settings={},content={},cart=JSON.parse(localStorage.getItem("magnolija-cart")||"[]"),activeCategory="Svi proizvodi",sortMode="default",orderSending=false;
+let products=[],settings={},content={},cart=(()=>{try{const value=JSON.parse(localStorage.getItem("magnolija-cart")||"[]");return Array.isArray(value)?value:[]}catch{return[]}})(),activeCategory="Svi proizvodi",sortMode="default",orderSending=false;
 const money=n=>Number(n||0).toLocaleString("bs-BA")+" "+(settings.currency||"KM");
 const txt=(key,fallback="")=>content[key]??fallback;
 const setText=(id,value)=>{const el=document.getElementById(id);if(el&&value!==undefined&&value!==null)el.textContent=value;};
