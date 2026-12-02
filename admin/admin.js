@@ -71,7 +71,7 @@ async function deleteProduct(id){if(!confirm("Obrisati ovaj proizvod?"))return;c
 async function uploadImage(file){
  if(file.size>500*1024)throw new Error("Fotografija je veća od 500 KB.");
  const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=reject;r.readAsDataURL(file);});
- const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",...await authHeaders()},credentials:"include",body:JSON.stringify({contentType:file.type,base64})});
+ const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:JSON.stringify({contentType:file.type,base64})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||"Fotografija nije sačuvana.");return data.url;
 }
 function renderJsonForm(resource){
