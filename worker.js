@@ -92,6 +92,19 @@ async function api(request,env,url){
   const bytes=Uint8Array.from(atob(row.data_base64),c=>c.charCodeAt(0));
   return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public,max-age=86400","x-content-type-options":"nosniff"}});
  }
+ if(url.pathname==="/api/coupons/validate"&&request.method==="POST"){
+  const body=await request.json(),code=clean(body.code,40).toUpperCase(),subtotal=Math.max(0,Number(body.subtotal)||0);
+  if(!code)return json({error:"Unesite promotivni kod."},400);
+  const coupons=await readResource(env,"coupons"),now=new Date().toISOString();
+  const coupon=(Array.isArray(coupons)?coupons:[]).find(x=>String(x.code||"").toUpperCase()===code&&x.active!==false);
+  if(!coupon)return json({error:"Promotivni kod nije važeći."},404);
+  if(coupon.startsAt&&now<coupon.startsAt)return json({error:"Promotivni kod još nije aktivan."},400);
+  if(coupon.endsAt&&now>coupon.endsAt)return json({error:"Promotivni kod je istekao."},400);
+  if(Number(coupon.usageLimit)>0&&Number(coupon.usedCount||0)>=Number(coupon.usageLimit))return json({error:"Promotivni kod je dostigao maksimalan broj korištenja."},400);
+  if(subtotal<Number(coupon.minSubtotal||0))return json({error:"Minimalni iznos za ovaj kod je "+Number(coupon.minSubtotal||0)+" KM."},400);
+  const discount=coupon.type==="fixed"?Math.min(subtotal,Math.max(0,Number(coupon.value)||0)):Math.min(subtotal,subtotal*Math.min(100,Math.max(0,Number(coupon.value)||0))/100);
+  return json({ok:true,code,type:coupon.type,value:Number(coupon.value)||0,discount:Math.round(discount*100)/100});
+ }
  if(url.pathname==="/api/orders"&&request.method==="POST"){
   const body=await request.json();
   if(clean(body.website,100))return json({ok:true});
