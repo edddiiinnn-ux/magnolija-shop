@@ -33,11 +33,9 @@ async function init(){
   if(byId("year"))byId("year").textContent=new Date().getFullYear();
   await setupDeliveryFields();setupReviews();renderFilters();renderProducts();renderCollections();renderReviews();updateCart();updateWishlistCount();
   byId("showWishlist")?.addEventListener("click",()=>{activeCategory=activeCategory==="__wishlist__"?"Svi proizvodi":"__wishlist__";collectionProductFilter=null;renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
+  byId("applyCoupon")?.addEventListener("click",validateCoupon);
   byId("reviewForm")?.addEventListener("submit",submitReview);
   byId("sendOrder")?.addEventListener("click",submitOrder);
-  byId("openCart")?.addEventListener("click",openCart);
-  byId("closeCart")?.addEventListener("click",closeCart);
-  byId("overlay")?.addEventListener("click",closeCart);
  }catch(e){console.error(e);const target=document.getElementById("products");if(target)target.innerHTML="<p>Ponuda trenutno nije dostupna. Pokušajte ponovo kasnije.</p>";}
 }
 function applyHomepageLayout(config){
@@ -125,6 +123,7 @@ function updateCart(){
  const shippingNode=document.getElementById("shipping");if(shippingNode)shippingNode.textContent=shipping===0&&free>0?txt("freeShippingLabel","Besplatno"):money(shipping);
  const discount=appliedCoupon?Number(appliedCoupon.discount)||0:0;
  const discountNode=document.getElementById("couponDiscountLine");if(discountNode)discountNode.textContent=discount?("-"+money(discount)):"";
+ const discountRow=document.getElementById("couponDiscountRow");if(discountRow)discountRow.hidden=!discount;
  const totalNode=document.getElementById("grandTotal");if(totalNode)totalNode.textContent=unknown?txt("priceToConfirmLabel","Cijena se potvrđuje"):money(Math.max(0,subtotal-discount)+shipping);
 }
 function removeCartItem(index){cart.splice(index,1);saveCart();}
