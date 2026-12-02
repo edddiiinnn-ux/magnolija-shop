@@ -148,7 +148,8 @@ async function staticFile(path,request){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const upstream=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath,{headers:{accept:request.headers.get("accept")||"*/*"},cf:isCodeAsset?{cacheTtl:0}:{cacheTtl:120,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
- const headers=new Headers(upstream.headers);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isCodeAsset?"no-store":"public, max-age=120");headers.set("x-content-type-options","nosniff");
+ const headers=new Headers(upstream.headers);
+ headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("x-frame-options");headers.delete("cross-origin-resource-policy");const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isCodeAsset?"no-store":"public, max-age=120");headers.set("x-content-type-options","nosniff");
  return new Response(upstream.body,{status:upstream.status,headers});
 }
 
