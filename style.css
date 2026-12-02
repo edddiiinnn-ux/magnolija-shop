@@ -276,3 +276,13 @@
 .modal-close{position:absolute;z-index:3;top:12px;right:12px;display:grid;place-items:center;width:38px;height:38px;border:1px solid #e2d7ce;border-radius:50%;background:#fffdf9;color:#4a433c;font:26px/1 "DM Sans",sans-serif;cursor:pointer;box-shadow:0 3px 14px #251b1518}
 .modal-close:hover{background:#29392e;color:#fff;border-color:#29392e}
 .modal-close:focus-visible{outline:2px solid #b78373;outline-offset:3px}
+
+
+/* Clearer cart and checkout controls */
+.checkout-guidance{margin:0 0 14px;padding:12px 14px;background:#f4eee8;border-left:2px solid #b78b7d;color:#62594f;font-size:11px;line-height:1.65}
+.cart-quantity{display:inline-flex;align-items:center;gap:9px;margin-top:8px;border:1px solid #e7ddd5;padding:3px 7px;background:#fff}
+.cart-quantity button{width:25px;height:25px;border:0;background:#f4eee8;color:#354438;font-size:17px;cursor:pointer}
+.cart-quantity b{min-width:14px;text-align:center;font-size:11px}
+.cart-row>span{min-width:0}
+.cart-row>button{white-space:nowrap}
+@media(max-width:480px){.cart-row{gap:8px}.checkout-guidance{font-size:10px}}
