@@ -5,13 +5,13 @@ media:
 
 content:
   - name: products
-    label: Proizvodi
+    label: Proizvodi i katalog
     type: file
     path: data/products.json
     list: true
     fields:
       - name: id
-        label: Interni ID (bez razmaka)
+        label: Interni ID (jedinstven, bez razmaka)
         type: string
         required: true
       - name: name
@@ -21,84 +21,132 @@ content:
       - name: category
         label: Kategorija
         type: string
+        required: true
       - name: description
         label: Opis proizvoda
         type: text
       - name: price
         label: Cijena u KM (0 = cijena na upit)
         type: number
+      - name: oldPrice
+        label: Prethodna cijena (opcionalno)
+        type: number
       - name: image
-        label: Fotografija proizvoda
+        label: Glavna fotografija
         type: image
+      - name: imageAlt
+        label: Opis fotografije za SEO
+        type: string
+      - name: badge
+        label: Oznaka (Novo, Bestseller...)
+        type: string
       - name: featured
-        label: Istaknut na početnoj
+        label: Izdvojen proizvod
         type: boolean
+      - name: sortOrder
+        label: Redoslijed (manji broj = prvi)
+        type: number
       - name: available
         label: Prikazuj proizvod
         type: boolean
 
   - name: settings
-    label: Podaci trgovine i kontakt
+    label: Trgovina, kontakt i dostava
     type: file
     path: data/settings.json
     fields:
       - name: shopName
         label: Naziv trgovine
         type: string
-        required: true
       - name: tagline
-        label: Slogan trgovine
+        label: Slogan
         type: string
+      - name: logo
+        label: Logo trgovine
+        type: image
       - name: phone
         label: Telefon
         type: string
       - name: whatsapp
         label: WhatsApp broj (387...)
         type: string
+      - name: email
+        label: E-mail
+        type: string
+      - name: address
+        label: Adresa / lokacija
+        type: string
+      - name: businessHours
+        label: Radno vrijeme
+        type: string
       - name: shipping
         label: Cijena dostave u KM
         type: number
-      - name: facebook
-        label: Facebook stranica
-        type: string
+      - name: freeShippingFrom
+        label: Besplatna dostava od (0 = isključeno)
+        type: number
       - name: delivery
-        label: Područje dostave / kratka informacija
+        label: Područje i uslovi dostave
+        type: text
+      - name: currency
+        label: Oznaka valute
+        type: string
+      - name: facebook
+        label: Facebook link
+        type: string
+      - name: instagram
+        label: Instagram link
+        type: string
+      - name: tiktok
+        label: TikTok link
         type: string
 
   - name: homepage
-    label: Početna stranica i SEO
+    label: Početna, tekstovi, korpa i SEO
     type: file
     path: data/content.json
     fields:
       - name: announcement
-        label: Tekst iznad zaglavlja
+        label: Gornja traka
+        type: string
+      - name: navProducts
+        label: Meni – ponuda
+        type: string
+      - name: navAbout
+        label: Meni – o nama
+        type: string
+      - name: navDelivery
+        label: Meni – dostava
+        type: string
+      - name: cartButton
+        label: Dugme korpa
         type: string
       - name: heroEyebrow
-        label: Naslov iznad glavnog naslova
+        label: Glavna sekcija – mali naslov
         type: string
       - name: heroTitleFirst
         label: Glavni naslov – prvi red
         type: string
       - name: heroTitleSecond
-        label: Glavni naslov – naglašeni drugi red
+        label: Glavni naslov – drugi red
         type: string
       - name: heroDescription
-        label: Opis početne stranice
+        label: Glavni opis
         type: text
       - name: heroButton
-        label: Tekst glavnog dugmeta
+        label: Glavno dugme
         type: string
       - name: heroNote
-        label: Kratka poruka ispod dugmeta
+        label: Poruka ispod dugmeta
         type: string
       - name: heroImage
         label: Glavna fotografija
         type: image
       - name: heroImageAlt
-        label: Opis glavne fotografije (SEO)
+        label: SEO opis fotografije
         type: string
       - name: heroPhotoTag
-        label: Natpis preko fotografije
+        label: Natpis na fotografiji
         type: string
       - name: introEyebrow
         label: O nama – mali naslov
@@ -107,7 +155,7 @@ content:
         label: O nama – naslov prvi dio
         type: string
       - name: introTitleSecond
-        label: O nama – naglašeni dio naslova
+        label: O nama – naslov drugi dio
         type: string
       - name: introText
         label: O nama – tekst
@@ -116,11 +164,38 @@ content:
         label: Ponuda – mali naslov
         type: string
       - name: productsTitle
-        label: Naslov sekcije proizvoda
+        label: Ponuda – glavni naslov
         type: string
       - name: productsSideText
-        label: Tekst pored naslova ponude
+        label: Ponuda – dodatni tekst
         type: text
+      - name: filterAll
+        label: Filter – svi proizvodi
+        type: string
+      - name: sortDefault
+        label: Sortiranje – preporučeno
+        type: string
+      - name: sortPriceAsc
+        label: Sortiranje – cijena niža
+        type: string
+      - name: sortPriceDesc
+        label: Sortiranje – cijena viša
+        type: string
+      - name: sortName
+        label: Sortiranje – naziv
+        type: string
+      - name: productAddButton
+        label: Dugme dodaj u korpu
+        type: string
+      - name: productPriceOnRequest
+        label: Tekst cijena na upit
+        type: string
+      - name: productFeaturedLabel
+        label: Oznaka izdvojenog
+        type: string
+      - name: noProductsText
+        label: Poruka kada nema proizvoda
+        type: string
       - name: deliveryEyebrow
         label: Dostava – mali naslov
         type: string
@@ -128,20 +203,116 @@ content:
         label: Dostava – naslov prvi red
         type: string
       - name: deliveryTitleSecond
-        label: Dostava – naglašeni drugi red
+        label: Dostava – naslov drugi red
         type: string
       - name: deliveryText
-        label: Tekst o dostavi
+        label: Dostava – opis
         type: text
       - name: deliveryButton
-        label: Tekst dugmeta za kontakt
+        label: Dostava – dugme
         type: string
       - name: footerTagline
-        label: Tekst u podnožju stranice
+        label: Footer – slogan
+        type: string
+      - name: footerFacebookLabel
+        label: Footer – Facebook
+        type: string
+      - name: footerInstagramLabel
+        label: Footer – Instagram
+        type: string
+      - name: footerWhatsappLabel
+        label: Footer – WhatsApp
+        type: string
+      - name: cartTitle
+        label: Korpa – naslov
+        type: string
+      - name: cartEmptyTitle
+        label: Korpa – prazna naslov
+        type: string
+      - name: cartEmptyText
+        label: Korpa – prazna poruka
+        type: text
+      - name: subtotalLabel
+        label: Korpa – ukupno proizvodi
+        type: string
+      - name: shippingLabel
+        label: Korpa – dostava
+        type: string
+      - name: nameLabel
+        label: Narudžba – ime
+        type: string
+      - name: namePlaceholder
+        label: Narudžba – unos imena
+        type: string
+      - name: addressLabel
+        label: Narudžba – adresa
+        type: string
+      - name: addressPlaceholder
+        label: Narudžba – unos adrese
+        type: string
+      - name: phoneLabel
+        label: Narudžba – telefon
+        type: string
+      - name: phonePlaceholder
+        label: Narudžba – unos telefona
+        type: string
+      - name: dedicationLabel
+        label: Narudžba – posveta
+        type: string
+      - name: dedicationPlaceholder
+        label: Narudžba – unos posvete
+        type: string
+      - name: sendOrderButton
+        label: Narudžba – dugme slanja
+        type: string
+      - name: checkoutNote
+        label: Narudžba – napomena
+        type: text
+      - name: emptyCartAlert
+        label: Poruka – prazna korpa
+        type: string
+      - name: requiredFieldsAlert
+        label: Poruka – obavezna polja
+        type: string
+      - name: removeItemLabel
+        label: Dugme ukloni stavku
+        type: string
+      - name: freeShippingLabel
+        label: Besplatna dostava – oznaka
+        type: string
+      - name: orderTitle
+        label: Narudžba – naslov poruke
+        type: string
+      - name: orderName
+        label: Narudžba – ime u poruci
+        type: string
+      - name: orderAddress
+        label: Narudžba – adresa u poruci
+        type: string
+      - name: orderPhone
+        label: Narudžba – telefon u poruci
+        type: string
+      - name: orderProducts
+        label: Narudžba – proizvodi u poruci
+        type: string
+      - name: orderShipping
+        label: Narudžba – dostava u poruci
+        type: string
+      - name: orderSubtotal
+        label: Narudžba – ukupno u poruci
+        type: string
+      - name: orderDedication
+        label: Narudžba – posveta u poruci
+        type: string
+      - name: orderNoDedication
+        label: Narudžba – bez posvete
+        type: string
+      - name: orderConfirmation
+        label: Narudžba – završna poruka
         type: string
       - name: seoTitle
-        label: SEO naslov stranice
+        label: SEO – naslov stranice
         type: string
       - name: seoDescription
-        label: SEO opis stranice
+        label: SEO – opis stranice
         type: text
