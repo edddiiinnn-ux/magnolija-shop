@@ -304,3 +304,11 @@
 .dashboard-shortcut-grid button:hover{background:#f1e9e1;border-color:#cdb9a9}
 @media(max-width:850px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.dashboard-kpi{padding:15px}.dashboard-kpi strong{font-size:23px}.dashboard-card{padding:15px}.dashboard-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-card-head{align-items:flex-start}}
+
+/* Order management workbench */
+.order-workbench{background:#fff;border:1px solid var(--line);padding:16px 18px;margin:0 0 14px}
+.order-filter-row{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:10px}
+.order-filter-row input,.order-filter-row select{width:100%;min-width:0;padding:13px 14px;border:1px solid var(--line);background:#fff;color:var(--ink);font:12px "DM Sans",sans-serif}
+.order-summary{display:flex;gap:22px;flex-wrap:wrap;padding-top:13px;color:var(--muted);font-size:10px}
+.order-summary strong{color:var(--green);font-size:12px}
+@media(max-width:600px){.order-filter-row{grid-template-columns:1fr}.order-summary{gap:9px 16px}}
