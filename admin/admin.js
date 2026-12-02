@@ -211,6 +211,15 @@ document.querySelectorAll(".save-json").forEach(btn=>btn.onclick=async()=>{
 async function loadOrders(){
  state.orders=await api("orders");renderOrders();updateStats();
 }
+function printOrder(id){
+ const o=(state.orders||[]).find(item=>item.id===id);if(!o)return;
+ const c=o.customer||{},delivery=c.delivery||{},gift=c.gift||{};
+ const rows=(o.items||[]).map(item=>"<tr><td>"+esc(item.name)+(item.variantName?" · "+esc(item.variantName):"")+"</td><td>"+esc(item.qty)+"</td><td>"+(item.unitPrice===null?"Na upit":money(item.unitPrice*item.qty))+"</td></tr>").join("");
+ const w=window.open("","_blank","width=820,height=900");
+ if(!w){showStatus("Pregled štampe je blokiran. Dozvolite iskačuće prozore za administraciju.",true);return;}
+ const page=`<!doctype html><html lang="bs"><head><meta charset="utf-8"><title>Narudžba ${esc(o.id.slice(0,8))} | Magnolija</title><style>body{font:14px Arial,sans-serif;color:#292929;max-width:760px;margin:35px auto;padding:0 20px}h1{font:26px Georgia,serif;color:#29392e;margin-bottom:4px}.muted{color:#777;font-size:12px}.head{display:flex;justify-content:space-between;border-bottom:2px solid #29392e;padding-bottom:18px}.block{margin:22px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}h2{font-size:15px;margin:0 0 8px}p{line-height:1.55;margin:3px 0}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #ddd;font-size:12px}th{background:#f5f1ec}.total{text-align:right;font-weight:bold;font-size:18px;margin-top:18px}.note{padding:12px;background:#f7f3ee;margin-top:14px;white-space:pre-wrap}@media print{body{margin:0 auto}}</style></head><body><div class="head"><div><h1>Cvjećara Magnolija</h1><div class="muted">Narudžba za pripremu i dostavu</div></div><div style="text-align:right"><strong>#${esc(o.id.slice(0,8).toUpperCase())}</strong><p>${esc(new Date(o.createdAt).toLocaleString("bs-BA"))}</p><p>Status: ${esc(o.status||"Novo")}</p></div></div><div class="grid block"><div><h2>Podaci kupca</h2><p>${esc(c.name||"")}</p><p>${esc(c.phone||"")}</p><p>${esc(c.email||"")}</p><p>${esc(c.address||"")}</p></div><div><h2>Dostava i primalac</h2><p>${esc(delivery.date||"Po dogovoru")} ${esc(delivery.label||"")}</p><p>Primalac: ${esc(gift.recipientName||c.recipientName||"Nije naveden")}</p><p>Telefon: ${esc(gift.recipientPhone||c.recipientPhone||"Nije naveden")}</p><p>${(gift.anonymous||c.senderAnonymous)?"Anonimni pošiljalac":""}</p></div></div><div class="block"><h2>Proizvodi</h2><table><thead><tr><th>Proizvod</th><th>Količina</th><th>Iznos</th></tr></thead><tbody>${rows}</tbody></table><p class="muted">Plaćanje: ${esc(o.paymentMethod||"Pouzećem")}</p><p class="muted">Dostava: ${money(o.shipping)} · Popust: ${money(c.discount||0)}</p><div class="total">Ukupno: ${o.total===null?"Potvrđuje se":money(o.total)}</div></div>${gift.message?`<div class="note"><strong>Poruka za čestitku:</strong><br>${esc(gift.message)}</div>`:""}${o.dedication?`<div class="note"><strong>Napomena:</strong><br>${esc(o.dedication)}</div>`:""}<p class="muted" style="margin-top:28px">Hvala što ste odabrali Cvjećaru Magnolija.</p><script>window.onload=()=>window.print();</script></body></html>`;
+ w.document.open();w.document.write(page);w.document.close();
+}
 function renderOrders(){
  const box=$("orderList"),query=($("orderSearch")?.value||"").trim().toLocaleLowerCase("bs");
  const statusFilter=$("orderStatusFilter")?.value||"all";
@@ -244,8 +253,9 @@ function renderOrders(){
    o.customer?.email?"E-mail: "+esc(o.customer.email):"",
    o.dedication?"Napomena: "+esc(o.dedication):""
   ].filter(Boolean).join("<br>");
-  return '<article class="order-card"><div><span class="order-meta">'+new Date(o.createdAt).toLocaleString("bs-BA")+' · #'+esc(o.id.slice(0,8))+'</span><h3>'+esc(o.customer?.name)+' · '+esc(o.customer?.phone)+'</h3><p>'+esc(o.customer?.address)+'</p><div class="order-details">'+details+'</div></div><div class="order-actions"><select aria-label="Status narudžbe" data-order="'+esc(o.id)+'">'+["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"].map(s=>'<option '+(s===o.status?"selected":"")+'>'+s+'</option>').join("")+'</select></div></article>';
+  return '<article class="order-card"><div><span class="order-meta">'+new Date(o.createdAt).toLocaleString("bs-BA")+' · #'+esc(o.id.slice(0,8))+'</span><h3>'+esc(o.customer?.name)+' · '+esc(o.customer?.phone)+'</h3><p>'+esc(o.customer?.address)+'</p><div class="order-details">'+details+'</div></div><div class="order-actions"><button type="button" class="small-btn" data-print-order="'+esc(o.id)+'">Štampaj</button><select aria-label="Status narudžbe" data-order="'+esc(o.id)+'">'+["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"].map(s=>'<option '+(s===o.status?"selected":"")+'>'+s+'</option>').join("")+'</select></div></article>';
  }).join("");
+ box.querySelectorAll("[data-print-order]").forEach(button=>button.addEventListener("click",()=>printOrder(button.dataset.printOrder)));
  box.querySelectorAll("[data-order]").forEach(sel=>sel.onchange=async()=>{
   const previous=state.orders.find(o=>o.id===sel.dataset.order)?.status;
   sel.disabled=true;
