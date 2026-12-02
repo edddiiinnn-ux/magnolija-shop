@@ -1,7 +1,7 @@
 
 
 const $ = (id) => document.getElementById(id);
-const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews"];
+const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads"];
 const state = { data:{}, orders:[], tab:"products", search:"", filter:"all" };
 const DEFAULT_SETTINGS={googleAnalyticsId:"",googleSiteVerification:"",email:"edddiiinnn@gmail.com",notificationEmail:"edddiiinnn@gmail.com",registeredBusinessName:"Trgovinska radnja Cvjećara \"Magnolija\"",businessOwner:"Imamović Sedina",businessAddress:"Ismeta Mujezinovića 39, Tuzla",businessJib:"4312136900001",companyProfileUrl:"https://www.companywall.ba/firma/trgovinska-radnja-cvjecara-magnolija-vl-imamovic-sedina-tuzla/MMx6Nj05q",mapsUrl:"https://www.google.com/maps/place/Cvjecara+Magnolija/@44.5325081,18.7043986,17z/",deliveryPriceTuzla:7,deliveryPriceOther:15};
 
@@ -319,7 +319,7 @@ function exportOrders(){
 async function backupAll(){
   try{
    await loadOrders();
-   const backup={app:"Magnolija CMS",version:2,createdAt:new Date().toISOString(),data:{...state.data},orderArchive:state.orders||[],notes:["Kopija sadrži CMS postavke i arhivu narudžbi.","Fotografije iz biblioteke medija ostaju na serverskoj pohrani; u kopiji su sačuvane njihove putanje.","Vraćanje kopije obnavlja CMS sadržaj, ali ne prepisuje historiju narudžbi."]};
+   const backup={app:"Magnolija CMS",version:2,createdAt:new Date().toISOString(),data:{...state.data},orderArchive:state.orders||[],notes:["Kopija sadrži sve uređive CMS podatke, uključujući katalog, postavke, kategorije, izgled, prodajne postavke, promocije, kolekcije, recenzije i upite kupaca, kao i arhivu narudžbi.","Fotografije iz biblioteke medija ostaju na serverskoj pohrani; u kopiji su sačuvane njihove putanje.","Vraćanje kopije obnavlja uređive CMS podatke. Historija narudžbi se ne prepisuje; arhiva narudžbi u kopiji služi za pregled i čuvanje."]};
    downloadFile("magnolija-sigurnosna-kopija.json",JSON.stringify(backup,null,2),"application/json");
    showStatus("Sigurnosna kopija preuzeta je zajedno s arhivom narudžbi.");
   }catch(e){showStatus(e.message,true);}
@@ -327,10 +327,10 @@ async function backupAll(){
 
 async function restoreBackup(file){
  if(!file)return;
- if(!confirm("Uvoz će zamijeniti trenutno sačuvane proizvode, postavke, tekstove, stranice i galeriju. Nastaviti?"))return;
+ if(!confirm("Uvoz će zamijeniti sve uređive CMS podatke: proizvode, postavke, kategorije, izgled, prodajne postavke, promocije, kolekcije, recenzije i upite kupaca. Historija narudžbi neće biti izmijenjena. Nastaviti?"))return;
  try{const parsed=JSON.parse(await file.text()),data=parsed.data||parsed;
   for(const resource of resources){if(data[resource]===undefined)continue;await api(resource,"PUT",data[resource]);state.data[resource]=data[resource];}
-  renderProducts();renderJsonForm("settings");renderJsonForm("content");renderJsonForm("pages");renderGallery();updateStats();showStatus("Sigurnosna kopija je uspješno vraćena.");
+  renderProducts();renderJsonForm("settings");renderJsonForm("content");renderJsonForm("pages");renderGallery();updateStats();showStatus("Sigurnosna kopija je vraćena. Osvježavam administraciju…");setTimeout(()=>location.reload(),700);
  }catch(e){showStatus("Uvoz nije uspio: "+e.message,true);}
 }
 
