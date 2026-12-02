@@ -51,8 +51,8 @@
   "phonePlaceholder": "Broj telefona",
   "dedicationLabel": "Posveta uz cvijeće",
   "dedicationPlaceholder": "Napišite poruku koju želite da priložimo…",
-  "sendOrderButton": "Potvrdi narudžbu – plaćanje pouzećem",
-  "checkoutNote": "Plaćanje pouzećem: gotovinom prilikom preuzimanja. Nakon slanja narudžbe sačekajte potvrdu cvjećare.",
+  "sendOrderButton": "Pošalji narudžbu putem WhatsAppa – pouzeće",
+  "checkoutNote": "Plaćanje pouzećem: gotovinom prilikom preuzimanja. WhatsApp će otvoriti pripremljenu narudžbu; potrebno je pritisnuti Pošalji.",
   "emptyCartAlert": "Vaša korpa je prazna.",
   "requiredFieldsAlert": "Molimo unesite ime i prezime, adresu za dostavu i broj telefona.",
   "removeItemLabel": "Ukloni",
@@ -66,7 +66,7 @@
   "orderSubtotal": "Ukupno proizvodi",
   "orderDedication": "Posveta",
   "orderNoDedication": "Nije navedena",
-  "orderConfirmation": "Molim potvrdu narudžbe i konačne cijene.",
+  "orderConfirmation": "Molim potvrdu dostupnosti proizvoda i termina dostave.",
   "seoTitle": "Cvjećara Magnolija | Cvijeće za posebne trenutke",
   "seoDescription": "Cvjećara Magnolija – pažljivo pripremljeni buketi, cvjetni boxevi i aranžmani. Dostava širom Bosne i Hercegovine.",
   "grandTotalLabel": "Ukupno za plaćanje pouzećem",
@@ -79,5 +79,6 @@
   "orderSubmittedMessage": "Hvala! Vaša narudžba je zaprimljena. Cvjećara Magnolija će vas kontaktirati radi potvrde.",
   "orderFailedMessage": "Narudžbu trenutno nije moguće poslati. Pokušajte ponovo ili nas kontaktirajte putem WhatsAppa.",
   "sendingOrderLabel": "Slanje narudžbe…",
-  "orderMissingPriceMessage": "Za proizvode označene cijenom na upit, konačan iznos potvrđujemo prije dostave."
+  "orderMissingPriceMessage": "Za proizvode označene cijenom na upit, konačan iznos potvrđujemo prije dostave.",
+  "whatsappHandoffMessage": "Otvoren je WhatsApp s pripremljenom narudžbom. Pritisnite POŠALJI u WhatsAppu da biste je poslali cvjećari."
 }
