@@ -4,6 +4,7 @@ const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno"
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
+const isBouquetProduct = product => { const category=String(product?.category||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs"); const name=String(product?.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs"); return category==="buketi"||category==="ruze"||category.includes("buket za")||category.includes("vjencani buket")||name.includes("buket"); };
 const htmlSafe=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 async function sendTransactionalEmail(env,{to,subject,text,html}){
  if(!env.RESEND_API_KEY||!env.EMAIL_FROM||!to)return false;
@@ -129,7 +130,7 @@ async function api(request,env,url,ctx){
   return json({date,slots:availability});
  }
  if(url.pathname==="/api/coupons/validate"&&request.method==="POST"){
-  const body=await request.json(),code=clean(body.code,40).toUpperCase(),subtotal=Math.max(0,Number(body.subtotal)||0);
+  const body=await request.json(),code=clean(body.code,40).toUpperCase(),subtotal=Math.max(0,Number(body.subtotal)||0),eligibleSubtotal=Math.max(0,Number(body.eligibleSubtotal)||0);
   if(!code)return json({error:"Unesite promotivni kod."},400);
   const coupons=await readResource(env,"coupons"),now=new Date().toISOString();
   const coupon=(Array.isArray(coupons)?coupons:[]).find(x=>String(x.code||"").toUpperCase()===code&&x.active!==false);
@@ -137,9 +138,11 @@ async function api(request,env,url,ctx){
   if(coupon.startsAt&&now<coupon.startsAt)return json({error:"Promotivni kod još nije aktivan."},400);
   if(coupon.endsAt&&now>coupon.endsAt)return json({error:"Promotivni kod je istekao."},400);
   if(Number(coupon.usageLimit)>0&&Number(coupon.usedCount||0)>=Number(coupon.usageLimit))return json({error:"Promotivni kod je dostigao maksimalan broj korištenja."},400);
-  if(subtotal<Number(coupon.minSubtotal||0))return json({error:"Minimalni iznos za ovaj kod je "+Number(coupon.minSubtotal||0)+" KM."},400);
-  const discount=coupon.type==="fixed"?Math.min(subtotal,Math.max(0,Number(coupon.value)||0)):Math.min(subtotal,subtotal*Math.min(100,Math.max(0,Number(coupon.value)||0))/100);
-  return json({ok:true,code,type:coupon.type,value:Number(coupon.value)||0,discount:Math.round(discount*100)/100});
+  const discountBase=coupon.type==="bouquet_percent"?eligibleSubtotal:subtotal;
+  if(coupon.type==="bouquet_percent"&&eligibleSubtotal<=0)return json({error:"Kod MAGNOLIJA10 važi samo za bukete."},400);
+  if(discountBase<Number(coupon.minSubtotal||0))return json({error:"Minimalni iznos za ovaj kod je "+Number(coupon.minSubtotal||0)+" KM."},400);
+  const discount=coupon.type==="fixed"?Math.min(discountBase,Math.max(0,Number(coupon.value)||0)):Math.min(discountBase,discountBase*Math.min(100,Math.max(0,Number(coupon.value)||0))/100);
+    return json({ok:true,code,type:coupon.type,value:Number(coupon.value)||0,discount:Math.round(discount*100)/100});
  }
  if(url.pathname==="/api/orders"&&request.method==="POST"){
   const body=await request.json();
@@ -170,9 +173,10 @@ async function api(request,env,url,ctx){
    const extrasPrice=extras.reduce((sum,x)=>sum+x.unitPrice,0);
    const unitPrice=basePrice===null?null:basePrice+extrasPrice;
    const rawCost=variant&&variant.costPrice!==null&&variant.costPrice!==undefined?variant.costPrice:p.costPrice;const baseCost=rawCost===null||rawCost===undefined||rawCost===""?null:Math.max(0,Number(rawCost)||0);const extrasCostMissing=extras.some(x=>x.unitCost===null);const unitCost=baseCost===null||extrasCostMissing?null:baseCost+extras.reduce((sum,x)=>sum+(Number(x.unitCost)||0),0);
-   items.push({id:p.id,name:clean(p.name,160),qty,variantId:variant?.id||null,variantName:variant?clean(variant.name,100):"",extras,unitPrice,unitCost,image:clean(p.image,500)});
+   items.push({id:p.id,name:clean(p.name,160),category:clean(p.category,120),qty,variantId:variant?.id||null,variantName:variant?clean(variant.name,100):"",extras,unitPrice,unitCost,image:clean(p.image,500)});
   }
   const subtotal=items.every(x=>x.unitPrice!==null)?items.reduce((s,x)=>s+x.unitPrice*x.qty,0):null;
+  const eligibleSubtotal=items.filter(isBouquetProduct).reduce((sum,item)=>sum+(Number(item.unitPrice)||0)*item.qty,0);
   const couponCode=clean(body.couponCode,40).toUpperCase();
   let appliedCoupon=null,discount=0;
   if(couponCode){
@@ -183,10 +187,12 @@ async function api(request,env,url,ctx){
    if(coupon.startsAt&&now<coupon.startsAt)return json({error:"Promotivni kod još nije aktivan."},400);
    if(coupon.endsAt&&now>coupon.endsAt)return json({error:"Promotivni kod je istekao."},400);
    if(Number(coupon.usageLimit)>0&&Number(coupon.usedCount||0)>=Number(coupon.usageLimit))return json({error:"Promotivni kod je dostigao maksimalan broj korištenja."},400);
-   if(subtotal<Number(coupon.minSubtotal||0))return json({error:"Minimalni iznos za ovaj kod je "+Number(coupon.minSubtotal||0)+" KM."},400);
-   discount=coupon.type==="fixed"?Math.min(subtotal,Math.max(0,Number(coupon.value)||0)):Math.min(subtotal,subtotal*Math.min(100,Math.max(0,Number(coupon.value)||0))/100);
+   const discountBase=coupon.type==="bouquet_percent"?eligibleSubtotal:subtotal;
+   if(coupon.type==="bouquet_percent"&&eligibleSubtotal<=0)return json({error:"Kod MAGNOLIJA10 važi samo za bukete."},400);
+   if(discountBase<Number(coupon.minSubtotal||0))return json({error:"Minimalni iznos za ovaj kod je "+Number(coupon.minSubtotal||0)+" KM."},400);
+   discount=coupon.type==="fixed"?Math.min(discountBase,Math.max(0,Number(coupon.value)||0)):Math.min(discountBase,discountBase*Math.min(100,Math.max(0,Number(coupon.value)||0))/100);
    discount=Math.round(discount*100)/100;
-   appliedCoupon={code:couponCode,type:coupon.type,value:Number(coupon.value)||0,discount};
+      appliedCoupon={code:couponCode,type:coupon.type,value:Number(coupon.value)||0,discount};
   }
   const deliveryDate=clean(body.deliveryDate,10),slotId=clean(body.deliverySlot,40);
   let delivery={date:deliveryDate,slotId,label:""};
@@ -414,13 +420,14 @@ async function staticFile(path,request){
 
 export default {async fetch(request,env,ctx){
  const url=new URL(request.url);
+ if(url.hostname==="www.cvjecaramagnolija.com")return Response.redirect("https://cvjecaramagnolija.com"+url.pathname+url.search,301);
  if(url.pathname==="/robots.txt"){
-  const body="User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nSitemap: "+url.origin+"/sitemap.xml\n";
+  const body="User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nSitemap: https://cvjecaramagnolija.com/sitemap.xml\n";
   return new Response(body,{headers:{"content-type":"text/plain; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
  if(url.pathname==="/sitemap.xml"){
   const paths=["/","/about.html","/delivery.html","/gallery.html","/services.html","/terms.html"];
-  const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map((path,index)=>'<url><loc>'+url.origin+path+'</loc><changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority></url>').join("")+'</urlset>';
+  const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map((path,index)=>'<url><loc>https://cvjecaramagnolija.com'+path+'</loc><changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority></url>').join("")+'</urlset>';
   return new Response(body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
  if(url.pathname==="/admin"||url.pathname==="/admin/"){
