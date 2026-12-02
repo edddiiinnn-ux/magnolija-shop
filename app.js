@@ -36,6 +36,7 @@ function applyHomepageLayout(config){
   const el=document.querySelector(selector);if(!el)continue;
   const section=config.sections?.[key]||{};
   el.hidden=section.visible===false;
+  el.dataset.template=String(section.template||({hero:"split",intro:"centered",products:"grid-4",banner:"split"}[key]||""));
   if(/^#[0-9a-f]{6}$/i.test(section.background||""))el.style.backgroundColor=section.background;
   const top=Number(section.paddingTop),bottom=Number(section.paddingBottom);
   if(Number.isFinite(top)&&top>=0&&top<=200)el.style.paddingTop=top+"px";
