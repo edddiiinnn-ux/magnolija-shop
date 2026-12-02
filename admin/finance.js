@@ -16,7 +16,7 @@ async function load(){
    const orderItems=Array.isArray(order.items)?order.items:[];
    const grossItems=orderItems.reduce((s,i)=>s+(Number(i.unitPrice)||0)*Number(i.qty||0),0);const orderRevenue=Number(order.subtotal??grossItems)-Number(order.customer?.discount||0);const discountFactor=grossItems>0?Math.max(0,orderRevenue)/grossItems:1;
    revenue+=Math.max(0,orderRevenue);
-   const hasCosts=orderItems.every(i=>i.unitCost!==null&&i.unitCost!==undefined&&Number.isFinite(Number(i.unitCost)));
+   const hasCosts=orderItems.every(i=>i.unitPrice!==null&&i.unitPrice!==undefined&&Number.isFinite(Number(i.unitPrice))&&i.unitCost!==null&&i.unitCost!==undefined&&Number.isFinite(Number(i.unitCost)));
    if(hasCosts)knownOrders++;else missingOrders++;
    for(const item of orderItems){
     const q=Math.max(0,Number(item.qty)||0),sales=Math.max(0,Number(item.unitPrice)||0)*q*discountFactor,cogs=hasCosts?Math.max(0,Number(item.unitCost)||0)*q:null;
