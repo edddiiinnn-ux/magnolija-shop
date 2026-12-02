@@ -53,7 +53,7 @@ async function loadAll(){
  state.data.settings={...DEFAULT_SETTINGS,taglineEn:"",...(state.data.settings||{})};
  state.data.content={...DEFAULT_CONTENT_EN,...(state.data.content||{})};
  state.data.pages={...DEFAULT_PAGES_EN,...(state.data.pages||{})};
- renderProducts(); renderJsonForm("settings"); renderJsonForm("content"); renderJsonForm("pages"); renderGallery();
+ renderProducts(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm"); renderJsonForm("content"); renderJsonForm("pages"); renderGallery();
  await loadOrders();
 }
 function switchTab(tab){
@@ -175,8 +175,8 @@ async function uploadImage(file){
  const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:JSON.stringify({contentType:optimized.type,base64})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||"Fotografija nije sačuvana.");return data.url;
 }
-function renderJsonForm(resource){
- const box=$(resource+"Form"),data=state.data[resource]||{};
+function renderJsonForm(resource,targetId=null){
+ const box=$(targetId||resource+"Form"),data=state.data[resource]||{};
  box.innerHTML=Object.entries(data).map(([key,value])=>{
   const label=labels[key]||key;
   if(typeof value==="boolean")return `<div class="field"><label class="checkline"><input type="checkbox" data-key="${esc(key)}" ${value?"checked":""}> ${esc(label)}</label></div>`;
@@ -186,7 +186,7 @@ function renderJsonForm(resource){
 }
 document.querySelectorAll(".save-json").forEach(btn=>btn.onclick=async()=>{
  const resource=btn.dataset.resource,data={...state.data[resource]};
- $(resource+"Form").querySelectorAll("[data-key]").forEach(el=>{const key=el.dataset.key;if(typeof data[key]==="boolean")data[key]=el.checked;else if(typeof data[key]==="number")data[key]=Number(el.value)||0;else data[key]=el.value;});
+ $(btn.dataset.form||resource+"Form").querySelectorAll("[data-key]").forEach(el=>{const key=el.dataset.key;if(typeof data[key]==="boolean")data[key]=el.checked;else if(typeof data[key]==="number")data[key]=Number(el.value)||0;else data[key]=el.value;});
  try{await api(resource,"PUT",data);state.data[resource]=data;showStatus("Izmjene su sačuvane.");}catch(e){showStatus(e.message,true);}
 });
 async function loadOrders(){
