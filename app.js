@@ -138,6 +138,12 @@ async function init(){
   document.title=txt("seoTitle",settings.shopName||"Cvjećara Magnolija");const desc=document.getElementById("seoDescription");if(desc)desc.content=txt("seoDescription","");updateShareMetadata();
   const sort=document.getElementById("productSort");if(sort){sort.onchange=()=>{sortMode=sort.value;renderProducts();};}
   const byId=id=>document.getElementById(id);
+  const giftCategory=categories.find(c=>String(c.name||"").toLocaleLowerCase("bs")==="gift box & pokloni");
+  const giftNav=byId("navGiftBox");
+  if(giftNav){
+   giftNav.hidden=!giftCategory;
+   giftNav.onclick=event=>{event.preventDefault();if(!giftCategory)return;activeCategory=giftCategory.name;collectionProductFilter=null;renderFilters();renderProducts();byId("ponuda")?.scrollIntoView({behavior:"smooth"});};
+  }
   if(byId("customerName"))byId("customerName").placeholder=txt("namePlaceholder","Vaše ime");
   if(byId("customerAddress"))byId("customerAddress").placeholder=txt("addressPlaceholder","Ulica, broj, grad");
   if(byId("customerPhone"))byId("customerPhone").placeholder=txt("phonePlaceholder","Broj telefona");
