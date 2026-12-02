@@ -54,8 +54,7 @@ function removeItem(id){cart=cart.filter(x=>x.id!==id);saveCart();}
 function openCart(){document.getElementById("cartPanel").classList.add("open");document.getElementById("overlay").classList.add("show");}
 function closeCart(){document.getElementById("cartPanel").classList.remove("open");document.getElementById("overlay").classList.remove("show");}
 document.getElementById("openCart").onclick=openCart;document.getElementById("closeCart").onclick=closeCart;document.getElementById("overlay").onclick=closeCart;
-document.getElementById("sendOrder").onclick=async()=>{
- if(orderSending)return;
+document.getElementById("sendOrder").onclick=()=>{
  if(!cart.length){alert(txt("emptyCartAlert","Vaša korpa je prazna."));return;}
  const name=document.getElementById("customerName").value.trim(),address=document.getElementById("customerAddress").value.trim(),phone=document.getElementById("customerPhone").value.trim(),dedication=document.getElementById("dedication").value.trim();
  if(!name||!address||!phone){alert(txt("requiredFieldsAlert","Molimo unesite ime, adresu i telefon."));return;}
@@ -65,19 +64,11 @@ document.getElementById("sendOrder").onclick=async()=>{
  const free=Number(settings.freeShippingFrom)||0,shipping=free>0&&subtotal>=free?0:Number(settings.shipping)||10;
  const total=unknownPrice?txt("priceToConfirmLabel","Cijena se potvrđuje"):money(subtotal+shipping);
  const lines=valid.map(x=>{const p=products.find(p=>p.id===x.id);return `- ${p.name} × ${x.qty}: ${Number(p.price)>0?money(Number(p.price)*x.qty):txt("productPriceOnRequest","cijena na upit")}`;});
- const payload={"form-name":"narudzbe","bot-field":"","ime":name,"telefon":phone,"adresa":address,"proizvodi":lines.join("\\n"),"iznos-proizvoda":unknownPrice?txt("priceToConfirmLabel","Cijena se potvrđuje"):money(subtotal),"dostava":shipping===0&&free>0?txt("freeShippingLabel","Besplatno"):money(shipping),"ukupno":total,"nacin-placanja":txt("orderPaymentMethod","Pouzećem – gotovinom prilikom preuzimanja"),"posveta":dedication||txt("orderNoDedication","Nije navedena")};
- const btn=document.getElementById("sendOrder"),status=document.getElementById("orderStatus");
- orderSending=true;btn.disabled=true;btn.textContent=txt("sendingOrderLabel","Slanje narudžbe…");status.textContent="";status.classList.remove("success");
- try{
-  const response=await fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(payload).toString()});
-  if(!response.ok)throw new Error("Form submission failed: "+response.status);
-  status.textContent=txt("orderSubmittedMessage","Hvala! Vaša narudžba je zaprimljena. Cvjećara Magnolija će vas kontaktirati radi potvrde.");status.classList.add("success");
-  cart=[];saveCart();
-  ["customerName","customerAddress","customerPhone","dedication"].forEach(id=>document.getElementById(id).value="");
- }catch(error){
-  console.error(error);status.textContent=txt("orderFailedMessage","Narudžbu trenutno nije moguće poslati. Pokušajte ponovo ili nas kontaktirajte putem WhatsAppa.");
- }finally{
-  orderSending=false;btn.disabled=false;btn.textContent=txt("sendOrderButton","Potvrdi narudžbu – plaćanje pouzećem");
- }
+ const L=k=>txt(k,k);
+ const msg=`${L("orderTitle")} – ${settings.shopName||"CVJEĆARA MAGNOLIJA"}\n\n${L("orderName")}: ${name}\n${L("orderAddress")}: ${address}\n${L("orderPhone")}: ${phone}\n\n${L("orderProducts")}:\n${lines.join("\n")}\n\n${L("orderShipping")}: ${shipping===0&&free>0?L("freeShippingLabel"):money(shipping)}\n${L("orderSubtotal")}: ${unknownPrice?L("priceToConfirmLabel"):money(subtotal)}\n${L("orderTotal")}: ${total}\n${L("orderPayment")}: ${L("orderPaymentMethod")}\n\n${L("orderDedication")}: ${dedication||L("orderNoDedication")}\n\n${L("orderConfirmation")}`;
+ const status=document.getElementById("orderStatus");
+ window.open("https://wa.me/"+(settings.whatsapp||"38762149150")+"?text="+encodeURIComponent(msg),"_blank","noopener");
+ status.textContent=txt("whatsappHandoffMessage","Otvoren je WhatsApp s pripremljenom narudžbom. Pritisnite POŠALJI u WhatsAppu da biste je poslali cvjećari.");
+ status.classList.add("success");
 };
 init();
