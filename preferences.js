@@ -57,7 +57,9 @@
     invalidCoupon:"Please enter a promotional code.",checkingCoupon:"Checking code…",couponAccepted:"Code accepted. You save: ",
     cartChanged:"Your bag has changed. Please check your promotional code again.",
     emptyProductCategory:"There are no products in this category yet.",productOption:"Choose an option",
-    starsExcellent:"Excellent",starsVeryGood:"Very good",starsGood:"Good",starsFair:"Fair",starsPoor:"Poor"
+    starsExcellent:"Excellent",starsVeryGood:"Very good",starsGood:"Good",starsFair:"Fair",starsPoor:"Poor",
+    addExtras:"Add extras",addToCart:"Add to bag",chooseVariant:"Choose size / option",close:"Close",couponPlaceholder:"Enter promo code",couponUnknownPrice:"Please confirm all product prices before applying a promo code.",customizeProduct:"Customize product",deliverySlotPlaceholder:"Choose a delivery time",emailPlaceholder:"your@email.com",extrasLabel:"Extras",giftMessagePlaceholder:"Message for the gift card",magnolijaCustomer:"Magnolija customer",points:"points",quantity:"Quantity",recipientNamePlaceholder:"Name of the recipient",recipientPhonePlaceholder:"Recipient phone number",reviewPlaceholder:"Tell us about your experience…",sendingReview:"Submitting your review…",seoDescription:"Flowers, bouquets and arrangements for special moments. Delivery throughout Bosnia and Herzegovina.",seoTitle:"Cvjećara Magnolija | Flowers for special moments",specialCollection:"SPECIAL COLLECTION",variantLabel:"Option",viewCollection:"View collection",
+    emailLabel:"E-mail (optional)",deliveryDateLabel:"Delivery date",deliverySlotLabel:"Delivery time",couponDiscountLabel:"Promotional discount",cardPaymentLabel:"Card payment – coming soon via Monri/WSPay",deliveryPageEyebrow:"FROM US TO THE PEOPLE YOU LOVE",galleryEyebrow:"INSPIRATION FROM OUR FLORAL WORLD"
   };
   const read=(key,fallback)=>{try{return localStorage.getItem(key)||fallback;}catch{return fallback;}};
   let language=read(LANGUAGE_KEY,"bs")==="en"?"en":"bs";
