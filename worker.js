@@ -139,6 +139,9 @@ async function api(request,env,url){
 }
 export default {async fetch(request,env){
  const url=new URL(request.url);
+ if(url.pathname==="/admin"||url.pathname==="/admin/"){
+  return env.ASSETS.fetch(new Request(new URL("/admin.html",url),request));
+ }
  if(url.pathname.startsWith("/api/")){try{return await api(request,env,url)}catch(error){console.error("Magnolija API",error);return json({error:"Greška na serveru. Pokušajte ponovo."},500)}}
  return env.ASSETS.fetch(request);
 }};
