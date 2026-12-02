@@ -190,7 +190,7 @@ async function api(request,env,url){
 }
 
 const STATIC_PREFIXES=["/uploads/","/admin/"];
-const STATIC_FILES=new Set(["/analytics.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/favicon.ico","/robots.txt"]);
+const STATIC_FILES=new Set(["/pages.js","/analytics.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/favicon.ico","/robots.txt"]);
 async function staticFile(path,request){
  let cleanPath=decodeURIComponent(path||"/");
  if(cleanPath==="/")cleanPath="/index.html";
