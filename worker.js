@@ -169,7 +169,7 @@ async function api(request,env,url,ctx){
    const basePrice=chosenPrice>0?chosenPrice:null;
    const extrasPrice=extras.reduce((sum,x)=>sum+x.unitPrice,0);
    const unitPrice=basePrice===null?null:basePrice+extrasPrice;
-   const rawCost=variant&&variant.costPrice!==null&&variant.costPrice!==undefined?variant.costPrice:p.costPrice;const baseCost=rawCost===null||rawCost===undefined||rawCost===""?null:Math.max(0,Number(rawCost)||0);const unitCost=baseCost===null?null:baseCost+extras.reduce((sum,x)=>sum+(x.unitCost===null?0:Number(x.unitCost)||0),0);
+   const rawCost=variant&&variant.costPrice!==null&&variant.costPrice!==undefined?variant.costPrice:p.costPrice;const baseCost=rawCost===null||rawCost===undefined||rawCost===""?null:Math.max(0,Number(rawCost)||0);const extrasCostMissing=extras.some(x=>x.unitCost===null);const unitCost=baseCost===null||extrasCostMissing?null:baseCost+extras.reduce((sum,x)=>sum+(Number(x.unitCost)||0),0);
    items.push({id:p.id,name:clean(p.name,160),qty,variantId:variant?.id||null,variantName:variant?clean(variant.name,100):"",extras,unitPrice,unitCost,image:clean(p.image,500)});
   }
   const subtotal=items.every(x=>x.unitPrice!==null)?items.reduce((s,x)=>s+x.unitPrice*x.qty,0):null;
