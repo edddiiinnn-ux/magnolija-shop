@@ -185,7 +185,7 @@ async function api(request,env,url){
   const total=discountedSubtotal===null?null:Math.round((discountedSubtotal+shipping)*100)/100;
   const gift={anonymous:body.senderAnonymous===true,recipientName:clean(body.recipientName,120),recipientPhone:clean(body.recipientPhone,40),message:clean(body.giftMessage,500)};
   const email=clean(body.email,160);
-  const customer={name,phone,address,email,delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1)))};
+  const customer={name,phone,address,email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1)))};
   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
   await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8)).run();
@@ -307,7 +307,7 @@ async function api(request,env,url){
 }
 
 const STATIC_PREFIXES=["/uploads/","/admin/"];
-const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/favicon.ico","/robots.txt"]);
+const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/preferences.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/favicon.ico","/robots.txt"]);
 async function staticFile(path,request){
  let cleanPath=decodeURIComponent(path||"/");
  if(cleanPath==="/")cleanPath="/index.html";
