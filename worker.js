@@ -345,7 +345,14 @@ async function staticFile(path,request){
  let output=upstream.body;
  if(ext==="html"&&!cleanPath.startsWith("/admin/")&&cleanPath!=="/admin.html"){
   let html=await upstream.text();
-  const isVisualPreview=new URL(request.url).searchParams.has("visualPreview");
+  const requestUrl=new URL(request.url);
+  html=html.replaceAll("https://magnolija-shop.edddiiinnn.workers.dev",requestUrl.origin);
+  if(!html.includes('rel="canonical"')){
+   const headClose=html.toLowerCase().indexOf("</head>");
+   if(headClose>=0)html=html.slice(0,headClose)+'<link rel="canonical" href="'+new URL(cleanPath,requestUrl.origin).href+'">\\n'+html.slice(headClose);
+  }
+  html=html.replace('content="/uploads/buket-crveni.jpg"','content="'+new URL("/uploads/buket-crveni.jpg",requestUrl.origin).href+'"');
+  const isVisualPreview=requestUrl.searchParams.has("visualPreview");
   if(!isVisualPreview&&!html.includes("/analytics.js")){
    const bodyClose=html.toLowerCase().lastIndexOf("</body>");
    if(bodyClose>=0)html=html.slice(0,bodyClose)+'<script defer src="/analytics.js?v=1"></script>'+html.slice(bodyClose);
