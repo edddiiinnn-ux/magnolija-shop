@@ -114,10 +114,21 @@ function initGoogleIntegrations(storeSettings){
 async function init(){
  try{
   const keys=["products","settings","content","categories","layout","commerce","collections","reviews"];
-  const values=await Promise.all(keys.map(k=>fetch("/api/storefront?resource="+k,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Učitavanje nije uspjelo: "+k);return r.json();})));
+  const fallback={products:[],settings:{},content:{},categories:[],layout:{},commerce:{},collections:[],reviews:[]};
+  const values=await Promise.all(keys.map(async k=>{
+   try{
+    const response=await fetch("/api/storefront?resource="+k,{cache:"no-store"});
+    if(!response.ok)throw Error("Učitavanje nije uspjelo: "+k+" ("+response.status+")");
+    return await response.json();
+   }catch(error){console.warn("Magnolija: resurs nije učitan:",k,error);return fallback[k];}
+  }));
   [products,settings,content,categories,layout,commerce,collections,reviews]=values;
+  products=Array.isArray(products)?products:[];
+  settings=settings&&typeof settings==="object"?settings:{};
+  content=content&&typeof content==="object"?content:{};
   categories=Array.isArray(categories)?categories:[];collections=Array.isArray(collections)?collections:[];reviews=Array.isArray(reviews)?reviews:[];
   commerce=commerce||{};
+  renderFilters();renderProducts();
   applyHomepageLayout(layout);
   applyLanguage();
   setText("cityLabel",lang()==="en"?"City":"Grad dostave");
@@ -157,13 +168,13 @@ async function init(){
   if(byId("customerPhone"))byId("customerPhone").placeholder=txt("phonePlaceholder","Broj telefona");
   if(byId("dedication"))byId("dedication").placeholder=txt("dedicationPlaceholder","Napomena za cvjećaru…");
   if(byId("year"))byId("year").textContent=new Date().getFullYear();
-  await setupDeliveryFields();setupReviews();renderFilters();renderProducts();renderGiftHighlights();renderCollections();renderReviews();updateCart();updateWishlistCount();
+  setupDeliveryFields().catch(error=>console.warn("Magnolija: dostavni termini nisu učitani:",error));setupReviews();renderGiftHighlights();renderCollections();renderReviews();updateCart();updateWishlistCount();
   byId("showWishlist")?.addEventListener("click",()=>{activeCategory=activeCategory==="__wishlist__"?"Svi proizvodi":"__wishlist__";collectionProductFilter=null;renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
   byId("applyCoupon")?.addEventListener("click",validateCoupon);
   byId("reviewForm")?.addEventListener("submit",submitReview);
   byId("sendOrder")?.addEventListener("click",submitOrder);
   byId("customerCity")?.addEventListener("input",updateCart);
- }catch(e){console.error(e);const target=document.getElementById("products");if(target)target.innerHTML="<p>Ponuda trenutno nije dostupna. Pokušajte ponovo kasnije.</p>";}
+ }catch(e){console.error(e);const target=document.getElementById("products");if(target&&!target.querySelector(".product-card"))target.innerHTML="<p>Ponuda trenutno nije dostupna. Pokušajte ponovo kasnije.</p>";}
 }
 function applyHomepageLayout(config){
  const selectors={hero:".hero",intro:".intro",products:".products-section",banner:".banner",collections:".collections-section",reviews:".reviews-section"};
