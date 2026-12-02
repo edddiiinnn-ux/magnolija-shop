@@ -213,14 +213,16 @@
       const id=select.dataset.order,order=orders.find(x=>x.id===id);if(!order)return;
       const actions=select.closest(".order-actions");if(!actions||actions.querySelector("[data-order-whatsapp]"))return;
       const url=orderWhatsapp(order);if(!url)return;
-      const link=document.createElement("a");link.className="small-btn";link.dataset.orderWhatsapp="1";link.href=url;link.target="_blank";link.rel="noopener";link.textContent="WhatsApp kupcu";
-      actions.append(link);
+      let link=actions.querySelector("[data-order-whatsapp]");
+      if(!link){link=document.createElement("a");link.className="small-btn";link.dataset.orderWhatsapp="1";link.target="_blank";link.rel="noopener";link.textContent="WhatsApp kupcu";actions.append(link);}
+      link.href=url;
     });
   }
   function installOrderMessageObserver(){
     const list=$("orderList");if(!list||list.dataset.commerceObserver==="1")return;
     list.dataset.commerceObserver="1";
     const observer=new MutationObserver(()=>addOrderMessageLinks());observer.observe(list,{childList:true,subtree:true});
+    list.addEventListener("change",event=>{if(!event.target.matches("[data-order]"))return;const order=orders.find(x=>x.id===event.target.dataset.order);if(order)order.status=event.target.value;addOrderMessageLinks();});
     addOrderMessageLinks();
   }
   let initialLoadDone=false;
