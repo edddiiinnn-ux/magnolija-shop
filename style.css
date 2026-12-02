@@ -482,3 +482,12 @@ html,body{max-width:100%;overflow-x:hidden}
 .header{z-index:0 !important}
 #overlay.overlay{position:fixed !important;inset:0 !important;z-index:9998 !important}
 #cartPanel.cart-panel{position:fixed !important;z-index:9999 !important;isolation:isolate}
+
+
+/* Native dialog puts the cart in the browser top layer above sticky navigation. */
+dialog#cartPanel.cart-panel{position:fixed!important;inset:0 0 0 auto!important;margin:0!important;width:min(460px,100%)!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;border:0!important;border-radius:0!important;padding:24px!important;overflow:auto!important;background:#fbf8f4!important;color:#292622!important;transform:translateX(105%);z-index:auto!important}
+dialog#cartPanel.cart-panel[open]{display:block}
+dialog#cartPanel.cart-panel.open{transform:translateX(0)}
+dialog#cartPanel.cart-panel::backdrop{background:rgba(0,0,0,.52)}
+body.cart-is-open{overflow:hidden}
+@media(max-width:600px){dialog#cartPanel.cart-panel{padding:22px 17px 28px!important}}
