@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Sitemap: https://magnolija-shop.edddiiinnn.workers.dev/sitemap.xml
