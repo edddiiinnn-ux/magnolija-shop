@@ -212,9 +212,20 @@ async function loadOrders(){
  state.orders=await api("orders");renderOrders();updateStats();
 }
 function renderOrders(){
- const box=$("orderList");
- if(!state.orders.length){box.innerHTML='<div class="empty">Još nema evidentiranih narudžbi. Nove narudžbe će se prikazati ovdje.</div>';return;}
- box.innerHTML=state.orders.map(o=>{
+ const box=$("orderList"),query=($("orderSearch")?.value||"").trim().toLocaleLowerCase("bs");
+ const statusFilter=$("orderStatusFilter")?.value||"all";
+ const all=state.orders||[];
+ const filtered=all.filter(o=>{
+  if(statusFilter!=="all"&&o.status!==statusFilter)return false;
+  if(!query)return true;
+  const c=o.customer||{},d=c.delivery||{},g=c.gift||{};
+  const haystack=[o.id,o.createdAt,o.status,c.name,c.phone,c.email,c.address,d.date,d.label,g.recipientName,g.recipientPhone,g.message,o.dedication,...(o.items||[]).map(i=>i.name)].join(" ").toLocaleLowerCase("bs");
+  return haystack.includes(query);
+ });
+ const summary=$("orderSummary");
+ if(summary)summary.innerHTML='<span>Prikazano <strong>'+filtered.length+'</strong> od <strong>'+all.length+'</strong> narudžbi</span><span>Na obradi: <strong>'+all.filter(o=>["Novo","Potvrđeno","U pripremi"].includes(o.status)).length+'</strong></span><span>Završeno: <strong>'+all.filter(o=>o.status==="Završeno").length+'</strong></span>';
+ if(!filtered.length){box.innerHTML='<div class="empty">'+(all.length?'Nema narudžbi koje odgovaraju odabranom pretraživanju ili statusu.':'Još nema evidentiranih narudžbi. Nove narudžbe će se prikazati ovdje.')+'</div>';return;}
+ box.innerHTML=filtered.map(o=>{
   const delivery=o.customer?.delivery||{},gift=o.customer?.gift||{};
   const itemLines=(o.items||[]).map(i=>{
    const extras=(i.extras||[]).map(x=>x.name).filter(Boolean);
@@ -233,11 +244,23 @@ function renderOrders(){
    o.customer?.email?"E-mail: "+esc(o.customer.email):"",
    o.dedication?"Napomena: "+esc(o.dedication):""
   ].filter(Boolean).join("<br>");
-  return '<article class="order-card"><div><span class="order-meta">'+new Date(o.createdAt).toLocaleString("bs-BA")+' · #'+esc(o.id.slice(0,8))+'</span><h3>'+esc(o.customer?.name)+' · '+esc(o.customer?.phone)+'</h3><p>'+esc(o.customer?.address)+'</p><div class="order-details">'+details+'</div></div><div class="order-actions"><select data-order="'+esc(o.id)+'">'+["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"].map(s=>'<option '+(s===o.status?"selected":"")+'>'+s+'</option>').join("")+'</select></div></article>';
+  return '<article class="order-card"><div><span class="order-meta">'+new Date(o.createdAt).toLocaleString("bs-BA")+' · #'+esc(o.id.slice(0,8))+'</span><h3>'+esc(o.customer?.name)+' · '+esc(o.customer?.phone)+'</h3><p>'+esc(o.customer?.address)+'</p><div class="order-details">'+details+'</div></div><div class="order-actions"><select aria-label="Status narudžbe" data-order="'+esc(o.id)+'">'+["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"].map(s=>'<option '+(s===o.status?"selected":"")+'>'+s+'</option>').join("")+'</select></div></article>';
  }).join("");
- box.querySelectorAll("[data-order]").forEach(sel=>sel.onchange=async()=>{try{await api("orders","PATCH",{id:sel.dataset.order,status:sel.value});const order=state.orders.find(o=>o.id===sel.dataset.order);if(order)order.status=sel.value;updateStats();showStatus("Status narudžbe je promijenjen.");}catch(e){showStatus(e.message,true);}});
+ box.querySelectorAll("[data-order]").forEach(sel=>sel.onchange=async()=>{
+  const previous=state.orders.find(o=>o.id===sel.dataset.order)?.status;
+  sel.disabled=true;
+  try{
+   await api("orders","PATCH",{id:sel.dataset.order,status:sel.value});
+   const order=state.orders.find(o=>o.id===sel.dataset.order);if(order)order.status=sel.value;
+   updateStats();renderOrders();showStatus("Status narudžbe je promijenjen.");
+  }catch(e){sel.value=previous||"Novo";showStatus(e.message,true);}
+  finally{sel.disabled=false;}
+ });
 }
+
 $("refreshOrders").onclick=()=>loadOrders().then(()=>showStatus("Narudžbe su osvježene.")).catch(e=>showStatus(e.message,true));
+$("orderSearch")?.addEventListener("input",renderOrders);
+$("orderStatusFilter")?.addEventListener("change",renderOrders);
 
 function duplicateProduct(id){
  const original=(state.data.products||[]).find(p=>p.id===id);if(!original)return;
