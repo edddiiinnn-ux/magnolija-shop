@@ -154,7 +154,7 @@ async function api(request,env,url){
   const deliveryDate=clean(body.deliveryDate,10),slotId=clean(body.deliverySlot,40);
   let delivery={date:deliveryDate,slotId,label:""};
   if(commerce.deliveryEnabled!==false){
-   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(deliveryDate))return json({error:"Odaberite datum dostave."},400);
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate))return json({error:"Odaberite datum dostave."},400);
    const today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
    const maxDays=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45));
    const latest=new Date(Date.now()+maxDays*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
@@ -172,7 +172,7 @@ async function api(request,env,url){
   const total=discountedSubtotal===null?null:Math.round((discountedSubtotal+shipping)*100)/100;
   const gift={anonymous:body.senderAnonymous===true,recipientName:clean(body.recipientName,120),recipientPhone:clean(body.recipientPhone,40),message:clean(body.giftMessage,500)};
   const email=clean(body.email,160);
-  const customer={name,phone,address,email,delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)};
+  const customer={name,phone,address,email,delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1)))};
   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
   await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8)).run();
