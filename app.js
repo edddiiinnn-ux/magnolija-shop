@@ -20,7 +20,7 @@ const dateInSarajevo=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Saraj
 function applyLanguage(){
  const fields={
   announcement:"announcement",navProducts:"navProducts",navAbout:"navAbout",navDelivery:"navDelivery",navGallery:"navGallery",cartTitle:"cartTitle",
-  heroEyebrow:"heroEyebrow",heroTitleFirst:"heroTitleFirst",heroTitleSecond:"heroTitleSecond",heroDescription:"heroDescription",heroButton:"heroButton",heroNote:"heroNote",heroPhotoTag:"heroPhotoTag",
+  heroEyebrow:"heroEyebrow",heroTitleFirst:"heroTitleFirst",heroTitleSecond:"heroTitleSecond",heroDescription:"heroDescription",heroButton:"heroButton",heroNote:"heroNote",heroPhotoTag:"heroPhotoTag",heroStampFirst:"heroStampFirst",heroStampSecond:"heroStampSecond",heroStampThird:"heroStampThird",
   introEyebrow:"introEyebrow",introTitleFirst:"introTitleFirst",introTitleSecond:"introTitleSecond",introText:"introText",
   productsEyebrow:"productsEyebrow",productsTitle:"productsTitle",productsSideText:"productsSideText",
   deliveryEyebrow:"deliveryEyebrow",deliveryTitleFirst:"deliveryTitleFirst",deliveryTitleSecond:"deliveryTitleSecond",deliveryText:"deliveryText",deliveryButton:"deliveryButton",
