@@ -1,7 +1,7 @@
 
 
 const $ = (id) => document.getElementById(id);
-const resources = ["products","settings","content","pages","gallery"];
+const resources = ["products","settings","content","pages","gallery","categories"];
 const state = { data:{}, orders:[], tab:"products", search:"", filter:"all" };
 const labels = {
  shopName:"Naziv trgovine",tagline:"Slogan",logo:"Logo trgovine",phone:"Telefon",whatsapp:"WhatsApp broj",email:"E-mail",address:"Adresa",businessHours:"Radno vrijeme",shipping:"Cijena dostave (KM)",freeShippingFrom:"Besplatna dostava od (KM)",delivery:"Područje dostave",currency:"Valuta",facebook:"Facebook",instagram:"Instagram",tiktok:"TikTok",
@@ -50,30 +50,53 @@ function money(n){return Number(n||0).toLocaleString("bs-BA")+" KM";}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 $("newProduct").onclick=()=>productForm(null);
 function productForm(id,seed=null){
- const p=seed||(state.data.products||[]).find(x=>x.id===id)||{id:"",name:"",category:"Buketi",description:"",price:0,image:"",featured:false,available:true,sortOrder:99};
+ const p=seed||(state.data.products||[]).find(x=>x.id===id)||{id:"",sku:"",name:"",category:"Buketi",description:"",price:0,image:"",featured:false,available:true,sortOrder:99,stockQty:null,lowStockThreshold:2};
  const old=$("productEditor");if(old)old.remove();
+ const categories=Array.isArray(state.data.categories)?state.data.categories:[];
+ const categoryOptions=categories.map(item=>'<option value="'+esc(item.name)+'"></option>').join("");
+ const stockValue=p.stockQty===null||p.stockQty===undefined?"":Number(p.stockQty);
  const form=document.createElement("form");form.id="productEditor";form.className="product-form";
  form.innerHTML=`<h3>${id?"Uredi proizvod":"Novi proizvod"}</h3>
  <div class="product-image-preview wide" ${p.image?"":"hidden"}><img id="productImagePreview" src="${esc(p.image||"")}" alt="Trenutna fotografija proizvoda"></div>
- <label>Naziv proizvoda<input name="name" required value="${esc(p.name)}"></label>
- <label>Interni ID<input name="id" required pattern="[a-zA-Z0-9-]+" value="${esc(p.id)}" ${id?"readonly":""}></label>
- <label>Kategorija<input name="category" required value="${esc(p.category)}" placeholder="Buketi, Aranžmani, Cvjetni box"></label>
- <label>Cijena u KM<input name="price" type="number" min="0" step="0.01" value="${Number(p.price)||0}"></label>
- <label class="wide">Opis<textarea name="description" rows="3">${esc(p.description)}</textarea></label>
- <label>Fotografija proizvoda<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><input type="hidden" name="image" value="${esc(p.image)}"><span class="hint">JPG, PNG ili WEBP · do 500 KB</span></label>
- <label>Oznaka<input name="badge" value="${esc(p.badge||"")}" placeholder="Novo, Bestseller..."></label>
- <label>Redoslijed<input name="sortOrder" type="number" value="${Number(p.sortOrder)||99}"></label>
- <div><label class="checkline"><input type="checkbox" name="featured" ${p.featured?"checked":""}> Izdvojen proizvod</label><label class="checkline"><input type="checkbox" name="available" ${p.available!==false?"checked":""}> Prikazuj na web shopu</label></div>
+ <label>Naziv proizvoda<input name="name" required value="${esc(p.name)}" placeholder="Npr. Buket 25 crvenih ruža"></label>
+ <label>Interni ID<input name="id" required pattern="[a-zA-Z0-9-]+" value="${esc(p.id)}" ${id?"readonly":""}><span class="hint">Jedinstvena oznaka za sistem i korpu.</span></label>
+ <label>Šifra artikla / SKU<input name="sku" value="${esc(p.sku||"")}" placeholder="Npr. MAG-001"></label>
+ <label>Kategorija<input name="category" list="productCategories" required value="${esc(p.category)}" placeholder="Odaberite ili upišite novu"><datalist id="productCategories">${categoryOptions}</datalist></label>
+ <label>Redovna cijena (KM)<input name="price" type="number" min="0" step="0.01" value="${Number(p.price)||0}"></label>
+ <label>Prilika / namjena<input name="occasion" value="${esc(p.occasion||"")}" placeholder="Rođendan, godišnjica, vjenčanje..."></label>
+ <label class="wide">Opis za kupce<textarea name="description" rows="3" placeholder="Opišite cvijeće, boje i detalje aranžmana.">${esc(p.description)}</textarea></label>
+ <label>Fotografija proizvoda<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint">Slika se automatski prilagođava veličini za web.</span></label>
+ <label>URL / putanja fotografije<input name="image" value="${esc(p.image)}" placeholder="/api/media?id=..."></label>
+ <label class="wide">Alternativni tekst fotografije<input name="imageAlt" value="${esc(p.imageAlt||p.name||"")}" placeholder="Kratak opis fotografije radi pristupačnosti"></label>
+ <label>Oznaka na kartici<input name="badge" value="${esc(p.badge||"")}" placeholder="Novo, Bestseller, Poklon..."></label>
+ <label>Ključne riječi<input name="tags" value="${esc(Array.isArray(p.tags)?p.tags.join(", "):(p.tags||""))}" placeholder="ruže, roze, poklon"></label>
+ <label>Stanje / zaliha<input name="stockQty" type="number" min="0" step="1" value="${stockValue}" placeholder="Prazno = ne prati se"><span class="hint">Interna evidencija, nije automatsko skidanje zaliha.</span></label>
+ <label>Upozori kada zaliha padne na<input name="lowStockThreshold" type="number" min="0" step="1" value="${p.lowStockThreshold??2}"></label>
+ <label>Redoslijed prikaza<input name="sortOrder" type="number" value="${Number(p.sortOrder)||99}"></label>
+ <label class="wide">Interna napomena (ne prikazuje se kupcima)<textarea name="internalNote" rows="2" placeholder="Dobavljač, sezonska napomena, detalji izrade...">${esc(p.internalNote||"")}</textarea></label>
+ <div><label class="checkline"><input type="checkbox" name="featured" ${p.featured?"checked":""}> Izdvojen proizvod na početnoj</label><label class="checkline"><input type="checkbox" name="available" ${p.available!==false?"checked":""}> Prikazuj na web-shopu</label></div>
  <div class="form-actions"><button type="button" class="secondary" id="cancelProduct">Odustani</button><button class="primary" type="submit">Sačuvaj proizvod</button></div>`;
  $("productList").prepend(form);$("cancelProduct").onclick=()=>form.remove();
  const imageInput=form.querySelector('[name="imageFile"]');
  imageInput.onchange=()=>{const file=imageInput.files?.[0];if(!file)return;const preview=form.querySelector(".product-image-preview");let img=preview.querySelector("img");if(!img){img=document.createElement("img");img.id="productImagePreview";img.alt="Nova fotografija proizvoda";preview.append(img);}img.src=URL.createObjectURL(file);preview.hidden=false;};
  form.onsubmit=async e=>{
-  e.preventDefault();const fd=new FormData(form),item={...p,id:String(fd.get("id")).trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:Number(fd.get("price"))||0,image:String(fd.get("image")),badge:String(fd.get("badge")).trim(),sortOrder:Number(fd.get("sortOrder"))||99,featured:fd.has("featured"),available:fd.has("available")};
-  try{const file=fd.get("imageFile");if(file&&file.size){item.image=await uploadImage(file);}
+  e.preventDefault();
+  const fd=new FormData(form);
+  const stockRaw=String(fd.get("stockQty")??"").trim();
+  const thresholdRaw=String(fd.get("lowStockThreshold")??"").trim();
+  const item={...p,id:String(fd.get("id")).trim(),sku:String(fd.get("sku")||"").trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:Number(fd.get("price"))||0,image:String(fd.get("image")||"").trim(),imageAlt:String(fd.get("imageAlt")||"").trim(),badge:String(fd.get("badge")||"").trim(),occasion:String(fd.get("occasion")||"").trim(),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),stockQty:stockRaw===""?null:Math.max(0,Math.floor(Number(stockRaw)||0)),lowStockThreshold:thresholdRaw===""?2:Math.max(0,Math.floor(Number(thresholdRaw)||0)),sortOrder:Number(fd.get("sortOrder"))||99,internalNote:String(fd.get("internalNote")||"").trim(),featured:fd.has("featured"),available:fd.has("available")};
+  try{
+   const file=fd.get("imageFile");if(file&&file.size)item.image=await uploadImage(file);
    const list=[...(state.data.products||[])];const index=list.findIndex(x=>x.id===item.id);if(index>=0)list[index]=item;else list.push(item);
-   await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod je sačuvan.");}
-  catch(err){showStatus(err.message,true);}
+   await api("products","PUT",list);state.data.products=list;
+   const categoriesNext=[...(state.data.categories||[])];
+   if(item.category&&!categoriesNext.some(x=>String(x.name).toLocaleLowerCase("bs")===item.category.toLocaleLowerCase("bs"))){
+    const slug=item.category.toLocaleLowerCase("bs").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    categoriesNext.push({id:slug||"kategorija-"+Date.now(),name:item.category,sortOrder:categoriesNext.length+1,active:true});
+    await api("categories","PUT",categoriesNext);state.data.categories=categoriesNext;
+   }
+   renderProducts();updateStats();form.remove();showStatus("Proizvod je sačuvan. Podaci o zalihi ostaju interna evidencija.");
+  }catch(err){showStatus(err.message,true);}
  };
 }
 async function deleteProduct(id){if(!confirm("Obrisati ovaj proizvod?"))return;const list=state.data.products.filter(p=>p.id!==id);try{await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod je obrisan.");}catch(e){showStatus(e.message,true);}}
