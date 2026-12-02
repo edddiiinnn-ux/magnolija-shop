@@ -69,7 +69,7 @@
     const amount=Number(amountKM)||0;
     const value=currency==="EUR"?amount/RATE_EUR_TO_KM:amount;
     const locale=language==="en"?"en-IE":"bs-BA";
-    return new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2}).format(value)+(currency==="EUR"?" €":" KM");
+    return new Intl.NumberFormat(locale,{minimumFractionDigits:currency==="EUR"?2:0,maximumFractionDigits:2}).format(value)+(currency==="EUR"?" €":" KM");
   };
   const formatKM=(amount)=>new Intl.NumberFormat("bs-BA",{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(amount)||0)+" KM";
   function emit(){
