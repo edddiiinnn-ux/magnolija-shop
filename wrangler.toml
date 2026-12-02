@@ -1,0 +1,18 @@
+name = "magnolija-shop"
+main = "worker.js"
+compatibility_date = "2026-12-02"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/admin", "/admin/"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "magnolija-shop"
+database_id = "PASTE_D1_DATABASE_ID_HERE"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "magnolija-shop-media"
