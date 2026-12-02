@@ -27,6 +27,10 @@
     if(phone){phone.textContent=settings.phone||"";phone.href="tel:"+(settings.phone||"").replace(/\s/g,"");}
     const wa=$("whatsappLink");
     if(wa){wa.href="https://wa.me/"+(settings.whatsapp||"38762149150");}
+    const contact=$("pageContact");
+    if(contact)contact.href="https://wa.me/"+(settings.whatsapp||"38762149150");
+    const deliveryContact=$("deliveryContact");
+    if(deliveryContact)deliveryContact.href="https://wa.me/"+(settings.whatsapp||"38762149150");
     const facebook=$("facebookLink");
     if(facebook){facebook.href=settings.facebook||"#";facebook.hidden=!settings.facebook;}
     const instagram=$("instagramLink");
