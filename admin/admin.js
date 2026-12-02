@@ -205,7 +205,7 @@ function csv(rows){
  return "\uFEFF"+rows.map(row=>row.map(quote).join(";")).join("\r\n");
 }
 function exportProducts(){
- const rows=[["ID","Naziv","Kategorija","Cijena KM","Dostupan","Izdvojen","Fotografija","Opis","SKU","Zaliha","Prag upozorenja","Prilika","Tagovi","Alt fotografije","Interna napomena","Redoslijed","Varijante JSON","Dodaci JSON"],...(state.data.products||[]).map(p=>[p.id,p.name,p.category,p.price,p.available!==false?"Da":"Ne",p.featured?"Da":"Ne",p.image,p.description,p.sku,p.stockQty,p.lowStockThreshold,p.occasion,Array.isArray(p.tags)?p.tags.join(" | "):p.tags,p.imageAlt,p.internalNote,p.sortOrder,JSON.stringify(p.variants||[]),JSON.stringify(p.extras||[])])];
+ const rows=[["ID","Naziv","Naziv EN","Kategorija","Kategorija EN","Cijena KM","Dostupan","Izdvojen","Fotografija","Opis","Opis EN","SKU","Zaliha","Prag upozorenja","Prilika","Tagovi","Alt fotografije","Interna napomena","Redoslijed","Varijante JSON","Dodaci JSON"],...(state.data.products||[]).map(p=>[p.id,p.name,p.nameEn,p.category,p.categoryEn,p.price,p.available!==false?"Da":"Ne",p.featured?"Da":"Ne",p.image,p.description,p.descriptionEn,p.sku,p.stockQty,p.lowStockThreshold,p.occasion,Array.isArray(p.tags)?p.tags.join(" | "):p.tags,p.imageAlt,p.internalNote,p.sortOrder,JSON.stringify(p.variants||[]),JSON.stringify(p.extras||[])])];
  downloadFile("magnolija-proizvodi.csv",csv(rows),"text/csv;charset=utf-8");
 }
 function exportOrders(){
