@@ -100,10 +100,33 @@ function productForm(id,seed=null){
  };
 }
 async function deleteProduct(id){if(!confirm("Obrisati ovaj proizvod?"))return;const list=state.data.products.filter(p=>p.id!==id);try{await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod je obrisan.");}catch(e){showStatus(e.message,true);}}
+async function optimizeImage(file){
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Odaberite JPG, PNG ili WEBP fotografiju.");
+ if(file.size<=480*1024)return file;
+ if(typeof createImageBitmap!=="function")throw new Error("Fotografija je veća od 480 KB. Sačuvajte manju JPG ili WEBP verziju.");
+ const bitmap=await createImageBitmap(file);
+ try{
+  let scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+  for(let resize=0;resize<5;resize++){
+   const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
+   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+   const context=canvas.getContext("2d",{alpha:true});
+   if(!context)throw new Error("Preglednik ne može pripremiti fotografiju.");
+   context.drawImage(bitmap,0,0,width,height);
+   for(const quality of [.86,.78,.70,.62,.54]){
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));
+    if(blob&&blob.size<=480*1024)return new File([blob],(file.name||"magnolija").replace(/\.[^.]+$/,"")+".webp",{type:"image/webp",lastModified:Date.now()});
+   }
+   scale*=.82;
+  }
+  throw new Error("Fotografiju nije moguće smanjiti na dozvoljenu veličinu. Odaberite manju sliku.");
+ }finally{bitmap.close?.();}
+}
 async function uploadImage(file){
- if(file.size>500*1024)throw new Error("Fotografija je veća od 500 KB.");
- const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=reject;r.readAsDataURL(file);});
- const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:JSON.stringify({contentType:file.type,base64})});
+ const optimized=await optimizeImage(file);
+ if(optimized.size>500*1024)throw new Error("Fotografija je veća od dozvoljene veličine od 500 KB.");
+ const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=reject;r.readAsDataURL(optimized);});
+ const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:JSON.stringify({contentType:optimized.type,base64})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||"Fotografija nije sačuvana.");return data.url;
 }
 function renderJsonForm(resource){
