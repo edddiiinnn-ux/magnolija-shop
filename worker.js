@@ -191,8 +191,7 @@ async function api(request,env,url,ctx){
   }else delivery={date:"",slotId:"",label:"Dogovor s cvjećarom"};
   const normalizedCity=city.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs");
   const zoneShipping=["tuzla","kalesija"].includes(normalizedCity)?Math.max(0,Number(settings.deliveryPriceTuzla??7)||0):Math.max(0,Number(settings.deliveryPriceOther??15)||0);
-  const free=Number(settings.freeShippingFrom)||0;
-  const shipping=subtotal!==null&&free>0&&subtotal>=free?0:zoneShipping;
+  const shipping=zoneShipping;
   const discountedSubtotal=subtotal===null?null:Math.max(0,subtotal-discount);
   const total=discountedSubtotal===null?null:Math.round((discountedSubtotal+shipping)*100)/100;
   const gift={anonymous:body.senderAnonymous===true,recipientName:clean(body.recipientName,120),recipientPhone:clean(body.recipientPhone,40),message:clean(body.giftMessage,500)};
