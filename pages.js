@@ -89,7 +89,7 @@
     setText("termsPrivacyNote",isEnglish()?"Visit statistics use a random session identifier in browser memory. No advertising cookies or IP addresses are stored in the analytics database. Order data is handled separately for order processing.":$("termsPrivacyNote")?.textContent||"");
   }
 
-  function applyPage(pages, page) {
+  function applyPage(pages, page, settings={}) {
     const mappings = {
       about: ["aboutTitle","aboutLead","aboutStory","aboutPromiseTitle","aboutPromise","aboutValuesTitle","aboutValues"],
       delivery: ["deliveryTitle","deliveryLead","deliveryPriceTitle","deliveryPriceText","deliveryAreaTitle","deliveryAreaText","deliveryStepsTitle","deliveryStepsText","deliveryNote"],
@@ -101,6 +101,14 @@
       const value=english?(pages[key+"En"]||PAGE_EN[key]||pages[key]||""):(pages[key]||"");
       setText(key,replaceKM(value));
     });
+    if(page==="delivery"||page==="terms"){
+      const localFee=Number(settings.deliveryPriceTuzla??7),otherFee=Number(settings.deliveryPriceOther??15);
+      const feeText=isEnglish()
+        ? "Fast-post delivery with cash on delivery: "+localFee+" KM to Tuzla and Kalesija, and "+otherFee+" KM to all other cities in Bosnia and Herzegovina."
+        : "Dostava brzom poštom uz plaćanje pouzećem: Tuzla i Kalesija 7 KM, a svi ostali gradovi u Bosni i Hercegovini 15 KM.";
+      if(page==="delivery")setText("deliveryPriceText",feeText);
+      if(page==="terms")setText("termsDeliveryText",feeText+" Iznos dostave prikazuje se u završnom obračunu narudžbe.");
+    }
     if(page==="about")setText("aboutStoryHeading",isEnglish()?"Our story":"Naša priča");
     setText("pageWelcome",t("pageWelcome","DOBRO DOŠLI U MAGNOLIJU"));
     setText("deliveryPageEyebrow",t("deliveryPageEyebrow","OD NAS DO VAMA DRAGIH OSOBA"));
@@ -131,7 +139,7 @@
       const page=document.body.dataset.page||"about";
       const [settings,content,pages]=await Promise.all([read("settings"),read("content"),read("pages")]);
       applyShared(settings,content);
-      applyPage(pages,page);
+      applyPage(pages,page,settings);
       if(page==="gallery")renderGallery(await read("gallery"));
     } catch(error) {
       console.error("Magnolija page content",error);
@@ -142,7 +150,7 @@
   document.addEventListener("magnolija:preferences-change",async()=>{
     try{
       const [settings,content,pages]=await Promise.all([read("settings"),read("content"),read("pages")]);
-      applyShared(settings,content);applyPage(pages,document.body.dataset.page||"about");
+      applyShared(settings,content);applyPage(pages,document.body.dataset.page||"about",settings);
       if((document.body.dataset.page||"")==="gallery")renderGallery(await read("gallery"));
     }catch(error){console.error("Magnolija page preferences",error);}
   });
