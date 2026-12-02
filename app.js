@@ -97,7 +97,7 @@ function initGoogleIntegrations(storeSettings){
  };
  let choice="";try{choice=localStorage.getItem(consentKey)||"";}catch{}
  if(choice==="granted")loadGA();
- else if(!choice&&banner)banner.hidden=false;
+ else if(!choice&&banner&&/^G-[A-Z0-9]+$/i.test(gaId))banner.hidden=false;
  document.getElementById("consentAccept")?.addEventListener("click",()=>{try{localStorage.setItem(consentKey,"granted");}catch{}if(banner)banner.hidden=true;loadGA();});
  document.getElementById("consentReject")?.addEventListener("click",()=>{try{localStorage.setItem(consentKey,"denied");}catch{}if(banner)banner.hidden=true;});
 }
