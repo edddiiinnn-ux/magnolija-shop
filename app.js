@@ -207,14 +207,17 @@ function renderFilters(){
  const known=new Set(configured);
  const extras=[...new Set(existing.filter(name=>!known.has(name)))];
  const roots=sorted.filter(c=>!c.parentId);
- const children=sorted.filter(c=>c.parentId);
+ const selected=sorted.find(c=>c.name===activeCategory);
+ const expandedRoot=selected?(selected.parentId||selected.id):null;
  const allLabel=tr("filterAll","Svi proizvodi");
  let html='<button class="filter-chip category-all '+(activeCategory==="Svi proizvodi"?"active":"")+'" data-category="Svi proizvodi">'+esc(allLabel)+'</button>';
  for(const root of roots){
   html+='<button class="filter-chip category-parent '+(activeCategory===root.name?"active":"")+'" data-category="'+esc(root.name)+'">'+esc(categoryName(root.name,root.nameEn))+'</button>';
-  children.filter(c=>c.parentId===root.id).forEach(child=>{
-   html+='<button class="filter-chip category-child '+(activeCategory===child.name?"active":"")+'" data-category="'+esc(child.name)+'">'+esc(categoryName(child.name,child.nameEn))+'</button>';
-  });
+  if(expandedRoot===root.id){
+   sorted.filter(c=>c.parentId===root.id).forEach(child=>{
+    html+='<button class="filter-chip category-child '+(activeCategory===child.name?"active":"")+'" data-category="'+esc(child.name)+'">'+esc(categoryName(child.name,child.nameEn))+'</button>';
+   });
+  }
  }
  extras.forEach(name=>html+='<button class="filter-chip category-child '+(activeCategory===name?"active":"")+'" data-category="'+esc(name)+'">'+esc(categoryName(name))+'</button>');
  html+='<button class="filter-chip '+(activeCategory==="__wishlist__"?"active":"")+'" data-category="__wishlist__">'+esc(tr("wishlistButton","♡ Sačuvani"))+'</button>';
