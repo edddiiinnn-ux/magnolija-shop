@@ -53,7 +53,7 @@ function productForm(id){
  <label>Kategorija<input name="category" required value="${esc(p.category)}" placeholder="Buketi, Aranžmani, Cvjetni box"></label>
  <label>Cijena u KM<input name="price" type="number" min="0" step="0.01" value="${Number(p.price)||0}"></label>
  <label class="wide">Opis<textarea name="description" rows="3">${esc(p.description)}</textarea></label>
- <label>Fotografija proizvoda<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><input type="hidden" name="image" value="${esc(p.image)}"><span class="hint">JPG, PNG ili WEBP · do 5 MB</span></label>
+ <label>Fotografija proizvoda<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><input type="hidden" name="image" value="${esc(p.image)}"><span class="hint">JPG, PNG ili WEBP · do 500 KB</span></label>
  <label>Oznaka<input name="badge" value="${esc(p.badge||"")}" placeholder="Novo, Bestseller..."></label>
  <label>Redoslijed<input name="sortOrder" type="number" value="${Number(p.sortOrder)||99}"></label>
  <div><label class="checkline"><input type="checkbox" name="featured" ${p.featured?"checked":""}> Izdvojen proizvod</label><label class="checkline"><input type="checkbox" name="available" ${p.available!==false?"checked":""}> Prikazuj na web shopu</label></div>
@@ -69,7 +69,7 @@ function productForm(id){
 }
 async function deleteProduct(id){if(!confirm("Obrisati ovaj proizvod?"))return;const list=state.data.products.filter(p=>p.id!==id);try{await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod je obrisan.");}catch(e){showStatus(e.message,true);}}
 async function uploadImage(file){
- if(file.size>5*1024*1024)throw new Error("Fotografija je veća od 5 MB.");
+ if(file.size>500*1024)throw new Error("Fotografija je veća od 500 KB.");
  const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=reject;r.readAsDataURL(file);});
  const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",...await authHeaders()},credentials:"include",body:JSON.stringify({contentType:file.type,base64})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||"Fotografija nije sačuvana.");return data.url;
