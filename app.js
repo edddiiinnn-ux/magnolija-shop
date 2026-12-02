@@ -9,7 +9,56 @@ const productName=p=>lang()==="en"?(p?.nameEn||p?.name||""):(p?.name||"");
 const productDescription=p=>lang()==="en"?(p?.descriptionEn||p?.description||""):(p?.description||"");
 const categoryName=(name,english="")=>lang()==="en"?(english||categories.find(c=>c.name===name)?.nameEn||({"Buketi":"Bouquets","Cvjetni box":"Flower boxes","Aranžmani":"Arrangements"}[name]||name)):name;
 const setText=(id,value)=>{const el=document.getElementById(id);if(el&&value!==undefined&&value!==null)el.textContent=value;};
+
 const dateInSarajevo=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+function applyLanguage(){
+ const fields={
+  announcement:"announcement",navProducts:"navProducts",navAbout:"navAbout",navDelivery:"navDelivery",navGallery:"navGallery",cartTitle:"cartTitle",
+  heroEyebrow:"heroEyebrow",heroTitleFirst:"heroTitleFirst",heroTitleSecond:"heroTitleSecond",heroDescription:"heroDescription",heroButton:"heroButton",heroNote:"heroNote",heroPhotoTag:"heroPhotoTag",
+  introEyebrow:"introEyebrow",introTitleFirst:"introTitleFirst",introTitleSecond:"introTitleSecond",introText:"introText",
+  productsEyebrow:"productsEyebrow",productsTitle:"productsTitle",productsSideText:"productsSideText",
+  deliveryEyebrow:"deliveryEyebrow",deliveryTitleFirst:"deliveryTitleFirst",deliveryTitleSecond:"deliveryTitleSecond",deliveryText:"deliveryText",deliveryButton:"deliveryButton",
+  collectionsEyebrow:"collectionsEyebrow",collectionsTitle:"collectionsTitle",collectionsIntro:"collectionsIntro",
+  reviewsEyebrow:"reviewsEyebrow",reviewsTitle:"reviewsTitle",reviewsIntro:"reviewsIntro",reviewFormTitle:"reviewFormTitle",
+  reviewNameLabel:"reviewNameLabel",reviewProductLabel:"reviewProductLabel",reviewRatingLabel:"reviewRatingLabel",reviewCommentLabel:"reviewCommentLabel",
+  reviewSubmitButton:"reviewSubmitButton",reviewModerationNote:"reviewModerationNote",
+  subtotalLabel:"subtotalLabel",shippingLabel:"shippingLabel",grandTotalLabel:"grandTotalLabel",paymentHeading:"paymentHeading",codLabel:"codLabel",
+  nameLabel:"nameLabel",addressLabel:"addressLabel",phoneLabel:"phoneLabel",dedicationLabel:"dedicationLabel",checkoutNote:"checkoutNote",
+  deliveryScheduleTitle:"deliveryScheduleTitle",giftDetailsTitle:"giftDetailsTitle",recipientNameLabel:"recipientNameLabel",recipientPhoneLabel:"recipientPhoneLabel",
+  anonymousGiftLabel:"anonymousGiftLabel",giftMessageLabel:"giftMessageLabel",couponLabel:"couponLabel",cardPaymentNote:"cardPaymentNote"
+ };
+ Object.entries(fields).forEach(([id,key])=>setText(id,txt(key,tr(key,""))));
+ const cartButton=document.getElementById("openCart");if(cartButton&&cartButton.firstChild)cartButton.firstChild.textContent=tr("cartButton","Korpa")+" ";
+ const wishButton=document.getElementById("showWishlist");if(wishButton&&wishButton.firstChild)wishButton.firstChild.textContent=tr("wishlistButton","♡ Sačuvani")+" ";
+ const sort=document.getElementById("productSort");
+ if(sort){sort.options[0].text=tr("sortDefault","Preporučeno");sort.options[1].text=tr("sortPriceAsc","Cijena: niža prvo");sort.options[2].text=tr("sortPriceDesc","Cijena: viša prvo");sort.options[3].text=tr("sortName","Naziv A–Ž");}
+ const placeholders={
+  customerName:txt("namePlaceholder","Vaše ime"),customerAddress:txt("addressPlaceholder","Ulica, broj, grad"),
+  customerPhone:txt("phonePlaceholder","Broj telefona"),dedication:txt("dedicationPlaceholder","Napomena za cvjećaru…"),
+  recipientName:tr("recipientNamePlaceholder","Ime osobe kojoj šaljete cvijeće"),
+  recipientPhone:tr("recipientPhonePlaceholder","Kontakt primaoca"),
+  giftMessage:tr("giftMessagePlaceholder","Tekst koji želite priložiti uz poklon"),
+  couponCode:tr("couponPlaceholder","Unesite kod za popust"),
+  customerEmail:tr("emailPlaceholder","vas@email.com")
+ };
+ Object.entries(placeholders).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.placeholder=value;});
+ const applyCoupon=document.getElementById("applyCoupon");if(applyCoupon)applyCoupon.textContent=tr("applyCoupon","Provjeri kod");
+ const cardLabel=document.getElementById("cardPaymentLabel");if(cardLabel)cardLabel.textContent=tr("cardPaymentLabel","Kartično plaćanje – uskoro dostupno putem Monri/WSPay");
+ const discountLabel=document.querySelector("#couponDiscountRow span");if(discountLabel)discountLabel.textContent=tr("couponDiscountLabel","Promotivni popust");
+ const reviewRating=document.querySelector('#reviewForm select[name="rating"]');
+ if(reviewRating){const labels=[tr("starsExcellent","Odlično"),tr("starsVeryGood","Vrlo dobro"),tr("starsGood","Dobro"),tr("starsFair","Može bolje"),tr("starsPoor","Loše")];[5,4,3,2,1].forEach((rating,i)=>{const option=reviewRating.querySelector('option[value="'+rating+'"]');if(option)option.textContent="★".repeat(rating)+"☆".repeat(5-rating)+" – "+labels[i];});}
+ const reviewName=document.querySelector('#reviewForm input[name="name"]');if(reviewName)reviewName.placeholder=tr("namePlaceholder","Vaše ime");
+ const reviewComment=document.querySelector('#reviewForm textarea[name="comment"]');if(reviewComment)reviewComment.placeholder=tr("reviewPlaceholder","Opišite svoje iskustvo…");
+ const deliverySlot=document.getElementById("deliverySlot");if(deliverySlot&&(!deliverySlot.value))deliverySlot.options[0].text=tr("deliverySlotPlaceholder","Odaberite termin");
+ document.querySelectorAll(".analytics-disclosure").forEach(el=>el.textContent=tr("analyticsDisclosure",el.textContent));
+ const footerAbout=document.getElementById("footerAbout");if(footerAbout)footerAbout.textContent=tr("footerAbout","O nama");
+ const footerDelivery=document.getElementById("footerDelivery");if(footerDelivery)footerDelivery.textContent=tr("footerDelivery","Dostava");
+ const footerTerms=document.getElementById("footerTerms");if(footerTerms)footerTerms.textContent=tr("footerTerms","Uslovi kupovine");
+ const footerGallery=document.getElementById("footerGallery");if(footerGallery)footerGallery.textContent=tr("footerGallery","Galerija");
+ const adminLink=document.querySelector('.footer-links a[href="/admin/"]');if(adminLink)adminLink.textContent=tr("adminLink","Administracija");
+ const send=document.getElementById("sendOrder");if(send&&!orderSending)send.textContent=txt("sendOrderButton","Pošalji narudžbu putem WhatsAppa – pouzeće");
+}
+
 async function init(){
  try{
   const keys=["products","settings","content","categories","layout","commerce","collections","reviews"];
