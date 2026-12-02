@@ -15,15 +15,15 @@
 <div class="topline" id="announcement">Pažljivo odabrano cvijeće · Dostava širom Bosne i Hercegovine</div>
 <header class="header">
  <a class="brand" href="/"><img id="brandLogo" src="/uploads/magnolija-logo.jpg" alt="Cvjećara Magnolija logo"><span><b id="shopName">Cvjećara Magnolija</b><small id="brandTagline">CVIJEĆE ZA POSEBNE TRENUTKE</small></span></a>
- <nav><a id="navProducts" href="/#ponuda">Ponuda</a><a id="navAbout" href="/about.html">O nama</a><a id="navDelivery" href="/delivery.html">Dostava</a><a href="/gallery.html">Galerija</a></nav>
- <a class="cart-button" href="https://wa.me/38762149150" id="pageContact">Kontaktirajte nas</a>
+ <nav><a id="navProducts" href="/#ponuda">Ponuda</a><a id="navAbout" href="/about.html">O nama</a><a id="navDelivery" href="/delivery.html">Dostava</a><a href="/gallery.html" id="navGallery">Galerija</a></nav>
+ <div class="page-header-actions"><div class="store-preferences"><label class="preference-control"><span class="sr-only">Jezik</span><select id="languageSelect" aria-label="Language"><option value="bs">BS</option><option value="en">EN</option></select></label><label class="preference-control"><span class="sr-only">Valuta</span><select id="currencySelect" aria-label="Currency"><option value="KM">KM</option><option value="EUR">EUR €</option></select></label></div><a class="cart-button" href="https://wa.me/38762149150" id="pageContact">Kontaktirajte nas</a></div>
 </header>
 <main class="subpage">
- <header class="subpage-head"><p class="eyebrow">OD NAS DO VAMA DRAGIH OSOBA</p><h1 id="deliveryTitle">Dostava cvijeća</h1><p class="subpage-lead" id="deliveryLead"></p></header>
+ <header class="subpage-head"><p class="eyebrow" id="deliveryPageEyebrow">OD NAS DO VAMA DRAGIH OSOBA</p><h1 id="deliveryTitle">Dostava cvijeća</h1><p class="subpage-lead" id="deliveryLead"></p></header>
  <section class="subpage-content">
-  <article class="info-card"><h2 id="deliveryPriceTitle">Cijena dostave</h2><p id="deliveryPriceText"></p></article>
-  <article class="info-card"><h2 id="deliveryAreaTitle">Područje dostave</h2><p id="deliveryAreaText"></p></article>
-  <article class="info-card"><h2 id="deliveryStepsTitle">Kako naručiti</h2><p id="deliveryStepsText"></p></article>
+  <article class="info-card"><h2 id="deliveryPriceHeading">Cijena dostave</h2><p id="deliveryPriceText"></p></article>
+  <article class="info-card"><h2 id="deliveryAreaHeading">Područje dostave</h2><p id="deliveryAreaText"></p></article>
+  <article class="info-card"><h2 id="deliveryStepsHeading">Kako naručiti</h2><p id="deliveryStepsText"></p></article>
   <div class="page-note" id="deliveryNote"></div>
   <p style="text-align:center"><a class="primary" href="https://wa.me/38762149150" id="deliveryContact">Kontaktirajte nas ↗</a></p>
  </section>
@@ -32,10 +32,11 @@
  <div class="footer-brand"><span id="footerShopName">Cvjećara Magnolija</span></div>
  <p id="footerTagline">Cvijeće koje govori umjesto vas.</p>
  <div class="footer-contact"><span id="footerAddress">Tuzla, Bosna i Hercegovina</span><span id="footerHours">Po dogovoru</span></div>
- <div class="footer-links"><a href="/about.html">O nama</a><a href="/delivery.html">Dostava</a><a href="/terms.html">Uslovi kupovine</a><a href="/gallery.html">Galerija</a><a id="phoneLink" href="tel:062149150">062 149 150</a><a id="facebookLink" href="#" target="_blank" rel="noopener">Facebook</a><a id="instagramLink" href="#" target="_blank" rel="noopener">Instagram</a><a id="tiktokLink" href="#" target="_blank" rel="noopener">TikTok</a><a id="whatsappLink" href="https://wa.me/38762149150" target="_blank" rel="noopener">WhatsApp</a><a href="/admin/">Administracija</a></div>
- <small class="analytics-disclosure">Za mjerenje posjeta koristimo nasumični identifikator sesije u memoriji preglednika, bez kolačića i bez bilježenja IP adrese u analitičkoj bazi.</small>
+ <div class="footer-links"><a href="/about.html" id="footerAbout">O nama</a><a href="/delivery.html" id="footerDelivery">Dostava</a><a href="/terms.html" id="footerTerms">Uslovi kupovine</a><a href="/gallery.html" id="footerGallery">Galerija</a><a id="phoneLink" href="tel:062149150">062 149 150</a><a id="facebookLink" href="#" target="_blank" rel="noopener">Facebook</a><a id="instagramLink" href="#" target="_blank" rel="noopener">Instagram</a><a id="tiktokLink" href="#" target="_blank" rel="noopener">TikTok</a><a id="whatsappLink" href="https://wa.me/38762149150" target="_blank" rel="noopener">WhatsApp</a><a href="/admin/">Administracija</a></div>
+ <small class="analytics-disclosure" id="analyticsDisclosure">Za mjerenje posjeta koristimo nasumični identifikator sesije u memoriji preglednika, bez kolačića i bez bilježenja IP adrese u analitičkoj bazi.</small>
  <small>© <span id="year"></span> <span id="copyrightName">Cvjećara Magnolija</span>. Sva prava zadržana.</small>
 </footer>
 <p id="pageLoadError" class="page-load-error" role="status"></p>
-<script src="/pages.js?v=1"></script>
+<script src="/preferences.js?v=1"></script>
+<script src="/pages.js?v=2"></script>
 </body></html>
