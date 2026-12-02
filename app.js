@@ -1,11 +1,11 @@
-let products=[],settings={},content={},cart=(()=>{try{const value=JSON.parse(localStorage.getItem("magnolija-cart")||"[]");return Array.isArray(value)?value:[]}catch{return[]}})(),activeCategory="Svi proizvodi",sortMode="default",orderSending=false;
+let products=[],settings={},content={},categories=[],cart=(()=>{try{const value=JSON.parse(localStorage.getItem("magnolija-cart")||"[]");return Array.isArray(value)?value:[]}catch{return[]}})(),activeCategory="Svi proizvodi",sortMode="default",orderSending=false;
 const money=n=>Number(n||0).toLocaleString("bs-BA")+" "+(settings.currency||"KM");
 const txt=(key,fallback="")=>content[key]??fallback;
 const setText=(id,value)=>{const el=document.getElementById(id);if(el&&value!==undefined&&value!==null)el.textContent=value;};
 async function init(){
  try{
-  const [p,s,c]=await Promise.all(["products","settings","content"].map(k=>fetch("/api/storefront?resource="+k).then(r=>{if(!r.ok)throw Error("Učitavanje nije uspjelo: "+k);return r.json();})));
-  products=p;settings=s;content=c;
+  const [p,s,c,cats]=await Promise.all(["products","settings","content","categories"].map(k=>fetch("/api/storefront?resource="+k).then(r=>{if(!r.ok)throw Error("Učitavanje nije uspjelo: "+k);return r.json();})));
+  products=p;settings=s;content=c;categories=Array.isArray(cats)?cats:[];
   const logo=document.querySelector(".brand img");if(logo&&settings.logo){logo.src=settings.logo;logo.alt=(settings.shopName||"Magnolija")+" logo";}
   ["shopName","footerShopName","copyrightName"].forEach(id=>setText(id,settings.shopName));
   setText("footerAddress",settings.address||"");setText("footerHours",settings.businessHours||"");
@@ -27,7 +27,9 @@ async function init(){
 }
 function renderFilters(){
  const box=document.getElementById("categoryFilters");if(!box)return;
- const cats=[...new Set(products.filter(p=>p.available!==false).map(p=>p.category).filter(Boolean))];
+ const configured=(categories||[]).filter(c=>c.active!==false).sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999)).map(c=>c.name).filter(Boolean);
+ const existing=products.filter(p=>p.available!==false).map(p=>p.category).filter(Boolean);
+ const cats=[...new Set([...configured,...existing])];
  box.innerHTML=[txt("filterAll","Svi proizvodi"),...cats].map((cat,i)=>`<button class="filter-chip ${(activeCategory===cat||(i===0&&activeCategory==="Svi proizvodi"))?"active":""}" data-category="${esc(cat)}">${esc(cat)}</button>`).join("");
  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;renderFilters();renderProducts();});
 }
