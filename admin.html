@@ -6,7 +6,7 @@
 <title>Administracija | Cvjećara Magnolija</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/admin.css?v=20261202-order-detail-view-1">
+<link rel="stylesheet" href="/admin/admin.css?v=20261202-business-center-1">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/"><span class="mark">M</span><span><b>Cvjećara Magnolija</b><small>ADMINISTRACIJA</small></span></a><div class="top-actions"><a href="/" target="_blank">Pogledaj web shop ↗</a><button id="logout" class="ghost hidden">Odjava</button></div></header>
@@ -21,7 +21,7 @@
  <div id="stats" class="stats"><div><b id="statProducts">—</b><span>Proizvoda</span></div><div><b id="statOrders">—</b><span>Narudžbi</span></div><div><b id="statNew">—</b><span>Novih narudžbi</span></div><div><b id="statLowStock">—</b><span>Niska zaliha</span></div><div><b id="statCategories">—</b><span>Aktivnih kategorija</span></div></div>
  <div class="admin-nav-tools"><label for="adminNavSearch">BRZI PRISTUP</label><div class="admin-nav-search-wrap"><span aria-hidden="true">⌕</span><input id="adminNavSearch" type="search" placeholder="Pronađi opciju: SEO, dostava, kupci, fotografije…" autocomplete="off"><kbd>Ctrl K</kbd></div><small>Pretraži administraciju ili odaberi jednu od grupa ispod.</small></div>
 <nav class="tabs" id="tabs">
- <div class="tab-group"><span class="tab-group-label">PREGLED I IZVJEŠTAJI</span><button class="tab active" data-tab="dashboard" data-search="pregled početna kontrolna ploča poslovanje narudžbe promet">Pregled poslovanja</button><button class="tab" data-tab="analytics" data-search="statistika posjete pregledi google analiza posjećenost">Statistika</button><button class="tab" data-tab="finance" data-search="troškovi zarada profit marža nabavna cijena finansije izvještaj">Troškovi i zarada</button></div>
+ <div class="tab-group"><span class="tab-group-label">PREGLED I IZVJEŠTAJI</span><button class="tab active" data-tab="dashboard" data-search="pregled početna kontrolna ploča poslovanje narudžbe promet">Pregled poslovanja</button><button class="tab" data-tab="business" data-search="centar poslovanja dnevne obaveze prioriteti priprema dostava operativni pregled">Centar poslovanja</button><button class="tab" data-tab="analytics" data-search="statistika posjete pregledi google analiza posjećenost">Statistika</button><button class="tab" data-tab="finance" data-search="troškovi zarada profit marža nabavna cijena finansije izvještaj">Troškovi i zarada</button></div>
  <div class="tab-group"><span class="tab-group-label">KATALOG I ZALIHE</span><button class="tab" data-tab="products" data-search="proizvodi artikli buketi cijene zalihe dostupnost uvoz izvoz">Proizvodi</button><button class="tab" data-tab="categories" data-search="kategorije podkategorije organizacija ponude">Kategorije</button><button class="tab" data-tab="media" data-search="fotografije slike mediji upload biblioteka fajlova">Fotografije</button></div>
  <div class="tab-group"><span class="tab-group-label">NARUDŽBE I KUPCI</span><button class="tab" data-tab="orders" data-search="narudžbe kupovina obrada status kupac isporuka štampa">Narudžbe</button><button class="tab" data-tab="calendar" data-search="kalendar dostava termin datum planiranje isporuka">Kalendar dostava</button><button class="tab" data-tab="customers" data-search="kupci klijenti lojalnost bodovi ponovljene kupovine">Kupci i lojalnost</button></div>
  <div class="tab-group"><span class="tab-group-label">MARKETING I PRODAJA</span><button class="tab" data-tab="marketing" data-search="promocije kolekcije kupon popust podsjetnik upiti kupaca">Promocije i kolekcije</button><button class="tab" data-tab="reviews" data-search="recenzije ocjene komentari odobravanje utisci">Recenzije</button><button class="tab" data-tab="commerce" data-search="postavke prodaje lojalnost checkout korpa plaćanje dodatci">Postavke prodaje</button></div>
@@ -30,6 +30,18 @@
 </nav>
  <div id="status" class="status" role="status"></div><section id="orderNotification" class="order-notification" role="alert" aria-live="assertive" hidden></section>
  <section id="panel-dashboard" class="panel active"><div class="panel-head"><div><p class="eyebrow">DNEVNI PREGLED</p><h2>Pregled poslovanja</h2><p>Najvažnije informacije o narudžbama, prodaji i zalihama na jednom mjestu.</p></div><button id="refreshDashboard" class="secondary">Osvježi pregled</button></div><div id="dashboardKpis" class="dashboard-kpis"></div><div class="dashboard-grid"><article class="dashboard-card"><div class="dashboard-card-head"><h3>Najnovije narudžbe</h3><button class="text-action" data-go-tab="orders">Sve narudžbe →</button></div><div id="dashboardRecentOrders"></div></article><article class="dashboard-card"><div class="dashboard-card-head"><h3>Proizvodi za provjeru</h3><button class="text-action" data-go-tab="products">Upravljaj proizvodima →</button></div><div id="dashboardLowStock"></div></article></div><article class="dashboard-card dashboard-shortcuts"><h3>Brze radnje</h3><div class="dashboard-shortcut-grid"><button data-go-tab="products" data-go-action="new-product">＋ Dodaj proizvod</button><button data-go-tab="orders">▤ Obradi narudžbe</button><button data-go-tab="preview">✎ Uredi izgled stranice</button><button data-go-tab="marketing">％ Kreiraj promociju</button><button data-go-tab="gallery">▧ Dodaj fotografiju</button><button data-go-tab="settings">⚙ Postavke trgovine</button></div></article></section>
+
+ <section id="panel-business" class="panel">
+  <div class="panel-head"><div><p class="eyebrow">MAGNOLIJA BUSINESS CENTER</p><h2>Centar poslovanja</h2><p>Dnevni operativni pregled – šta je stiglo, šta čeka obradu i šta treba pripremiti.</p></div><button id="businessRefresh" class="secondary">Osvježi centar</button></div>
+  <div id="businessKpis" class="business-kpis"></div>
+  <div class="business-center-grid">
+   <article class="dashboard-card"><div class="dashboard-card-head"><h3>Prioriteti za obradu</h3><button class="text-action" data-go-tab="orders">Sve narudžbe →</button></div><div id="businessPriorities"></div></article>
+   <article class="dashboard-card"><div class="dashboard-card-head"><h3>Dostave danas</h3><button class="text-action" data-go-tab="calendar">Kalendar dostava →</button></div><div id="businessDeliveries"></div></article>
+   <article class="dashboard-card"><div class="dashboard-card-head"><h3>Proizvodi za provjeru</h3><button class="text-action" data-go-tab="products">Zalihe i proizvodi →</button></div><div id="businessStock"></div></article>
+   <article class="dashboard-card"><div class="dashboard-card-head"><h3>Brze radnje</h3></div><div class="business-actions"><button data-go-tab="orders">Obradi narudžbe</button><button data-go-tab="products" data-go-action="new-product">Dodaj proizvod</button><button data-go-tab="finance">Unesi poslovni trošak</button><button data-go-tab="settings">Postavke trgovine</button></div></article>
+  </div>
+  <p class="business-footnote">Pregled koristi podatke koji su već evidentirani u narudžbama i katalogu. Dostave se prikazuju prema datumu dostave unesenom u narudžbi.</p>
+ </section>
  <section id="panel-analytics" class="panel">
   <div class="panel-head"><div><p class="eyebrow">POSJEĆENOST I INTERES</p><h2>Statistika web-shopa</h2><p>Pregledi stranica, interes za proizvode i tok narudžbi.</p></div><div class="analytics-controls"><select id="analyticsDays" aria-label="Period statistike"><option value="7">Posljednjih 7 dana</option><option value="30" selected>Posljednjih 30 dana</option><option value="90">Posljednjih 90 dana</option></select><button id="analyticsRefresh" class="secondary">Osvježi statistiku</button></div></div>
   <p id="analyticsStatus" class="analytics-status" role="status">Statistika će se učitavati kada otvorite ovu karticu.</p>
@@ -105,7 +117,7 @@
 <div class="footer-note">Izmjene se čuvaju na sigurnoj serverskoj pohrani. Narudžbe i podaci kupaca nisu javno dostupni.</div>
 </section>
 </main>
-<script type="module" src="/admin/admin.js?v=20261202-order-detail-view-1"></script>
+<script type="module" src="/admin/admin.js?v=20261202-business-center-1"></script>
 <script type="module" src="/admin/analytics.js?v=1"></script>
 <script type="module" src="/admin/management.js?v=20261202-category-tree-1"></script>
 <script type="module" src="/admin/commerce.js?v=20261202-orders-customers-1"></script>
