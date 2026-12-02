@@ -20,17 +20,18 @@
   }
   const asDate = value => value ? value+"T00:00:00.000Z" : "";
   const slug = value => String(value||"").toLocaleLowerCase("bs").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "stavka";
-  let products=[],orders=[],commerce={},coupons=[],collections=[],reviews=[],editingCouponId=null,editingCollectionId=null;
+  let products=[],orders=[],commerce={},coupons=[],collections=[],reviews=[],marketingLeads=[],editingCouponId=null,editingCollectionId=null;
 
   async function loadCommon(){
-    [products,orders,commerce,coupons,collections,reviews]=await Promise.all([
-      api("products"),api("orders"),api("commerce"),api("coupons"),api("collections"),api("reviews")
+    [products,orders,commerce,coupons,collections,reviews,marketingLeads]=await Promise.all([
+      api("products"),api("orders"),api("commerce"),api("coupons"),api("collections"),api("reviews"),api("marketingLeads")
     ]);
     products=Array.isArray(products)?products:[];
     orders=Array.isArray(orders)?orders:[];
     coupons=Array.isArray(coupons)?coupons:[];
     collections=Array.isArray(collections)?collections:[];
     reviews=Array.isArray(reviews)?reviews:[];
+    marketingLeads=Array.isArray(marketingLeads)?marketingLeads:[];
     commerce=commerce||{};
   }
   function attachTabs(){
@@ -52,7 +53,7 @@
     await loadCommon();
     if(tab==="calendar")renderCalendar();
     if(tab==="customers")renderCustomers();
-    if(tab==="marketing"){populateCollectionProducts();renderCoupons();renderCollections();}
+    if(tab==="marketing"){populateCollectionProducts();renderCoupons();renderCollections();renderMarketingLeads();}
     if(tab==="reviews")renderReviews();
     if(tab==="commerce")renderCommerceSettings();
   }
@@ -145,6 +146,23 @@
     target.querySelectorAll("[data-edit-collection]").forEach(button=>button.onclick=()=>editCollection(button.dataset.editCollection));
     target.querySelectorAll("[data-delete-collection]").forEach(button=>button.onclick=()=>deleteCollection(button.dataset.deleteCollection));
   }
+  function renderMarketingLeads(){
+    const target=$("marketingLeadsList");if(!target)return;
+    if(!marketingLeads.length){target.innerHTML='<div class="empty">Još nema prijava ili upita.</div>';return;}
+    const kindLabel={reminder:"Podsjetnik",subscription:"Redovna dostava",event:"Događaj"};
+    target.innerHTML=marketingLeads.map(lead=>'<article class="marketing-lead-row"><div><strong>'+esc(kindLabel[lead.kind]||"Upit")+' · '+esc(lead.name)+'</strong><p>'+esc(lead.eventType||lead.frequency||"")+(lead.date?" · "+esc(lead.date):"")+(lead.guests?" · "+esc(lead.guests)+" gostiju":"")+(lead.budget?" · "+money(lead.budget)+" po dostavi":"")+(lead.recurring?" · Ponavlja se godišnje":"")+(lead.note?"<br>"+esc(lead.note):"")+'</p><small>'+esc(lead.email||"")+(lead.phone?" · "+esc(lead.phone):"")+" · "+esc(localDateTime(lead.createdAt))+" · "+esc(lead.status||"Novo")+(lead.lastReminderSentAt?" · Podsjetnik poslan":"")+"</small></div><div class=\"marketing-lead-actions\"><button class=\"small-btn\" data-lead-done=\""+esc(lead.id)+"\">"+(lead.status==="Obrađeno"?"Vrati u nove":"Označi obrađeno")+"</button><button class=\"small-btn danger\" data-lead-delete=\""+esc(lead.id)+"\">Obriši</button></div></article>").join("");
+    target.querySelectorAll("[data-lead-done]").forEach(button=>button.onclick=()=>updateMarketingLead(button.dataset.leadDone));
+    target.querySelectorAll("[data-lead-delete]").forEach(button=>button.onclick=()=>deleteMarketingLead(button.dataset.leadDelete));
+  }
+  async function updateMarketingLead(id){
+    const next=marketingLeads.map(item=>item.id===id?{...item,status:item.status==="Obrađeno"?"Novo":"Obrađeno"}:item);
+    try{await api("marketingLeads","PUT",next);marketingLeads=next;renderMarketingLeads();status("Status upita je ažuriran.");}catch(error){status(error.message,true);}
+  }
+  async function deleteMarketingLead(id){
+    if(!confirm("Obrisati ovaj upit?"))return;
+    const next=marketingLeads.filter(item=>item.id!==id);
+    try{await api("marketingLeads","PUT",next);marketingLeads=next;renderMarketingLeads();status("Upit je obrisan.");}catch(error){status(error.message,true);}
+  }
   function resetCollectionForm(){
     editingCollectionId=null;$("collectionForm")?.reset();$("collectionActive").checked=true;
     [...$("collectionProducts").options].forEach(o=>o.selected=false);
@@ -231,7 +249,7 @@
     if(initialLoadDone||!token()||app?.classList.contains("hidden"))return;
     initialLoadDone=true;
     try{
-      await loadCommon();populateCollectionProducts();renderCoupons();renderCollections();
+      await loadCommon();populateCollectionProducts();renderCoupons();renderCollections();renderMarketingLeads();
       renderCalendar();renderCustomers();renderReviews();renderCommerceSettings();installOrderMessageObserver();
     }catch(error){initialLoadDone=false;status(error.message,true);}
   }
