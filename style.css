@@ -120,6 +120,7 @@
 @media(max-width:520px){.header{flex-wrap:wrap}.header nav{order:3}.header-actions{order:2}.delivery-fields{grid-template-columns:1fr}.reviews-grid{grid-template-columns:1fr}.review-form-grid{grid-template-columns:1fr}.coupon-entry{grid-template-columns:1fr}.coupon-entry button{width:100%}}
 
 
+.product-rating{display:flex;align-items:center;gap:7px;margin:7px 0 2px}.product-rating span{color:#b78373;letter-spacing:.08em;font-size:12px}.product-rating small{color:#8b8177;font-size:10px}.product-rating-detail{margin:6px 0 12px}
 /* Persistent language and currency selectors */
 .store-preferences{display:flex;align-items:center;gap:6px;flex:none}
 .preference-control{display:inline-flex;align-items:center}
