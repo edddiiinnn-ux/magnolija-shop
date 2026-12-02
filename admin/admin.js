@@ -321,7 +321,9 @@ $("exportProducts")?.addEventListener("click",exportProducts);
 $("exportOrders")?.addEventListener("click",exportOrders);
 $("backupAll")?.addEventListener("click",backupAll);
 $("restoreBackup")?.addEventListener("change",e=>restoreBackup(e.target.files?.[0]));
-$("refreshPreview")?.addEventListener("click",()=>loadVisualPreview().catch(e=>visualMessage("Greška: "+e.message)));\n $("refreshDashboard")?.addEventListener("click",async()=>{try{await loadOrders();renderDashboard();showStatus("Pregled poslovanja je osvježen.");}catch(e){showStatus(e.message,true);}});\n document.querySelectorAll("[data-go-tab]").forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.goTab)));
+$("refreshPreview")?.addEventListener("click",()=>loadVisualPreview().catch(e=>visualMessage("Greška: "+e.message)));
+ $("refreshDashboard")?.addEventListener("click",async()=>{try{await loadOrders();renderDashboard();showStatus("Pregled poslovanja je osvježen.");}catch(e){showStatus(e.message,true);}});
+ document.querySelectorAll("[data-go-tab]").forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.goTab)));
 $("applyPriceAdjustment")?.addEventListener("click",async()=>{
  const percent=Number($("priceAdjustment").value);
  if(!Number.isFinite(percent)||percent===0||percent<=-100||percent>500){showStatus("Unesite procenat između -99 i 500.",true);return;}
