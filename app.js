@@ -163,6 +163,12 @@ function applyHomepageLayout(config){
   const section=config.sections?.[key]||{};el.hidden=section.visible===false;
   el.dataset.template=String(section.template||({hero:"split",intro:"centered",products:"grid-4",banner:"split",collections:"grid-3",reviews:"grid-3"}[key]||""));
   if(/^#[0-9a-f]{6}$/i.test(section.background||""))el.style.backgroundColor=section.background;
+  if(/^#[0-9a-f]{6}$/i.test(section.textColor||""))el.style.setProperty("--section-text-color",section.textColor);
+  if(/^#[0-9a-f]{6}$/i.test(section.headingColor||""))el.style.setProperty("--section-heading-color",section.headingColor);
+  if(["DM Sans","Playfair Display","Georgia","Arial"].includes(section.bodyFont))el.style.setProperty("--section-body-font",section.bodyFont);
+  if(["DM Sans","Playfair Display","Georgia","Arial"].includes(section.headingFont))el.style.setProperty("--section-heading-font",section.headingFont);
+  const headingSize=Number(section.headingSize);if(Number.isFinite(headingSize)&&headingSize>=24&&headingSize<=72)el.style.setProperty("--section-heading-size",headingSize+"px");
+  const buttonRadius=Number(section.buttonRadius);if(Number.isFinite(buttonRadius)&&buttonRadius>=0&&buttonRadius<=40)el.style.setProperty("--section-button-radius",buttonRadius+"px");
   const top=Number(section.paddingTop),bottom=Number(section.paddingBottom);
   if(Number.isFinite(top)&&top>=0&&top<=200)el.style.paddingTop=top+"px";
   if(Number.isFinite(bottom)&&bottom>=0&&bottom<=220)el.style.paddingBottom=bottom+"px";
