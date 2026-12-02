@@ -476,3 +476,9 @@ html,body{max-width:100%;overflow-x:hidden}
 /* Keep the cart drawer and its dimming layer above the entire storefront header */
 .overlay{z-index:100}
 .cart-panel{z-index:101}
+
+
+/* Cart must sit in the top visual layer; keep sticky header below the drawer */
+.header{z-index:0 !important}
+#overlay.overlay{position:fixed !important;inset:0 !important;z-index:9998 !important}
+#cartPanel.cart-panel{position:fixed !important;z-index:9999 !important;isolation:isolate}
