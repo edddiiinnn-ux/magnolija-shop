@@ -296,6 +296,74 @@ function visualPanelShow({kind,label,resource,key,productId=null,text="",preview
  if(kind==="section")loadVisualSectionControls(sectionKey);
  $("visualHelp").textContent=kind==="text"?"Možeš mijenjati tekst direktno u pregledu ili u polju ovdje, zatim pritisni Sačuvaj tekst.":kind==="image"?"Odaberi novu fotografiju. Nakon učitavanja automatski će se sačuvati.":kind==="section"?"Promijeni izgled, vidljivost ili redoslijed odabrane sekcije i sačuvaj.":"Ovaj proizvod možeš urediti kroz obrazac za naziv, opis, cijenu, fotografiju i vidljivost.";
 }
+const DEFAULT_VISUAL_LAYOUT={
+ order:["hero","intro","products","banner"],
+ sections:{
+  hero:{label:"Glavna naslovnica",visible:true,background:"#f8f3ee",paddingTop:30,paddingBottom:30,align:"left"},
+  intro:{label:"Uvodni tekst",visible:true,background:"#f8f3ee",paddingTop:65,paddingBottom:65,align:"center"},
+  products:{label:"Ponuda proizvoda",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:80,align:"left"},
+  banner:{label:"Dostava / poziv na kontakt",visible:true,background:"#29392e",paddingTop:55,paddingBottom:55,align:"left"}
+ }
+};
+const VISUAL_SECTION_NAMES={hero:"Glavna naslovnica",intro:"Uvodni tekst",products:"Ponuda proizvoda",banner:"Dostava / poziv na kontakt"};
+function visualLayoutCopy(){
+ return JSON.parse(JSON.stringify(state.data.layout||DEFAULT_VISUAL_LAYOUT));
+}
+function loadVisualSectionControls(key){
+ const layout=visualLayoutCopy(),config=layout.sections?.[key]||DEFAULT_VISUAL_LAYOUT.sections[key]||{};
+ $("visualSectionVisible").checked=config.visible!==false;
+ $("visualSectionColor").value=/^#[0-9a-f]{6}$/i.test(config.background||"")?config.background:"#f8f3ee";
+ $("visualSectionTop").value=Number(config.paddingTop??0);
+ $("visualSectionBottom").value=Number(config.paddingBottom??0);
+ $("visualSectionAlign").value=["left","center","right"].includes(config.align)?config.align:"left";
+ const index=(layout.order||DEFAULT_VISUAL_LAYOUT.order).indexOf(key);
+ $("visualSectionUp").disabled=index<=0;
+ $("visualSectionDown").disabled=index<0||index>=(layout.order||DEFAULT_VISUAL_LAYOUT.order).length-1;
+}
+async function saveVisualLayout(layout,message="Izgled sekcije je sačuvan."){
+ await api("layout","PUT",layout);
+ state.data.layout=layout;
+ showStatus(message);
+ await loadVisualPreview();
+ if(visualEditEnabled)visualMessage("Izmjene su sačuvane i prikazane u pregledu.");
+}
+$("saveVisualSection")?.addEventListener("click",async()=>{
+ if(!visualCurrent||visualCurrent.kind!=="section")return;
+ const key=visualCurrent.sectionKey,layout=visualLayoutCopy();
+ const top=Math.max(0,Math.min(200,Number($("visualSectionTop").value)||0));
+ const bottom=Math.max(0,Math.min(220,Number($("visualSectionBottom").value)||0));
+ layout.sections=layout.sections||{};
+ layout.sections[key]={
+  ...(layout.sections[key]||DEFAULT_VISUAL_LAYOUT.sections[key]),
+  label:VISUAL_SECTION_NAMES[key]||key,
+  visible:$("visualSectionVisible").checked,
+  background:$("visualSectionColor").value,
+  paddingTop:top,paddingBottom:bottom,
+  align:$("visualSectionAlign").value
+ };
+ try{await saveVisualLayout(layout,"Izgled sekcije je sačuvan.");}
+ catch(error){showStatus(error.message,true);}
+});
+async function moveVisualSection(direction){
+ if(!visualCurrent||visualCurrent.kind!=="section")return;
+ const layout=visualLayoutCopy(),order=[...(layout.order||DEFAULT_VISUAL_LAYOUT.order)];
+ const index=order.indexOf(visualCurrent.sectionKey),next=index+direction;
+ if(index<0||next<0||next>=order.length)return;
+ [order[index],order[next]]=[order[next],order[index]];
+ layout.order=order;
+ try{await saveVisualLayout(layout,"Redoslijed sekcija je promijenjen.");loadVisualSectionControls(visualCurrent.sectionKey);}
+ catch(error){showStatus(error.message,true);}
+}
+$("visualSectionUp")?.addEventListener("click",()=>moveVisualSection(-1));
+$("visualSectionDown")?.addEventListener("click",()=>moveVisualSection(1));
+$("resetVisualLayout")?.addEventListener("click",async()=>{
+ if(!confirm("Vratiti početni raspored, pozadine i razmake svih sekcija?"))return;
+ try{await saveVisualLayout(JSON.parse(JSON.stringify(DEFAULT_VISUAL_LAYOUT)),"Početni izgled stranice je vraćen.");}
+ catch(error){showStatus(error.message,true);}
+});
+$("visualText")?.addEventListener("input",()=>{
+ if(visualCurrent?.kind==="text"&&visualCurrent.previewElement)visualCurrent.previewElement.textContent=$("visualText").value;
+});
 function applyVisualMode(){
  const doc=visualFrame?.contentDocument;
  if(!doc?.body)return;
