@@ -136,7 +136,7 @@ Hand-arranged design
 Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n"):(p.detailsEn||""))}</textarea></label>
  <label class="wide">Napomena / savjet za kupca<textarea name="careInstructions" rows="2" placeholder="Kratka korisna napomena o aranžmanu ili održavanju.">${esc(p.careInstructions||"")}</textarea></label>
  <label class="wide">Customer note / care instructions (English)<textarea name="careInstructionsEn" rows="2" placeholder="A short useful note about the arrangement or care.">${esc(p.careInstructionsEn||"")}</textarea></label>
- <label>Fotografija proizvoda<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint">Slika se automatski prilagođava veličini za web.</span></label>
+ <label>Fotografija proizvoda<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><span class="hint">Slika se automatski prilagođava veličini za web.</span></label>
  <label>URL / putanja fotografije<input name="image" value="${esc(p.image)}" placeholder="/api/media?id=..."></label>
  <label class="wide">Alternativni tekst fotografije<input name="imageAlt" value="${esc(p.imageAlt||p.name||"")}" placeholder="Kratak opis fotografije radi pristupačnosti"></label>
  <label>Oznaka na kartici<input name="badge" value="${esc(p.badge||"")}" placeholder="Novo, Bestseller, Poklon..."></label>
@@ -176,7 +176,8 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
 }
 async function deleteProduct(id){if(!confirm("Obrisati ovaj proizvod?"))return;const list=state.data.products.filter(p=>p.id!==id);try{await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod je obrisan.");}catch(e){showStatus(e.message,true);}}
 async function optimizeImage(file){
- if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Odaberite JPG, PNG ili WEBP fotografiju.");
+ if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type))throw new Error("Odaberite JPG, PNG, WEBP ili animirani GIF.");
+ if(file.type==="image/gif"){if(file.size>480*1024)throw new Error("Animirani GIF mora biti manji od 480 KB kako bi se sačuvala animacija.");return file;}
  if(file.size<=480*1024)return file;
  if(typeof createImageBitmap!=="function")throw new Error("Fotografija je veća od 480 KB. Sačuvajte manju JPG ili WEBP verziju.");
  const bitmap=await createImageBitmap(file);
