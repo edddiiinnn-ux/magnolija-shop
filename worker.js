@@ -1,5 +1,5 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
-const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews"]);
+const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads"]);
 const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 
@@ -212,6 +212,31 @@ async function api(request,env,url,ctx){
   ctx.waitUntil(Promise.all(notifications));
   return json({ok:true,id,status:"Novo",subtotal,discount,shipping,total,delivery,loyaltyPoints:customer.loyaltyPointsPending},201);
  }
+ if(url.pathname==="/api/marketing-leads"&&request.method==="POST"){
+  const body=await request.json();
+  if(clean(body.website,120))return json({ok:true});
+  const kind=clean(body.kind,20),name=clean(body.name,100),email=clean(body.email,160).toLowerCase(),phone=clean(body.phone,40);
+  if(!["reminder","subscription","event"].includes(kind)||!name||(!email&&!phone)||email&&(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)))return json({error:"Unesite ime i ispravan e-mail ili broj telefona."},400);
+  const lead={id:crypto.randomUUID(),kind,name,email,phone,createdAt:new Date().toISOString(),status:"Novo",consent:body.consent===true};
+  if(!lead.consent)return json({error:"Potrebna je saglasnost za obradu podataka radi odgovora na upit."},400);
+  if(kind==="reminder"){
+   const date=clean(body.date,10),eventType=clean(body.eventType,40);
+   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||date<new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"})||!eventType||!email)return json({error:"Za podsjetnik unesite e-mail, datum i vrstu prilike."},400);
+   lead.date=date;lead.eventType=eventType;lead.recurring=body.recurring===true;lead.reminderSentYear=0;
+  }else if(kind==="subscription"){
+   const frequency=clean(body.frequency,30),budget=Number(body.budget)||0;
+   if(!["Sedmično","Dvosedmično","Mjesečno"].includes(frequency))return json({error:"Odaberite učestalost dostave."},400);
+   lead.frequency=frequency;lead.budget=budget>0?Math.min(1000,budget):0;lead.note=clean(body.note,500);
+  }else{
+   const eventDate=clean(body.date,10),eventType=clean(body.eventType,60),guests=Math.max(0,Math.min(5000,Math.floor(Number(body.guests)||0)));
+   if(!eventType)return json({error:"Odaberite vrstu događaja."},400);
+   if(eventDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(eventDate))return json({error:"Unesite ispravan datum događaja."},400);
+   lead.date=eventDate;lead.eventType=eventType;lead.guests=guests;lead.note=clean(body.note,700);
+  }
+  const leads=await readResource(env,"marketingLeads");
+  await writeResource(env,"marketingLeads",[lead,...(Array.isArray(leads)?leads:[])].slice(0,3000));
+  return json({ok:true,message:kind==="reminder"?"Podsjetnik je evidentiran.":"Upit je zaprimljen. Kontaktirat ćemo vas radi dogovora."},201);
+ }
  if(url.pathname==="/api/reviews"&&request.method==="POST"){
   const body=await request.json();
   const productId=clean(body.productId,100),name=clean(body.name,80),comment=clean(body.comment,1200),rating=Math.round(Number(body.rating));
@@ -380,4 +405,21 @@ export default {async fetch(request,env,ctx){
  }
  if(url.pathname.startsWith("/api/")){try{return await api(request,env,url,ctx)}catch(error){console.error("Magnolija API",error);return json({error:"Greška na serveru. Pokušajte ponovo."},500)}}
  return staticFile(url.pathname,request);
-}};
+ },
+ scheduled(controller,env,ctx){
+  ctx.waitUntil((async()=>{
+   if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return;
+   const leads=await readResource(env,"marketingLeads"),items=Array.isArray(leads)?leads:[];
+   const tomorrow=new Date(Date.now()+86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
+   const monthDay=tomorrow.slice(5),year=Number(tomorrow.slice(0,4));let changed=false;
+   for(const lead of items){
+    if(lead.kind!=="reminder"||lead.status==="Obrisano"||!lead.email)continue;
+    const matches=lead.recurring?String(lead.date||"").slice(5)===monthDay:lead.date===tomorrow;
+    if(!matches||Number(lead.reminderSentYear||0)>=year)continue;
+    const sent=await sendTransactionalEmail(env,{to:lead.email,subject:"Podsjetnik za poseban datum | Cvjećara Magnolija",text:"Podsjećamo vas da se približava: "+lead.eventType+". Ako želite cvijeće ili poklon, posjetite naš web-shop ili kontaktirajte Cvjećaru Magnolija.",html:"<p>Poštovani/a "+htmlSafe(lead.name)+",</p><p>Podsjećamo vas da se približava važan datum: <b>"+htmlSafe(lead.eventType)+"</b>.</p><p>Ako želite cvijeće ili poklon, posjetite naš web-shop ili kontaktirajte Cvjećaru Magnolija.</p>"});
+    if(sent){lead.reminderSentYear=year;lead.lastReminderSentAt=new Date().toISOString();changed=true;}
+   }
+   if(changed)await writeResource(env,"marketingLeads",items);
+  })());
+ }
+};
