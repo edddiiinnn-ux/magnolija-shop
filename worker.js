@@ -1,7 +1,6 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const EDITABLE = new Set(["products","settings","content","pages","gallery"]);
 const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
-const FIRST_SETUP_HASH = "44a44bff0f889b71bc8b31de6594048c7da7c2f645e6ff40f6dbefe7c678fe3b";
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
 const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("=","").replaceAll("+","-").replaceAll("/","_");
@@ -37,7 +36,7 @@ async function readResource(env,resource){
  const saved=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
  if(saved?.value){try{return JSON.parse(saved.value)}catch{}}
  const file={products:"products.json",settings:"settings.json",content:"content.json",pages:"pages.json",gallery:"gallery.json"}[resource];
- const response=await env.ASSETS.fetch(new Request("https://assets.local/data/"+file));
+ const response=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main/data/"+file,{cf:{cacheTtl:60,cacheEverything:true}});
  if(!response.ok)return resource==="gallery"||resource==="pages"||resource==="content"?[]:{};
  return response.json();
 }
@@ -88,7 +87,7 @@ async function api(request,env,url){
   const auth=await env.DB.prepare("SELECT password_hash FROM admin_auth WHERE id=1").first();
   if(auth?.password_hash)return json({error:"Početno postavljanje je već iskorišteno."},409);
   const token=clean(body.setupToken,200),password=String(body.password||"");
-  if(!token||await sha256(token)!==FIRST_SETUP_HASH)return json({error:"Neispravan jednokratni kod."},403);
+  if(!token||!env.SETUP_TOKEN||token!==env.SETUP_TOKEN)return json({error:"Neispravan jednokratni kod."},403);
   if(password.length<12||password.length>128)return json({error:"Lozinka mora imati najmanje 12 znakova."},400);
   const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");
   const passwordHash=await derivePassword(password,salt);
@@ -100,6 +99,7 @@ async function api(request,env,url){
   if(!auth?.password_hash)return json({error:"Prvo postavite administratorsku lozinku na /admin."},503);
   const body=await request.json();
   const supplied=String(body.password||"");
+  if(env.ADMIN_EMAIL&&clean(body.email,200).toLowerCase()!==env.ADMIN_EMAIL.toLowerCase())return json({error:"Neispravna e-mail adresa ili lozinka."},401);
   if(supplied.length<12||supplied.length>128)return json({error:"Neispravna lozinka."},401);
   const passwordHash=await derivePassword(supplied,auth.salt);
   if(passwordHash!==auth.password_hash)return json({error:"Neispravna lozinka."},401);
@@ -137,11 +137,25 @@ async function api(request,env,url){
  }
  return new Response("Not found",{status:404});
 }
+
+const STATIC_PREFIXES=["/uploads/","/admin/"];
+const STATIC_FILES=new Set(["/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/favicon.ico","/robots.txt"]);
+async function staticFile(path,request){
+ let cleanPath=decodeURIComponent(path||"/");
+ if(cleanPath==="/")cleanPath="/index.html";
+ if(cleanPath==="/admin"||cleanPath==="/admin/")cleanPath="/admin.html";
+ if(cleanPath.includes("..")||cleanPath.includes("\\\\")||(!STATIC_FILES.has(cleanPath)&&!STATIC_PREFIXES.some(p=>cleanPath.startsWith(p))))return new Response("Not found",{status:404});
+ const upstream=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath,{headers:{accept:request.headers.get("accept")||"*/*"},cf:{cacheTtl:120,cacheEverything:true}});
+ if(!upstream.ok)return new Response("Not found",{status:404});
+ const headers=new Headers(upstream.headers);headers.set("cache-control","public, max-age=120");headers.set("x-content-type-options","nosniff");
+ return new Response(upstream.body,{status:upstream.status,headers});
+}
+
 export default {async fetch(request,env){
  const url=new URL(request.url);
  if(url.pathname==="/admin"||url.pathname==="/admin/"){
-  return env.ASSETS.fetch(new Request(new URL("/admin.html",url),request));
+  return staticFile("/admin.html",request);
  }
  if(url.pathname.startsWith("/api/")){try{return await api(request,env,url)}catch(error){console.error("Magnolija API",error);return json({error:"Greška na serveru. Pokušajte ponovo."},500)}}
- return env.ASSETS.fetch(request);
+ return staticFile(url.pathname,request);
 }};
