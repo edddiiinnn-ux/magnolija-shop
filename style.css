@@ -130,3 +130,24 @@
 @media(max-width:1080px){.header{gap:18px}.header nav{gap:16px}.header-actions{gap:7px}.wishlist-button{padding:9px 11px;font-size:10px}}
 @media(max-width:760px){.header{flex-wrap:wrap;gap:12px}.header nav{order:3;width:100%;justify-content:center}.header-actions{margin-left:auto;order:2}.page-header-actions{margin-left:auto;gap:8px}.store-preferences{gap:4px}.preference-control select{padding:7px 18px 7px 8px;font-size:9px}.wishlist-button{font-size:9px}.cart-button{padding:10px 13px}}
 @media(max-width:420px){.header{padding-left:4%;padding-right:4%}.brand b{font-size:14px}.brand small{font-size:8px}.store-preferences select{min-width:42px}.wishlist-button{padding:8px}.header-actions{gap:5px}.page-header-actions .cart-button{padding:9px 10px;font-size:10px}}
+
+
+/* Premium cinematic hero treatment: subtle motion without forcing video downloads */
+.hero-cinematic{overflow:hidden;background:#e8ded4;isolation:isolate;box-shadow:0 28px 70px #3d2b2418}
+.hero-cinematic::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(125deg,#1d261b18 0%,transparent 44%,#fff2 72%,transparent 100%);pointer-events:none}
+.hero-cinematic img{transform:scale(1.035);animation:magnolijaHeroDrift 18s ease-in-out infinite alternate;will-change:transform}
+.hero-light-sweep{position:absolute;z-index:2;inset:-30% -70%;pointer-events:none;background:linear-gradient(105deg,transparent 42%,#fff5 49%,#fff1 53%,transparent 60%);transform:translateX(-48%);animation:magnolijaLightSweep 11s ease-in-out infinite}
+.hero-motion-caption{position:absolute;z-index:3;right:18px;top:18px;color:#fff;text-shadow:0 1px 12px #241b18aa;font-size:8px;letter-spacing:.28em}
+.photo-tag{z-index:4;box-shadow:0 8px 28px #3d2b2414}
+@keyframes magnolijaHeroDrift{0%{transform:scale(1.035) translate3d(-.6%,0,0)}100%{transform:scale(1.12) translate3d(.6%,-.5%,0)}}
+@keyframes magnolijaLightSweep{0%,35%{transform:translateX(-55%);opacity:0}48%{opacity:.8}72%,100%{transform:translateX(55%);opacity:0}}
+.footer-links a[hidden]{display:none}
+.consent-banner{position:fixed;z-index:20;left:18px;right:18px;bottom:18px;max-width:860px;margin:auto;padding:18px 20px;background:#fffdf9;border:1px solid #e4d9ce;box-shadow:0 18px 55px #201a1530;display:flex;align-items:center;justify-content:space-between;gap:22px}
+.consent-banner[hidden]{display:none}
+.consent-banner strong{font:600 17px "Playfair Display",serif;color:#29392e}
+.consent-banner p{margin:5px 0 0;color:#776e65;font-size:11px;line-height:1.6}
+.consent-actions{display:flex;gap:8px;flex-shrink:0}
+.consent-actions button{border:1px solid #cbbdb0;background:transparent;padding:11px 13px;color:#4b433c;font:600 10px "DM Sans",sans-serif;cursor:pointer}
+.consent-actions button:last-child{background:#29392e;color:#fff;border-color:#29392e}
+@media(max-width:600px){.hero-motion-caption{font-size:7px}.consent-banner{left:10px;right:10px;bottom:10px;display:block;padding:15px}.consent-actions{margin-top:12px}.consent-actions button{flex:1}}
+@media(prefers-reduced-motion:reduce){.hero-cinematic img,.hero-light-sweep{animation:none!important;transform:none!important;will-change:auto}}
