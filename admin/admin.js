@@ -311,17 +311,24 @@ function printOrder(id){
 }
 function renderOrders(){
  const box=$("orderList"),query=($("orderSearch")?.value||"").trim().toLocaleLowerCase("bs");
- const statusFilter=$("orderStatusFilter")?.value||"all";
+ const statusFilter=$("orderStatusFilter")?.value||"all",cityFilter=$("orderCityFilter")?.value||"all";
+ const dateFrom=$("orderDateFrom")?.value||"",dateTo=$("orderDateTo")?.value||"",sort=$("orderSort")?.value||"newest";
  const all=state.orders||[];
+ const citySelect=$("orderCityFilter");
+ if(citySelect){const selected=citySelect.value||"all",cities=[...new Set(all.map(o=>String(o.customer?.city||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"bs"));citySelect.innerHTML='<option value="all">Svi gradovi</option>'+cities.map(city=>'<option value="'+esc(city)+'">'+esc(city)+'</option>').join("");citySelect.value=cities.includes(selected)?selected:"all";}
  const filtered=all.filter(o=>{
+  const c=o.customer||{},d=c.delivery||{},g=c.gift||{},created=String(o.createdAt||"").slice(0,10);
   if(statusFilter!=="all"&&o.status!==statusFilter)return false;
+  if(cityFilter!=="all"&&String(c.city||"").trim()!==cityFilter)return false;
+  if(dateFrom&&created<dateFrom)return false;
+  if(dateTo&&created>dateTo)return false;
   if(!query)return true;
-  const c=o.customer||{},d=c.delivery||{},g=c.gift||{};
-  const haystack=[o.id,o.createdAt,o.status,c.name,c.phone,c.email,c.address,d.date,d.label,g.recipientName,g.recipientPhone,g.message,o.dedication,...(o.items||[]).map(i=>i.name)].join(" ").toLocaleLowerCase("bs");
+  const haystack=[o.id,o.createdAt,o.status,c.name,c.phone,c.email,c.address,c.city,d.date,d.label,g.recipientName,g.recipientPhone,g.message,o.dedication,...(o.items||[]).flatMap(i=>[i.name,i.variantName,...(i.extras||[]).map(x=>x.name)])].join(" ").toLocaleLowerCase("bs");
   return haystack.includes(query);
  });
+ filtered.sort((a,b)=>{if(sort==="oldest")return new Date(a.createdAt)-new Date(b.createdAt);if(sort==="delivery")return String(a.customer?.delivery?.date||"9999-99-99").localeCompare(String(b.customer?.delivery?.date||"9999-99-99"))||new Date(b.createdAt)-new Date(a.createdAt);if(sort==="amount")return Number(b.total||0)-Number(a.total||0);return new Date(b.createdAt)-new Date(a.createdAt);});
  const summary=$("orderSummary");
- if(summary)summary.innerHTML='<span>Prikazano <strong>'+filtered.length+'</strong> od <strong>'+all.length+'</strong> narudžbi</span><span>Na obradi: <strong>'+all.filter(o=>["Novo","Potvrđeno","U pripremi"].includes(o.status)).length+'</strong></span><span>Završeno: <strong>'+all.filter(o=>o.status==="Završeno").length+'</strong></span>';
+ if(summary)summary.innerHTML='<span>Prikazano <strong>'+filtered.length+'</strong> od <strong>'+all.length+'</strong> narudžbi</span><span>Nove: <strong>'+all.filter(o=>o.status==="Novo").length+'</strong></span><span>Na obradi: <strong>'+all.filter(o=>["Potvrđeno","U pripremi","Poslano"].includes(o.status)).length+'</strong></span><span>Završene: <strong>'+all.filter(o=>o.status==="Završeno").length+'</strong></span><span>Otkazane: <strong>'+all.filter(o=>o.status==="Otkazano").length+'</strong></span>';
  if(!filtered.length){box.innerHTML='<div class="empty">'+(all.length?'Nema narudžbi koje odgovaraju odabranom pretraživanju ili statusu.':'Još nema evidentiranih narudžbi. Nove narudžbe će se prikazati ovdje.')+'</div>';return;}
  box.innerHTML=filtered.map(o=>{
   const delivery=o.customer?.delivery||{},gift=o.customer?.gift||{};
@@ -360,6 +367,10 @@ function renderOrders(){
 $("refreshOrders").onclick=()=>loadOrders().then(()=>showStatus("Narudžbe su osvježene.")).catch(e=>showStatus(e.message,true));
 $("orderSearch")?.addEventListener("input",renderOrders);
 $("orderStatusFilter")?.addEventListener("change",renderOrders);
+$("orderCityFilter")?.addEventListener("change",renderOrders);
+$("orderSort")?.addEventListener("change",renderOrders);
+$("orderDateFrom")?.addEventListener("change",renderOrders);
+$("orderDateTo")?.addEventListener("change",renderOrders);
 
 function duplicateProduct(id){
  const original=(state.data.products||[]).find(p=>p.id===id);if(!original)return;
