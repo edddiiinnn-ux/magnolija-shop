@@ -64,7 +64,7 @@
     byId("analyticsOrderSummary").innerHTML =
       '<div><span>Novih narudžbi</span><strong>' + number(orders.new_orders) + '</strong></div>' +
       '<div><span>Ukupno evidentiranih</span><strong>' + number(orders.orders) + '</strong></div>' +
-      '<div><span>Vrijednost nezaključenih otkazanih narudžbi</span><strong>' + money(orders.recorded_value) + '</strong></div>';
+      '<div><span>Vrijednost evidentiranih narudžbi (nije potvrđena naplata)</span><strong>' + money(orders.recorded_value) + '</strong></div>';
   }
 
   function renderRows(id, rows, empty) {
