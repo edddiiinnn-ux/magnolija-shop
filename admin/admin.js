@@ -2,7 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const resources = ["products","settings","content","pages","gallery"];
-const state = { data:{}, orders:[], tab:"products" };
+const state = { data:{}, orders:[], tab:"products", search:"", filter:"all" };
 const labels = {
  shopName:"Naziv trgovine",tagline:"Slogan",logo:"Logo trgovine",phone:"Telefon",whatsapp:"WhatsApp broj",email:"E-mail",address:"Adresa",businessHours:"Radno vrijeme",shipping:"Cijena dostave (KM)",freeShippingFrom:"Besplatna dostava od (KM)",delivery:"Područje dostave",currency:"Valuta",facebook:"Facebook",instagram:"Instagram",tiktok:"TikTok",
  announcement:"Gornja traka",heroEyebrow:"Mali naslov naslovnice",heroTitleFirst:"Glavni naslov – prvi red",heroTitleSecond:"Glavni naslov – drugi red",heroDescription:"Opis naslovnice",heroButton:"Tekst glavnog dugmeta",heroNote:"Napomena ispod dugmeta",heroImage:"Glavna fotografija",heroImageAlt:"Opis glavne fotografije",heroPhotoTag:"Natpis na fotografiji",introEyebrow:"O nama – mali naslov",introTitleFirst:"O nama – prvi red",introTitleSecond:"O nama – drugi red",introText:"O nama – tekst",productsEyebrow:"Ponuda – mali naslov",productsTitle:"Naslov ponude",productsSideText:"Dodatni tekst ponude",deliveryEyebrow:"Dostava – mali naslov",deliveryTitleFirst:"Dostava – prvi red",deliveryTitleSecond:"Dostava – drugi red",deliveryText:"Tekst o dostavi",deliveryButton:"Dugme dostave",footerTagline:"Slogan u podnožju",seoTitle:"SEO naslov",seoDescription:"SEO opis",aboutTitle:"O nama – naslov",aboutLead:"O nama – uvod",aboutStory:"Naša priča",aboutPromiseTitle:"Naše obećanje – naslov",aboutPromise:"Naše obećanje",aboutValuesTitle:"Naše vrijednosti – naslov",aboutValues:"Naše vrijednosti",deliveryTitle:"Dostava – naslov",deliveryLead:"Dostava – uvod",deliveryPriceTitle:"Cijena dostave – naslov",deliveryPriceText:"Cijena dostave – tekst",deliveryAreaTitle:"Područje dostave – naslov",deliveryAreaText:"Područje dostave – tekst",deliveryStepsTitle:"Kako naručiti – naslov",deliveryStepsText:"Kako naručiti – koraci",deliveryNote:"Napomena o dostavi",termsTitle:"Uslovi kupovine – naslov",termsLead:"Uslovi – uvod",termsOrdersTitle:"Narudžbe – naslov",termsOrdersText:"Narudžbe – tekst",termsPaymentTitle:"Plaćanje – naslov",termsPaymentText:"Plaćanje – tekst",termsDeliveryTitle:"Dostava – naslov",termsDeliveryText:"Dostava – tekst",termsChangesTitle:"Izmjene i otkazivanje – naslov",termsChangesText:"Izmjene i otkazivanje – tekst",termsContactTitle:"Kontakt – naslov",termsContactText:"Kontakt – tekst",galleryTitle:"Galerija – naslov",galleryLead:"Galerija – uvod"
@@ -34,11 +34,16 @@ function updateStats(){
  $("statNew").textContent=state.orders.filter(o=>o.status==="Novo").length;
 }
 function renderProducts(){
- const list=$("productList"), products=state.data.products||[];
+ const list=$("productList");
+ const all=state.data.products||[];
+ const query=state.search.toLocaleLowerCase("bs");
+ const products=all.filter(p=>(!query||[p.name,p.category,p.id].some(v=>String(v||"").toLocaleLowerCase("bs").includes(query)))&&(state.filter==="all"||(state.filter==="active"&&p.available!==false)||(state.filter==="hidden"&&p.available===false)||(state.filter==="featured"&&p.featured)));
  if(!products.length){list.innerHTML='<div class="empty">Još nema proizvoda. Dodajte prvi proizvod.</div>';return;}
- list.innerHTML=products.map(p=>`<article class="product-row"><img src="${esc(p.image||"")}" alt=""><div><h3>${esc(p.name)}</h3><p>${esc(p.category||"Bez kategorije")} · ${Number(p.price)>0?money(p.price):"Cijena na upit"} · ${p.available===false?"Skriven":"Aktivan"}</p></div><div class="row-actions"><button class="small-btn" data-edit="${esc(p.id)}">Uredi</button><button class="small-btn danger" data-delete="${esc(p.id)}">Obriši</button></div></article>`).join("");
+ list.innerHTML=products.map(p=>`<article class="product-row"><img src="${esc(p.image||"")}" alt=""><div><h3>${esc(p.name)}</h3><p>${esc(p.category||"Bez kategorije")} · ${Number(p.price)>0?money(p.price):"Cijena na upit"} · ${p.available===false?"Skriven":"Aktivan"} ${p.featured?" · Izdvojeno":""}</p></div><div class="row-actions"><button class="small-btn" data-preview="${esc(p.id)}">Pregled</button><button class="small-btn" data-duplicate="${esc(p.id)}">Kopiraj</button><button class="small-btn" data-edit="${esc(p.id)}">Uredi</button><button class="small-btn danger" data-delete="${esc(p.id)}">Obriši</button></div></article>`).join("");
  list.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>productForm(b.dataset.edit));
  list.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteProduct(b.dataset.delete));
+ list.querySelectorAll("[data-duplicate]").forEach(b=>b.onclick=()=>duplicateProduct(b.dataset.duplicate));
+ list.querySelectorAll("[data-preview]").forEach(b=>b.onclick=()=>previewProduct(b.dataset.preview));
 }
 function money(n){return Number(n||0).toLocaleString("bs-BA")+" KM";}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -98,6 +103,46 @@ function renderOrders(){
  box.querySelectorAll("[data-order]").forEach(sel=>sel.onchange=async()=>{try{await api("orders","PATCH",{id:sel.dataset.order,status:sel.value});const order=state.orders.find(o=>o.id===sel.dataset.order);if(order)order.status=sel.value;updateStats();showStatus("Status narudžbe je promijenjen.");}catch(e){showStatus(e.message,true);}});
 }
 $("refreshOrders").onclick=()=>loadOrders().then(()=>showStatus("Narudžbe su osvježene.")).catch(e=>showStatus(e.message,true));
+
+function duplicateProduct(id){
+ const original=(state.data.products||[]).find(p=>p.id===id);if(!original)return;
+ const copy={...original,id:original.id+"-kopija",name:original.name+" – kopija",available:false,featured:false};
+ let n=2;while(state.data.products.some(p=>p.id===copy.id)){copy.id=original.id+"-kopija-"+n++;}
+ state.data.products.push(copy);productForm(copy.id);showStatus("Kopija je pripremljena. Uredi je i sačuvaj da bi se pojavila u katalogu.");
+}
+function previewProduct(id){
+ const p=state.data.products.find(x=>x.id===id);if(!p)return;
+ const modal=document.createElement("div");modal.className="preview-modal";
+ modal.innerHTML=`<div class="preview-dialog"><button class="modal-close" aria-label="Zatvori">×</button><img src="${esc(p.image||"")}" alt="${esc(p.name)}"><div class="preview-product-copy"><span>${esc(p.category||"Cvjetni aranžman")}</span><h2>${esc(p.name)}</h2><p>${esc(p.description||"Opis proizvoda nije unesen.")}</p><strong>${Number(p.price)>0?money(p.price):"Cijena na upit"}</strong><p class="preview-note">Ovo je brzi pregled proizvoda. Za konačan izgled pogledajte web shop.</p><button class="primary" id="modalEdit">Uredi proizvod</button></div></div>`;
+ document.body.append(modal);modal.querySelector(".modal-close").onclick=()=>modal.remove();modal.onclick=e=>{if(e.target===modal)modal.remove();};modal.querySelector("#modalEdit").onclick=()=>{modal.remove();productForm(id);};
+}
+function downloadFile(name,content,type){
+ const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
+}
+function csv(rows){
+ const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ return "\uFEFF"+rows.map(row=>row.map(quote).join(";")).join("\r\n");
+}
+function exportProducts(){
+ const rows=[["ID","Naziv","Kategorija","Cijena KM","Dostupan","Izdvojen","Fotografija","Opis"],...(state.data.products||[]).map(p=>[p.id,p.name,p.category,p.price,p.available!==false?"Da":"Ne",p.featured?"Da":"Ne",p.image,p.description])];
+ downloadFile("magnolija-proizvodi.csv",csv(rows),"text/csv;charset=utf-8");
+}
+function exportOrders(){
+ const rows=[["Broj","Datum","Status","Ime","Telefon","Adresa","Proizvodi","Dostava","Ukupno","Plaćanje","Posveta"],...state.orders.map(o=>[o.id,o.createdAt,o.status,o.customer?.name,o.customer?.phone,o.customer?.address,(o.items||[]).map(i=>i.name+" x "+i.qty).join(", "),o.shipping,o.total,o.paymentMethod,o.dedication])];
+ downloadFile("magnolija-narudzbe.csv",csv(rows),"text/csv;charset=utf-8");
+}
+async function backupAll(){
+ try{const backup={app:"Magnolija CMS",version:1,createdAt:new Date().toISOString(),data:{...state.data}};downloadFile("magnolija-sigurnosna-kopija.json",JSON.stringify(backup,null,2),"application/json");showStatus("Sigurnosna kopija je preuzeta.");}catch(e){showStatus(e.message,true);}
+}
+async function restoreBackup(file){
+ if(!file)return;
+ if(!confirm("Uvoz će zamijeniti trenutno sačuvane proizvode, postavke, tekstove, stranice i galeriju. Nastaviti?"))return;
+ try{const parsed=JSON.parse(await file.text()),data=parsed.data||parsed;
+  for(const resource of resources){if(data[resource]===undefined)continue;await api(resource,"PUT",data[resource]);state.data[resource]=data[resource];}
+  renderProducts();renderJsonForm("settings");renderJsonForm("content");renderJsonForm("pages");renderGallery();updateStats();showStatus("Sigurnosna kopija je uspješno vraćena.");
+ }catch(e){showStatus("Uvoz nije uspio: "+e.message,true);}
+}
+
 function renderGallery(){
  const box=$("galleryList"),items=state.data.gallery||[];
  box.innerHTML=items.length?items.map((g,i)=>`<div class="gallery-card"><img src="${esc(g.image)}" alt=""><input data-caption="${i}" value="${esc(g.caption||"")}" placeholder="Natpis fotografije"><button class="small-btn danger" data-remove-gallery="${i}">Ukloni</button></div>`).join(""):'<div class="empty">Galerija je prazna. Dodajte fotografiju.</div>';
@@ -128,3 +173,18 @@ $("loginForm").onsubmit=async e=>{
 };
 $("logout").onclick=()=>{sessionStorage.removeItem("magnolija-admin-token");location.reload();};
 start();
+const productSearch=$("productSearch"),productFilter=$("productFilter");
+if(productSearch)productSearch.addEventListener("input",()=>{state.search=productSearch.value;renderProducts();});
+if(productFilter)productFilter.addEventListener("change",()=>{state.filter=productFilter.value;renderProducts();});
+$("exportProducts")?.addEventListener("click",exportProducts);
+$("exportOrders")?.addEventListener("click",exportOrders);
+$("backupAll")?.addEventListener("click",backupAll);
+$("restoreBackup")?.addEventListener("change",e=>restoreBackup(e.target.files?.[0]));
+$("refreshPreview")?.addEventListener("click",()=>{$("storePreview").src="/?preview="+Date.now();});
+$("applyPriceAdjustment")?.addEventListener("click",async()=>{
+ const percent=Number($("priceAdjustment").value);
+ if(!Number.isFinite(percent)||percent===0||percent<=-100||percent>500){showStatus("Unesite procenat između -99 i 500.",true);return;}
+ if(!confirm((percent>0?"Povećati":"Smanjiti")+" sve definisane cijene za "+Math.abs(percent)+"%?"))return;
+ const next=(state.data.products||[]).map(p=>({...p,price:Number(p.price)>0?Math.round(Number(p.price)*(1+percent/100)*100)/100:p.price}));
+ try{await api("products","PUT",next);state.data.products=next;renderProducts();updateStats();$("priceAdjustment").value="";showStatus("Cijene su ažurirane.");}catch(e){showStatus(e.message,true);}
+});
