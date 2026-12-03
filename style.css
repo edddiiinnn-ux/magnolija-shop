@@ -1030,3 +1030,18 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.checkout-priv
     display:block!important;
   }
 }
+
+
+/* Definitive fix: order summary must scroll with the checkout form */
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden])>.checkout-order-summary{
+  position:static!important;
+  top:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  left:auto!important;
+  grid-row:auto!important;
+  grid-column:1/-1!important;
+  align-self:stretch!important;
+  z-index:auto!important;
+  transform:none!important;
+}
