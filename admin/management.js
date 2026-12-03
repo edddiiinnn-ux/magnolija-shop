@@ -189,7 +189,7 @@
     anchor.href = url; anchor.download = name; anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const csvHeaders = ["ID","Naziv","Naziv EN","Kategorija","Kategorija EN","Cijena KM","Dostupan","Izdvojen","Fotografija","Opis","Opis EN","SKU","Zaliha","Prag upozorenja","Prilika","Tagovi","Alt fotografije","Interna napomena","Redoslijed","Varijante JSON","Dodaci JSON"];
+  const csvHeaders = ["ID","Naziv","Kategorija","Cijena KM","Dostupan","Izdvojen","Fotografija","Opis","SKU","Zaliha","Prag upozorenja","Prilika","Tagovi","Alt fotografije","Interna napomena","Redoslijed","Varijante JSON","Dodaci JSON"];
   $("downloadProductTemplate")?.addEventListener("click", () => {
     downloadCsv("magnolija-katalog-sablon.csv", [csvHeaders]);
   });
@@ -223,7 +223,7 @@
         const tags = value("Tagovi").split(/[|,]/).map(x => x.trim()).filter(Boolean);
         const product = {
           ...(existing || {}),
-          id, name, nameEn: value("Naziv EN") || existing?.nameEn || "", category, categoryEn: value("Kategorija EN") || existing?.categoryEn || "",
+          id, name, nameEn: existing?.nameEn || "", category, categoryEn: existing?.categoryEn || "",
           price: priceText === "" ? Number(existing?.price || 0) : Math.max(0, Number(priceText) || 0),
           costPrice: costText === "" ? (existing?.costPrice ?? null) : Math.max(0, Number(costText) || 0),
           availabilityStatus: ["available","made-to-order","unavailable"].includes(availabilityText) ? availabilityText : (existing?.availabilityStatus || "available"),
@@ -231,7 +231,7 @@
           featured: csvBool(value("Izdvojen"), existing?.featured ?? false),
           image: value("Fotografija") || existing?.image || "",
           description: value("Opis") || existing?.description || "",
-          descriptionEn: value("Opis EN") || existing?.descriptionEn || "",
+          descriptionEn: existing?.descriptionEn || "",
           sku: value("SKU") || existing?.sku || "",
           stockQty: stockText === "" ? (existing?.stockQty ?? null) : Math.max(0, Math.floor(Number(stockText) || 0)),
           lowStockThreshold: thresholdText === "" ? (existing?.lowStockThreshold ?? 2) : Math.max(0, Math.floor(Number(thresholdText) || 0)),
@@ -254,7 +254,7 @@
       const categories = await api("categories");
       for (const name of importedCategories) {
         if (!categories.some(c => String(c.name).toLocaleLowerCase("bs") === name.toLocaleLowerCase("bs"))) {
-          categories.push({ id: slug(name) || "kategorija-" + Date.now(), name, nameEn: $("newCategoryNameEn")?.value.trim()||"", sortOrder: categories.length + 1, active: true });
+          categories.push({ id: slug(name) || "kategorija-" + Date.now(), name, nameEn: "", sortOrder: categories.length + 1, active: true });
         }
       }
       await api("categories", "PUT", categories);
@@ -387,7 +387,7 @@
         throw new Error("Kategorija s tim nazivom već postoji.");
       }
       const parentId=$("newCategoryParent")?.value||null;
-      categories.push({ id: slug(name) || "kategorija-" + Date.now(), name, nameEn:$("newCategoryNameEn")?.value.trim()||"", parentId, sortOrder: categories.filter(c=>c.parentId===parentId).length + 1, active: true });
+      categories.push({ id: slug(name) || "kategorija-" + Date.now(), name, nameEn:"", parentId, sortOrder: categories.filter(c=>c.parentId===parentId).length + 1, active: true });
       await api("categories", "PUT", categories);
       reloadAfterSave("Nova kategorija je dodana.");
     } catch (error) { status(error.message, true); }
