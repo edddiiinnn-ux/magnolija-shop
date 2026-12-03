@@ -406,7 +406,7 @@ async function api(request,env,url,ctx){
 }
 
 const STATIC_PREFIXES=["/uploads/","/admin/"];
-const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/preferences.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/services.html","/cvjecara-tuzla.html","/services.js","/favicon.ico","/robots.txt","/sitemap.xml"]);
+const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/preferences.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/services.html","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/services.js","/favicon.ico","/robots.txt","/sitemap.xml"]);
 async function staticFile(path,request){
  let cleanPath=decodeURIComponent(path||"/");
  if(cleanPath==="/")cleanPath="/index.html";
@@ -447,8 +447,8 @@ export default {async fetch(request,env,ctx){
   return new Response(body,{headers:{"content-type":"text/plain; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
  if(url.pathname==="/sitemap.xml"){
-  const paths=["/","/cvjecara-tuzla.html","/about.html","/delivery.html","/gallery.html","/services.html","/terms.html"];
-  const updatedPaths=new Set(["/","/cvjecara-tuzla.html","/delivery.html","/terms.html"]);
+  const paths=["/","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/about.html","/delivery.html","/gallery.html","/services.html","/terms.html"];
+  const updatedPaths=new Set(["/","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/delivery.html","/terms.html"]);
   const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map((path,index)=>'<url><loc>https://cvjecaramagnolija.com'+path+'</loc>'+(updatedPaths.has(path)?'<lastmod>2026-12-03</lastmod>':'')+'<changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority></url>').join("")+'</urlset>';
   return new Response(body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
