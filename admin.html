@@ -25,7 +25,7 @@
  <div class="tab-group"><span class="tab-group-label">KATALOG I ZALIHE</span><button class="tab" data-tab="products" data-search="proizvodi artikli buketi cijene zalihe dostupnost uvoz izvoz">Proizvodi</button><button class="tab" data-tab="categories" data-search="kategorije podkategorije organizacija ponude">Kategorije</button><button class="tab" data-tab="media" data-search="fotografije slike mediji upload biblioteka fajlova">Fotografije</button></div>
  <div class="tab-group"><span class="tab-group-label">NARUDŽBE I KUPCI</span><button class="tab" data-tab="orders" data-search="narudžbe kupovina obrada status kupac isporuka štampa">Narudžbe</button><button class="tab" data-tab="calendar" data-search="kalendar dostava termin datum planiranje isporuka">Kalendar dostava</button><button class="tab" data-tab="customers" data-search="kupci klijenti lojalnost bodovi ponovljene kupovine">Kupci i lojalnost</button></div>
  <div class="tab-group"><span class="tab-group-label">MARKETING I PRODAJA</span><button class="tab" data-tab="marketing" data-search="promocije kolekcije kupon popust podsjetnik upiti kupaca">Promocije i kolekcije</button><button class="tab" data-tab="marketing-center" data-search="marketinški centar kampanje facebook instagram google utm linkovi praćenje izvori posjeta">Marketinški centar</button><button class="tab" data-tab="reviews" data-search="recenzije ocjene komentari odobravanje utisci">Recenzije</button><button class="tab" data-tab="commerce" data-search="postavke prodaje lojalnost checkout korpa plaćanje dodatci">Postavke prodaje</button></div>
- <div class="tab-group"><span class="tab-group-label">IZGLED I SADRŽAJ</span><button class="tab" data-tab="content" data-search="naslovna početna stranica tekstovi hero naslov fotografija">Naslovna i tekstovi</button><button class="tab" data-tab="seo" data-search="seo google pretraga meta naslov opis google rezultati stranice indeksiranje">SEO i Google prikaz</button><button class="tab" data-tab="pages" data-search="informativne stranice o nama dostava uslovi privatnost">Informativne stranice</button><button class="tab" data-tab="gallery" data-search="galerija fotografije portfolio slike">Galerija</button><button class="tab" data-tab="preview" data-search="vizuelni editor izgled dizajn uređivanje stranice boje raspored">Vizuelni editor</button></div>
+ <div class="tab-group"><span class="tab-group-label">IZGLED I SADRŽAJ</span><button class="tab" data-tab="content" data-search="naslovna početna stranica tekstovi hero naslov fotografija">Naslovna i tekstovi</button> <button class="tab" data-tab="storefront" data-search="izgled zaglavlje podnožje navigacija meni baner promocija naslovnica kontrola stranice">Upravljanje izgledom</button><button class="tab" data-tab="seo" data-search="seo google pretraga meta naslov opis google rezultati stranice indeksiranje">SEO i Google prikaz</button><button class="tab" data-tab="pages" data-search="informativne stranice o nama dostava uslovi privatnost">Informativne stranice</button><button class="tab" data-tab="gallery" data-search="galerija fotografije portfolio slike">Galerija</button><button class="tab" data-tab="preview" data-search="vizuelni editor izgled dizajn uređivanje stranice boje raspored">Vizuelni editor</button></div>
  <div class="tab-group"><span class="tab-group-label">POSTAVKE I SIGURNOST</span><button class="tab" data-tab="settings" data-search="trgovina dostava kontakt adresa telefon email radno vrijeme cijene dostave">Trgovina i dostava</button><button class="tab" data-tab="integrations" data-search="integracije automatizacija google analytics search console facebook instagram email">Integracije i automatizacija</button><button class="tab" data-tab="tools" data-search="alati sigurnost backup sigurnosna kopija uvoz izvoz cijene arhiva">Alati i sigurnost</button></div>
 </nav>
  <div id="status" class="status" role="status"></div><section id="orderNotification" class="order-notification" role="alert" aria-live="assertive" hidden></section>
@@ -151,7 +151,45 @@
  </section>
  <section id="panel-content" class="panel"><div class="panel-head"><div><p class="eyebrow">POČETNA STRANICA</p><h2>Naslovna i tekstovi</h2><p>Promijenite naslove, opise, glavnu fotografiju i SEO podatke.</p></div><button class="primary save-json" data-resource="content">Sačuvaj izmjene</button></div><div id="contentForm" class="field-grid"></div></section>
 
- <section id="panel-seo" class="panel"><div class="panel-head"><div><p class="eyebrow">GOOGLE I PRETRAŽIVAČI</p><h2>SEO postavke stranica</h2><p>Uredite naslov i opis koji se prikazuju u Google rezultatima za svaku važnu stranicu. Izmjene se primjenjuju bez uređivanja HTML-a.</p></div><button id="seoSave" class="primary">Sačuvaj SEO postavke</button></div><p id="seoStatus" class="analytics-status">Učitavam SEO postavke…</p><div id="seoEditor" class="seo-editor"></div><p class="hint">Preporuka: naslov neka bude jasan i jedinstven, a opis neka ukratko objasni ponudu i lokaciju. Google može odlučiti prikazati drugačiji tekst u rezultatima pretrage.</p></section>
+<section id="panel-storefront" class="panel">
+<div class="panel-head"><div><p class="eyebrow">CENTRALNO UPRAVLJANJE WEB-SHOPOM</p><h2>Upravljanje izgledom</h2><p>Upravljajte zaglavljem, navigacijom, glavnom porukom, promotivnim banerom i podnožjem iz jednog mjesta.</p></div><a class="secondary" href="/admin" target="_blank" rel="noopener">Otvori web-shop ↗</a></div>
+<div id="storefrontStatus" class="analytics-status">Učitavam postavke izgleda…</div>
+<div class="storefront-grid">
+<article class="commerce-card"><h3>Gornja traka i navigacija</h3><p>Tekst koji se prikazuje na vrhu stranice i nazivi glavnih linkova.</p>
+<label>Poruka u gornjoj traci<input data-store-content="announcement" maxlength="180"></label>
+<label>Link „Ponuda“<input data-store-content="navProducts" maxlength="60"></label>
+<label>Link „O nama“<input data-store-content="navAbout" maxlength="60"></label>
+<label>Link „Dostava“<input data-store-content="navDelivery" maxlength="60"></label>
+</article>
+<article class="commerce-card"><h3>Glavna naslovnica</h3><p>Uredite glavnu poruku, opis i dugme koje kupci prvo vide.</p>
+<label>Mali naslov<input data-store-content="heroEyebrow" maxlength="90"></label>
+<label>Glavni naslov – prvi red<input data-store-content="heroTitleFirst" maxlength="100"></label>
+<label>Glavni naslov – drugi red<input data-store-content="heroTitleSecond" maxlength="100"></label>
+<label>Opis naslovnice<textarea data-store-content="heroDescription" rows="3" maxlength="400"></textarea></label>
+<label>Tekst glavnog dugmeta<input data-store-content="heroButton" maxlength="70"></label>
+<label>Napomena ispod dugmeta<input data-store-content="heroNote" maxlength="180"></label>
+</article>
+<article class="commerce-card"><h3>Promotivni baner</h3><p>Ovdje možete promijeniti tekst ponude. Aktivni kod MAGNOLIJA10 ostaje nepromijenjen i nastavlja davati 10% popusta na bukete.</p>
+<label>Mali naslov ponude<input data-store-content="bouquetPromoEyebrow" maxlength="70"></label>
+<label>Naslov banera<input data-store-content="bouquetPromoTitle" maxlength="120"></label>
+<label>Opis i uputa za kod<textarea data-store-content="bouquetPromoText" rows="3" maxlength="240"></textarea></label>
+<div class="storefront-note">Promotivni kod: <strong>MAGNOLIJA10</strong> · Popust: <strong>10%</strong> · Primjena: <strong>buketi</strong></div>
+</article>
+<article class="commerce-card"><h3>Podnožje i kontakt</h3><p>Podaci i linkovi koji se prikazuju na dnu stranice. Ove postavke dijele se s odjeljkom „Trgovina i dostava“.</p>
+<label>Naziv trgovine<input data-store-setting="shopName" maxlength="100"></label>
+<label>Slogan u podnožju<input data-store-content="footerTagline" maxlength="180"></label>
+<label>Telefon<input data-store-setting="phone" maxlength="40"></label>
+<label>WhatsApp broj<input data-store-setting="whatsapp" maxlength="40"></label>
+<label>Javna e-mail adresa<input data-store-setting="email" type="email" maxlength="160"></label>
+<label>Adresa poslovnice<input data-store-setting="address" maxlength="180"></label>
+<label>Radno vrijeme<input data-store-setting="businessHours" maxlength="180"></label>
+<label>Facebook URL<input data-store-setting="facebook" type="url"></label>
+<label>Instagram URL<input data-store-setting="instagram" type="url"></label>
+<label>TikTok URL<input data-store-setting="tiktok" type="url"></label>
+</article>
+</div>
+<div class="storefront-actions"><button id="saveStorefront" class="primary">Sačuvaj sve izmjene</button><span class="hint">Izmjene se primjenjuju na web-shop nakon čuvanja.</span></div>
+</section>\n <section id="panel-seo" class="panel"><div class="panel-head"><div><p class="eyebrow">GOOGLE I PRETRAŽIVAČI</p><h2>SEO postavke stranica</h2><p>Uredite naslov i opis koji se prikazuju u Google rezultatima za svaku važnu stranicu. Izmjene se primjenjuju bez uređivanja HTML-a.</p></div><button id="seoSave" class="primary">Sačuvaj SEO postavke</button></div><p id="seoStatus" class="analytics-status">Učitavam SEO postavke…</p><div id="seoEditor" class="seo-editor"></div><p class="hint">Preporuka: naslov neka bude jasan i jedinstven, a opis neka ukratko objasni ponudu i lokaciju. Google može odlučiti prikazati drugačiji tekst u rezultatima pretrage.</p></section>
  <section id="panel-pages" class="panel"><div class="panel-head"><div><p class="eyebrow">INFORMACIJE</p><h2>O nama, dostava i uslovi</h2><p>Uredite tekstove na informativnim stranicama.</p></div><button class="primary save-json" data-resource="pages">Sačuvaj izmjene</button></div><div id="pagesForm" class="field-grid"></div></section>
  <section id="panel-gallery" class="panel"><div class="panel-head"><div><p class="eyebrow">FOTOGRAFIJE</p><h2>Galerija Magnolije</h2><p>Dodajte i uklanjajte fotografije koje želite prikazati.</p></div><button id="newGallery" class="primary">+ Dodaj fotografiju</button></div><div id="galleryList" class="gallery-list"></div></section>
  <section id="panel-media" class="panel"><div class="panel-head"><div><p class="eyebrow">BIBLIOTEKA FAJLOVA</p><h2>Fotografije i mediji</h2><p>Sve fotografije koje ste učitali kroz administraciju. Kopirajte putanju i koristite je kod proizvoda, logotipa ili naslovnice.</p></div><button id="refreshMedia" class="secondary">Osvježi biblioteku</button></div>
