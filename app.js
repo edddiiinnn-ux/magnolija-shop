@@ -463,7 +463,7 @@ async function submitOrder(){
  const byId=id=>document.getElementById(id);
  const name=byId("customerName").value.trim(),address=byId("customerAddress").value.trim(),city=byId("customerCity").value.trim(),phone=byId("customerPhone").value.trim(),dedication=byId("dedication").value.trim();
  if(!name||!address||!city||!phone){alert(tr("requiredFieldsAlert","Molimo unesite ime i prezime, ulicu i broj, grad dostave i broj telefona."));return;}
- const emailInput=byId("customerEmail");if(emailInput?.value.trim()&&!emailInput.checkValidity()){emailInput.focus();emailInput.reportValidity();return;}
+ const emailInput=byId("customerEmail");if(!emailInput?.value.trim()||!emailInput.checkValidity()){emailInput?.focus();emailInput?.reportValidity();alert("Unesite ispravnu e-mail adresu kako biste dobili potvrdu narudžbe.");return;}
  if(phone.replace(/\D/g,"").length<6){byId("customerPhone").focus();alert(tr("phoneValidation","Unesite ispravan broj telefona."));return;}
  if(commerce.deliveryEnabled!==false&&(!byId("deliveryDate").value||!byId("deliverySlot").value)){alert(tr("chooseDate","Odaberite datum i termin dostave."));return;}
  const paymentMethod=document.querySelector('input[name="paymentMethod"]:checked')?.value||"Pouzećem";
