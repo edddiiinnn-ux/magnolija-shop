@@ -1208,3 +1208,85 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden])>
 @media(prefers-reduced-motion:reduce){
   .products-section .product-image img,.products-section .product-card{transition:none!important}
 }
+
+
+/* Magnolija homepage polish — soft boutique corners, calm depth and consistent rhythm */
+:root{
+  --mag-radius-card:22px;
+  --mag-radius-media:18px;
+  --mag-radius-small:13px;
+  --mag-shadow:0 14px 38px rgba(54,43,34,.075);
+  --mag-shadow-hover:0 20px 48px rgba(54,43,34,.12);
+}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{background:#fbf8f4}
+.topline{letter-spacing:.045em}
+.header{box-shadow:0 5px 24px rgba(49,39,30,.045)}
+.brand img{border-radius:50%;object-fit:cover}
+.header-actions button,.header-actions select{border-radius:999px}
+.header nav a{transition:color .2s ease}
+.header nav a:hover{color:#a76f78}
+.hero{gap:clamp(30px,5vw,76px);padding-top:clamp(48px,7vw,92px);padding-bottom:clamp(48px,7vw,92px)}
+.hero-copy{max-width:590px}
+.hero h1{letter-spacing:-.035em}
+.hero-text{max-width:490px;line-height:1.85}
+.hero .primary,.banner .outline,.about-contact-row a{border-radius:999px}
+.hero-photo{border-radius:var(--mag-radius-card);overflow:hidden;box-shadow:var(--mag-shadow)}
+.hero-photo:after{inset:14px;border-radius:15px}
+.photo-tag{border-radius:999px}
+.hero-stamp{border-radius:50%;box-shadow:0 12px 30px rgba(45,36,28,.08)}
+.intro{padding-top:clamp(55px,7vw,88px);padding-bottom:clamp(55px,7vw,88px)}
+.intro h2,.section-head h2,.gift-highlights-head h2{line-height:1.15}
+.local-seo-copy{border-radius:0}
+.local-seo-copy-inner{padding:clamp(18px,3vw,30px);border-left:0;border:1px solid rgba(190,160,146,.34);border-radius:var(--mag-radius-card);background:rgba(255,255,255,.45)}
+.products-section{padding-top:clamp(58px,7vw,88px);padding-bottom:clamp(62px,7vw,90px)}
+.products-section .product-card{border-radius:var(--mag-radius-card);border-color:#e9dfd6;box-shadow:var(--mag-shadow);transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease}
+.products-section .product-card:hover{transform:translateY(-5px);box-shadow:var(--mag-shadow-hover);border-color:#d9c4b9}
+.products-section .product-image{padding:9px 9px 0;background:transparent;aspect-ratio:4/4.65}
+.products-section .product-image img{border-radius:var(--mag-radius-media)}
+.products-section .product-info{padding:21px 23px 22px}
+.products-section .product-info h3{letter-spacing:-.015em}
+.products-section .add{border-radius:999px;min-height:44px}
+.products-section .product-details-link{border-radius:999px}
+.products-section .product-badge{border-radius:999px}
+.product-toolbar{gap:14px}
+.category-filters{gap:8px}
+.category-filters button,.product-sort{border-radius:999px}
+.bouquet-promo{border-radius:var(--mag-radius-card);overflow:hidden;border:1px solid rgba(199,170,155,.3);padding:clamp(20px,3vw,30px)}
+.bouquet-promo-code{border-radius:999px}
+.gift-highlights-section{padding-top:clamp(55px,7vw,82px);padding-bottom:clamp(55px,7vw,82px)}
+.gift-highlight-card,.collection-card,.review-card{border-radius:var(--mag-radius-card);overflow:hidden;border:1px solid #e9dfd6;box-shadow:var(--mag-shadow);background:#fffdfb;transition:transform .25s ease,box-shadow .25s ease}
+.gift-highlight-card:hover,.collection-card:hover,.review-card:hover{transform:translateY(-4px);box-shadow:var(--mag-shadow-hover)}
+.gift-highlight-card img,.collection-card>img,.review-photo-link img{border-radius:var(--mag-radius-media)}
+.gift-highlight-card .outline,.collection-card .outline,.review-form .primary{border-radius:999px}
+.banner{border-radius:var(--mag-radius-card);margin-left:clamp(16px,4vw,64px);margin-right:clamp(16px,4vw,64px);padding:clamp(34px,5vw,64px)}
+.banner:after{border-radius:50%}
+.collections-section,.reviews-section{padding-top:clamp(58px,7vw,88px);padding-bottom:clamp(58px,7vw,88px)}
+.collections-grid,.reviews-grid{gap:22px}
+.collection-card img{object-fit:cover}
+.review-form{border-radius:var(--mag-radius-card);border:1px solid #e7dcd2;box-shadow:0 10px 30px rgba(54,43,34,.045)}
+.review-form input,.review-form select,.review-form textarea{border-radius:var(--mag-radius-small)}
+.footer-business-details{border-radius:var(--mag-radius-card);background:rgba(255,255,255,.045)}
+.footer-legal{line-height:1.8}
+button,.primary,.outline,.secondary,.add{transition:transform .2s ease,background-color .2s ease,border-color .2s ease,box-shadow .2s ease}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #a8757a;outline-offset:3px}
+@media(max-width:760px){
+  .hero{gap:28px;padding-top:38px;padding-bottom:48px}
+  .hero-photo{border-radius:18px}
+  .hero-photo:after{inset:9px;border-radius:12px}
+  .products-section .product-grid{gap:14px}
+  .products-section .product-card{border-radius:17px}
+  .products-section .product-image{padding:7px 7px 0}
+  .products-section .product-image img{border-radius:13px}
+  .products-section .product-info{padding:13px 12px 14px}
+  .products-section .add{min-height:40px;border-radius:999px}
+  .bouquet-promo{border-radius:17px}
+  .banner{margin-left:14px;margin-right:14px;border-radius:18px;padding:30px 22px}
+  .gift-highlight-card,.collection-card,.review-card,.review-form{border-radius:17px}
+  .collections-grid,.reviews-grid{gap:14px}
+  .footer-business-details{border-radius:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .products-section .product-card,.gift-highlight-card,.collection-card,.review-card{transition:none}
+}
