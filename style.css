@@ -1682,3 +1682,57 @@ body{letter-spacing:.003em}
 @media(prefers-reduced-motion:reduce){
  .footer-socials a,.site-footer .footer-links a,.header nav a{transition:none}
 }
+
+
+/* Final visual alignment: compact delivery panel and correctly scoped header badges */
+.banner{
+  width:calc(100% - clamp(32px,8vw,112px));
+  max-width:1200px;
+  margin:0 auto clamp(58px,6vw,76px);
+  min-height:0;
+  padding:clamp(30px,3.6vw,44px) clamp(28px,5vw,60px);
+  border-radius:22px;
+  align-items:center;
+}
+.banner h2{font-size:clamp(32px,3.4vw,42px);line-height:1.12;margin:9px 0 12px}
+.banner p:not(.eyebrow){margin:7px 0;line-height:1.65}
+.banner:after{font-size:150px;right:24%;top:-42px}
+.cart-button{
+  height:38px;padding:0 14px;border:1px solid #d8c9bd;
+  border-radius:999px;background:#f5eee8;color:#3d493e;
+  font:600 11px "DM Sans",sans-serif;letter-spacing:.01em;
+  box-shadow:0 2px 7px rgba(64,48,38,.035);
+  transition:background .2s,border-color .2s,box-shadow .2s,transform .2s;
+}
+.cart-button:before{content:none!important}
+.cart-button:hover{background:#eee4dc;border-color:#cbb5a8;box-shadow:0 4px 12px rgba(64,48,38,.08);transform:translateY(-1px)}
+.cart-button>span:first-of-type{
+  display:inline;background:transparent;color:inherit;border-radius:0;
+  min-width:0;height:auto;padding:0;margin:0;font:inherit;
+}
+.cart-button>span:last-child{
+  display:inline-grid;place-items:center;min-width:19px;height:19px;
+  padding:0 5px;margin-left:3px;border-radius:50%;
+  background:#e8d5ce;color:#76534e;font-size:10px;line-height:1;
+}
+.wishlist-button{
+  height:38px;padding:0 13px;border:1px solid #d8c9bd;
+  border-radius:999px;background:#fbf8f4;color:#5a5149;
+  font:500 11px "DM Sans",sans-serif;
+  transition:background .2s,border-color .2s,box-shadow .2s;
+}
+.wishlist-button:hover{background:#f2eae4;border-color:#cbb5a8}
+.wishlist-button>span:first-of-type{
+  display:inline;background:transparent;color:inherit;border-radius:0;
+  min-width:0;height:auto;padding:0;margin:0;font:inherit;
+}
+.wishlist-button>span:last-child{
+  display:inline-grid;place-items:center;min-width:19px;height:19px;
+  padding:0 5px;margin-left:2px;border-radius:50%;
+  background:#e8d5ce;color:#76534e;font-size:10px;line-height:1;
+}
+@media(max-width:760px){
+  .banner{width:calc(100% - 28px);margin:0 auto 54px;padding:28px 22px;border-radius:18px}
+  .banner h2{font-size:clamp(29px,7vw,36px)}
+  .cart-button,.wishlist-button{height:34px;padding:0 10px}
+}
