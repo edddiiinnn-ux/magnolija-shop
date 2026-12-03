@@ -746,3 +746,111 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details select{
 .cart-coupon-box .coupon-entry label{margin:0!important}
 .cart-coupon-box .coupon-entry input{min-width:0}
 dialog#cartPanel.cart-panel.checkout-fullscreen>.cart-coupon-box{display:none}
+
+
+/* Magnolija checkout refinement — editorial, calm and conversion-focused */
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+  grid-template-columns:minmax(0,1fr) minmax(310px,380px);
+  grid-auto-flow:row;
+  column-gap:clamp(28px,4vw,58px);
+  row-gap:16px;
+  align-items:start;
+  max-width:1180px;
+  margin:0 auto;
+  padding:26px 0 44px;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{
+  grid-column:2!important;
+  grid-row:1 / span 30;
+  position:sticky;
+  top:92px;
+  align-self:start;
+  margin:0;
+  padding:22px;
+  background:#fff;
+  border:1px solid #e8dfd6;
+  box-shadow:0 12px 36px rgba(54,43,34,.055);
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading,
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-back,
+dialog#cartPanel.cart-panel.checkout-fullscreen .payment-choice,
+dialog#cartPanel.cart-panel.checkout-fullscreen .delivery-schedule,
+dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields,
+dialog#cartPanel.cart-panel.checkout-fullscreen .send-order,
+dialog#cartPanel.cart-panel.checkout-fullscreen .order-status,
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-note,
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{
+  grid-column:1!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading{margin:0 0 2px}
+.checkout-progress{display:flex;align-items:center;gap:11px;margin:0 0 22px;max-width:520px}
+.checkout-progress>i{height:1px;flex:1;background:#ded4ca}
+.checkout-progress-step{display:flex;align-items:center;gap:8px;color:#9a9087;font-size:10px;white-space:nowrap}
+.checkout-progress-step>b{display:grid;place-items:center;width:25px;height:25px;border:1px solid #d8cec4;border-radius:50%;font-size:10px;font-weight:600}
+.checkout-progress-step.is-complete,.checkout-progress-step.is-active{color:#29392e}
+.checkout-progress-step.is-complete>b{background:#29392e;border-color:#29392e;color:#fff}
+.checkout-progress-step.is-active>b{border:1px solid #a8797e;background:#f4e9e8;color:#744f54}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading h3{font-size:clamp(25px,2.5vw,34px);line-height:1.2;max-width:620px;margin:0 0 9px}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading p{font-size:12px;line-height:1.7;max-width:600px}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-back{justify-self:start;margin:0 0 2px}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary-head{display:flex;flex-direction:column;gap:5px;padding-bottom:15px;border-bottom:1px solid #eee7e0}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary-head strong{font:600 20px "Playfair Display",serif;color:#29392e}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary-head span{font-size:10px;color:#92877e}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-items{padding:9px 0}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-item{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #f0ebe6;font-size:11px;line-height:1.5}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-item>span{min-width:0}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-item b{white-space:nowrap;font-size:11px}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-totals{padding-top:8px}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-totals>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;color:#756b62;font-size:11px}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-grand{margin-top:7px;padding:15px 0 2px!important;border-top:1px solid #e8dfd6;color:#29392e!important;font-size:14px!important}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-grand strong:last-child{font-size:19px}
+.checkout-trust-list{margin-top:18px;padding-top:15px;border-top:1px solid #eee7e0}
+.checkout-trust-list p{display:flex;gap:9px;align-items:flex-start;margin:9px 0;color:#756b62;font-size:10px;line-height:1.5}
+.checkout-trust-list p span{color:#71806a;font-weight:700}
+.checkout-trust-list a{display:inline-block;margin-top:8px;color:#76585a;font-size:10px;text-decoration:underline;text-underline-offset:3px}
+dialog#cartPanel.cart-panel.checkout-fullscreen .payment-choice{padding:18px;background:#f5f0eb;border:1px solid #e8ded4}
+dialog#cartPanel.cart-panel.checkout-fullscreen .payment-choice>span{display:block;margin-bottom:10px;font-weight:700;color:#29392e}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{margin:0;font-size:11px;color:#5f574f}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label>span{font-weight:600;color:#50483f}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details input:not([type=radio]),
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details textarea,
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details select{min-height:46px;border:1px solid #ded5cc;border-radius:3px;background:#fff;padding:12px 13px;font:12px "DM Sans",sans-serif;transition:border-color .18s,box-shadow .18s}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details input:focus,
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details textarea:focus,
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details select:focus{outline:0;border-color:#a8797e;box-shadow:0 0 0 3px rgba(168,121,126,.12)}
+dialog#cartPanel.cart-panel.checkout-fullscreen .delivery-schedule,
+dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields{padding:18px;background:#f7f3ef;border:1px solid #eee6df}
+dialog#cartPanel.cart-panel.checkout-fullscreen .delivery-schedule>strong,
+dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields>strong{display:block;margin-bottom:12px;font:600 18px "Playfair Display",serif;color:#29392e}
+dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields{grid-template-columns:1fr 1fr;gap:8px 16px}
+dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields>strong,
+dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields>label:last-child{grid-column:1/-1}
+dialog#cartPanel.cart-panel.checkout-fullscreen .send-order{width:100%;min-height:54px;justify-content:center;background:#29392e;font-size:13px;letter-spacing:.02em;box-shadow:0 7px 18px rgba(41,57,46,.13)}
+dialog#cartPanel.cart-panel.checkout-fullscreen .send-order:hover{background:#354a3b}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-note{display:block;padding:12px 14px;background:#f5f0eb;color:#766c62;font-size:10px;line-height:1.7}
+dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head{max-width:1180px;margin:0 auto 4px;padding:15px 0 17px;top:-28px;border-bottom:1px solid #e9e1d8}
+dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head h2{font-size:27px}
+dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head .close{width:38px;height:38px;border:1px solid #e3d9d0;border-radius:50%;font-size:24px}
+@media(max-width:900px){
+  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{grid-column:1!important;grid-row:auto;position:relative;top:auto;order:0}
+  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading{grid-column:1!important;order:-1}
+  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-back,
+  dialog#cartPanel.cart-panel.checkout-fullscreen .payment-choice,
+  dialog#cartPanel.cart-panel.checkout-fullscreen .delivery-schedule,
+  dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields,
+  dialog#cartPanel.cart-panel.checkout-fullscreen .send-order,
+  dialog#cartPanel.cart-panel.checkout-fullscreen .order-status,
+  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-note,
+  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{grid-column:1!important}
+  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{margin:0}
+}
+@media(max-width:600px){
+  .checkout-progress{gap:6px;margin-bottom:17px}
+  .checkout-progress-step{gap:5px;font-size:9px}
+  .checkout-progress-step>b{width:22px;height:22px}
+  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{padding:16px}
+  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading h3{font-size:25px}
+  dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields{display:block}
+  dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields>label{margin:12px 0}
+}
