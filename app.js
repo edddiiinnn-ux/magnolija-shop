@@ -46,8 +46,8 @@ function applyLanguage(){
  const promoText=document.getElementById("bouquetPromoText");
  if(promoText)promoText.textContent=txt("bouquetPromoText",lang()==="en"?"Enter code MAGNOLIJA10 in your cart to get 10% off bouquets.":"U korpi unesite kod MAGNOLIJA10 i ostvarite popust na bukete.");
 
- const cartButton=document.getElementById("openCart");if(cartButton&&cartButton.firstChild)cartButton.firstChild.textContent=tr("cartButton","Korpa")+" ";
- const wishButton=document.getElementById("showWishlist");if(wishButton&&wishButton.firstChild)wishButton.firstChild.textContent=tr("wishlistButton","♡ Sačuvani")+" ";
+ const cartButton=document.getElementById("openCart");if(cartButton){const label=cartButton.querySelector(".cart-label");if(label)label.textContent=tr("cartButton","Korpa");}
+ const wishButton=document.getElementById("showWishlist");if(wishButton){const label=wishButton.querySelector(".wishlist-label");if(label)label.textContent=tr("wishlistButton","Sačuvani");}
  const sort=document.getElementById("productSort");
  if(sort){sort.options[0].text=tr("sortDefault","Preporučeno");sort.options[1].text=tr("sortPriceAsc","Cijena: niža prvo");sort.options[2].text=tr("sortPriceDesc","Cijena: viša prvo");sort.options[3].text=tr("sortName","Naziv A–Ž");}
  const placeholders={
