@@ -1759,3 +1759,76 @@ body{letter-spacing:.003em}
  .banner{width:calc(100% - 28px);min-height:0;padding:27px 22px!important;margin-bottom:52px!important;border-radius:18px!important;display:block}
  .banner h2{font-size:clamp(29px,7vw,36px)!important}
 }
+
+
+/* HEADER — single authoritative cart/wishlist presentation */
+header.header .header-actions{display:flex!important;align-items:center!important;gap:8px!important;padding:0!important;background:transparent!important;border:0!important}
+header.header .header-actions #openCart,
+header.header .header-actions #showWishlist{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ gap:8px!important;min-height:40px!important;height:40px!important;
+ padding:0 14px!important;border:1px solid #d4c4b8!important;border-radius:999px!important;
+ background:#f8f2ed!important;color:#354438!important;
+ font-family:"DM Sans",Arial,sans-serif!important;font-size:12px!important;font-weight:600!important;
+ line-height:1!important;letter-spacing:0!important;box-shadow:0 2px 8px rgba(45,39,32,.06)!important;
+ text-decoration:none!important;transform:none!important;filter:none!important;
+}
+header.header .header-actions #openCart:before,
+header.header .header-actions #openCart:after,
+header.header .header-actions #showWishlist:before,
+header.header .header-actions #showWishlist:after{content:none!important;display:none!important}
+header.header .header-actions #openCart .cart-icon{
+ position:relative!important;display:inline-block!important;visibility:visible!important;opacity:1!important;
+ flex:0 0 19px!important;width:19px!important;height:19px!important;margin:0!important;
+ background:linear-gradient(currentColor,currentColor) 1px 2px/5px 1.6px no-repeat!important;
+}
+header.header .header-actions #openCart .cart-icon:before{
+ content:""!important;display:block!important;position:absolute!important;left:5px!important;top:4px!important;
+ width:11px!important;height:8px!important;border:1.7px solid currentColor!important;border-top:0!important;
+ border-radius:0 0 2px 2px!important;transform:skew(-9deg)!important;background:transparent!important;
+}
+header.header .header-actions #openCart .cart-icon:after{
+ content:""!important;display:block!important;position:absolute!important;left:7px!important;top:15px!important;
+ width:3px!important;height:3px!important;border-radius:50%!important;background:currentColor!important;
+ box-shadow:7px 0 0 currentColor!important;
+}
+header.header .header-actions #openCart .cart-label,
+header.header .header-actions #showWishlist .wishlist-label{
+ display:inline!important;visibility:visible!important;opacity:1!important;
+ margin:0!important;padding:0!important;background:transparent!important;color:inherit!important;
+ font:inherit!important;line-height:1!important;border:0!important;border-radius:0!important;
+}
+header.header .header-actions #openCart #cartCount,
+header.header .header-actions #showWishlist #wishlistCount{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-width:20px!important;width:auto!important;height:20px!important;margin:0 0 0 1px!important;
+ padding:0 5px!important;border:0!important;border-radius:50%!important;
+ background:#ead8d1!important;color:#74514d!important;font-size:10px!important;font-weight:700!important;
+ line-height:1!important;
+}
+header.header .header-actions #openCart:hover,
+header.header .header-actions #showWishlist:hover{
+ background:#efe5de!important;border-color:#c7afa3!important;box-shadow:0 4px 12px rgba(45,39,32,.09)!important;
+}
+@media(max-width:700px){
+ header.header .header-actions #openCart,header.header .header-actions #showWishlist{
+  min-height:36px!important;height:36px!important;padding:0 9px!important;gap:5px!important;font-size:10px!important
+ }
+ header.header .header-actions #openCart .cart-icon{transform:scale(.9);transform-origin:center}
+}
+
+/* DELIVERY PANEL — match the same contained card proportions used elsewhere */
+main .banner{
+ box-sizing:border-box!important;width:88%!important;max-width:1200px!important;
+ min-height:0!important;height:auto!important;margin:0 auto 72px!important;
+ padding:38px 5.2%!important;border:1px solid #e8ddd4!important;
+ border-radius:22px!important;display:flex!important;align-items:center!important;
+ justify-content:space-between!important;gap:28px!important;overflow:hidden!important;
+}
+main .banner h2{font-size:clamp(30px,3.4vw,41px)!important;line-height:1.12!important;margin:10px 0 12px!important}
+main .banner p:not(.eyebrow){max-width:430px!important;margin:7px 0!important;line-height:1.65!important}
+main .banner .outline{flex:0 0 auto!important}
+@media(max-width:760px){
+ main .banner{width:92%!important;margin:0 auto 54px!important;padding:28px 22px!important;border-radius:18px!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:16px!important}
+ main .banner h2{font-size:clamp(28px,7vw,35px)!important}
+}
