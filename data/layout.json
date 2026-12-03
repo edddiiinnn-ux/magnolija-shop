@@ -3,7 +3,11 @@
     "hero",
     "intro",
     "products",
-    "banner"
+    "giftHighlights",
+    "banner",
+    "collections",
+    "reviews",
+    "localSeoCopy"
   ],
   "sections": {
     "hero": {
@@ -41,6 +45,19 @@
       "paddingBottom": 55,
       "align": "left",
       "template": "split"
+    },
+    "giftHighlights": {
+      "label": "Pokloni za posebne prilike",
+      "visible": true,
+      "background": "#f2e8e2",
+      "paddingTop": 68,
+      "paddingBottom": 72,
+      "align": "left",
+      "template": "featured-gifts"
+    },
+    "localSeoCopy": {
+      "label": "Informacije o cvjećari",
+      "visible": true
     }
   }
 }
