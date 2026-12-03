@@ -41,10 +41,10 @@ function applyLanguage(){
   const english=content[key+"En"]??tr(key,originalBosnianText.get(id)??"");
   setText(id,lang()==="en"?english:bosnian);
  });
- setText("bouquetPromoEyebrow",lang()==="en"?"SPECIAL OFFER":"POSEBNA PONUDA");
- setText("bouquetPromoTitle",lang()==="en"?"10% off every bouquet":"10% popusta na svaki buket");
+ setText("bouquetPromoEyebrow",txt("bouquetPromoEyebrow",lang()==="en"?"SPECIAL OFFER":"POSEBNA PONUDA"));
+ setText("bouquetPromoTitle",txt("bouquetPromoTitle",lang()==="en"?"10% off every bouquet":"10% popusta na svaki buket"));
  const promoText=document.getElementById("bouquetPromoText");
- if(promoText)promoText.innerHTML=lang()==="en"?'Enter code <b>MAGNOLIJA10</b> in your cart to get 10% off bouquets.':'U korpi unesite kod <b>MAGNOLIJA10</b> i ostvarite popust na bukete.';
+ if(promoText)promoText.textContent=txt("bouquetPromoText",lang()==="en"?"Enter code MAGNOLIJA10 in your cart to get 10% off bouquets.":"U korpi unesite kod MAGNOLIJA10 i ostvarite popust na bukete.");
 
  const cartButton=document.getElementById("openCart");if(cartButton&&cartButton.firstChild)cartButton.firstChild.textContent=tr("cartButton","Korpa")+" ";
  const wishButton=document.getElementById("showWishlist");if(wishButton&&wishButton.firstChild)wishButton.firstChild.textContent=tr("wishlistButton","♡ Sačuvani")+" ";
