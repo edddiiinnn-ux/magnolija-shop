@@ -632,7 +632,7 @@ const DEFAULT_VISUAL_LAYOUT={
   hero:{label:"Glavna naslovnica",visible:true,background:"#f8f3ee",paddingTop:30,paddingBottom:30,align:"left",template:"split"},
   intro:{label:"Uvodni tekst",visible:true,background:"#f8f3ee",paddingTop:65,paddingBottom:65,align:"center",template:"centered"},
   localSeoCopy:{label:"Lokalni SEO tekst",visible:true,background:"#f8f3ee",paddingTop:35,paddingBottom:35,align:"left",template:"wide"},
-  products:{label:"Ponuda proizvoda",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:80,align:"left",template:"grid-4"},
+  products:{label:"Ponuda proizvoda",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:80,align:"left",template:"grid-2"},
   giftHighlights:{label:"Pokloni za posebne trenutke",visible:true,background:"#f8f3ee",paddingTop:55,paddingBottom:55,align:"left",template:"grid-3"},
   banner:{label:"Dostava / poziv na kontakt",visible:true,background:"#eae0d7",paddingTop:55,paddingBottom:55,align:"left",template:"split"},
   collections:{label:"Sezonske kolekcije",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:70,align:"left",template:"grid-3"},
