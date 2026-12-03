@@ -157,8 +157,8 @@ async function init(){
   const cartButton=document.getElementById("openCart");if(cartButton&&cartButton.firstChild)cartButton.firstChild.textContent=txt("cartButton","Korpa")+" ";
   setText("sendOrder",txt("sendOrderButton","Pošalji narudžbu putem WhatsAppa – pouzeće"));
   const phone=document.getElementById("phoneLink");setText("phoneLink",settings.phone||"");phone.href="tel:"+(settings.phone||"").replace(/\s/g,"");
-  const fb=document.getElementById("facebookLink");setText("facebookLink",txt("footerFacebookLabel","Facebook"));fb.href=settings.facebook||"#";fb.hidden=!settings.facebook;
-  for(const [id,url,label] of [["instagramLink",settings.instagram,"Instagram"],["tiktokLink",settings.tiktok,"TikTok"]]){const link=document.getElementById(id);if(link){link.href=url||"#";link.hidden=!url;link.textContent=label;}}
+  const fb=document.getElementById("facebookLink");if(fb){const label=fb.querySelector("span");if(label)label.textContent=txt("footerFacebookLabel","Facebook");fb.href=settings.facebook||"#";fb.hidden=!settings.facebook;}
+  for(const [id,url,label] of [["instagramLink",settings.instagram,"Instagram"],["tiktokLink",settings.tiktok,"TikTok"]]){const link=document.getElementById(id);if(link){link.href=url||"#";link.hidden=!url;const text=link.querySelector("span");if(text)text.textContent=label;}}
   initGoogleIntegrations(settings);
   const structured=document.getElementById("magnolijaStructuredData");if(structured){try{const data=JSON.parse(structured.textContent);data.sameAs=[settings.facebook,settings.instagram,settings.tiktok].filter(Boolean);data.telephone=settings.phone||data.telephone;data.name=settings.shopName||data.name;structured.textContent=JSON.stringify(data);}catch{}}
   const wa="https://wa.me/"+(settings.whatsapp||"38762149150");const waLink=document.getElementById("whatsappLink");setText("whatsappLink",txt("footerWhatsappLabel","WhatsApp"));waLink.href=wa;
