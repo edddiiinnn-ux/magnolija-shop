@@ -469,3 +469,14 @@
 @media(max-width:760px){.marketing-center-grid{grid-template-columns:1fr}.utm-form{grid-template-columns:1fr}.utm-form .wide,.utm-actions{grid-column:auto}.marketing-center-card{padding:17px}.marketing-campaign-heading{align-items:flex-start;flex-direction:column}.utm-campaign-row{grid-template-columns:1fr}.utm-campaign-actions{justify-content:flex-start}}
 /* Sakrij unos engleskih prijevoda u administraciji; sačuvani podaci ostaju netaknuti. */
 .product-form label:has([name$="En"]),#collectionForm label:has([id$="En"]){display:none!important}
+
+
+/* Sigurnosne postavke administratorskog računa */
+.admin-account-group{margin-top:18px;padding:22px;background:#fff;border:1px solid var(--line)}
+.admin-account-group>p{font-size:12px;line-height:1.65;color:var(--muted);max-width:760px}
+.admin-account-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.admin-account-form label{display:grid;gap:7px;font-size:11px;font-weight:600;color:#615950}
+.admin-account-form input{width:100%;padding:12px;border:1px solid var(--line);font:12px "DM Sans",sans-serif}
+.admin-account-actions{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.admin-account-form button:disabled{opacity:.6;cursor:wait}
+@media(max-width:700px){.admin-account-form{grid-template-columns:1fr}.admin-account-actions{grid-column:auto}}
