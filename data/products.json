@@ -7,7 +7,8 @@
     "price": 55,
     "image": "/uploads/buket-crveni.jpg",
     "featured": true,
-    "available": true
+    "available": true,
+    "imageAlt": "Buket crvenih ruža i lala, ručno složen cvjetni aranžman – Cvjećara Magnolija Tuzla"
   },
   {
     "id": "box-roze",
@@ -17,7 +18,8 @@
     "price": 0,
     "image": "/uploads/box-roze.jpg",
     "featured": true,
-    "available": true
+    "available": true,
+    "imageAlt": "Ružičasti cvjetni box s medvjedićem – poklon aranžman Cvjećare Magnolija Tuzla"
   },
   {
     "id": "aranazman-roze",
@@ -27,7 +29,8 @@
     "price": 0,
     "image": "/uploads/aranazman-roze.webp",
     "featured": true,
-    "available": true
+    "available": true,
+    "imageAlt": "Roze cvjetni aranžman u dekorativnoj kutiji – Cvjećara Magnolija Tuzla"
   },
   {
     "id": "buket-plavi",
@@ -37,6 +40,7 @@
     "price": 0,
     "image": "/uploads/buket-plavi.webp",
     "featured": false,
-    "available": true
+    "available": true,
+    "imageAlt": "Plavi i bijeli buket cvijeća – Cvjećara Magnolija Tuzla"
   }
 ]
