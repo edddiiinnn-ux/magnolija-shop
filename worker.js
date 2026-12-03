@@ -318,11 +318,13 @@ async function api(request,env,url,ctx){
   return json({ok:true,token:await tokenFor(auth.password_hash)});
  }
  if(url.pathname==="/api/admin/account"&&request.method==="GET"){
+  if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
   const row=await env.DB.prepare("SELECT value FROM content WHERE key='adminAccount'").first();
   let saved={};try{saved=JSON.parse(row?.value||"{}");}catch{}
   return json({email:clean(saved.email||env.ADMIN_EMAIL||"",200)});
  }
  if(url.pathname==="/api/admin/account"&&request.method==="PUT"){
+  if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
   const body=await request.json(),email=clean(body.email,200).toLowerCase(),currentPassword=String(body.currentPassword||"");
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"Unesite ispravnu e-mail adresu."},400);
   if(currentPassword.length<12||currentPassword.length>128)return json({error:"Unesite trenutnu administratorsku lozinku."},400);
