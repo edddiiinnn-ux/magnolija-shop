@@ -1028,3 +1028,18 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head .close{width:38px;hei
     animation:none!important;
   }
 }
+
+
+/* Smart cart recommendations */
+.smart-cart-suggestions{margin:20px 0 8px;padding:17px 15px;background:#f8f4ef;border:1px solid #e9e1d8;border-radius:10px}
+.smart-cart-eyebrow{margin:0 0 5px;color:#a8757a;font-size:9px;font-weight:700;letter-spacing:.16em}
+.smart-cart-suggestions h3{margin:0 0 12px;color:#29392e;font:500 20px "Playfair Display",serif}
+.smart-cart-products{display:grid;gap:9px}
+.smart-cart-product{display:grid;grid-template-columns:54px minmax(0,1fr) 34px;align-items:center;gap:10px;padding:8px;background:#fff;border:1px solid #eee5dc;border-radius:8px}
+.smart-cart-product img{width:54px;height:54px;object-fit:cover;border-radius:5px;background:#f0eae4}
+.smart-cart-product strong,.smart-cart-product small{display:block}
+.smart-cart-product strong{font-size:11px;color:#39342f;line-height:1.35}
+.smart-cart-product small{margin-top:4px;color:#81766d;font-size:10px}
+.smart-cart-product button{width:32px;height:32px;border:0;border-radius:50%;background:#29392e;color:white;font-size:20px;cursor:pointer}
+.smart-cart-product button:hover{background:#a8757a}
+@media(max-width:600px){.smart-cart-suggestions{padding:13px}.smart-cart-product{grid-template-columns:48px minmax(0,1fr) 32px}.smart-cart-product img{width:48px;height:48px}}
