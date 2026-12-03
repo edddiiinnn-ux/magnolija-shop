@@ -184,14 +184,13 @@ async function init(){
  }catch(e){console.error(e);const target=document.getElementById("products");if(target&&!target.querySelector(".product-card"))target.innerHTML="<p>Ponuda trenutno nije dostupna. Pokušajte ponovo kasnije.</p>";}
 }
 function applyHomepageLayout(config){
- const selectors={hero:".hero",intro:".intro",products:".products-section",banner:".banner",collections:".collections-section",reviews:".reviews-section"};
+ const selectors={hero:".hero",intro:".intro",localSeoCopy:".local-seo-copy",products:".products-section",giftHighlights:".gift-highlights-section",banner:".banner",collections:".collections-section",reviews:".reviews-section"};
  const main=document.querySelector("main");
  if(main){
   const saved=Array.isArray(config.order)?config.order:[];
   const managedOrder=[...saved.filter((key,index,array)=>selectors[key]&&array.indexOf(key)===index),...Object.keys(selectors).filter(key=>!saved.includes(key))];
   managedOrder.map(key=>main.querySelector(selectors[key])).filter(Boolean).forEach(el=>main.appendChild(el));
-  const giftSection=main.querySelector(".gift-highlights-section"),productsSection=main.querySelector(".products-section");
-  if(giftSection&&productsSection)productsSection.insertAdjacentElement("afterend",giftSection);
+  // Sve upravljive sekcije slijede redoslijed iz administracije.
  }
  for(const [key,selector] of Object.entries(selectors)){
   const el=document.querySelector(selector);if(!el)continue;
@@ -440,7 +439,8 @@ function renderGiftHighlights(){
  if(!section||!target)return;
  const category=(categories||[]).find(c=>String(c.name||"").toLocaleLowerCase("bs")==="gift box & pokloni");
  const giftProducts=category?products.filter(p=>p.available!==false&&p.category===category.name):[];
- section.hidden=!giftProducts.length;
+ const sectionEnabled=layout?.sections?.giftHighlights?.visible!==false;
+ section.hidden=!giftProducts.length||!sectionEnabled;
  if(!giftProducts.length)return;
  target.innerHTML=giftProducts.slice(0,3).map(p=>'<article class="gift-highlight-card"><img src="'+esc(p.image||"")+'" alt="'+esc(productName(p))+'" loading="lazy"><div><span class="eyebrow">POKLON KOJI SE PAMTI</span><h3>'+esc(productName(p))+'</h3><p>'+(Number(p.price)>0?esc(money(p.price)):"Cijena na upit")+'</p><button type="button" class="outline" data-gift-product="'+esc(p.id)+'">Pogledaj poklon ↗</button></div></article>').join("");
  target.querySelectorAll("[data-gift-product]").forEach(button=>button.onclick=()=>{activeCategory=category.name;collectionProductFilter=[button.dataset.giftProduct];renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
