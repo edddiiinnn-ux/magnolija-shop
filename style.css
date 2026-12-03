@@ -1043,3 +1043,35 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head .close{width:38px;hei
 .smart-cart-product button{width:32px;height:32px;border:0;border-radius:50%;background:#29392e;color:white;font-size:20px;cursor:pointer}
 .smart-cart-product button:hover{background:#a8757a}
 @media(max-width:600px){.smart-cart-suggestions{padding:13px}.smart-cart-product{grid-template-columns:48px minmax(0,1fr) 32px}.smart-cart-product img{width:48px;height:48px}}
+
+
+/* Cart scroll repair: keep the drawer scrollable in cart and checkout modes */
+dialog#cartPanel.cart-panel:not(.checkout-fullscreen){
+  display:block!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-height:100vh!important;
+  max-height:100dvh!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+  min-height:0!important;
+  max-height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+  align-content:start!important;
+}
+@media(max-width:760px){
+  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+    height:100%!important;
+    max-height:100%!important;
+    padding-bottom:calc(48px + env(safe-area-inset-bottom))!important;
+  }
+}
