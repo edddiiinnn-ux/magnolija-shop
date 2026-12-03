@@ -427,17 +427,17 @@ async function staticFile(path,request,env){
    const seoTitle=String(seoEntry.title||"").trim().slice(0,120);
    const seoDescription=String(seoEntry.description||"").trim().slice(0,320);
    const safe=value=>String(value).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-   if(seoTitle)html=html.replace(/<title[^>]*>[\\s\\S]*?<\\/title>/i,"<title>"+safe(seoTitle)+"</title>");
+   if(seoTitle)html=html.replace(/<title[^>]*>[\s\S]*?<\/title>/i,"<title>"+safe(seoTitle)+"</title>");
    if(seoDescription){
     const meta='<meta name="description" content="'+safe(seoDescription)+'">';
-    if(/<meta\\s+name=["']description["'][^>]*>/i.test(html))html=html.replace(/<meta\\s+name=["']description["'][^>]*>/i,meta);
-    else html=html.replace(/<\\/head>/i,meta+"\\n</head>");
-    html=html.replace(/(<meta\\s+property=["']og:description["']\\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoDescription)+"$2");
-    html=html.replace(/(<meta\\s+name=["']twitter:description["']\\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoDescription)+"$2");
+    if(/<meta\s+name=["']description["'][^>]*>/i.test(html))html=html.replace(/<meta\s+name=["']description["'][^>]*>/i,meta);
+    else html=html.replace(/<\/head>/i,meta+"\\n</head>");
+    html=html.replace(/(<meta\s+property=["']og:description["']\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoDescription)+"$2");
+    html=html.replace(/(<meta\s+name=["']twitter:description["']\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoDescription)+"$2");
    }
    if(seoTitle){
-    html=html.replace(/(<meta\\s+property=["']og:title["']\\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoTitle)+"$2");
-    html=html.replace(/(<meta\\s+name=["']twitter:title["']\\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoTitle)+"$2");
+    html=html.replace(/(<meta\s+property=["']og:title["']\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoTitle)+"$2");
+    html=html.replace(/(<meta\s+name=["']twitter:title["']\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoTitle)+"$2");
    }
   }
   const requestUrl=new URL(request.url);
