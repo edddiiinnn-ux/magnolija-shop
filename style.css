@@ -1568,3 +1568,45 @@ body{letter-spacing:.003em}
  .gift-highlight-card .outline{width:100%;padding:10px 8px;font-size:11px}
 }
 @media(max-width:390px){.gift-highlights-grid{grid-template-columns:1fr}.gift-highlight-card img{aspect-ratio:16/10}}
+
+
+/* Zavrsni, jasno vidljiv okvir recenzija i cvjetni detalji */
+.reviews-section{
+ position:relative;isolation:isolate;
+ padding:clamp(48px,6vw,76px) clamp(16px,4vw,54px);
+ background:linear-gradient(135deg,#faf6f1 0%,#f5ece6 50%,#fbf7f2 100%);
+ border-top:1px solid #e7d8cf;border-bottom:1px solid #e7d8cf;
+}
+.reviews-section:before{
+ content:"";position:absolute;z-index:-1;right:2.5%;top:20px;width:115px;height:115px;
+ background:var(--magnolia-watermark) center/contain no-repeat;opacity:.18;pointer-events:none;
+}
+.reviews-section .section-head{
+ max-width:1280px;margin:0 auto 28px;padding:0 0 18px;
+ border-bottom:1px solid rgba(167,111,120,.28);
+}
+.reviews-section .section-head h2{color:#29392e}
+.reviews-grid{max-width:1280px;margin:0 auto;gap:22px}
+.review-card{
+ position:relative!important;isolation:isolate;
+ border:1px solid #d9bdb6!important;
+ border-radius:18px!important;
+ box-shadow:0 10px 28px rgba(64,43,35,.08),inset 0 0 0 5px rgba(255,255,255,.7)!important;
+ background-color:#fffdfa!important;
+}
+.review-card:after{
+ content:"";position:absolute;inset:7px;border:1px solid rgba(167,111,120,.28);
+ border-radius:13px;pointer-events:none;z-index:0;
+}
+.review-card>*{position:relative;z-index:1}
+.review-form{
+ max-width:1280px;margin:30px auto 0;
+ border:1px solid #d9bdb6!important;
+ box-shadow:0 10px 28px rgba(64,43,35,.06);
+}
+@media(max-width:760px){
+ .reviews-section{padding:42px 15px 48px}
+ .reviews-section:before{width:76px;height:76px;right:8px;top:10px}
+ .reviews-section .section-head{padding-bottom:14px}
+ .review-card{border-radius:15px!important}
+}
