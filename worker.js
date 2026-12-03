@@ -308,11 +308,29 @@ async function api(request,env,url,ctx){
   if(!auth?.password_hash)return json({error:"Prvo postavite administratorsku lozinku na /admin."},503);
   const body=await request.json();
   const supplied=String(body.password||"");
-  if(env.ADMIN_EMAIL&&clean(body.email,200).toLowerCase()!==env.ADMIN_EMAIL.toLowerCase())return json({error:"Neispravna e-mail adresa ili lozinka."},401);
+  const savedEmail=await env.DB.prepare("SELECT value FROM content WHERE key='adminAccount'").first();
+  let configuredEmail="";try{configuredEmail=JSON.parse(savedEmail?.value||"{}").email||"";}catch{}
+  const expectedEmail=clean(configuredEmail||env.ADMIN_EMAIL||"",200).toLowerCase();
+  if(expectedEmail&&clean(body.email,200).toLowerCase()!==expectedEmail)return json({error:"Neispravna e-mail adresa ili lozinka."},401);
   if(supplied.length<12||supplied.length>128)return json({error:"Neispravna lozinka."},401);
   const passwordHash=await derivePassword(supplied,auth.salt);
   if(passwordHash!==auth.password_hash)return json({error:"Neispravna lozinka."},401);
   return json({ok:true,token:await tokenFor(auth.password_hash)});
+ }
+ if(url.pathname==="/api/admin/account"&&request.method==="GET"){
+  const row=await env.DB.prepare("SELECT value FROM content WHERE key='adminAccount'").first();
+  let saved={};try{saved=JSON.parse(row?.value||"{}");}catch{}
+  return json({email:clean(saved.email||env.ADMIN_EMAIL||"",200)});
+ }
+ if(url.pathname==="/api/admin/account"&&request.method==="PUT"){
+  const body=await request.json(),email=clean(body.email,200).toLowerCase(),currentPassword=String(body.currentPassword||"");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"Unesite ispravnu e-mail adresu."},400);
+  if(currentPassword.length<12||currentPassword.length>128)return json({error:"Unesite trenutnu administratorsku lozinku."},400);
+  const auth=await env.DB.prepare("SELECT password_hash,salt FROM admin_auth WHERE id=1").first();
+  if(!auth?.password_hash)return json({error:"Administracija nije aktivirana."},503);
+  if(await derivePassword(currentPassword,auth.salt)!==auth.password_hash)return json({error:"Trenutna lozinka nije ispravna."},401);
+  await writeResource(env,"adminAccount",{email});
+  return json({ok:true,email,message:"E-mail za prijavu je promijenjen."});
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
