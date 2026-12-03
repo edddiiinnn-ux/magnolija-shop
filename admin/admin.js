@@ -1,7 +1,7 @@
 
 
 const $ = (id) => document.getElementById(id);
-const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","seo"];
+const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","seo","pageContent"];
 const state = { data:{}, orders:[], tab:"products", search:"", filter:"all" };
 let knownOrderIds=null,orderNotificationCount=0,orderPollTimer=null;
 const DEFAULT_SETTINGS={googleAnalyticsId:"",googleSiteVerification:"",email:"edddiiinnn@gmail.com",notificationEmail:"edddiiinnn@gmail.com",registeredBusinessName:"Trgovinska radnja Cvjećara \"Magnolija\"",businessOwner:"Imamović Sedina",businessAddress:"Ismeta Mujezinovića 39, Tuzla",businessJib:"4312136900001",companyProfileUrl:"https://www.companywall.ba/firma/trgovinska-radnja-cvjecara-magnolija-vl-imamovic-sedina-tuzla/MMx6Nj05q",mapsUrl:"https://www.google.com/maps/place/Cvjecara+Magnolija/@44.5325081,18.7043986,17z/",deliveryPriceTuzla:7,deliveryPriceOther:15};
@@ -881,6 +881,18 @@ function installVisualEditor(){
     }
     visualPanelEmpty();visualMessage("Fotografije proizvoda mijenjaju se klikom na karticu proizvoda. Ostale fotografije uređuju se kroz biblioteku medija.");return;
    }
+   const editable=target.closest("[data-magnolia-content]");
+   if(editable){
+    const key=editable.dataset.magnoliaContent;
+    const pagePath=$("previewPage")?.value||"/";
+    editable.classList.add("magnolija-edit-selected");
+    editable.contentEditable="true";
+    try{editable.focus({preventScroll:true});}catch{editable.focus();}
+    visualPanelShow({kind:"text",label:"Sadržaj stranice: "+key,resource:"pageContent",key,text:editable.textContent.trim(),previewElement:editable});
+    visualCurrent.pagePath=pagePath;
+    visualMessage("Odabran sadržaj stranice. Izmjene će se sačuvati samo za ovu stranicu.");
+    return;
+   }
    const el=target.closest("[id]");
    if(el){
     const key=el.id;
@@ -926,7 +938,7 @@ $("saveVisualText")?.addEventListener("click",async()=>{
  if(!visualCurrent||visualCurrent.kind!=="text")return;
  const {resource,key}=visualCurrent;
  const value=visualCurrent.previewElement?(visualCurrent.previewElement.textContent||"").trim():$("visualText").value;
- const next={...state.data[resource],[key]:value};
+ const next=resource==="pageContent"?{...(state.data.pageContent||{}),[visualCurrent.pagePath||"/"]:{...((state.data.pageContent||{})[visualCurrent.pagePath||"/"]||{}),[key]:value}}:{...state.data[resource],[key]:value};
  try{await api(resource,"PUT",next);state.data[resource]=next;visualMessage("Tekst je sačuvan.");showStatus("Tekst je uspješno ažuriran.");await loadVisualPreview();}
  catch(error){showStatus(error.message,true);}
 });
