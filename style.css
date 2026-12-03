@@ -737,3 +737,12 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details select{
 .coupon-entry button{min-height:44px;padding:0 22px;font-weight:700;letter-spacing:.04em}
 #couponStatus{grid-column:1/-1;font-size:12px}
 @media(max-width:760px){.checkout-order-summary{display:block;padding:16px;margin:0 0 18px}.checkout-order-summary-head{margin-bottom:10px;align-items:flex-start;flex-direction:column;gap:4px}.checkout-summary-totals{margin-top:12px}.coupon-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.coupon-entry>label{min-width:0}.coupon-entry button{align-self:end;padding:0 14px}}
+
+
+/* Promo code is a visible part of the cart, before totals and checkout */
+.cart-coupon-box{margin:8px 0 18px;padding:15px 14px;background:#f4eee8;border:1px solid #e5dacf;border-radius:10px}
+.cart-coupon-title{margin:0 0 8px;color:#29392e;font:600 15px "Playfair Display",serif}
+.cart-coupon-box .coupon-entry{margin:0;padding:0;border:0;background:transparent}
+.cart-coupon-box .coupon-entry label{margin:0!important}
+.cart-coupon-box .coupon-entry input{min-width:0}
+dialog#cartPanel.cart-panel.checkout-fullscreen>.cart-coupon-box{display:none}
