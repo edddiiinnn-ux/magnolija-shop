@@ -404,8 +404,19 @@ async function validateCoupon(){
  status.textContent=tr("checkingCoupon","Provjeravam kod…");
  try{
   const response=await fetch("/api/coupons/validate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,subtotal,eligibleSubtotal})});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||"Kod nije moguće primijeniti.");
-  appliedCoupon=data;status.textContent=tr("couponAccepted","Kod ")+data.code+(lang()==="en"?" accepted. You save: ":" je prihvaćen. Ušteda: ")+money(data.discount);updateCart();
+  const data=await response.json();if(!response.ok||data.ok!==true)throw new Error(data.error||"Kod nije moguće primijeniti.");
+  const discountBase=data.type==="bouquet_percent"?eligibleSubtotal:subtotal;
+  const returnedDiscount=Number(data.discount);
+  const calculatedDiscount=data.type==="fixed"?Math.min(discountBase,Math.max(0,Number(data.value)||0)):Math.min(discountBase,discountBase*Math.min(100,Math.max(0,Number(data.value)||0))/100);
+  const discount=Number.isFinite(returnedDiscount)&&returnedDiscount>=0?returnedDiscount:Math.round(calculatedDiscount*100)/100;
+  if(discount<=0)throw new Error("Kod je prepoznat, ali nema proizvoda na koje se može obračunati popust.");
+  appliedCoupon={...data,code:data.code||code,discount};
+  updateCart();
+  const discountLine=document.getElementById("couponDiscountLine");if(discountLine)discountLine.textContent="-"+money(discount);
+  const discountRow=document.getElementById("couponDiscountRow");if(discountRow)discountRow.hidden=false;
+  const summaryDiscount=document.getElementById("checkoutSummaryDiscount");if(summaryDiscount)summaryDiscount.textContent="-"+money(discount);
+  const summaryDiscountRow=document.getElementById("checkoutSummaryDiscountRow");if(summaryDiscountRow)summaryDiscountRow.hidden=false;
+  status.textContent=tr("couponAccepted","Kod ")+appliedCoupon.code+(lang()==="en"?" accepted. You save: ":" je aktiviran. Uštedjeli ste: ")+money(discount);
  }catch(error){appliedCoupon=null;status.textContent=error.message;updateCart();}
 }
 function setupReviews(){
