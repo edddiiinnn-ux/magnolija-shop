@@ -444,7 +444,7 @@ async function staticFile(path,request,env){
   const pageOverrides=pageContent?.[cleanPath]||{};
   if(pageOverrides&&typeof pageOverrides==="object"){
    const escapeHtml=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-   html=html.replace(/(<([a-z0-9]+)\\b[^>]*data-magnolia-content="([^"]+)"[^>]*>)[\\s\\S]*?(<\\/\\2>)/gi,(match,opening,tag,key,closing)=>{
+   html=html.replace(/(<([a-z0-9]+)\b[^>]*data-magnolia-content="([^"]+)"[^>]*>)[\s\S]*?(<\/\2>)/gi,(match,opening,tag,key,closing)=>{
     if(!Object.prototype.hasOwnProperty.call(pageOverrides,key))return match;
     return opening+escapeHtml(String(pageOverrides[key]).slice(0,3000))+closing;
    });
