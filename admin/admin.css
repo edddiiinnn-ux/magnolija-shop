@@ -417,3 +417,20 @@
 .business-footnote{font-size:10px;color:var(--muted);margin-top:18px;line-height:1.6}
 @media(max-width:900px){.business-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.business-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.business-center-grid{grid-template-columns:1fr}.business-actions{grid-template-columns:1fr 1fr}}
+
+
+/* Centar društvenih mreža i poslovnih alata */
+.social-hub{margin-top:28px;padding:24px;border:1px solid #e9dfd5;border-radius:18px;background:linear-gradient(145deg,#fbf8f4,#f6f0e9)}
+.social-hub-heading{margin-bottom:18px}
+.social-hub-heading h3{margin:5px 0 7px;color:#29392e;font:600 24px "Playfair Display",serif}
+.social-hub-heading p{margin:0;color:#766d64;line-height:1.6}
+.social-hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.social-hub-card{display:flex;flex-direction:column;gap:8px;min-height:150px;padding:17px;border:1px solid #e8ded4;border-radius:14px;background:#fff;color:#29392e;text-decoration:none;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.social-hub-card:hover{transform:translateY(-2px);border-color:#c9b9a8;box-shadow:0 8px 22px rgba(55,43,31,.06)}
+.social-hub-brand{color:#8a7662;font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+.social-hub-card strong{font-size:15px}
+.social-hub-card small{flex:1;color:#776f67;font-size:12px;line-height:1.5}
+.social-hub-card b{color:#536c55;font-size:12px;font-weight:700}
+.social-hub-note{margin:16px 0 0;padding-top:14px;border-top:1px solid #e7ddd3;color:#71685f;font-size:12px;line-height:1.6}
+@media(max-width:900px){.social-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.social-hub{padding:16px}.social-hub-grid{grid-template-columns:1fr}.social-hub-card{min-height:125px}}
