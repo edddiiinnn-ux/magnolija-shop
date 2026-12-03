@@ -146,8 +146,8 @@ async function init(){
   ["shopName","footerShopName","copyrightName"].forEach(id=>setText(id,settings.shopName));
   setText("footerAddress",settings.address||"");setText("footerHours",settings.businessHours||"");
   setText("footerBusinessAddress",settings.businessAddress||settings.address||"Ismeta Mujezinovića 39, Tuzla");
-  const footerBusinessPhone=document.getElementById("footerBusinessPhone");if(footerBusinessPhone){footerBusinessPhone.textContent=settings.phone||"062 149 150";footerBusinessPhone.href="tel:"+(settings.phone||"062 149 150").replace(/\s/g,"");}
-  const footerBusinessEmail=document.getElementById("footerBusinessEmail");if(footerBusinessEmail){footerBusinessEmail.textContent=settings.email||"cvjecaramagnolija2026@gmail.com";footerBusinessEmail.href="mailto:"+(settings.email||"cvjecaramagnolija2026@gmail.com");}
+  const footerBusinessPhone=document.getElementById("footerBusinessPhone");if(footerBusinessPhone){const label=footerBusinessPhone.querySelector("span")||footerBusinessPhone;label.textContent=settings.phone||"062 149 150";footerBusinessPhone.href="tel:"+(settings.phone||"062 149 150").replace(/\s/g,"");}
+  const footerBusinessEmail=document.getElementById("footerBusinessEmail");if(footerBusinessEmail){const label=footerBusinessEmail.querySelector("span")||footerBusinessEmail;label.textContent=settings.email||"cvjecaramagnolija2026@gmail.com";footerBusinessEmail.href="mailto:"+(settings.email||"cvjecaramagnolija2026@gmail.com");}
   setText("footerLegalName",settings.registeredBusinessName||"");
   setText("footerLegalAddress",settings.businessAddress||settings.address||"");
   const footerMaps=document.getElementById("footerMapsLink");if(footerMaps){footerMaps.href=settings.mapsUrl||"#";footerMaps.hidden=!settings.mapsUrl;}
