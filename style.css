@@ -1457,3 +1457,59 @@ body{letter-spacing:.003em}
 @media(prefers-reduced-motion:reduce){
   .header nav:before,.topline:after{transform:none}
 }
+
+
+/* Recenzije — nježni okvir inspirisan laticama magnolije */
+.reviews-section .section-head{position:relative}
+.reviews-section .section-head:after{
+  content:"";display:block;flex:0 0 54px;width:54px;height:54px;margin-left:18px;
+  background:var(--magnolia-watermark) center/contain no-repeat;opacity:.42;
+}
+.reviews-grid{gap:22px}
+.review-card{
+  border:1px solid #e6d8d0!important;
+  outline:1px solid rgba(167,111,120,.16);
+  outline-offset:-6px;
+  background-color:#fffdfa!important;
+  background-image:
+    var(--magnolia-watermark),
+    var(--magnolia-watermark);
+  background-repeat:no-repeat,no-repeat;
+  background-size:43px 43px,43px 43px;
+  background-position:10px 10px,calc(100% - 10px) calc(100% - 10px);
+  padding:30px 27px 26px;
+}
+.review-card:before{
+  top:12px;right:20px;
+  color:#e6d5cf;
+  font-size:54px;
+}
+.review-card:after{
+  content:"";position:absolute;inset:7px;border:1px solid rgba(167,111,120,.13);
+  border-radius:calc(var(--mag-radius-card, 18px) - 5px);
+  pointer-events:none;
+}
+.review-form{
+  position:relative;overflow:hidden;
+  background-image:
+    linear-gradient(145deg,rgba(245,238,232,.96),rgba(249,245,240,.96)),
+    var(--magnolia-watermark)!important;
+  background-repeat:no-repeat,no-repeat;
+  background-size:auto,118px 118px;
+  background-position:center,right 16px bottom 12px;
+  border:1px solid #e6d8d0;
+}
+.review-form:after{
+  content:"✿";position:absolute;right:18px;top:10px;
+  color:rgba(167,111,120,.18);font:38px "Playfair Display",serif;
+  pointer-events:none;
+}
+@media(max-width:760px){
+  .reviews-section .section-head:after{flex-basis:38px;width:38px;height:38px;margin:10px 0 0 auto}
+  .reviews-grid{gap:15px}
+  .review-card{padding:27px 21px 23px;background-size:34px 34px,34px 34px;background-position:8px 8px,calc(100% - 8px) calc(100% - 8px)}
+  .review-form{background-size:auto,82px 82px;background-position:center,right 8px bottom 8px}
+}
+@media(prefers-reduced-motion:reduce){
+  .reviews-section .section-head:after{transform:none}
+}
