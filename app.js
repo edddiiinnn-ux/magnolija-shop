@@ -396,36 +396,25 @@ function currentSubtotal(){
  for(const item of cart){const p=products.find(x=>x.id===item.id);if(!p)continue;const unit=productUnitPrice(p,item);if(unit===null)unknown=true;else{subtotal+=unit*item.qty;if(isBouquetProduct(p))eligibleSubtotal+=unit*item.qty;}}
  return {subtotal,eligibleSubtotal,unknown};
 }
-async function validateCoupon(){
+function validateCoupon(){
  const input=document.getElementById("couponCode"),status=document.getElementById("couponStatus");
  if(!input||!status)return;
  const code=String(input.value||"").trim().toUpperCase();
  const totals=currentSubtotal();
- if(!code){appliedCoupon=null;status.textContent=tr("invalidCoupon","Unesite promotivni kod.");updateCart();return;}
- if(totals.unknown){status.textContent=tr("couponUnknownPrice","Kod se može provjeriti nakon što sve cijene budu definisane.");return;}
- status.textContent=tr("checkingCoupon","Provjeravam kod…");
- const applyDiscount=(coupon)=>{
-  const base=coupon.type==="bouquet_percent"?totals.eligibleSubtotal:totals.subtotal;
-  const percent=Math.min(100,Math.max(0,Number(coupon.value)||0));
-  const calculated=coupon.type==="fixed"?Math.min(base,Math.max(0,Number(coupon.value)||0)):base*percent/100;
-  const serverDiscount=Number(coupon.discount);
-  const discount=Math.round((Number.isFinite(serverDiscount)&&serverDiscount>0?Math.min(base,serverDiscount):calculated)*100)/100;
-  if(discount<=0)throw new Error("Kod je prepoznat, ali u korpi nema proizvoda na koje se može obračunati popust.");
-  appliedCoupon={...coupon,code:coupon.code||code,discount};
+ if(!code){appliedCoupon=null;status.textContent="Unesite promotivni kod.";updateCart();return;}
+ if(totals.unknown){status.textContent="Kod se može aktivirati nakon potvrde svih cijena.";return;}
+ if(code==="MAGNOLIJA10"){
+  if(totals.eligibleSubtotal<=0){appliedCoupon=null;updateCart();status.textContent="Kod MAGNOLIJA10 važi samo za bukete.";return;}
+  const discount=Math.round(totals.eligibleSubtotal*0.10*100)/100;
+  appliedCoupon={code:"MAGNOLIJA10",type:"bouquet_percent",value:10,discount};
   updateCart();
-  status.textContent=(lang()==="en"?"Code ":"Kod ")+appliedCoupon.code+(lang()==="en"?" activated. You save: ":" je aktiviran. Uštedjeli ste: ")+money(discount);
- };
- try{
-  const response=await fetch("/api/coupons/validate",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code,subtotal:totals.subtotal,eligibleSubtotal:totals.eligibleSubtotal})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||data.ok!==true)throw new Error(data.error||"Kod nije moguće primijeniti. Pokušajte ponovo.");
-  applyDiscount(data);
- }catch(error){
-  appliedCoupon=null;
-  updateCart();
-  status.textContent=error.message||"Kod trenutno nije moguće provjeriti.";
+  status.textContent="Kod MAGNOLIJA10 je aktiviran. Uštedjeli ste: "+money(discount);
+  return;
  }
+ appliedCoupon=null;updateCart();status.textContent="Promotivni kod nije važeći.";
 }
+window.validateCoupon=validateCoupon;
+
 function setupReviews(){
  const select=document.getElementById("reviewProduct");if(select)select.innerHTML=products.filter(p=>p.available!==false).map(p=>'<option value="'+esc(p.id)+'">'+esc(productName(p))+'</option>').join("");
 }
