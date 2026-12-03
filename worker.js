@@ -1,5 +1,5 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
-const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses"]);
+const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","seo"]);
 const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 
@@ -45,7 +45,7 @@ async function authorized(request,env){
 }
 const DEFAULT_RESOURCES={
  commerce:{deliveryEnabled:true,slots:[{id:"09-12",label:"09:00–12:00"},{id:"12-15",label:"12:00–15:00"},{id:"15-18",label:"15:00–18:00"}],maxOrdersPerSlot:4,maxAdvanceDays:45,loyaltyPointsPer10:1,cards:{provider:"Monri WSPay",enabled:false}},
- coupons:[],collections:[],reviews:[],marketingLeads:[],financeExpenses:[]
+ coupons:[],collections:[],reviews:[],marketingLeads:[],financeExpenses:[],seo:{"/":{title:"Cvjećara Magnolija Tuzla | Buketi i dostava cvijeća",description:"Cvjećara Magnolija u Tuzli – naručite ruže, bukete i cvjetne aranžmane online. Pogledajte ponudu i dogovorite dostavu u Tuzli, Kalesiji i širom BiH."},"/cvjecara-tuzla.html":{title:"Cvjećara Tuzla – Buketi i dostava cvijeća | Magnolija",description:"Tražite cvjećaru u Tuzli? Cvjećara Magnolija priprema bukete ruža, cvjetne aranžmane i poklon-boxeve. Naručite online i dogovorite dostavu u Tuzli."},"/buketi-tuzla.html":{title:"Buketi Tuzla – Cvjećara Magnolija | Naručite online",description:"Tražite buket u Tuzli? Cvjećara Magnolija priprema bukete za rođendane, godišnjice i posebne prilike. Pregledajte ponudu i dogovorite dostavu."},"/ruze-tuzla.html":{title:"Ruže Tuzla – Buketi od ruža | Cvjećara Magnolija",description:"Naručite ruže u Tuzli iz Cvjećare Magnolija. Pronađite buket ruža za rođendan, godišnjicu ili znak pažnje i dogovorite dostavu."},"/about.html":{title:"Cvjećara Magnolija Tuzla | O nama",description:"Cvjećara Magnolija iz Tuzle – upoznajte našu cvjećaru, način izrade buketa i cvjetnih aranžmana za rođendane, godišnjice i posebne trenutke."},"/delivery.html":{title:"Dostava cvijeća Tuzla i BiH | Magnolija",description:"Naručite bukete i cvjetne aranžmane iz Cvjećare Magnolija. Dostava u Tuzli i Kalesiji 7 KM, a u ostalim gradovima BiH 15 KM."},"/gallery.html":{title:"Galerija buketa i cvijeća | Magnolija Tuzla",description:"Pogledajte fotografije buketa, cvjetnih aranžmana i poklon ideja Cvjećare Magnolija iz Tuzle. Inspiracija za posebne trenutke."},"/services.html":{title:"Cvjetne dekoracije događaja | Magnolija Tuzla",description:"Cvjećara Magnolija Tuzla izrađuje cvjetne dekoracije za vjenčanja, rođendane, porodične proslave i poslovne događaje."},"/terms.html":{title:"Uslovi kupovine i dostave | Magnolija",description:"Informacije o naručivanju, plaćanju pouzećem i dostavi cvijeća iz Cvjećare Magnolija: Tuzla i Kalesija 7 KM, ostali gradovi BiH 15 KM."}}
 };
 async function readResource(env,resource){
  const saved=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
@@ -407,7 +407,7 @@ async function api(request,env,url,ctx){
 
 const STATIC_PREFIXES=["/uploads/","/admin/"];
 const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/preferences.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/services.html","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/services.js","/favicon.ico","/robots.txt","/sitemap.xml"]);
-async function staticFile(path,request){
+async function staticFile(path,request,env){
  let cleanPath=decodeURIComponent(path||"/");
  if(cleanPath==="/")cleanPath="/index.html";
  if(cleanPath==="/admin"||cleanPath==="/admin/")cleanPath="/admin.html";
@@ -421,6 +421,25 @@ async function staticFile(path,request){
  if(ext==="html"&&!cleanPath.startsWith("/admin/")&&cleanPath!=="/admin.html"){
   let html=await upstream.text();
   html=html.replace('<div class="footer-brand"><span id="footerShopName">Cvjećara Magnolija</span></div><p id="footerTagline">Cvijeće koje govori umjesto vas.</p><div class="footer-contact"><span id="footerAddress">Tuzla, Bosna i Hercegovina</span><span id="footerHours">Po dogovoru</span></div>',"");
+  const seoSettings=await readResource(env,"seo").catch(()=>({}));
+  const seoEntry=seoSettings?.[cleanPath]||seoSettings?.[cleanPath==="/index.html"?"/":cleanPath];
+  if(seoEntry&&typeof seoEntry==="object"){
+   const seoTitle=String(seoEntry.title||"").trim().slice(0,120);
+   const seoDescription=String(seoEntry.description||"").trim().slice(0,320);
+   const safe=value=>String(value).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+   if(seoTitle)html=html.replace(/<title[^>]*>[\\s\\S]*?<\\/title>/i,"<title>"+safe(seoTitle)+"</title>");
+   if(seoDescription){
+    const meta='<meta name="description" content="'+safe(seoDescription)+'">';
+    if(/<meta\\s+name=["']description["'][^>]*>/i.test(html))html=html.replace(/<meta\\s+name=["']description["'][^>]*>/i,meta);
+    else html=html.replace(/<\\/head>/i,meta+"\\n</head>");
+    html=html.replace(/(<meta\\s+property=["']og:description["']\\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoDescription)+"$2");
+    html=html.replace(/(<meta\\s+name=["']twitter:description["']\\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoDescription)+"$2");
+   }
+   if(seoTitle){
+    html=html.replace(/(<meta\\s+property=["']og:title["']\\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoTitle)+"$2");
+    html=html.replace(/(<meta\\s+name=["']twitter:title["']\\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoTitle)+"$2");
+   }
+  }
   const requestUrl=new URL(request.url);
   html=html.replaceAll("https://magnolija-shop.edddiiinnn.workers.dev",requestUrl.origin);
   if(!html.includes('rel="canonical"')){
@@ -453,10 +472,10 @@ export default {async fetch(request,env,ctx){
   return new Response(body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
  if(url.pathname==="/admin"||url.pathname==="/admin/"){
-  return staticFile("/admin.html",request);
+  return staticFile("/admin.html",request,env);
  }
  if(url.pathname.startsWith("/api/")){try{return await api(request,env,url,ctx)}catch(error){console.error("Magnolija API",error);return json({error:"Greška na serveru. Pokušajte ponovo."},500)}}
- return staticFile(url.pathname,request);
+ return staticFile(url.pathname,request,env);
  },
  scheduled(controller,env,ctx){
   ctx.waitUntil((async()=>{
