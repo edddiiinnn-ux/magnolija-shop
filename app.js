@@ -336,6 +336,17 @@ function updateCart(){
  if(!valid.length){const details=document.getElementById("checkoutDetails");if(details)details.hidden=true;if(checkoutButton)checkoutButton.hidden=false;}
  if(cartTarget)cartTarget.innerHTML=valid.length?valid.map(x=>{const cartIndex=cart.indexOf(x),p=products.find(p=>p.id===x.id),unit=productUnitPrice(p,x);if(unit===null)unknown=true;else{subtotal+=unit*x.qty;if(isBouquetProduct(p))eligibleSubtotal+=unit*x.qty;}const variant=(p.variants||[]).find(v=>v.id===x.variantId),extraNames=(x.extras||[]).map(id=>(p.extras||[]).find(e=>e.id===id)).filter(Boolean).map(e=>lang()==="en"?(e.nameEn||e.name):e.name);return '<div class="cart-row"><span><strong>'+esc(productName(p))+'</strong>'+(variant?'<small>'+esc(tr("variantLabel","Varijanta"))+': '+esc(lang()==="en"?(variant.nameEn||variant.name):variant.name)+'</small>':"")+(extraNames.length?'<small>'+esc(tr("extrasLabel","Dodaci"))+': '+esc(extraNames.join(", "))+'</small>':"")+'<small>'+ (unit===null?esc(tr("productPriceOnRequest","Cijena na upit")):money(unit*x.qty))+'</small><span class="cart-quantity"><button type="button" data-cart-qty="'+cartIndex+'" data-delta="-1" aria-label="Smanji količinu">−</button><b>'+x.qty+'</b><button type="button" data-cart-qty="'+cartIndex+'" data-delta="1" aria-label="Povećaj količinu">+</button></span></span><button type="button" onclick="removeCartItem('+cartIndex+')">'+esc(tr("removeItemLabel","Ukloni"))+'</button></div>';}).join(""):'<div class="cart-empty"><strong>'+esc(tr("cartEmptyTitle","Vaša korpa je prazna"))+'</strong>'+esc(tr("cartEmptyText","Dodajte neki od naših aranžmana i obradujte dragu osobu."))+'</div>';
  cartTarget?.querySelectorAll("[data-cart-qty]").forEach(button=>button.addEventListener("click",()=>changeCartQuantity(Number(button.dataset.cartQty),Number(button.dataset.delta))));
+ if(cartTarget&&valid.length){
+  const inCart=new Set(valid.map(item=>item.id));
+  const suggestions=products.filter(p=>p.available!==false&&!inCart.has(p.id)&&Number(p.price)>0)
+   .sort((x,y)=>Number(y.featured===true)-Number(x.featured===true)||Number(x.sortOrder||999)-Number(y.sortOrder||999)).slice(0,2);
+  if(suggestions.length){
+   const box=document.createElement("section");box.className="smart-cart-suggestions";
+   box.innerHTML='<p class="smart-cart-eyebrow">JOŠ MALO PAŽNJE</p><h3>Upotpunite svoj poklon</h3><div class="smart-cart-products">'+suggestions.map(p=>'<article class="smart-cart-product"><img src="'+esc(p.image||"")+'" alt="'+esc(productName(p))+'" loading="lazy"><div><strong>'+esc(productName(p))+'</strong><small>'+money(p.price)+'</small></div><button type="button" data-smart-add="'+esc(p.id)+'" aria-label="Dodaj '+esc(productName(p))+'">+</button></article>').join("")+'</div>';
+   cartTarget.append(box);
+   box.querySelectorAll("[data-smart-add]").forEach(button=>button.addEventListener("click",()=>addToCart(button.dataset.smartAdd)));
+  }
+ }
  const subtotalNode=document.getElementById("subtotal");if(subtotalNode)subtotalNode.textContent=unknown?txt("priceToConfirmLabel","Cijena na upit"):money(subtotal);
  const city=(document.getElementById("customerCity")?.value||"").trim();
  const normalizedCity=city.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs");
