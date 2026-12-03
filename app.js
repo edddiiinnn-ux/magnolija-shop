@@ -440,27 +440,21 @@ function setupReviews(){
 function renderGiftHighlights(){
  const section=document.getElementById("gift-highlights"),target=document.getElementById("giftHighlightsProducts");
  if(!section||!target)return;
+ const normalizeGiftText=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("bs");
  const byId=new Map((categories||[]).map(c=>[c.id,c]));
  const giftRoot=byId.get("main-pokloni");
- const giftCategoryIds=new Set(["cvjetni-box"]);
+ const giftCategoryNames=new Set(["cvjetni box","gift box & pokloni","pokloni i gift box"]);
  if(giftRoot){
-  const descendants=new Set([giftRoot.id]);
-  let changed=true;
-  while(changed){
-   changed=false;
-   for(const item of categories||[]){
-    if(item.parentId&&descendants.has(item.parentId)&&!descendants.has(item.id)){
-     descendants.add(item.id);changed=true;
-    }
-   }
-  }
-  descendants.forEach(id=>{const item=byId.get(id);if(item?.name)giftCategoryIds.add(item.name);});
+  const descendants=new Set([giftRoot.id]);let changed=true;
+  while(changed){changed=false;for(const item of categories||[]){if(item.parentId&&descendants.has(item.parentId)&&!descendants.has(item.id)){descendants.add(item.id);changed=true;}}}
+  descendants.forEach(id=>{const item=byId.get(id);if(item?.name)giftCategoryNames.add(normalizeGiftText(item.name));});
  }
- const giftProducts=(products||[]).filter(p=>p.available!==false&&(
-  giftCategoryIds.has(p.category)||p.isGift===true||p.giftHighlight===true
- ));
- const sectionEnabled=layout?.sections?.giftHighlights?.visible!==false;
- section.hidden=!giftProducts.length||!sectionEnabled;
+ const giftProducts=(products||[]).filter(p=>{
+  if(p.available===false)return false;
+  const category=normalizeGiftText(p.category),name=normalizeGiftText(productName(p));
+  return giftCategoryNames.has(category)||category.includes("gift")||category.includes("poklon")||name.includes("gift box")||name.includes("cvjetni box")||name.includes("poklon")||p.isGift===true||p.giftHighlight===true;
+ });
+ section.hidden=layout?.sections?.giftHighlights?.visible===false||giftProducts.length===0;
  if(!giftProducts.length){target.innerHTML="";return;}
  target.innerHTML=giftProducts.slice(0,3).map(p=>'<article class="gift-highlight-card"><img src="'+esc(p.image||"")+'" alt="'+esc(productName(p))+'" loading="lazy"><div><span class="eyebrow">PAŽNJA KOJA SE PAMTI</span><h3>'+esc(productName(p))+'</h3><p>'+(Number(p.price)>0?esc(money(p.price)):"Cijena na upit")+'</p><button type="button" class="outline" data-gift-product="'+esc(p.id)+'">Pogledaj poklon ↗</button></div></article>').join("");
  target.querySelectorAll("[data-gift-product]").forEach(button=>button.onclick=()=>{const product=products.find(p=>p.id===button.dataset.giftProduct);if(!product)return;activeCategory=product.category;collectionProductFilter=[button.dataset.giftProduct];renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
