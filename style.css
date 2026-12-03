@@ -1513,3 +1513,58 @@ body{letter-spacing:.003em}
 @media(prefers-reduced-motion:reduce){
   .reviews-section .section-head:after{transform:none}
 }
+
+
+/* Pokloni za posebne prilike — jasna, izdvojena boutique sekcija */
+.gift-highlights-section{
+ position:relative;isolation:isolate;overflow:hidden;
+ margin:0;
+ padding:clamp(58px,7vw,86px) clamp(18px,5vw,76px);
+ background:linear-gradient(120deg,#f1e6df 0%,#faf5f0 52%,#eee1d9 100%)!important;
+ border-top:1px solid #e6d5cb;border-bottom:1px solid #e6d5cb;
+}
+.gift-highlights-section:before{
+ content:"";position:absolute;z-index:-1;right:-35px;top:-85px;width:280px;height:280px;
+ background:var(--magnolia-watermark) center/contain no-repeat;opacity:.13;transform:rotate(18deg);
+}
+.gift-highlights-section:after{
+ content:"";position:absolute;z-index:-1;left:4%;bottom:-65px;width:150px;height:150px;
+ background:var(--magnolia-watermark) center/contain no-repeat;opacity:.09;transform:rotate(-14deg);
+}
+.gift-highlights-head{
+ max-width:1280px;margin:0 auto 30px;display:flex;align-items:flex-end;justify-content:space-between;gap:28px;
+}
+.gift-highlights-head>div{max-width:690px}
+.gift-highlights-head .eyebrow{color:#9b6d70;font-weight:700}
+.gift-highlights-head h2{font:600 clamp(32px,4vw,48px)/1.12 "Playfair Display",serif;color:#29392e;margin:7px 0 12px}
+.gift-highlights-head p:not(.eyebrow){max-width:600px;color:#655c55;font-size:15px;line-height:1.8;margin:0}
+.gift-highlights-head>.outline{flex:0 0 auto;background:#29392e;color:#fff;border-color:#29392e;padding:14px 23px}
+.gift-highlights-grid{
+ max-width:1280px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;
+}
+.gift-highlight-card{
+ min-width:0;background:#fffdfa;border:1px solid #e3d4ca;box-shadow:0 14px 34px rgba(62,43,34,.09);
+ border-radius:22px;overflow:hidden;display:flex;flex-direction:column;
+}
+.gift-highlight-card img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#eee4dc}
+.gift-highlight-card>div{padding:22px 23px 24px;display:flex;flex:1;flex-direction:column;align-items:flex-start}
+.gift-highlight-card .eyebrow{font-size:10px;letter-spacing:.16em;color:#a8757a}
+.gift-highlight-card h3{font:600 23px/1.25 "Playfair Display",serif;color:#29392e;margin:9px 0}
+.gift-highlight-card p{font-size:14px;color:#786f66;margin:0 0 18px}
+.gift-highlight-card .outline{margin-top:auto;background:transparent;color:#29392e;border-color:#bda49a;padding:11px 18px}
+.gift-highlight-card .outline:hover{background:#29392e;color:#fff}
+@media(max-width:760px){
+ .gift-highlights-section{padding:48px 16px 52px}
+ .gift-highlights-head{display:block;margin-bottom:22px}
+ .gift-highlights-head h2{font-size:34px}
+ .gift-highlights-head p:not(.eyebrow){font-size:13px}
+ .gift-highlights-head>.outline{margin-top:18px}
+ .gift-highlights-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .gift-highlight-card{border-radius:16px}
+ .gift-highlight-card img{aspect-ratio:4/4.4}
+ .gift-highlight-card>div{padding:14px 12px 15px}
+ .gift-highlight-card h3{font-size:17px}
+ .gift-highlight-card p{font-size:12px;margin-bottom:13px}
+ .gift-highlight-card .outline{width:100%;padding:10px 8px;font-size:11px}
+}
+@media(max-width:390px){.gift-highlights-grid{grid-template-columns:1fr}.gift-highlight-card img{aspect-ratio:16/10}}
