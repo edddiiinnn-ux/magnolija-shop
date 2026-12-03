@@ -627,17 +627,19 @@ function visualPanelShow({kind,label,resource,key,productId=null,text="",preview
  $("visualHelp").textContent=kind==="text"?"Možeš mijenjati tekst direktno u pregledu ili u polju ovdje, zatim pritisni Sačuvaj tekst.":kind==="image"?"Odaberi novu fotografiju. Nakon učitavanja automatski će se sačuvati.":kind==="section"?"Promijeni izgled, vidljivost ili redoslijed odabrane sekcije i sačuvaj.":"Ovaj proizvod možeš urediti kroz obrazac za naziv, opis, cijenu, fotografiju i vidljivost.";
 }
 const DEFAULT_VISUAL_LAYOUT={
- order:["hero","intro","products","banner","collections","reviews"],
+ order:["hero","intro","localSeoCopy","products","giftHighlights","banner","collections","reviews"],
  sections:{
   hero:{label:"Glavna naslovnica",visible:true,background:"#f8f3ee",paddingTop:30,paddingBottom:30,align:"left",template:"split"},
   intro:{label:"Uvodni tekst",visible:true,background:"#f8f3ee",paddingTop:65,paddingBottom:65,align:"center",template:"centered"},
+  localSeoCopy:{label:"Lokalni SEO tekst",visible:true,background:"#f8f3ee",paddingTop:35,paddingBottom:35,align:"left",template:"wide"},
   products:{label:"Ponuda proizvoda",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:80,align:"left",template:"grid-4"},
+  giftHighlights:{label:"Pokloni za posebne trenutke",visible:true,background:"#f8f3ee",paddingTop:55,paddingBottom:55,align:"left",template:"grid-3"},
   banner:{label:"Dostava / poziv na kontakt",visible:true,background:"#eae0d7",paddingTop:55,paddingBottom:55,align:"left",template:"split"},
   collections:{label:"Sezonske kolekcije",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:70,align:"left",template:"grid-3"},
   reviews:{label:"Recenzije kupaca",visible:true,background:"#f8f3ee",paddingTop:70,paddingBottom:70,align:"left",template:"grid-3"}
  }
 };
-const VISUAL_SECTION_NAMES={hero:"Glavna naslovnica",intro:"Uvodni tekst",products:"Ponuda proizvoda",banner:"Dostava / poziv na kontakt",collections:"Sezonske kolekcije",reviews:"Recenzije kupaca"};
+const VISUAL_SECTION_NAMES={hero:"Glavna naslovnica",intro:"Uvodni tekst",localSeoCopy:"Lokalni SEO tekst",products:"Ponuda proizvoda",giftHighlights:"Pokloni za posebne trenutke",banner:"Dostava / poziv na kontakt",collections:"Sezonske kolekcije",reviews:"Recenzije kupaca"};
 function visualLayoutCopy(){
  const saved=JSON.parse(JSON.stringify(state.data.layout||{}));
  saved.order=Array.isArray(saved.order)?saved.order.filter((key,index,array)=>DEFAULT_VISUAL_LAYOUT.order.includes(key)&&array.indexOf(key)===index):[];
@@ -740,7 +742,7 @@ async function reorderVisualSections(fromKey,toKey,after){
  }catch(error){showStatus(error.message,true);}
 }
 function syncVisualSectionHandles(doc){
- const visualSections={hero:".hero",intro:".intro",products:".products-section",banner:".banner",collections:".collections-section",reviews:".reviews-section"};
+ const visualSections={hero:".hero",intro:".intro",localSeoCopy:".local-seo-copy",products:".products-section",giftHighlights:".gift-highlights-section",banner:".banner",collections:".collections-section",reviews:".reviews-section"};
  for(const [key,selector] of Object.entries(visualSections)){
   const section=doc.querySelector(selector);
   if(!section)continue;
@@ -843,7 +845,7 @@ function installVisualEditor(){
    `;
    doc.head.append(style);
   }
-  const visualSections={hero:".hero",intro:".intro",products:".products-section",banner:".banner",collections:".collections-section",reviews:".reviews-section"};
+  const visualSections={hero:".hero",intro:".intro",localSeoCopy:".local-seo-copy",products:".products-section",giftHighlights:".gift-highlights-section",banner:".banner",collections:".collections-section",reviews:".reviews-section"};
   for(const [key,selector] of Object.entries(visualSections)){
    const section=doc.querySelector(selector);
    if(section)section.dataset.magnoliaSection=key;
