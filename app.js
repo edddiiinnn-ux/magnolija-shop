@@ -92,6 +92,8 @@ function updateShareMetadata(){
  assign("#ogTitle",title);assign("#ogDescription",description);assign("#ogImage",image);
  assign("#twitterTitle",title);assign("#twitterDescription",description);
 }
+function gaTrack(eventName,params={}){if(typeof window.gtag==="function")window.gtag("event",eventName,params);}
+function gaItems(cartItems){return cartItems.map(item=>{const product=products.find(p=>p.id===item.id);if(!product)return null;const unit=productUnitPrice(product,item);const variant=(product.variants||[]).find(v=>v.id===item.variantId);return {item_id:String(product.id),item_name:productName(product),...(variant?{item_variant:lang()==="en"?(variant.nameEn||variant.name):variant.name}:{}),price:unit===null?0:unit,quantity:Number(item.qty)||1};}).filter(Boolean);}
 function initGoogleIntegrations(storeSettings){
  const verification=String(storeSettings.googleSiteVerification||"").trim();
  let meta=document.querySelector('meta[name="google-site-verification"]');
@@ -313,6 +315,8 @@ function addToCart(id,choice=null){
  const next={id,qty:Math.max(1,Math.min(20,Number(choice?.qty)||1)),variantId,extras};
  const key=cartItemSignature(next),existing=cart.find(item=>cartItemSignature(item)===key);
  if(existing)existing.qty=Math.min(20,existing.qty+next.qty);else cart.push(next);
+ const gaProduct=products.find(p=>p.id===id),gaUnit=productUnitPrice(gaProduct,next);
+ gaTrack("add_to_cart",{currency:"BAM",value:gaUnit===null?0:gaUnit*next.qty,items:gaItems([next])});
  saveCart();closeProductCustomizer();openCart();
 }
 function openProductCustomizer(id){
@@ -502,6 +506,7 @@ async function submitOrder(){
   if(confirmationNumber)confirmationNumber.textContent="Broj narudžbe: "+data.id.slice(0,8).toUpperCase();
   if(confirmationTotal)confirmationTotal.textContent="Ukupno: "+totalText;
   if(confirmationLink)confirmationLink.href=url;
+  gaTrack("purchase",{transaction_id:String(data.id),currency:"BAM",...(Number.isFinite(Number(data.total))?{value:Number(data.total)}:{}),shipping:Number(data.shipping)||0,coupon:payload.couponCode||undefined,items:gaItems(items)});
   status.textContent="Narudžba je evidentirana: "+data.id.slice(0,8).toUpperCase();
   status.classList.add("success");cart=[];appliedCoupon=null;saveCart();closeCart();
   if(confirmation&&!confirmation.open)confirmation.showModal();
@@ -512,7 +517,7 @@ async function submitOrder(){
 document.querySelectorAll("[data-marketing-kind]").forEach(form=>form.addEventListener("submit",submitMarketingLead));
 document.querySelectorAll('[data-marketing-kind="reminder"] input[name="date"],[data-marketing-kind="event"] input[name="date"]').forEach(input=>{input.min=new Date().toLocaleDateString("en-CA");});
 document.getElementById("openCart")?.addEventListener("click",openCart);
-document.getElementById("goToCheckout")?.addEventListener("click",()=>setCheckoutStep("checkout"));
+document.getElementById("goToCheckout")?.addEventListener("click",()=>{gaTrack("begin_checkout",{currency:"BAM",value:currentSubtotal().subtotal,items:gaItems(cart)});setCheckoutStep("checkout");});
 document.getElementById("backToCart")?.addEventListener("click",()=>setCheckoutStep("cart"));
 document.getElementById("orderConfirmationClose")?.addEventListener("click",()=>document.getElementById("orderConfirmation")?.close());
 document.getElementById("closeCart")?.addEventListener("click",closeCart);
