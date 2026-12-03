@@ -414,6 +414,8 @@ function validateCoupon(){
  appliedCoupon=null;updateCart();status.textContent="Promotivni kod nije važeći.";
 }
 window.validateCoupon=validateCoupon;
+// Pouzdano hvatanje klika na dugme za kupon, nezavisno od init() i inline handlera.
+document.addEventListener("click",event=>{const target=event.target;const button=target instanceof Element?target.closest("#applyCoupon"):null;if(!button)return;event.preventDefault();event.stopImmediatePropagation();validateCoupon();},true);
 
 function setupReviews(){
  const select=document.getElementById("reviewProduct");if(select)select.innerHTML=products.filter(p=>p.available!==false).map(p=>'<option value="'+esc(p.id)+'">'+esc(productName(p))+'</option>').join("");
