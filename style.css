@@ -1045,3 +1045,27 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden])>
   z-index:auto!important;
   transform:none!important;
 }
+
+
+/* Checkout uses the dialog as its ONLY scroll container. */
+dialog#cartPanel.cart-panel.checkout-fullscreen{
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  position:static!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden])>.checkout-order-summary{
+  position:static!important;
+  inset:auto!important;
+  top:auto!important;
+  bottom:auto!important;
+  grid-row:auto!important;
+  align-self:stretch!important;
+  z-index:auto!important;
+  transform:none!important;
+}
