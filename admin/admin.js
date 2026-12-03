@@ -518,15 +518,34 @@ $("setupForm").onsubmit=async e=>{
  try{const response=await fetch("/api/admin/setup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({setupToken:$("setupToken").value,password:$("setupPassword").value})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Postavljanje nije uspjelo.");$("setupForm").classList.add("hidden");$("loginForm").classList.remove("hidden");$("loginMessage").textContent="Lozinka je postavljena. Sada se prijavite.";}
  catch(err){$("setupMessage").textContent=err.message;}
 };
+async function loadAdminAccount(){
+ const response=await fetch("/api/admin/account",{headers:authHeaders(),credentials:"include"});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"Nije moguće učitati podatke prijave.");
+ $("adminAccountEmail").value=data.email||"";
+}
 async function enterApp(){
  $("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("logout").classList.remove("hidden");
- try{await loadAll();startOrderPolling();}catch(e){showStatus(e.message,true);}
+ try{await loadAll();await loadAdminAccount();startOrderPolling();}catch(e){showStatus(e.message,true);}
 }
 $("loginForm").onsubmit=async e=>{
  e.preventDefault();$("loginMessage").textContent="Prijavljivanje…";
  try{const response=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Prijava nije uspjela.");sessionStorage.setItem("magnolija-admin-token",data.token);await enterApp();}
  catch(err){$("loginMessage").textContent=err.message||"Prijava nije uspjela.";}
 };
+$("adminAccountForm")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const status=$("adminAccountStatus"),button=$("adminAccountForm").querySelector('button[type="submit"]');
+ status.textContent="Čuvanje…";button.disabled=true;
+ try{
+  const response=await fetch("/api/admin/account",{method:"PUT",headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:JSON.stringify({email:$("adminAccountEmail").value.trim(),currentPassword:$("adminAccountCurrentPassword").value})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Promjena e-maila nije uspjela.");
+  status.textContent="E-mail za prijavu je promijenjen. Sljedeći put koristi novu adresu.";
+  $("adminAccountCurrentPassword").value="";
+ }catch(error){status.textContent=error.message||"Greška pri promjeni e-maila.";}
+ finally{button.disabled=false;}
+});
 $("logout").onclick=()=>{sessionStorage.removeItem("magnolija-admin-token");location.reload();};
 start();
 const productSearch=$("productSearch"),productFilter=$("productFilter");
