@@ -137,7 +137,8 @@
     setText("galleryEyebrow",t("galleryEyebrow","INSPIRACIJA IZ NAŠEG CVJETNOG SVIJETA"));
     const titleKey=page==="about"?"aboutTitle":page==="delivery"?"deliveryTitle":page==="terms"?"termsTitle":page==="services"?"servicesTitle":"galleryTitle";
     const title=isEnglish()?(pages[titleKey+"En"]||PAGE_EN[titleKey]||pages[titleKey]||"Cvjećara Magnolija"):(pages[titleKey]||"Cvjećara Magnolija");
-    document.title=title+" | Cvjećara Magnolija";
+    const seoTitles={about:"Cvjećara Magnolija Tuzla | O nama",delivery:"Dostava cvijeća Tuzla i BiH | Magnolija",gallery:"Galerija buketa i cvijeća | Magnolija Tuzla",services:"Cvjetne dekoracije događaja | Magnolija Tuzla",terms:"Uslovi kupovine i dostave | Magnolija"};
+    document.title=seoTitles[page]||title+" | Cvjećara Magnolija";
   }
 
   function renderGallery(items) {
