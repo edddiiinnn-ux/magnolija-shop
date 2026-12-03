@@ -60,7 +60,7 @@ function applyLanguage(){
   customerEmail:tr("emailPlaceholder","vas@email.com")
  };
  Object.entries(placeholders).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.placeholder=value;});
- const applyCoupon=document.getElementById("applyCoupon");if(applyCoupon)applyCoupon.textContent=tr("applyCoupon","Provjeri kod");
+ const applyCoupon=document.getElementById("applyCoupon");if(applyCoupon)applyCoupon.textContent=tr("applyCoupon","Aktiviraj");
  const cardLabel=document.getElementById("cardPaymentLabel");if(cardLabel)cardLabel.textContent=tr("cardPaymentLabel","Kartično plaćanje – uskoro dostupno putem Monri/WSPay");
  const discountLabel=document.querySelector("#couponDiscountRow span");if(discountLabel)discountLabel.textContent=tr("couponDiscountLabel","Promotivni popust");
  const reviewRating=document.querySelector('#reviewForm select[name="rating"]');
@@ -347,6 +347,13 @@ function updateCart(){
  const currencyNote=document.getElementById("currencyDisplayNote");if(currencyNote){currencyNote.hidden=prefs?.getCurrency?.()!=="EUR";currencyNote.textContent=tr("currencyDisplayNote","EUR cijene služe samo za prikaz; narudžbe se evidentiraju u KM.");}
  const totalNode=document.getElementById("grandTotal");if(totalNode)totalNode.textContent=unknown?txt("priceToConfirmLabel","Cijena se potvrđuje"):money(Math.max(0,subtotal-discount)+shipping);
  const guidance=document.getElementById("checkoutGuidance");if(guidance){guidance.textContent="Dostava za "+(city||"odabrani grad")+": "+money(shipping)+". Tuzla i Kalesija 7 KM, ostali gradovi 15 KM.";}
+ const summaryItems=document.getElementById("checkoutSummaryItems");
+ if(summaryItems)summaryItems.innerHTML=valid.map(item=>{const p=products.find(product=>product.id===item.id),unit=productUnitPrice(p,item),variant=(p.variants||[]).find(v=>v.id===item.variantId);return '<div class="checkout-summary-item"><span>'+esc(productName(p))+(variant?' <small>('+esc(lang()==="en"?(variant.nameEn||variant.name):variant.name)+')</small>':'')+' <small>× '+item.qty+'</small></span><b>'+(unit===null?esc(tr("productPriceOnRequest","Cijena na upit")):money(unit*item.qty))+'</b></div>';}).join("");
+ const summarySubtotal=document.getElementById("checkoutSummarySubtotal");if(summarySubtotal)summarySubtotal.textContent=unknown?txt("priceToConfirmLabel","Cijena na upit"):money(subtotal);
+ const summaryDiscount=document.getElementById("checkoutSummaryDiscount");if(summaryDiscount)summaryDiscount.textContent=discount?"-"+money(discount):"";
+ const summaryDiscountRow=document.getElementById("checkoutSummaryDiscountRow");if(summaryDiscountRow)summaryDiscountRow.hidden=!discount;
+ const summaryShipping=document.getElementById("checkoutSummaryShipping");if(summaryShipping)summaryShipping.textContent=money(shipping);
+ const summaryTotal=document.getElementById("checkoutSummaryTotal");if(summaryTotal)summaryTotal.textContent=unknown?txt("priceToConfirmLabel","Cijena se potvrđuje"):money(Math.max(0,subtotal-discount)+shipping);
 }
 function removeCartItem(index){cart.splice(index,1);saveCart();}
 function changeCartQuantity(index,delta){const item=cart[index];if(!item)return;item.qty=Math.max(1,Math.min(20,item.qty+delta));saveCart();}
