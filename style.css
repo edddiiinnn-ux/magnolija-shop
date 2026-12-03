@@ -1342,3 +1342,86 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
     animation:none!important;
   }
 }
+
+
+/* Magnolija boutique finish — typography, photography, details and mobile rhythm */
+:root{
+  --mag-ink:#29392e;
+  --mag-muted:#786f66;
+  --mag-rose:#a8757a;
+  --mag-line:#e9dfd6;
+}
+body{letter-spacing:.003em}
+.eyebrow{letter-spacing:.19em;line-height:1.6}
+.hero h1{line-height:1.08;letter-spacing:-.04em}
+.hero-text,.intro>p:last-child,.local-seo-copy p:not(.eyebrow){text-wrap:pretty}
+.section-head{align-items:flex-end}
+.section-head h2,.intro h2,.banner h2{letter-spacing:-.025em}
+.products-section .product-image{background:#f5eee8}
+.products-section .product-image img{border-radius:16px;object-position:center center}
+.products-section .product-card{border-color:#e8ded5}
+.products-section .product-info h3{line-height:1.3}
+.products-section .product-info p{color:#786f66}
+.primary,.add,.outline,.secondary,.review-form .primary{
+  transition:transform .2s ease,background-color .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.primary,.add,.secondary{
+  border-radius:999px;
+  box-shadow:0 5px 14px rgba(41,57,46,.10);
+}
+.primary:hover,.add:hover,.secondary:hover{transform:translateY(-2px);box-shadow:0 9px 20px rgba(41,57,46,.15)}
+.outline{border-radius:999px;transition:background-color .2s ease,color .2s ease,transform .2s ease}
+.outline:hover{background:var(--mag-ink);color:#fff;transform:translateY(-1px)}
+.filter-chip{font-weight:600}
+.filter-chip:focus-visible,.product-sort:focus-visible{outline:2px solid #a8757a;outline-offset:3px}
+.intro{overflow:hidden}
+.intro:before,.intro:after{font-size:13px;color:#b58b82;opacity:.8}
+.local-seo-copy-inner{position:relative}
+.local-seo-copy-inner:after{
+  content:"✿";
+  position:absolute;
+  right:clamp(14px,3vw,28px);
+  top:16px;
+  color:rgba(167,111,120,.20);
+  font:38px "Playfair Display",serif;
+  pointer-events:none;
+}
+.reviews-grid{align-items:stretch}
+.review-card{position:relative;display:flex;flex-direction:column;min-height:190px;padding:26px 24px 22px}
+.review-card:before{
+  content:"“";
+  position:absolute;
+  top:7px;right:18px;
+  color:#eadbd3;
+  font:58px/1 "Playfair Display",serif;
+}
+.review-card p{position:relative;flex:1;min-height:0;padding-right:8px;line-height:1.75}
+.review-stars{letter-spacing:.13em}
+.review-card strong{margin-top:8px}
+.review-form{background:linear-gradient(145deg,#f5eee8,#f9f5f0)}
+.review-form h3{letter-spacing:-.015em}
+@media(max-width:760px){
+  .hero h1{font-size:clamp(42px,11vw,53px)}
+  .hero-text{font-size:14px;line-height:1.75}
+  .hero-photo{height:clamp(270px,82vw,380px)}
+  .section-head{margin-bottom:24px}
+  .section-head h2,.intro h2{font-size:clamp(30px,8vw,40px)}
+  .products-section .product-grid{gap:13px}
+  .products-section .product-info h3{font-size:clamp(14px,3.7vw,17px)}
+  .products-section .product-info p{font-size:10px}
+  .products-section .product-image img{border-radius:12px}
+  .review-card{min-height:0;padding:23px 20px 20px}
+  .review-card p{margin:10px 0}
+  .local-seo-copy-inner:after{font-size:28px;right:12px;top:10px}
+}
+@media(max-width:380px){
+  .products-section .product-info{padding:11px 10px 12px}
+  .products-section .product-info h3{font-size:14px}
+  .products-section .product-bottom{gap:7px}
+  .products-section .add{font-size:9px;padding:10px 6px}
+  .category-filters{gap:5px}
+  .filter-chip{padding:7px 9px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .primary,.add,.outline,.secondary{transition:none!important}
+}
