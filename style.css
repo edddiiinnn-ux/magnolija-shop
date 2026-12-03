@@ -1736,3 +1736,26 @@ body{letter-spacing:.003em}
   .banner h2{font-size:clamp(29px,7vw,36px)}
   .cart-button,.wishlist-button{height:34px;padding:0 10px}
 }
+
+
+/* Corrected header icon layout and compact delivery banner */
+.header-actions{display:flex;align-items:center;gap:8px}
+.cart-button,.wishlist-button{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-height:40px}
+.cart-button{padding:0 14px!important;background:#f5eee8!important;color:#344338!important;border:1px solid #d8c9bd!important;border-radius:999px!important;font:600 11px "DM Sans",sans-serif!important;box-shadow:0 2px 8px rgba(64,48,38,.05)}
+.cart-button svg,.wishlist-button svg{display:block!important;visibility:visible!important;opacity:1!important;width:17px;height:17px;flex:0 0 17px;stroke:currentColor;fill:none}
+.cart-button .cart-label,.wishlist-button .wishlist-label{display:inline!important;min-width:0!important;height:auto!important;margin:0!important;padding:0!important;background:transparent!important;color:inherit!important;border-radius:0!important;font:inherit!important}
+.cart-button #cartCount,.wishlist-button #wishlistCount{display:inline-grid!important;place-items:center;min-width:19px;height:19px;margin:0 0 0 2px!important;padding:0 5px!important;border-radius:50%!important;background:#e8d5ce!important;color:#76534e!important;font-size:10px!important;line-height:1!important}
+.cart-button:hover{background:#eee4dc!important;border-color:#cbb5a8!important;filter:none!important}
+.wishlist-button{padding:0 12px!important;background:#fbf8f4!important;color:#5a5149!important;border:1px solid #d8c9bd!important}
+.wishlist-button:hover{background:#f2eae4!important;border-color:#cbb5a8!important}
+.banner{width:calc(100% - clamp(32px,8vw,112px));max-width:1200px;min-height:260px;height:auto;padding:34px clamp(28px,5vw,60px)!important;margin:0 auto 68px!important;border-radius:22px!important;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.banner h2{font-size:clamp(32px,3.4vw,42px)!important;line-height:1.12;margin:9px 0 12px}
+.banner p:not(.eyebrow){max-width:440px;line-height:1.65;margin:7px 0}
+.banner:after{font-size:145px;right:24%;top:-38px}
+@media(max-width:760px){
+ .header-actions{gap:5px}
+ .cart-button,.wishlist-button{min-height:36px;padding:0 9px!important;gap:5px;font-size:10px!important}
+ .cart-button svg,.wishlist-button svg{width:15px;height:15px;flex-basis:15px}
+ .banner{width:calc(100% - 28px);min-height:0;padding:27px 22px!important;margin-bottom:52px!important;border-radius:18px!important;display:block}
+ .banner h2{font-size:clamp(29px,7vw,36px)!important}
+}
