@@ -1610,3 +1610,75 @@ body{letter-spacing:.003em}
  .reviews-section .section-head{padding-bottom:14px}
  .review-card{border-radius:15px!important}
 }
+
+
+/* Magnolija — profesionalno podnožje, ujednačeni okviri i jasne ikone */
+.site-footer{padding:64px clamp(18px,5vw,76px) 24px;text-align:left;background:#26372c;color:#f5eee7}
+.footer-main{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1.2fr 1fr 1.1fr;gap:clamp(28px,5vw,76px);align-items:start}
+.footer-brand{display:flex;align-items:center;gap:13px;color:#fff;text-decoration:none}
+.footer-brand-mark{width:48px;height:48px;display:grid;place-items:center;border:1px solid rgba(224,190,180,.5);border-radius:50%;color:#dcb8ae;font:27px "Playfair Display",serif}
+.footer-brand strong{display:block;font:600 23px "Playfair Display",serif;letter-spacing:-.02em}
+.footer-brand small{display:block;margin-top:4px;color:#d6b8ad;font-size:8px;letter-spacing:.19em}
+.footer-brand-block>p{max-width:330px;margin:20px 0;color:#c9c4ba;font-size:12px;line-height:1.9}
+.footer-socials{display:flex;gap:9px;margin-top:20px}
+.footer-socials a{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border:1px solid rgba(255,255,255,.18);border-radius:999px;color:#f5eee7;text-decoration:none;font-size:10px;transition:background .2s,border-color .2s}
+.footer-socials a:hover{background:rgba(255,255,255,.09);border-color:#d6aaa3}
+.footer-socials svg,.footer-contact-item svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.footer-socials a:first-child svg{fill:currentColor;stroke:none}
+.footer-column h3{margin:5px 0 20px;color:#d9b6ad;font-size:9px;letter-spacing:.2em;font-weight:700}
+.site-footer .footer-links{display:grid;grid-template-columns:1fr 1fr;justify-content:stretch;gap:12px 18px;margin:0}
+.site-footer .footer-links a{color:#e9e2d9;font-size:11px;line-height:1.5;text-decoration:none;transition:color .2s,transform .2s}
+.site-footer .footer-links a:hover{color:#e0b8b0;transform:translateX(2px)}
+.footer-contact-column{display:grid;gap:13px}
+.footer-contact-item{display:flex;align-items:flex-start;gap:11px;color:#eee7df;text-decoration:none;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+.footer-contact-item svg{color:#d8aaa3;margin-top:1px}
+.footer-contact-item:hover{color:#e2bdb5}
+.footer-hours{display:grid;gap:6px;margin-top:8px;padding-top:15px;border-top:1px solid rgba(255,255,255,.13)}
+.footer-hours .footer-detail-label{margin-bottom:2px}
+.footer-hours strong{color:#e8e0d7;font-size:10px;font-weight:500}
+.site-footer .footer-legal{max-width:1280px;margin:42px auto 16px;padding:18px 0;border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:space-between;gap:12px 24px;text-align:left}
+.site-footer .footer-legal strong{font:500 14px "Playfair Display",serif;color:#f5eee7}
+.site-footer .footer-legal>span{font-size:10px;color:#c9c1b7}
+.site-footer .footer-legal-links{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px 17px;margin:0}
+.site-footer .footer-legal-links a{color:#d8b7ad;font-size:10px;text-decoration:none}
+.site-footer .footer-legal-links a:hover{text-decoration:underline;text-underline-offset:3px}
+.site-footer .analytics-disclosure{max-width:900px;margin:16px auto;color:#aeb4a9;text-align:center}
+.site-footer .footer-copyright{display:block;color:#aeb4a9;text-align:center;font-size:10px}
+.header-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.wishlist-button svg,.cart-button svg{display:block;flex:0 0 auto}
+.wishlist-button .wishlist-label{margin-left:0}
+.cart-button:before{content:none!important}
+.header nav a{border:1px solid transparent;border-radius:999px;padding:9px 13px;transition:background .2s,border-color .2s,color .2s}
+.header nav a:hover,.header nav a:focus-visible{background:#f3ebe5;border-color:#e5d6ce}
+.header nav a:after{display:none}
+.products-section .product-card,.gift-highlight-card,.collection-card,.review-card{
+ border:1px solid #d9bdb6!important;border-radius:18px!important;
+ box-shadow:0 10px 28px rgba(64,43,35,.075)!important;
+}
+.products-section .product-card{overflow:hidden}
+.products-section .product-image{border-radius:17px 17px 0 0;overflow:hidden}
+.gift-highlight-card,.collection-card{overflow:hidden}
+.gift-highlight-card img,.collection-card>img{border-radius:0}
+.gift-highlight-card:hover,.collection-card:hover,.review-card:hover,.products-section .product-card:hover{
+ border-color:#cba9a0!important;box-shadow:0 16px 36px rgba(64,43,35,.11)!important
+}
+@media(max-width:900px){
+ .footer-main{grid-template-columns:1fr 1fr;gap:34px}
+ .footer-brand-block{grid-column:1/-1}
+ .footer-brand-block>p{max-width:520px}
+}
+@media(max-width:600px){
+ .site-footer{padding:46px 20px 22px}
+ .footer-main{grid-template-columns:1fr;gap:32px}
+ .footer-brand-block{grid-column:auto}
+ .site-footer .footer-links{grid-template-columns:1fr 1fr;gap:11px 14px}
+ .footer-column h3{margin-bottom:15px}
+ .site-footer .footer-legal{display:grid;justify-content:stretch;text-align:center;gap:8px;margin-top:30px}
+ .site-footer .footer-legal-links{justify-content:center;gap:9px 15px}
+ .footer-contact-item{font-size:12px}
+ .header nav a{padding:8px 11px}
+ .wishlist-button{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ .footer-socials a,.site-footer .footer-links a,.header nav a{transition:none}
+}
