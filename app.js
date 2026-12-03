@@ -397,27 +397,34 @@ function currentSubtotal(){
  return {subtotal,eligibleSubtotal,unknown};
 }
 async function validateCoupon(){
- const input=document.getElementById("couponCode"),status=document.getElementById("couponStatus");if(!input||!status)return;
- const code=input.value.trim().toUpperCase(),{subtotal,eligibleSubtotal,unknown}=currentSubtotal();
- if(!code){status.textContent=tr("invalidCoupon","Unesite promotivni kod.");appliedCoupon=null;updateCart();return;}
- if(unknown){status.textContent=tr("couponUnknownPrice","Kod se može provjeriti nakon što sve cijene budu definisane.");return;}
+ const input=document.getElementById("couponCode"),status=document.getElementById("couponStatus");
+ if(!input||!status)return;
+ const code=String(input.value||"").trim().toUpperCase();
+ const totals=currentSubtotal();
+ if(!code){appliedCoupon=null;status.textContent=tr("invalidCoupon","Unesite promotivni kod.");updateCart();return;}
+ if(totals.unknown){status.textContent=tr("couponUnknownPrice","Kod se može provjeriti nakon što sve cijene budu definisane.");return;}
  status.textContent=tr("checkingCoupon","Provjeravam kod…");
- try{
-  const response=await fetch("/api/coupons/validate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,subtotal,eligibleSubtotal})});
-  const data=await response.json();if(!response.ok||data.ok!==true)throw new Error(data.error||"Kod nije moguće primijeniti.");
-  const discountBase=data.type==="bouquet_percent"?eligibleSubtotal:subtotal;
-  const returnedDiscount=Number(data.discount);
-  const calculatedDiscount=data.type==="fixed"?Math.min(discountBase,Math.max(0,Number(data.value)||0)):Math.min(discountBase,discountBase*Math.min(100,Math.max(0,Number(data.value)||0))/100);
-  const discount=Number.isFinite(returnedDiscount)&&returnedDiscount>=0?returnedDiscount:Math.round(calculatedDiscount*100)/100;
-  if(discount<=0)throw new Error("Kod je prepoznat, ali nema proizvoda na koje se može obračunati popust.");
-  appliedCoupon={...data,code:data.code||code,discount};
+ const applyDiscount=(coupon)=>{
+  const base=coupon.type==="bouquet_percent"?totals.eligibleSubtotal:totals.subtotal;
+  const percent=Math.min(100,Math.max(0,Number(coupon.value)||0));
+  const calculated=coupon.type==="fixed"?Math.min(base,Math.max(0,Number(coupon.value)||0)):base*percent/100;
+  const serverDiscount=Number(coupon.discount);
+  const discount=Math.round((Number.isFinite(serverDiscount)&&serverDiscount>0?Math.min(base,serverDiscount):calculated)*100)/100;
+  if(discount<=0)throw new Error("Kod je prepoznat, ali u korpi nema proizvoda na koje se može obračunati popust.");
+  appliedCoupon={...coupon,code:coupon.code||code,discount};
   updateCart();
-  const discountLine=document.getElementById("couponDiscountLine");if(discountLine)discountLine.textContent="-"+money(discount);
-  const discountRow=document.getElementById("couponDiscountRow");if(discountRow)discountRow.hidden=false;
-  const summaryDiscount=document.getElementById("checkoutSummaryDiscount");if(summaryDiscount)summaryDiscount.textContent="-"+money(discount);
-  const summaryDiscountRow=document.getElementById("checkoutSummaryDiscountRow");if(summaryDiscountRow)summaryDiscountRow.hidden=false;
-  status.textContent=tr("couponAccepted","Kod ")+appliedCoupon.code+(lang()==="en"?" accepted. You save: ":" je aktiviran. Uštedjeli ste: ")+money(discount);
- }catch(error){appliedCoupon=null;status.textContent=error.message;updateCart();}
+  status.textContent=(lang()==="en"?"Code ":"Kod ")+appliedCoupon.code+(lang()==="en"?" activated. You save: ":" je aktiviran. Uštedjeli ste: ")+money(discount);
+ };
+ try{
+  const response=await fetch("/api/coupons/validate",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code,subtotal:totals.subtotal,eligibleSubtotal:totals.eligibleSubtotal})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||data.ok!==true)throw new Error(data.error||"Kod nije moguće primijeniti. Pokušajte ponovo.");
+  applyDiscount(data);
+ }catch(error){
+  appliedCoupon=null;
+  updateCart();
+  status.textContent=error.message||"Kod trenutno nije moguće provjeriti.";
+ }
 }
 function setupReviews(){
  const select=document.getElementById("reviewProduct");if(select)select.innerHTML=products.filter(p=>p.available!==false).map(p=>'<option value="'+esc(p.id)+'">'+esc(productName(p))+'</option>').join("");
