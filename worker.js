@@ -216,7 +216,7 @@ async function api(request,env,url,ctx){
   const total=discountedSubtotal===null?null:Math.round((discountedSubtotal+shipping)*100)/100;
   const gift={anonymous:body.senderAnonymous===true,recipientName:clean(body.recipientName,120),recipientPhone:clean(body.recipientPhone,40),message:clean(body.giftMessage,500)};
   const email=clean(body.email,160).toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"Unesite ispravnu e-mail adresu za potvrdu narudžbe."},400);
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"Unesite ispravnu e-mail adresu ili ostavite polje prazno."},400);
   const customer={name,phone,address,city,shippingZone:["tuzla","kalesija"].includes(normalizedCity)?"Tuzla i Kalesija":"Ostali gradovi",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1)))};
   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
   await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
