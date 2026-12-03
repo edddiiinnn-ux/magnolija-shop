@@ -297,7 +297,7 @@ function renderJsonForm(resource,targetId=null,onlyKeys=null){
   const isImage=["logo","heroImage"].includes(key),isLong=typeof value==="string"&&(value.length>90||/Text|Description|Story|Promise|Values|Lead|delivery|terms/i.test(key));
   return `<div class="field ${isLong?"wide":""}"><label>${esc(label)}${isImage?'<span class="hint"> · putanja ili URL fotografije</span>':""}${isLong?'<textarea data-key="'+esc(key)+'" rows="3">'+esc(value)+'</textarea>':'<input data-key="'+esc(key)+'" value="'+esc(value)+'" '+(typeof value==="number"?'type="number" step="any"':(["email","notificationEmail"].includes(key)?'type="email"':(["companyProfileUrl","mapsUrl","facebook","instagram","tiktok"].includes(key)?'type="url"':'')) )+'>'}</label></div>`;
  };
- let entries=Object.entries(data).filter(([key])=>(!onlyKeys||onlyKeys.includes(key))&&!(resource==="settings"&&(["shipping","freeShippingFrom"].includes(key)||(!targetId&&integrationKeys.includes(key)))));
+ let entries=Object.entries(data).filter(([key])=>(!onlyKeys||onlyKeys.includes(key))&&!key.endsWith("En")&&!(resource==="settings"&&(["shipping","freeShippingFrom"].includes(key)||(!targetId&&integrationKeys.includes(key)))));
  if(resource==="settings"&&!targetId){
   const groups=[
    ["KONTAKT I PODACI TRGOVINE",["shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery"]],
