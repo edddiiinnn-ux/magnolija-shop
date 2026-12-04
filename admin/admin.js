@@ -1121,11 +1121,11 @@ $("editVisualProduct")?.addEventListener("click",()=>{
    if(state.cutout&&state.shadow>0){ctx.shadowColor="rgba(58,43,34,"+(state.shadow/100*.34)+")";ctx.shadowBlur=10+state.shadow*.42;ctx.shadowOffsetY=12;}
    ctx.drawImage(subject,dx,dy,dw,dh);ctx.restore();
   }
-  const ready=!!state.cutout&&!state.busy;
-  if(removeBtn)removeBtn.disabled=!ready||!!state.cutout;
-  if(restoreBtn)restoreBtn.disabled=!ready||!state.cutout;
-  if(save)save.disabled=!ready;
-  if(create)create.disabled=!ready;
+  const hasImage=!!state.image,hasCutout=!!state.cutout,canProcess=hasImage&&!state.busy;
+  if(removeBtn)removeBtn.disabled=!canProcess||hasCutout;
+  if(restoreBtn)restoreBtn.disabled=!canProcess||!hasCutout;
+  if(save)save.disabled=!hasCutout||state.busy;
+  if(create)create.disabled=!hasCutout||state.busy;
  }
  function setImage(file){
   if(!file)return;
@@ -1166,8 +1166,9 @@ $("editVisualProduct")?.addEventListener("click",()=>{
   const mc=maskCanvas.getContext("2d");
   const pixels=mc.createImageData(mask.width,mask.height),src=mask.data,channels=mask.channels||1;
   for(let i=0,p=0;i<src.length;i+=channels,p+=4){
-   const alpha=channels===1?src[i]:Math.round((src[i]+src[i+1]+src[i+2])/3);
-   pixels.data[p]=255;pixels.data[p+1]=255;pixels.data[p+2]=255;pixels.data[p+3]=alpha;
+   const raw=channels===1?src[i]:Math.max(src[i],src[i+1],src[i+2]);
+   const alpha=raw<=1?Math.round(raw*255):Math.round(raw);
+   pixels.data[p]=255;pixels.data[p+1]=255;pixels.data[p+2]=255;pixels.data[p+3]=clamp(alpha,0,255);
   }
   mc.putImageData(pixels,0,0);
   const cut=document.createElement("canvas");cut.width=w;cut.height=h;
