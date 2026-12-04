@@ -138,16 +138,42 @@ function draw(){
  async function getBirefnet(){
   if(!birefnetPromise)birefnetPromise=(async()=>{
    const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
+   // Retry temporary network interruptions during the large first download.
+   const nativeFetch=globalThis.fetch.bind(globalThis);
+   lib.env.fetch=async(url,options={})=>{
+    let lastError;
+    for(let attempt=1;attempt<=3;attempt++){
+     try{return await nativeFetch(url,options);}
+     catch(error){
+      lastError=error;
+      if(options.signal?.aborted||attempt===3)throw error;
+      setModel("Veza s modelom je prekinuta. Ponovni pokušaj "+(attempt+1)+"/3…");
+      await new Promise(resolve=>setTimeout(resolve,1000*attempt));
+     }
+    }
+    throw lastError;
+   };
+   lib.env.useBrowserCache=true;
    const modelId="vlad-grig/birefnet-lite-512";
+   const onProgress=info=>{
+    if(info?.status==="progress"&&Number.isFinite(info.progress)){
+     const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
+     setModel("Preuzimanje AI modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():"")+" — ostavi prozor otvoren.");
+    }else if(info?.status==="initiate"){
+     setModel("Povezujem se s AI modelom i pripremam preuzimanje…");
+    }else if(info?.status==="done"){
+     setModel("Dio AI modela je preuzet i sačuvan u pregledniku…");
+    }
+   };
    let model=null,backend="wasm";
    if(navigator.gpu){
-    try{model=await lib.AutoModel.from_pretrained(modelId,{device:"webgpu",dtype:"fp16"});backend="webgpu";}
+    try{model=await lib.AutoModel.from_pretrained(modelId,{device:"webgpu",dtype:"fp16",progress_callback:onProgress});backend="webgpu";}
     catch(gpuError){console.warn("BiRefNet WebGPU nije dostupan; prelazim na WASM.",gpuError);}
    }
-   if(!model)model=await lib.AutoModel.from_pretrained(modelId,{device:"wasm",dtype:"fp32"});
-   const processor=await lib.AutoProcessor.from_pretrained(modelId);
+   if(!model)model=await lib.AutoModel.from_pretrained(modelId,{device:"wasm",dtype:"fp32",progress_callback:onProgress});
+   const processor=await lib.AutoProcessor.from_pretrained(modelId,{progress_callback:onProgress});
    return {model,processor,RawImage:lib.RawImage,backend};
-  })();
+  })().catch(error=>{birefnetPromise=null;throw error;});
   return birefnetPromise;
  }
  function makeOriginalBlob(){
