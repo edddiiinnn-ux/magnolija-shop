@@ -1062,16 +1062,21 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  const canvas=$("studioCanvas"),fileInput=$("studioFile"),cameraInput=$("studioCamera");
  if(!canvas||!fileInput||!cameraInput)return;
  const ctx=canvas.getContext("2d",{alpha:false});
- const state={image:null,file:null,cutout:null,scale:100,x:0,y:0,shadow:55,background:"sand",busy:false,segmenter:null};
+ const state={image:null,file:null,cutout:null,scale:100,x:0,y:0,shadow:55,background:"sand",busy:false,model:null,processor:null};
  const status=$("studioStatus"),modelStatus=$("studioModelStatus"),removeBtn=$("studioRemoveBg"),restoreBtn=$("studioRestoreOriginal"),save=$("studioSaveMedia"),create=$("studioCreateProduct");
  const setStatus=(el,message,error=false)=>{if(!el)return;el.textContent=message;el.classList.toggle("error",error);};
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function drawScene(){
   const w=canvas.width,h=canvas.height,tableY=1030;
   const palettes={
-   sand:{top:"#eee4da",mid:"#e8d9cc",bottom:"#cbb8a7",table:"#d4c2b1",edge:"#bda894",light:"#fffaf3"},
-   ivory:{top:"#f6f1e9",mid:"#eee8de",bottom:"#ddd2c4",table:"#e4d9cc",edge:"#cbbdac",light:"#ffffff"},
-   rose:{top:"#f3e5e2",mid:"#ead8d4",bottom:"#d7bdb8",table:"#ddc9c2",edge:"#c5aaa2",light:"#fff7f3"}
+   sand:{top:"#eee4da",mid:"#e8d9cc",bottom:"#cbb8a7",table:"#d4c2b1",edge:"#bda894",light:"#fffaf3",grain:"stone"},
+   ivory:{top:"#f6f1e9",mid:"#eee8de",bottom:"#ddd2c4",table:"#e4d9cc",edge:"#cbbdac",light:"#ffffff",grain:"stone"},
+   rose:{top:"#f3e5e2",mid:"#ead8d4",bottom:"#d7bdb8",table:"#ddc9c2",edge:"#c5aaa2",light:"#fff7f3",grain:"stone"},
+   sage:{top:"#e4e9df",mid:"#d4ddcf",bottom:"#b8c5b3",table:"#c9d0c2",edge:"#aab5a2",light:"#f8fff5",grain:"stone"},
+   mocha:{top:"#d8c8b8",mid:"#c5b09d",bottom:"#9d8775",table:"#b59c88",edge:"#8f7765",light:"#f8eee2",grain:"stone"},
+   charcoal:{top:"#555750",mid:"#41443f",bottom:"#292d29",table:"#343a35",edge:"#202622",light:"#b9c0b3",grain:"dark"},
+   marble:{top:"#f1f0ec",mid:"#e6e4df",bottom:"#d4d1ca",table:"#e9e7e1",edge:"#c8c5bd",light:"#ffffff",grain:"marble"},
+   lilac:{top:"#eee8f1",mid:"#e1d7e8",bottom:"#cbbbd5",table:"#d8ccdf",edge:"#bbaac7",light:"#fffaff",grain:"stone"}
   };
   const p=palettes[state.background]||palettes.sand;
   const wall=ctx.createLinearGradient(0,0,0,tableY);
@@ -1093,11 +1098,20 @@ $("editVisualProduct")?.addEventListener("click",()=>{
   ctx.fillStyle=table;ctx.fillRect(0,tableY,w,h-tableY);
   ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=3;
   ctx.beginPath();ctx.moveTo(0,tableY+8);ctx.lineTo(w,tableY+8);ctx.stroke();
-  // Subtle stone grain on the tabletop.
-  for(let i=0;i<38;i++){
-   const x=(i*173+22)%w,y=tableY+30+((i*97)%420);
-   ctx.strokeStyle=i%2?"rgba(255,255,255,.10)":"rgba(107,83,67,.055)";
-   ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+45,y-5,x+80,y+8,x+125,y+2);ctx.stroke();
+  // Subtle surface finish varies by selected studio scene.
+  if(p.grain==="marble"){
+   for(let i=0;i<24;i++){
+    const x=(i*181+37)%w,y=tableY+24+((i*83)%420);
+    ctx.strokeStyle=i%3?"rgba(120,119,112,.10)":"rgba(255,255,255,.42)";
+    ctx.lineWidth=i%4===0?2:1;ctx.beginPath();ctx.moveTo(x,y);
+    ctx.bezierCurveTo(x+55,y-18,x+85,y+22,x+150,y-4);ctx.stroke();
+   }
+  }else{
+   for(let i=0;i<38;i++){
+    const x=(i*173+22)%w,y=tableY+30+((i*97)%420);
+    ctx.strokeStyle=p.grain==="dark"?(i%2?"rgba(255,255,255,.07)":"rgba(0,0,0,.10)"):(i%2?"rgba(255,255,255,.10)":"rgba(107,83,67,.055)");
+    ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+45,y-5,x+80,y+8,x+125,y+2);ctx.stroke();
+   }
   }
   // Small, restrained Magnolija wall mark.
   ctx.save();ctx.globalAlpha=.82;ctx.fillStyle="rgba(41,57,46,.90)";
@@ -1139,29 +1153,34 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  }
  fileInput.addEventListener("change",()=>{setImage(fileInput.files?.[0]);fileInput.value="";});
  cameraInput.addEventListener("change",()=>{setImage(cameraInput.files?.[0]);cameraInput.value="";});
- async function loadSegmenter(){
-  if(state.segmenter)return state.segmenter;
-  setStatus(modelStatus,"Preuzimam besplatni model za izdvajanje. Prvo preuzimanje je veliko i može potrajati…");
+ async function loadMattingModel(){
+  if(state.model&&state.processor)return {model:state.model,processor:state.processor};
+  setStatus(modelStatus,"Učitavam besplatni model za izdvajanje buketa. Prvo preuzimanje može potrajati…");
   const module=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
   module.env.allowLocalModels=false;
   module.env.useBrowserCache=true;
   if(module.env.backends?.onnx?.wasm){module.env.backends.onnx.wasm.numThreads=1;module.env.backends.onnx.wasm.proxy=false;}
-  state.segmenter=await module.pipeline("image-segmentation","onnx-community/BiRefNet_lite-ONNX",{
-   progress_callback:event=>{
-    if(event.status==="progress"&&Number.isFinite(event.progress)){
-     const pct=Math.round(event.progress);
-     setStatus(modelStatus,"Preuzimanje modela: "+pct+"%");
-     const bar=$("studioProgressBar");if(bar)bar.style.width=pct+"%";
-     $("studioProgress").hidden=false;
-    }else if(event.status==="done"){const bar=$("studioProgressBar");if(bar)bar.style.width="100%";}
-   }
-  });
+  const progress_callback=event=>{
+   if(event.status==="progress"&&Number.isFinite(event.progress)){
+    const pct=Math.round(event.progress);
+    setStatus(modelStatus,"Preuzimanje modela: "+pct+"%");
+    const bar=$("studioProgressBar");if(bar)bar.style.width=pct+"%";
+    $("studioProgress").hidden=false;
+   }else if(event.status==="done"){const bar=$("studioProgressBar");if(bar)bar.style.width="100%";}
+  };
+  const modelId="onnx-community/BiRefNet_lite-ONNX";
+  const [model,processor]=await Promise.all([
+   module.AutoModel.from_pretrained(modelId,{dtype:"fp32",progress_callback}),
+   module.AutoProcessor.from_pretrained(modelId,{progress_callback})
+  ]);
+  state.model=model;state.processor=processor;
   $("studioProgress").hidden=true;
   setStatus(modelStatus,"Model je spreman. Obrada se izvršava lokalno u pregledniku.");
-  return state.segmenter;
+  return {model,processor};
  }
  async function makeTransparentCutout(mask){
   const w=state.image.naturalWidth||state.image.width,h=state.image.naturalHeight||state.image.height;
+  if(!mask?.data||!mask.width||!mask.height)throw new Error("Model nije vratio ispravnu masku fotografije.");
   const maskCanvas=document.createElement("canvas");maskCanvas.width=mask.width;maskCanvas.height=mask.height;
   const mc=maskCanvas.getContext("2d");
   const pixels=mc.createImageData(mask.width,mask.height),src=mask.data,channels=mask.channels||1;
@@ -1183,16 +1202,20 @@ $("editVisualProduct")?.addEventListener("click",()=>{
   if(!state.image||state.busy)return;
   state.busy=true;draw();removeBtn.disabled=true;
   try{
-   setStatus(status,"Izdvajam buket… prvi prolaz može trajati nekoliko minuta.");
-   const segmenter=await loadSegmenter();
-   const result=await segmenter(state.image.src);
-   const best=(Array.isArray(result)?result:[]).filter(item=>item?.mask).sort((a,b)=>(b.score||0)-(a.score||0))[0];
-   if(!best?.mask)throw new Error("Model nije vratio masku. Pokušaj s drugom fotografijom.");
-   state.cutout=await makeTransparentCutout(best.mask);
-   setStatus(status,"Buket je izdvojen. Namjesti veličinu i položaj na Magnolija sceni.");
+   setStatus(status,"Analiziram fotografiju i izdvajam buket…");
+   const {model,processor}=await loadMattingModel();
+   const module=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
+   const source=await module.RawImage.fromURL(state.image.src);
+   const {pixel_values}=await processor(source);
+   const {output_image}=await model({input_image:pixel_values});
+   if(!output_image?.[0])throw new Error("Model nije proizveo masku. Pokušaj s drugom fotografijom.");
+   const mask=await module.RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8")).resize(source.width,source.height);
+   state.cutout=await makeTransparentCutout(mask);
+   setStatus(status,"Buket je uspješno izdvojen. Sada možeš namjestiti veličinu, položaj i pozadinu.");
   }catch(error){
    console.error("Magnolija background removal",error);
-   setStatus(status,"Automatsko izdvajanje nije uspjelo: "+(error.message||"nepoznata greška")+". Provjeri internet i pokušaj ponovo.",true);
+   const message=error?.message||String(error)||"nepoznata greška";
+   setStatus(status,"Izdvajanje nije uspjelo: "+message+". Provjeri internet, memoriju preglednika i pokušaj ponovo.",true);
   }finally{state.busy=false;$("studioProgress").hidden=true;draw();}
  });
  restoreBtn?.addEventListener("click",()=>{state.cutout=null;draw();setStatus(status,"Vraćena je originalna fotografija.");});
