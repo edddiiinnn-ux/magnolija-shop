@@ -206,9 +206,21 @@
     <p class="photo-studio-hint">Podržani formati: JPG, PNG i WEBP. Fotografija se prije spremanja automatski prilagođava postojećem ograničenju od 500 KB.</p>
    </article>
    <article class="photo-studio-card"><p class="eyebrow">02 · NJEŽNA OBRADA</p><h3>Fokus na cvijeću</h3><p>Klikni na sredinu buketa na fotografiji da odrediš fokus. Rubovi će dobiti diskretan, mekan blur.</p>
-    <label class="photo-studio-range">Jačina zamućenja <output id="studioBlurValue">5</output><input id="studioBlur" type="range" min="0" max="12" step="1" value="5"></label>
+    <label class="photo-studio-range">Jačina zamućenja <output id="studioBlurValue">4 px</output><input id="studioBlur" type="range" min="0" max="12" step="1" value="4"></label>
     <label class="photo-studio-range">Mekoća prelaza <output id="studioSoftValue">65%</output><input id="studioSoft" type="range" min="35" max="90" step="5" value="65"></label>
     <div class="photo-studio-actions"><button id="studioResetFocus" type="button" class="secondary">Vrati fokus na sredinu</button><button id="studioReset" type="button" class="ghost">Vrati početnu obradu</button></div>
+   </article>
+   <article class="photo-studio-card"><p class="eyebrow">03 · DORADA FOTOGRAFIJE</p><h3>Svjetlo i boje</h3>
+    <label class="photo-studio-range">Svjetlina <output id="studioBrightnessValue">100%</output><input id="studioBrightness" type="range" min="60" max="140" value="100"></label>
+    <label class="photo-studio-range">Kontrast <output id="studioContrastValue">100%</output><input id="studioContrast" type="range" min="60" max="150" value="100"></label>
+    <label class="photo-studio-range">Zasićenost boja <output id="studioSaturationValue">100%</output><input id="studioSaturation" type="range" min="0" max="160" value="100"></label>
+    <label class="photo-studio-range">Toplina <output id="studioWarmthValue">0</output><input id="studioWarmth" type="range" min="-60" max="60" value="0"></label>
+   </article>
+   <article class="photo-studio-card"><p class="eyebrow">04 · KADAR I FOKUS</p><h3>Namjesti fotografiju</h3>
+    <label class="photo-studio-range">Zumiranje <output id="studioZoomValue">100%</output><input id="studioZoom" type="range" min="70" max="150" value="100"></label>
+    <label class="photo-studio-range">Pomjeri lijevo / desno <output id="studioOffsetXValue">0%</output><input id="studioOffsetX" type="range" min="-30" max="30" value="0"></label>
+    <label class="photo-studio-range">Pomjeri gore / dolje <output id="studioOffsetYValue">0%</output><input id="studioOffsetY" type="range" min="-30" max="30" value="0"></label>
+    <p class="photo-studio-hint">Klikni na buket u pregledu da postaviš tačku fokusa za blagi blur.</p>
    </article>
    <article class="photo-studio-card photo-studio-save"><p class="eyebrow">03 · SAČUVAJ I KORISTI</p><h3>Spremno za Magnoliju</h3><p>Sačuvaj obrađenu fotografiju u biblioteku ili je odmah prenesi u formu za novi artikal.</p>
     <button id="studioSaveMedia" type="button" class="secondary" disabled>Sačuvaj u biblioteku fotografija</button>
@@ -236,7 +248,7 @@
 <div class="footer-note">Izmjene se čuvaju na sigurnoj serverskoj pohrani. Narudžbe i podaci kupaca nisu javno dostupni.</div>
 </section>
 </main>
-<script type="module" src="/admin/admin.js?v=20261204-photo-studio-2"></script>
+<script type="module" src="/admin/admin.js?v=20261204-photo-studio-3"></script>
 <script type="module" src="/admin/analytics.js?v=1"></script>
 <script type="module" src="/admin/storefront.js?v=20261203-1"></script>
 <script type="module" src="/admin/seo.js?v=20261203-1"></script>
