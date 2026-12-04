@@ -212,8 +212,9 @@
      <label class="photo-studio-range">Kadar gore / dolje <output id="studioCropYValue">0%</output><input id="studioCropY" type="range" min="-40" max="40" value="0"></label>
     </article>
 <article class="photo-studio-card"><p class="eyebrow">02 · AUTOMATSKO IZDVAJANJE</p><h3>Ukloni pozadinu</h3><p>Model prepoznaje buket i pravi prozirni izrez. Prvo preuzimanje modela može potrajati; kasnije se koristi spremljena kopija u pregledniku.</p>
-    <button id="studioRemoveBg" type="button" class="primary studio-full-button" disabled>✦ Automatski izdvoji buket</button>
-    <p id="studioModelStatus" class="photo-studio-status" role="status">Model se učitava tek kada zatražiš izdvajanje.</p>
+    <button id="studioRemoveBg" type="button" class="primary studio-full-button" disabled>✦ Precizno izdvoji buket · BiRefNet</button>
+    <button id="studioRemoveBgFallback" type="button" class="ghost studio-full-button" disabled>Rezervno izdvajanje · postojeći AI alat</button>
+    <p id="studioModelStatus" class="photo-studio-status" role="status">BiRefNet se preuzima prvi put (oko 100–200 MB), a zatim ga preglednik može koristiti iz keša. Fotografija ostaje na tvom uređaju.</p>
     <div class="studio-progress" id="studioProgress" hidden><span id="studioProgressBar"></span></div>
     <button id="studioRestoreOriginal" type="button" class="ghost studio-full-button" disabled>Vrati originalnu fotografiju</button>
    </article>
@@ -294,5 +295,5 @@
 <script type="module" src="/admin/management.js?v=20261203-bosnian-social-hub-1"></script>
 <script type="module" src="/admin/commerce.js?v=20261202-orders-customers-1"></script>
 <script type="module" src="/admin/finance.js?v=20261202-finance-ledger-1"></script>
- <script type="module" src="/admin/studio.js?v=20261204-magnolia-scenes-3"></script>
+ <script type="module" src="/admin/studio.js?v=20261204-birefnet-precision-4"></script>
 </body></html>
