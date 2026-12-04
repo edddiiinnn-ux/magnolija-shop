@@ -455,7 +455,8 @@ async function refreshDeliveryAvailability(){
   if(selected&&data.slots?.some(slot=>slot.id===selected&&slot.available))slotSelect.value=selected;
   if(note)note.textContent=(data.slots||[]).some(slot=>slot.available)?tr("dateAvailable","Prikazani su samo raspoloživi termini. Termin se konačno rezerviše nakon slanja narudžbe."):tr("dateNone","Za ovaj datum nema slobodnih termina. Odaberite drugi datum.");
  }catch(error){
-  const fallbackSlots=Array.isArray(commerce?.slots)?commerce.slots.filter(slot=>slot&&slot.active!==false):[];
+  const configuredSlots=Array.isArray(commerce?.slots)?commerce.slots.filter(slot=>slot&&slot.active!==false):[];
+  const fallbackSlots=configuredSlots.length?configuredSlots:[{id:"09-12",label:"09:00–12:00"},{id:"12-15",label:"12:00–15:00"},{id:"15-18",label:"15:00–18:00"}];
   slotSelect.innerHTML='<option value="">'+esc(tr("deliverySlotPlaceholder","Odaberite termin"))+'</option>'+fallbackSlots.map(slot=>'<option value="'+esc(slot.id)+'">'+esc(slot.label)+' · provjera pri slanju</option>').join("");
   if(selected&&fallbackSlots.some(slot=>slot.id===selected))slotSelect.value=selected;
   if(note)note.textContent="Raspoloživost trenutno nije moguće prikazati. Odabrani termin provjerit ćemo prilikom slanja narudžbe.";
