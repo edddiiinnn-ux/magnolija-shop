@@ -127,6 +127,6 @@ function draw(){
  sceneImage=new Image();
  sceneImage.onload=()=>{draw();say("Učitana je originalna Magnolija pozadina.");};
  sceneImage.onerror=()=>say("Originalna pozadina se nije učitala.",true);
- sceneImage.src="/admin/magnolia-studio-background.webp?v=20261204-final-photo-1";
+ sceneImage.src="/admin/magnolia-studio-background.jpg?v=20261204-final-photo-jpg-2";
  draw();setModel("Spremno. Model će se preuzeti kada zatražiš izdvajanje.");
 }
