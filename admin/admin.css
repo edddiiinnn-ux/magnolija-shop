@@ -509,3 +509,50 @@
 .catalog-featured-actions button:disabled{opacity:.3;cursor:not-allowed}
 .catalog-featured-empty{padding:18px;text-align:center;color:var(--muted);font-size:12px;background:#faf7f3;border-radius:6px}
 @media(max-width:760px){.catalog-featured-manager{padding:14px}.catalog-featured-head{flex-direction:column}.catalog-featured-row{grid-template-columns:46px minmax(0,1fr) auto;gap:8px}.catalog-featured-row img{width:46px;height:46px}.catalog-featured-check{grid-column:2}.catalog-featured-position{grid-column:2;text-align:left}.catalog-featured-actions{grid-column:3;grid-row:1/4}}
+
+
+/* MAGNOLIJA PHOTO STUDIO */
+.photo-studio-hero{position:relative;overflow:hidden;margin:0 0 22px;padding:30px 34px;border:1px solid #e8ddd3;border-radius:20px;background:linear-gradient(118deg,#f8f1eb 0%,#f1e5df 58%,#eadbd4 100%)}
+.photo-studio-brand{display:flex;align-items:center;gap:18px;position:relative;z-index:1}
+.photo-studio-mark{width:62px;height:62px;display:grid;place-items:center;flex:0 0 62px;border-radius:50%;background:#29392e;color:#f8f3ee;font:italic 38px "Playfair Display",Georgia,serif;box-shadow:0 8px 22px rgba(41,57,46,.12)}
+.photo-studio-hero h2{font:500 clamp(26px,3vw,38px) "Playfair Display",Georgia,serif;color:#29251f;margin:3px 0 5px}
+.photo-studio-hero h2 em{color:#ae7880;font-weight:500}
+.photo-studio-hero p:not(.eyebrow){margin:0;color:#766b63;font-size:13px;line-height:1.6}
+.photo-studio-flower{position:absolute;right:35px;top:-42px;font:190px/1 Georgia,serif;color:rgba(174,120,128,.13);transform:rotate(-16deg);pointer-events:none}
+.photo-studio-layout{display:grid;grid-template-columns:minmax(300px,.82fr) minmax(380px,1.18fr);gap:20px;align-items:start}
+.photo-studio-controls{display:grid;gap:14px;min-width:0}
+.photo-studio-card{padding:20px;border:1px solid #e9e0d8;border-radius:15px;background:#fffdfa;box-shadow:0 5px 18px rgba(60,45,35,.035)}
+.photo-studio-card h3,.photo-studio-preview-head h3{font:500 22px "Playfair Display",Georgia,serif;color:#29251f;margin:3px 0 8px}
+.photo-studio-card>p:not(.eyebrow){font-size:12px;line-height:1.65;color:#756b63;margin:0 0 14px}
+.photo-studio-pick{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.photo-studio-pick label{display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 12px;border-radius:9px;font:600 12px "DM Sans",sans-serif;cursor:pointer;text-align:center;transition:transform .18s,background .18s}
+.photo-studio-pick label:hover{transform:translateY(-1px)}
+.photo-studio-upload{background:#29392e;color:#fff}
+.photo-studio-camera{background:#f3e9e4;color:#795b58;border:1px solid #e5d6ce}
+.photo-studio-hint{font-size:10px!important;color:#92877e!important;margin:10px 0 0!important}
+.photo-studio-range{display:grid;grid-template-columns:1fr auto;gap:7px 12px;align-items:center;margin:15px 0;font-size:12px;font-weight:600;color:#514941}
+.photo-studio-range output{color:#ad7780;font-variant-numeric:tabular-nums}
+.photo-studio-range input{grid-column:1/-1;width:100%;accent-color:#a8737d}
+.photo-studio-actions{display:flex;gap:8px;flex-wrap:wrap}
+.photo-studio-actions button{font-size:11px}
+.photo-studio-save{background:linear-gradient(140deg,#fffdfa,#f8f1eb)}
+.photo-studio-save button{width:100%;margin-top:8px}
+.photo-studio-save button:disabled{opacity:.45;cursor:not-allowed}
+.photo-studio-status{min-height:18px;margin:12px 0 0!important;font-size:11px!important;color:#6f7768!important}
+.photo-studio-status.error{color:#a13e3e!important}
+.photo-studio-preview-wrap{position:sticky;top:16px;min-width:0;padding:19px;border:1px solid #e9e0d8;border-radius:16px;background:#fffdfa}
+.photo-studio-preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.photo-studio-preview-head h3{margin:2px 0 0}
+.photo-studio-chip{padding:7px 10px;border-radius:30px;background:#f4ece6;color:#856a62;font-size:10px;font-weight:700;white-space:nowrap}
+.photo-studio-canvas-frame{position:relative;max-width:580px;margin:0 auto;overflow:hidden;border-radius:12px;background:#f7f1eb;box-shadow:0 12px 34px rgba(50,40,32,.12);line-height:0}
+.photo-studio-canvas-frame canvas{display:block;width:100%;height:auto;cursor:crosshair}
+.photo-studio-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#82746c;background:rgba(247,241,235,.9);line-height:1.4}
+.photo-studio-empty[hidden]{display:none}
+.photo-studio-empty span{font:64px Georgia,serif;color:#bd9298}
+.photo-studio-empty strong{font:500 20px "Playfair Display",Georgia,serif;color:#51463f}
+.photo-studio-empty small{font-size:11px}
+.photo-studio-preview-foot{display:flex;justify-content:center;gap:15px;flex-wrap:wrap;padding:14px 0 0;color:#85796f;font-size:10px}
+.photo-studio-preview-foot span{display:flex;align-items:center;gap:6px}
+.photo-studio-preview-foot i{width:7px;height:7px;border-radius:50%;background:#b98a91}
+@media(max-width:900px){.photo-studio-layout{grid-template-columns:1fr}.photo-studio-preview-wrap{position:static;grid-row:1}.photo-studio-canvas-frame{max-width:480px}}
+@media(max-width:600px){.photo-studio-hero{padding:22px 18px}.photo-studio-mark{width:50px;height:50px;flex-basis:50px;font-size:31px}.photo-studio-flower{right:-25px;top:-15px;font-size:130px}.photo-studio-card{padding:16px}.photo-studio-preview-wrap{padding:12px}.photo-studio-preview-head h3{font-size:19px}.photo-studio-preview-foot{gap:8px;font-size:9px}}
