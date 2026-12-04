@@ -2061,3 +2061,27 @@ body.cart-is-open{overflow:hidden}
   #cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{display:block!important}
   #cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{display:block!important}
 }
+
+/* CHECKOUT: let the document scroll naturally instead of relying on a fixed drawer scroll area. */
+body.cart-is-open.checkout-is-open{
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+#cartPanel.cart-panel.checkout-fullscreen{
+  position:absolute!important;
+  top:0!important;right:0!important;bottom:auto!important;left:0!important;
+  width:100%!important;max-width:100%!important;
+  height:auto!important;min-height:100vh!important;max-height:none!important;
+  overflow:visible!important;
+  transform:none!important;
+  padding:14px clamp(16px,5vw,76px) 72px!important;
+}
+#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
+  width:100%!important;height:auto!important;max-height:none!important;
+  overflow:visible!important;
+}
+@media(max-width:760px){
+  #cartPanel.cart-panel.checkout-fullscreen{
+    padding:12px 16px calc(72px + env(safe-area-inset-bottom))!important;
+  }
+}
