@@ -224,8 +224,8 @@
     <p class="photo-studio-hint">Vraćanje koristi piksele iz originalne fotografije. Radi polako uz rubove latica kako ne bi vratio i pozadinu.</p>
    </article>
    <article class="photo-studio-card"><p class="eyebrow">03 · MAGNOLIJA AMBIJENT</p><h3>Odaberi pozadinu</h3>
-    <label class="photo-studio-range">Stil pozadine<select id="studioBackground" class="studio-select" disabled><option value="signature">Originalna Magnolija scena — fiksna pozadina</option></select></label>
-    <p class="photo-studio-hint">Originalna fotografija ambijenta ostaje potpuno nepromijenjena. Dodaješ i namještaš samo buket; mali izblijedjeli znak Magnolije je diskretno u uglu.</p>
+    <label class="photo-studio-range">Stil pozadine<select id="studioBackground" class="studio-select"><option value="signature">Originalna Magnolija scena</option><option value="marble">Svijetli mermer</option><option value="stone">Topli prirodni kamen</option><option value="linen">Bež lan i tekstura</option><option value="dark">Elegantna tamnozelena</option></select></label>
+    <p class="photo-studio-hint">Izaberi jednu od pet scena. Pozadine se generišu u pregledniku, bez dodatnih servisa i učitavanja fotografija s interneta.</p>
    </article>
    <article class="photo-studio-card"><p class="eyebrow">04 · POZICIJA I SJENA</p><h3>Namjesti buket</h3>
     <label class="photo-studio-range">Veličina buketa <output id="studioScaleValue">100%</output><input id="studioScale" type="range" min="45" max="125" value="100"></label>
@@ -235,6 +235,8 @@
     <div class="photo-studio-actions"><button id="studioReset" type="button" class="secondary">Vrati sve početne postavke</button></div>
    </article>
    <article class="photo-studio-card"><p class="eyebrow">05 · DORADA FOTOGRAFIJE</p><h3>Boja i kvalitet slike</h3><p>Prilagodi izgled fotografije prije spremanja. Promjene se odmah vide na pregledu i ulaze u konačnu sliku.</p>
+    <button id="studioAutoEnhance" type="button" class="secondary studio-full-button">✦ Automatski poboljšaj fotografiju</button>
+    <button id="studioRemoveExtraShadow" type="button" class="ghost studio-full-button">Ukloni dodatnu sjenu buketa</button>
     <label class="photo-studio-range">Oštrina <output id="studioSharpnessValue">0%</output><input id="studioSharpness" type="range" min="0" max="100" value="0"></label>
     <label class="photo-studio-range">Svjetlina <output id="studioBrightnessValue">100%</output><input id="studioBrightness" type="range" min="60" max="150" value="100"></label>
     <label class="photo-studio-range">Kontrast <output id="studioContrastValue">100%</output><input id="studioContrast" type="range" min="60" max="150" value="100"></label>
@@ -242,12 +244,13 @@
     <label class="photo-studio-range">Toplina boja <output id="studioWarmthValue">0%</output><input id="studioWarmth" type="range" min="0" max="100" value="0"></label>
    </article>
    <article class="photo-studio-card photo-studio-save"><p class="eyebrow">06 · SAČUVAJ I DODAJ</p><h3>Spremno za web-shop</h3><p>Gotova fotografija se sprema u postojeću biblioteku, bez nove usluge ili dodatne pohrane.</p>
-    <button id="studioSaveMedia" type="button" class="secondary" disabled>Sačuvaj u biblioteku</button>
+    <button id="studioSaveOriginal" type="button" class="secondary" disabled>Sačuvaj kopiju originala</button>
+    <button id="studioSaveMedia" type="button" class="secondary" disabled>Sačuvaj uređenu fotografiju u biblioteku</button>
     <button id="studioCreateProduct" type="button" class="primary" disabled>Sačuvaj i dodaj kao artikal →</button>
     <p id="studioStatus" class="photo-studio-status" role="status">Prvo odaberi fotografiju.</p>
    </article>
   </div>
-  <div class="photo-studio-preview-wrap studio-preview-panel"><div class="photo-studio-preview-head"><div><p class="eyebrow">PREGLED UŽIVO</p><h3>Magnolija studio scena</h3></div><span class="photo-studio-chip">4 : 5 · Katalog</span></div>
+  <div class="photo-studio-preview-wrap studio-preview-panel"><div class="photo-studio-preview-head"><div><p class="eyebrow">PREGLED UŽIVO</p><h3>Magnolija studio scena</h3></div><span class="photo-studio-chip">4 : 5 · Katalog · HD pregled</span></div>
    <div class="photo-studio-canvas-frame"><canvas id="studioCanvas" width="1200" height="1500" aria-label="Pregled buketa na Magnolija pozadini"></canvas><div id="studioEmpty" class="photo-studio-empty"><span>✿</span><strong>Tvoj novi katalog počinje ovdje</strong><small>Dodaj fotografiju, izdvoji buket i postavi ga na našu scenu</small></div></div>
    <div class="photo-studio-preview-foot"><span><i></i> Originalni buket</span><span><i></i> Univerzalna pozadina</span><span><i></i> Logo Magnolije</span></div>
   </div>
@@ -291,5 +294,5 @@
 <script type="module" src="/admin/management.js?v=20261203-bosnian-social-hub-1"></script>
 <script type="module" src="/admin/commerce.js?v=20261202-orders-customers-1"></script>
 <script type="module" src="/admin/finance.js?v=20261202-finance-ledger-1"></script>
- <script type="module" src="/admin/studio.js?v=20261204-precision-source-brush-1"></script>
+ <script type="module" src="/admin/studio.js?v=20261204-studio-pro-tools-2"></script>
 </body></html>
