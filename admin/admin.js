@@ -93,7 +93,7 @@ $("newGallery")?.addEventListener("click",()=>{
  input.click();
 });
  
-async async function loadAll(){
+async function loadAll(){
  for(const resource of resources) state.data[resource]=await api(resource);
  state.data.settings={...DEFAULT_SETTINGS,taglineEn:"",...(state.data.settings||{})};
  if(!state.data.settings.email)state.data.settings.email=DEFAULT_SETTINGS.email;
