@@ -217,7 +217,7 @@ function applyHomepageLayout(config){
   const deliveryStyles={
    "box-sizing":"border-box","width":"100vw","max-width":"none",
    "min-height":"0","height":"auto",
-   "margin-left":"calc(50% - 50vw)","margin-right":"0","margin-bottom":"72px",
+   "margin-left":"calc(50% - 50vw)","margin-right":"0","margin-bottom":"0px",
    "padding":"38px max(8%, calc((100% - 1200px)/2))",
    "border-radius":"0","display":"flex","align-items":"center",
    "justify-content":"space-between","gap":"32px",
