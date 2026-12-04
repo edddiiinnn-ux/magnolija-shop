@@ -92,7 +92,7 @@ function draw(){
     const fullCtx=full.getContext("2d");if(!fullCtx){reject(new Error("Ne mogu pripremiti originalnu fotografiju."));return;}
     fullCtx.drawImage(original,0,0,full.width,full.height);full.toBlob(blob=>blob?resolve(blob):reject(new Error("Ne mogu pripremiti originalnu fotografiju.")),"image/png");
    });
-   const result=await mod.removeBackground(inputBlob,{model:"large",device:"gpu",output:{format:"image/png",quality:1}});
+   const result=await mod.removeBackground(inputBlob,{model:"large",output:{format:"image/png",quality:1}});
    const url=URL.createObjectURL(result);const cut=new Image();await new Promise((res,rej)=>{cut.onload=res;cut.onerror=rej;cut.src=url;});URL.revokeObjectURL(url);
    // Ukloni samo praznu transparentnu marginu, uz sigurnu rezervu oko cijelog buketa.
    const trimCanvas=document.createElement("canvas");trimCanvas.width=cut.naturalWidth;trimCanvas.height=cut.naturalHeight;
@@ -112,10 +112,30 @@ function draw(){
   finally{busy=false;removeBtn.disabled=!original;if(restoreBtn)restoreBtn.disabled=!original;if(progress)progress.hidden=true;}
  });
  function canvasToBlob(image,callback){const c=document.createElement("canvas");c.width=image.width;c.height=image.height;c.getContext("2d").drawImage(image,0,0);c.toBlob(callback,"image/png");}
- // Pointer drag moves the cut-out around the composition.
- canvas.addEventListener("pointerdown",e=>{if(!subject)return;drag={x:e.clientX,y:e.clientY,startX:val("x",0),startY:val("y",0)};canvas.setPointerCapture(e.pointerId);});
- canvas.addEventListener("pointermove",e=>{if(!drag)return;const r=canvas.getBoundingClientRect();controls.x.value=clamp(drag.startX+(e.clientX-drag.x)/r.width*100,-25,25);controls.y.value=clamp(drag.startY+(e.clientY-drag.y)/r.height*100,-20,20);updateControls();});
- canvas.addEventListener("pointerup",()=>drag=null);canvas.addEventListener("pointercancel",()=>drag=null);
+ // Move the bouquet or refine the AI mask with a brush.
+ const brushMode=$("studioBrushMode"),brushSize=$("studioBrushSize"),brushValue=$("studioBrushSizeValue");
+ function paintMask(e){
+  if(!subjectEditCanvas||!subjectBase||!subjectRect)return;
+  const r=canvas.getBoundingClientRect(),cx=(e.clientX-r.left)/r.width*canvas.width,cy=(e.clientY-r.top)/r.height*canvas.height,q=subjectRect;
+  if(cx<q.x||cx>q.x+q.w||cy<q.y||cy>q.y+q.h)return;
+  const px=(cx-q.x)/q.w*subjectEditCanvas.width,py=(cy-q.y)/q.h*subjectEditCanvas.height,radius=(Number(brushSize?.value||36)/2)*subjectEditCanvas.width/q.w,c=subjectEditCanvas.getContext("2d");
+  c.save();c.beginPath();c.arc(px,py,radius,0,Math.PI*2);c.clip();
+  if(brushMode?.value==="restore"){c.globalCompositeOperation="source-over";c.drawImage(subjectBase,0,0);}
+  else{c.globalCompositeOperation="destination-out";c.fillStyle="#000";c.fillRect(px-radius,py-radius,radius*2,radius*2);}
+  c.restore();draw();
+ }
+ brushSize?.addEventListener("input",()=>{if(brushValue)brushValue.textContent=brushSize.value+" px";});
+ canvas.addEventListener("pointerdown",e=>{
+  if(!subject)return;
+  if(subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
+  drag={x:e.clientX,y:e.clientY,startX:val("x",0),startY:val("y",0)};canvas.setPointerCapture(e.pointerId);
+ });
+ canvas.addEventListener("pointermove",e=>{
+  if(brushActive){paintMask(e);return;}
+  if(!drag)return;const r=canvas.getBoundingClientRect();controls.x.value=clamp(drag.startX+(e.clientX-drag.x)/r.width*100,-25,25);controls.y.value=clamp(drag.startY+(e.clientY-drag.y)/r.height*100,-20,20);updateControls();
+ });
+ canvas.addEventListener("pointerup",()=>{drag=null;brushActive=false;});canvas.addEventListener("pointercancel",()=>{drag=null;brushActive=false;});
+ $("studioMaskReset")?.addEventListener("click",()=>{if(!subjectBase||!subjectEditCanvas)return;const c=subjectEditCanvas.getContext("2d");c.clearRect(0,0,subjectEditCanvas.width,subjectEditCanvas.height);c.drawImage(subjectBase,0,0);subject=subjectEditCanvas;draw();say("Vraćena je originalna AI maska.");});
  $("studioReset")?.addEventListener("click",()=>{for(const [key,el] of Object.entries(controls))if(el)el.value=({scale:100,x:0,y:0,shadow:55,cropZoom:100,cropX:0,cropY:0,brightness:100,contrast:100,saturation:100,warmth:0,sharpness:0})[key];updateControls();say("Sve postavke su vraćene na početne vrijednosti.");});
  async function save(){
   if(!original||busy)return;busy=true;saveBtn.disabled=true;if(productBtn)productBtn.disabled=true;say("Pripremam fotografiju za biblioteku…");
