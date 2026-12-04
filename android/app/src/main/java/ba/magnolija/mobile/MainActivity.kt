@@ -1,26 +1,36 @@
 package ba.magnolija.mobile
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.graphics.Color
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.view.Gravity
-import android.graphics.Typeface
-import android.view.KeyEvent
-import android.content.Intent
-import android.net.Uri
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var progress: ProgressBar
+    private val notificationChannelId = "magnolija_orders"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,6 +38,13 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(247, 242, 239)
         window.navigationBarColor = Color.rgb(247, 242, 239)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+
+        if (BuildConfig.IS_ADMIN) {
+            createNotificationChannel()
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4101)
+            }
+        }
 
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -56,6 +73,7 @@ class MainActivity : Activity() {
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.setSupportMultipleWindows(false)
+            if (BuildConfig.IS_ADMIN) addJavascriptInterface(MagnoliaBridge(), "MagnoliaNative")
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return false
@@ -76,6 +94,45 @@ class MainActivity : Activity() {
         shell.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(shell)
         web.loadUrl(BuildConfig.START_URL)
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(notificationChannelId, "Nove narudžbe", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Obavijesti o novim narudžbama Cvjećare Magnolija"
+                enableVibration(true)
+            }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    private inner class MagnoliaBridge {
+        @JavascriptInterface
+        fun notifyOrder(title: String, body: String, orderKey: String) {
+            runOnUiThread {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return@runOnUiThread
+                val intent = Intent(this@MainActivity, MainActivity::class.java)
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0
+                val pending = PendingIntent.getActivity(this@MainActivity, 0, intent, flags)
+                val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Notification.Builder(this@MainActivity, notificationChannelId)
+                } else {
+                    @Suppress("DEPRECATION")
+                    Notification.Builder(this@MainActivity)
+                }
+                val notification = builder
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle(title.take(90))
+                    .setContentText(body.take(180))
+                    .setStyle(Notification.BigTextStyle().bigText(body.take(700)))
+                    .setContentIntent(pending)
+                    .setAutoCancel(true)
+                    .setPriority(Notification.PRIORITY_HIGH)
+                    .build()
+                val notificationId = orderKey.hashCode().let { if (it == 0) 4102 else it }
+                (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(notificationId, notification)
+            }
+        }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
