@@ -7,7 +7,7 @@ if(canvas&&ctx){
  const backgrounds={
   sand:["#e9dfd2","#f7f1e8","#d6c5b1"],ivory:["#f4f0e9","#fffdf8","#ded6ca"],rose:["#ead8d5","#f8ece9","#d9bfc0"],sage:["#cbd2c3","#edf0e7","#aab49f"],mocha:["#9c8170","#d4c0ae","#765d50"],charcoal:["#292b2a","#55534e","#171a18"],marble:["#e6e4df","#faf9f5","#c9c5bd"],lilac:["#d9d0e2","#f4eff8","#b9abc9"],linen:["#d8cdbb","#f1e9db","#b9aa95"],champagne:["#d8c5a5","#f6edda","#b59a70"],forest:["#35483d","#718071","#202f27"],terracotta:["#b77f69","#e8c9b7","#8c5c4d"]
  };
- let original=null,subject=null,logo=null,drag=null,modelPromise=null,busy=false;
+ let original=null,previewImage=null,subject=null,logo=null,drag=null,modelPromise=null,busy=false,drawQueued=false;
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
