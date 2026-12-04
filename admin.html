@@ -6,7 +6,7 @@
 <title>Administracija | Cvjećara Magnolija</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/admin.css?v=20261204-magnolija-cutout-2">
+<link rel="stylesheet" href="/admin/admin.css?v=20261204-magnolija-studio-premium-1">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/"><span class="mark">M</span><span><b>Cvjećara Magnolija</b><small>ADMINISTRACIJA</small></span></a><div class="top-actions"><a href="/" target="_blank">Pogledaj web shop ↗</a><button id="logout" class="ghost hidden">Odjava</button></div></header>
@@ -199,7 +199,7 @@
  <section id="panel-pages" class="panel"><div class="panel-head"><div><p class="eyebrow">INFORMACIJE</p><h2>O nama, dostava i uslovi</h2><p>Uredite tekstove na informativnim stranicama.</p></div><button class="primary save-json" data-resource="pages">Sačuvaj izmjene</button></div><div id="pagesForm" class="field-grid"></div></section>
  <section id="panel-gallery" class="panel"><div class="panel-head"><div><p class="eyebrow">FOTOGRAFIJE</p><h2>Galerija Magnolije</h2><p>Dodajte i uklanjajte fotografije koje želite prikazati.</p></div><button id="newGallery" class="primary">+ Dodaj fotografiju</button></div><div id="galleryList" class="gallery-list"></div></section>
  <section id="panel-studio" class="panel">
- <div class="photo-studio-hero"><div class="photo-studio-brand"><span class="photo-studio-mark">M</span><div><p class="eyebrow">MAGNOLIJA CREATIVE STUDIO</p><h2>Foto studio <em>Magnolija</em></h2><p>Izvadi buket iz originalne fotografije i smjesti ga u naš prepoznatljivi ambijent.</p></div></div></div>
+ <div class="photo-studio-hero"><div class="photo-studio-brand"><span class="photo-studio-mark" aria-label="Cvijet magnolije"><svg viewBox="0 0 100 100" role="img" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M50 48C36 38 35 21 48 12c9 10 11 23 2 36Z"/><path d="M51 48C49 30 61 18 75 22c-1 14-9 25-24 26Z"/><path d="M52 50C68 39 83 45 86 59c-13 7-26 5-34-9Z"/><path d="M50 51C64 64 61 80 48 87c-9-11-10-24 2-36Z"/><path d="M48 50C34 64 18 60 14 46c13-7 25-5 34 4Z"/><path d="M48 47C32 43 25 29 33 17c13 6 19 17 15 30Z"/><path d="M50 50C35 54 22 67 26 80c14-2 23-12 24-30Z"/><path d="M51 48C60 34 76 33 84 44c-8 12-20 17-33 6Z"/><circle cx="50" cy="50" r="5"/><path d="M50 56c-1 12-4 21-12 29m11-14c7-3 12-3 17-1"/></g></svg></span><div><p class="eyebrow">MAGNOLIJA CREATIVE STUDIO</p><h2>Foto studio <em>Magnolija</em></h2><p>Izvadi buket iz originalne fotografije i smjesti ga u naš prepoznatljivi ambijent.</p></div></div></div>
  <div class="studio-workspace">
   <div class="studio-tools">
    <article class="photo-studio-card"><p class="eyebrow">01 · ORIGINALNA FOTOGRAFIJA</p><h3>Dodaj buket</h3><p>Odaberi fotografiju ili snimi novu. Najbolji rezultat dobija se kada je cijeli buket jasno vidljiv.</p>
@@ -213,7 +213,7 @@
     <button id="studioRestoreOriginal" type="button" class="ghost studio-full-button" disabled>Vrati originalnu fotografiju</button>
    </article>
    <article class="photo-studio-card"><p class="eyebrow">03 · MAGNOLIJA AMBIJENT</p><h3>Odaberi pozadinu</h3>
-    <label class="photo-studio-range">Stil pozadine<select id="studioBackground" class="studio-select"><option value="sand">Topli bež kamen</option><option value="ivory">Svijetla krem</option><option value="rose">Nježna puder-roza</option><option value="sage">Moderni sage / maslinasto zeleni</option><option value="mocha">Mocha luksuz</option><option value="charcoal">Elegantni tamni studio</option><option value="marble">Svijetli mermer</option><option value="lilac">Puder-lila studio</option></select></label>
+    <label class="photo-studio-range">Stil pozadine<select id="studioBackground" class="studio-select"><option value="sand">Atelier — topli bež kamen</option><option value="ivory">Ivory — svijetla galerijska scena</option><option value="rose">Blush — puder-roza elegancija</option><option value="sage">Botanical — prirodni sage</option><option value="mocha">Mocha — topli luksuz</option><option value="charcoal">Noir — tamni premium studio</option><option value="marble">Carrara — svijetli mermer</option><option value="lilac">Orchid — nježna lila</option><option value="linen">Linen — tekstura prirodnog platna</option><option value="champagne">Champagne — šampanjac i zlato</option><option value="forest">Forest — duboka šumska zelena</option><option value="terracotta">Terra — topla zemljana</option></select></label>
     <p class="photo-studio-hint">Svaki stil ima zid, površinu stola, prirodnu sjenu i diskretan znak Magnolije.</p>
    </article>
    <article class="photo-studio-card"><p class="eyebrow">04 · POZICIJA I SJENA</p><h3>Namjesti buket</h3>
@@ -265,7 +265,7 @@
  new MutationObserver(clean).observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
-<script type="module" src="/admin/admin.js?v=20261204-magnolija-cutout-4"></script>
+<script type="module" src="/admin/admin.js?v=20261204-magnolija-studio-premium-1"></script>
 <script type="module" src="/admin/analytics.js?v=1"></script>
 <script type="module" src="/admin/storefront.js?v=20261203-1"></script>
 <script type="module" src="/admin/seo.js?v=20261203-1"></script>
