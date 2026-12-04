@@ -206,7 +206,12 @@
     <div class="photo-studio-pick"><label class="photo-studio-upload">＋ Odaberi fotografiju<input id="studioFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></label><label class="photo-studio-camera">◎ Snimi fotografiju<input id="studioCamera" type="file" accept="image/*" capture="environment" hidden></label></div>
     <p class="photo-studio-hint">Fotografije se obrađuju u tvom pregledniku. Original se ne šalje AI servisu.</p>
    </article>
-   <article class="photo-studio-card"><p class="eyebrow">02 · AUTOMATSKO IZDVAJANJE</p><h3>Ukloni pozadinu</h3><p>Model prepoznaje buket i pravi prozirni izrez. Prvo preuzimanje modela može potrajati; kasnije se koristi spremljena kopija u pregledniku.</p>
+       <article class="photo-studio-card"><p class="eyebrow">KROP I KADAR</p><h3>Precizno namjesti fotografiju</h3><p>Zumiraj i pomjeri kadar prije izdvajanja. Nakon izdvajanja buket pomjeraš direktno na pregledu.</p>
+     <label class="photo-studio-range">Zumiranje kadra <output id="studioCropZoomValue">100%</output><input id="studioCropZoom" type="range" min="100" max="220" value="100"></label>
+     <label class="photo-studio-range">Kadar lijevo / desno <output id="studioCropXValue">0%</output><input id="studioCropX" type="range" min="-40" max="40" value="0"></label>
+     <label class="photo-studio-range">Kadar gore / dolje <output id="studioCropYValue">0%</output><input id="studioCropY" type="range" min="-40" max="40" value="0"></label>
+    </article>
+<article class="photo-studio-card"><p class="eyebrow">02 · AUTOMATSKO IZDVAJANJE</p><h3>Ukloni pozadinu</h3><p>Model prepoznaje buket i pravi prozirni izrez. Prvo preuzimanje modela može potrajati; kasnije se koristi spremljena kopija u pregledniku.</p>
     <button id="studioRemoveBg" type="button" class="primary studio-full-button" disabled>✦ Automatski izdvoji buket</button>
     <p id="studioModelStatus" class="photo-studio-status" role="status">Model se učitava tek kada zatražiš izdvajanje.</p>
     <div class="studio-progress" id="studioProgress" hidden><span id="studioProgressBar"></span></div>
@@ -273,4 +278,5 @@
 <script type="module" src="/admin/management.js?v=20261203-bosnian-social-hub-1"></script>
 <script type="module" src="/admin/commerce.js?v=20261202-orders-customers-1"></script>
 <script type="module" src="/admin/finance.js?v=20261202-finance-ledger-1"></script>
+ <script type="module" src="/admin/studio.js?v=20261204-studio-editor-1"></script>
 </body></html>
