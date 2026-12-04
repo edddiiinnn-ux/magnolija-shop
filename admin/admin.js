@@ -105,6 +105,7 @@ async function loadAll(){
  renderProducts(); renderCatalogFeaturedManager(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]); renderJsonForm("content"); renderJsonForm("pages"); window.renderGallery();
  await loadOrders();
  renderDashboard();
+ startOrderPolling();
 }
 function switchTab(tab){
  state.tab=tab;
