@@ -46,11 +46,12 @@ if(canvas&&ctx){
    ctx.drawImage(subject,x,y,w,h);
   }else if(original){
    // Before background removal, preview the original image cropped into the catalogue frame.
-   const zoom=val("cropZoom",100)/100,scale=Math.max(canvas.width/original.width,canvas.height/original.height)*zoom;
+   const src=previewImage||original;
+   const zoom=val("cropZoom",100)/100,scale=Math.max(canvas.width/src.width,canvas.height/src.height)*zoom;
    const sw=canvas.width/scale,sh=canvas.height/scale;
-   const sx=clamp((original.width-sw)/2+(val("cropX",0)/100)*original.width*.35,0,Math.max(0,original.width-sw));
-   const sy=clamp((original.height-sh)/2+(val("cropY",0)/100)*original.height*.35,0,Math.max(0,original.height-sh));
-   ctx.save();ctx.globalAlpha=.96;ctx.drawImage(original,sx,sy,sw,sh,110,240,980,1120);ctx.restore();
+   const sx=clamp((src.width-sw)/2+(val("cropX",0)/100)*src.width*.35,0,Math.max(0,src.width-sw));
+   const sy=clamp((src.height-sh)/2+(val("cropY",0)/100)*src.height*.35,0,Math.max(0,src.height-sh));
+   ctx.save();ctx.globalAlpha=.96;ctx.drawImage(src,sx,sy,sw,sh,110,240,980,1120);ctx.restore();
   }
   drawBrand();
   // Editorial border and tiny corner details.
@@ -74,6 +75,7 @@ if(canvas&&ctx){
   if(file.size>15*1024*1024){say("Fotografija je prevelika. Maksimalna ulazna veličina je 15 MB.",true);return;}
   try{
    original=await imgFromFile(file);subject=null;
+   previewImage=await new Promise(resolve=>{const max=1400,ratio=Math.min(1,max/Math.max(original.width,original.height));if(ratio===1){resolve(original);return;}const p=document.createElement("canvas");p.width=Math.max(1,Math.round(original.width*ratio));p.height=Math.max(1,Math.round(original.height*ratio));p.getContext("2d",{alpha:false}).drawImage(original,0,0,p.width,p.height);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(p);im.src=p.toDataURL("image/jpeg",.82);});
    if(removeBtn)removeBtn.disabled=false;if(restoreBtn)restoreBtn.disabled=false;
    if(empty)empty.hidden=true;
    say("Fotografija je učitana. Možeš je kropovati ili izdvojiti buket.");
