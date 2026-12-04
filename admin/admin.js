@@ -58,7 +58,7 @@ async function loadAll(){
  if(!state.data.settings.notificationEmail)state.data.settings.notificationEmail=DEFAULT_SETTINGS.notificationEmail;
  state.data.content={...DEFAULT_CONTENT_EN,...(state.data.content||{})};
  state.data.pages={...DEFAULT_PAGES_EN,...(state.data.pages||{})};
- renderProducts(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]); renderJsonForm("content"); renderJsonForm("pages"); renderGallery();
+ renderProducts(); renderCatalogFeaturedManager(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]); renderJsonForm("content"); renderJsonForm("pages"); renderGallery();
  await loadOrders();
  renderDashboard();
 }
@@ -161,6 +161,48 @@ function renderProducts(){
  list.querySelectorAll("[data-duplicate]").forEach(b=>b.onclick=()=>duplicateProduct(b.dataset.duplicate));
  list.querySelectorAll("[data-preview]").forEach(b=>b.onclick=()=>previewProduct(b.dataset.preview));
 }
+
+function renderCatalogFeaturedManager(){
+ const select=$("catalogFeaturedCategory"),list=$("catalogFeaturedList");
+ if(!select||!list)return;
+ const current=select.value;
+ const categoryNames=[...(state.data.categories||[]).filter(x=>x.active!==false).map(x=>x.name),...(state.data.products||[]).map(x=>x.category)].filter(Boolean);
+ const unique=[...new Set(categoryNames)].sort((a,b)=>a.localeCompare(b,"bs"));
+ select.innerHTML=unique.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join("");
+ if(unique.includes(current))select.value=current;else if(unique.length)select.value=unique[0];
+ const category=select.value;
+ if(!category){list.innerHTML='<p class="catalog-featured-empty">Prvo dodajte kategoriju ili proizvod.</p>';return;}
+ const products=(state.data.products||[]).filter(p=>String(p.category||"")===category).sort((a,b)=>{
+  const af=a.catalogFeatured===true,bf=b.catalogFeatured===true;
+  if(af!==bf)return af?-1:1;
+  if(af)return (Number(a.catalogFeaturedOrder)||9999)-(Number(b.catalogFeaturedOrder)||9999);
+  return (Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||String(a.name||"").localeCompare(String(b.name||""),"bs");
+ });
+ if(!products.length){list.innerHTML='<p class="catalog-featured-empty">U ovoj kategoriji još nema proizvoda.</p>';return;}
+ list.innerHTML=products.map((p,index)=>{
+  const featured=p.catalogFeatured===true;
+  const order=featured?products.filter(x=>x.catalogFeatured===true).findIndex(x=>x.id===p.id)+1:"—";
+  return '<article class="catalog-featured-row" data-featured-product="'+esc(p.id)+'"><img src="'+esc(p.image||"")+'" alt=""><div class="catalog-featured-info"><strong>'+esc(p.name||"Proizvod")+'</strong><small>'+esc(p.category||"")+' · '+(Number(p.price)>0?money(p.price):"Cijena na upit")+'</small></div><label class="catalog-featured-check"><input type="checkbox" data-featured-toggle="'+esc(p.id)+'" '+(featured?"checked":"")+'> Izdvoji</label><span class="catalog-featured-position">'+(featured?"Pozicija "+order:"Redovni prikaz")+'</span><div class="catalog-featured-actions"><button type="button" class="small-btn" data-featured-up="'+esc(p.id)+'" '+(!featured||order<=1?"disabled":"")+'>↑</button><button type="button" class="small-btn" data-featured-down="'+esc(p.id)+'" '+(!featured||order>=products.filter(x=>x.catalogFeatured===true).length?"disabled":"")+'>↓</button></div></article>';
+ }).join("");
+}
+function updateCatalogFeaturedOrder(category,orderedIds){
+ const list=state.data.products||[];
+ let position=1;
+ for(const id of orderedIds){
+  const product=list.find(p=>p.id===id&&String(p.category||"")===category);
+  if(product){product.catalogFeatured=true;product.catalogFeaturedOrder=position++;}
+ }
+}
+async function saveCatalogFeatured(){
+ const category=$("catalogFeaturedCategory")?.value;
+ if(!category)return;
+ try{
+  await api("products","PUT",state.data.products||[]);
+  renderProducts();renderCatalogFeaturedManager();
+  showStatus("Izdvojeni proizvodi i njihov redoslijed za kategoriju „"+category+"” su sačuvani.");
+ }catch(error){showStatus(error.message,true);}
+}
+
 function money(n){return Number(n||0).toLocaleString("bs-BA")+" KM";}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 $("newProduct").onclick=()=>productForm(null);
@@ -548,6 +590,30 @@ $("adminAccountForm")?.addEventListener("submit",async event=>{
 });
 $("logout").onclick=()=>{sessionStorage.removeItem("magnolija-admin-token");location.reload();};
 start();
+
+$("catalogFeaturedCategory")?.addEventListener("change",renderCatalogFeaturedManager);
+$("catalogFeaturedList")?.addEventListener("change",event=>{
+ const input=event.target.closest("[data-featured-toggle]");if(!input)return;
+ const product=(state.data.products||[]).find(p=>p.id===input.dataset.featuredToggle);if(!product)return;
+ product.catalogFeatured=input.checked;
+ if(input.checked){
+  const max=Math.max(0,...(state.data.products||[]).filter(p=>String(p.category||"")===String(product.category||"")&&p.catalogFeatured&&p.id!==product.id).map(p=>Number(p.catalogFeaturedOrder)||0));
+  product.catalogFeaturedOrder=max+1;
+ }else product.catalogFeaturedOrder=0;
+ const ordered=(state.data.products||[]).filter(p=>String(p.category||"")===String(product.category||"")&&p.catalogFeatured===true).sort((a,b)=>(Number(a.catalogFeaturedOrder)||9999)-(Number(b.catalogFeaturedOrder)||9999)).map(p=>p.id);
+ updateCatalogFeaturedOrder(product.category,ordered);renderCatalogFeaturedManager();
+});
+$("catalogFeaturedList")?.addEventListener("click",event=>{
+ const up=event.target.closest("[data-featured-up]"),down=event.target.closest("[data-featured-down]");if(!up&&!down)return;
+ const id=(up||down).dataset.featuredUp||(up||down).dataset.featuredDown;
+ const product=(state.data.products||[]).find(p=>p.id===id);if(!product)return;
+ const ordered=(state.data.products||[]).filter(p=>String(p.category||"")===String(product.category||"")&&p.catalogFeatured===true).sort((a,b)=>(Number(a.catalogFeaturedOrder)||9999)-(Number(b.catalogFeaturedOrder)||9999));
+ const index=ordered.findIndex(p=>p.id===id),next=index+(up?-1:1);if(next<0||next>=ordered.length)return;
+ [ordered[index],ordered[next]]=[ordered[next],ordered[index]];
+ updateCatalogFeaturedOrder(product.category,ordered.map(p=>p.id));renderCatalogFeaturedManager();
+});
+$("saveCatalogFeatured")?.addEventListener("click",saveCatalogFeatured);
+
 const productSearch=$("productSearch"),productFilter=$("productFilter");
 if(productSearch)productSearch.addEventListener("input",()=>{state.search=productSearch.value;renderProducts();});
 if(productFilter)productFilter.addEventListener("change",()=>{state.filter=productFilter.value;renderProducts();});
