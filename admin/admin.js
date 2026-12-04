@@ -1093,17 +1093,25 @@ $("editVisualProduct")?.addEventListener("click",()=>{
    ctx.drawImage(state.image,dx,dy,dw,dh);ctx.restore();ctx.filter="none";
    // Soft blur overlay is masked around the selected focus point.
    if(state.blur>0){
+    // Build the blur by downsampling and enlarging. This works in older browsers
+    // where CanvasRenderingContext2D.filter is missing or unreliable.
     const blurred=document.createElement("canvas");blurred.width=w;blurred.height=h;
-    const bl=blurred.getContext("2d");bl.filter=filter+" blur("+(state.blur*2.5)+"px)";
-    bl.drawImage(state.image,dx,dy,dw,dh);bl.filter="none";
+    const scale=Math.max(3,Math.min(28,Math.round(state.blur*2.2)));
+    const low=document.createElement("canvas");low.width=Math.max(1,Math.ceil(w/scale));low.height=Math.max(1,Math.ceil(h/scale));
+    const lc=low.getContext("2d");lc.imageSmoothingEnabled=true;lc.imageSmoothingQuality="high";
+    lc.filter=filter;
+    lc.drawImage(state.image,dx/scale,dy/scale,dw/scale,dh/scale);
+    lc.filter="none";
+    const bl=blurred.getContext("2d");bl.imageSmoothingEnabled=true;bl.imageSmoothingQuality="high";
+    bl.drawImage(low,0,0,w,h);
     const mask=document.createElement("canvas");mask.width=w;mask.height=h;
     const mc=mask.getContext("2d");
     const fx=state.focus.x*w,fy=state.focus.y*h;
-    const outer=Math.max(w,h)*.74,inner=outer*(state.soft/100)*.48;
+    const outer=Math.max(w,h)*.72,inner=outer*(state.soft/100)*.34;
     const grad=mc.createRadialGradient(fx,fy,inner,fx,fy,outer);
     grad.addColorStop(0,"rgba(0,0,0,0)");
-    grad.addColorStop(.38,"rgba(0,0,0,.10)");
-    grad.addColorStop(1,"rgba(0,0,0,.88)");
+    grad.addColorStop(.32,"rgba(0,0,0,.48)");
+    grad.addColorStop(1,"rgba(0,0,0,.98)");
     mc.fillStyle=grad;mc.fillRect(0,0,w,h);
     bl.globalCompositeOperation="destination-in";bl.drawImage(mask,0,0);
     ctx.drawImage(blurred,0,0);
