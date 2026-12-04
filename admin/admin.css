@@ -589,3 +589,12 @@
 
 /* Bouquet mask refinement brush */
 #studioCanvas{touch-action:none}#studioBrushMode{width:100%}#studioMaskReset{width:100%;margin-top:8px}
+
+/* Magnolija Studio Pro additions */
+#studioAutoEnhance{width:100%;margin:3px 0 8px;background:#29392e;color:#fff;border-color:#29392e}
+#studioRemoveExtraShadow{width:100%;margin:0 0 12px}
+#studioSaveOriginal{width:100%;margin-top:8px}
+#studioSaveMedia{width:100%;margin-top:8px}
+#studioCreateProduct{width:100%;margin-top:8px}
+.studio-select{min-height:42px}
+@media(max-width:600px){.photo-studio-save button{min-height:44px}}
