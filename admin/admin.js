@@ -49,7 +49,7 @@ const DEFAULT_PAGES_EN={
  galleryTitleEn:"Gallery",galleryLeadEn:"A little inspiration from our floral world."
 };
 
-function renderGallery(){
+window.renderGallery = function(){
  const box=$("galleryList");
  if(!box)return;
  const items=Array.isArray(state.data.gallery)?state.data.gallery:[];
@@ -72,7 +72,7 @@ function renderGallery(){
   if(!confirm("Ukloniti ovu fotografiju iz galerije?"))return;
   next.splice(index,1);
   button.disabled=true;
-  try{await api("gallery","PUT",next);state.data.gallery=next;renderGallery();showStatus("Fotografija je uklonjena iz galerije.");}
+  try{await api("gallery","PUT",next);state.data.gallery=next;window.renderGallery();showStatus("Fotografija je uklonjena iz galerije.");}
   catch(error){button.disabled=false;showStatus(error.message,true);}
  }));
 }
@@ -88,7 +88,7 @@ $("newGallery")?.addEventListener("click",()=>{
   try{
    const image=await uploadImage(file);
    const next=[...(state.data.gallery||[]),{id:"gallery-"+Date.now(),image,alt:title.trim()||"Cvjetni aranžman",title:title.trim()||"Cvjetni aranžman",active:true,sortOrder:(state.data.gallery||[]).length+1}];
-   await api("gallery","PUT",next);state.data.gallery=next;renderGallery();showStatus("Fotografija je dodana u galeriju.");
+   await api("gallery","PUT",next);state.data.gallery=next;window.renderGallery();showStatus("Fotografija je dodana u galeriju.");
   }catch(error){showStatus(error.message,true);}
  };
  input.click();
@@ -103,7 +103,7 @@ async function loadAll(){
  if(!state.data.settings.notificationEmail)state.data.settings.notificationEmail=DEFAULT_SETTINGS.notificationEmail;
  state.data.content={...DEFAULT_CONTENT_EN,...(state.data.content||{})};
  state.data.pages={...DEFAULT_PAGES_EN,...(state.data.pages||{})};
- renderProducts(); renderCatalogFeaturedManager(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]); renderJsonForm("content"); renderJsonForm("pages"); renderGallery();
+ renderProducts(); renderCatalogFeaturedManager(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]); renderJsonForm("content"); renderJsonForm("pages"); window.renderGallery();
  await loadOrders();
  renderDashboard();
 }
