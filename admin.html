@@ -217,6 +217,12 @@
     <div class="studio-progress" id="studioProgress" hidden><span id="studioProgressBar"></span></div>
     <button id="studioRestoreOriginal" type="button" class="ghost studio-full-button" disabled>Vrati originalnu fotografiju</button>
    </article>
+   <article class="photo-studio-card"><p class="eyebrow">03 · PRECIZNA DORADA RUBOVA</p><h3>Četkica za masku</h3><p>AI izdvoji buket, a ti možeš ručno popraviti rubove: vrati latice i listove ili ukloni ostatke pozadine. Odaberi četkicu pa pređi preko slike.</p>
+    <label class="photo-studio-range">Način rada<select id="studioBrushMode" class="studio-select"><option value="move">Pomjeri buket</option><option value="restore">Vrati dio buketa</option><option value="erase">Ukloni višak pozadine</option></select></label>
+    <label class="photo-studio-range">Veličina četkice <output id="studioBrushSizeValue">36 px</output><input id="studioBrushSize" type="range" min="8" max="140" value="36"></label>
+    <button id="studioMaskReset" type="button" class="ghost studio-full-button">Vrati originalno AI izdvajanje</button>
+    <p class="photo-studio-hint">Četkica radi na izdvojenoj maski, bez promjene originalne fotografije.</p>
+   </article>
    <article class="photo-studio-card"><p class="eyebrow">03 · MAGNOLIJA AMBIJENT</p><h3>Odaberi pozadinu</h3>
     <label class="photo-studio-range">Stil pozadine<select id="studioBackground" class="studio-select" disabled><option value="signature">Originalna Magnolija scena — fiksna pozadina</option></select></label>
     <p class="photo-studio-hint">Originalna fotografija ambijenta ostaje potpuno nepromijenjena. Dodaješ i namještaš samo buket; mali izblijedjeli znak Magnolije je diskretno u uglu.</p>
@@ -285,5 +291,5 @@
 <script type="module" src="/admin/management.js?v=20261203-bosnian-social-hub-1"></script>
 <script type="module" src="/admin/commerce.js?v=20261202-orders-customers-1"></script>
 <script type="module" src="/admin/finance.js?v=20261202-finance-ledger-1"></script>
- <script type="module" src="/admin/studio.js?v=20261204-full-bouquet-extraction-1"></script>
+ <script type="module" src="/admin/studio.js?v=20261204-pro-cutout-2"></script>
 </body></html>
