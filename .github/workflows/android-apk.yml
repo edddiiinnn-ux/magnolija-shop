@@ -1,0 +1,34 @@
+name: Build Magnolija Android APKs
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build both APKs
+        working-directory: android
+        run: gradle assembleShopDebug assembleAdminDebug
+      - name: Publish APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: magnolija-android-apks
+          path: |
+            android/app/build/outputs/apk/shop/debug/*.apk
+            android/app/build/outputs/apk/admin/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
