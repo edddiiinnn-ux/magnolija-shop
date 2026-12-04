@@ -586,3 +586,6 @@
 
 /* High-resolution Magnolija studio background from the repository */
 #studioCanvas{background-color:#e9d9c8;background-image:url("/data/magnolia-studio-background-hq.jpg?v=20261204-hq-1");background-size:100% 100%;background-position:center;background-repeat:no-repeat}
+
+/* Bouquet mask refinement brush */
+#studioCanvas{touch-action:none}#studioBrushMode{width:100%}#studioMaskReset{width:100%;margin-top:8px}
