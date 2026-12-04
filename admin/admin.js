@@ -576,13 +576,13 @@ function csv(rows){
  const emailInput=$("email"),passwordInput=$("password");
  const setMessage=(node,message,isError=false)=>{if(node){node.textContent=message;node.classList.toggle("error",!!isError);}};
  const showLogin=()=>{
-  if(loginView)loginView.hidden=false;
-  if(appView)appView.classList.add("hidden");
+  if(loginView){loginView.hidden=false;loginView.classList.remove("hidden");}
+  if(appView){appView.hidden=true;appView.classList.add("hidden");}
   if(logout)logout.classList.add("hidden");
  };
  const showApp=()=>{
-  if(loginView)loginView.hidden=true;
-  if(appView)appView.classList.remove("hidden");
+  if(loginView){loginView.hidden=true;loginView.classList.add("hidden");}
+  if(appView){appView.hidden=false;appView.classList.remove("hidden");}
   if(logout)logout.classList.remove("hidden");
  };
  async function loadAdminState(){
