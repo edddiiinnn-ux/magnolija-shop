@@ -2032,3 +2032,53 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{
   top:auto!important;
   grid-row:auto!important;
 }
+
+
+/* Magnolija checkout: dedicated inner scroll surface (independent of native dialog scrolling) */
+dialog#cartPanel.cart-panel{
+  padding:0!important;
+  overflow:hidden!important;
+}
+dialog#cartPanel.cart-panel .cart-scroll-content{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  padding:24px 24px 40px!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen{
+  padding:0!important;
+  overflow:hidden!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
+  width:100%!important;
+  height:100%!important;
+  min-height:100%!important;
+  max-height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  padding:28px clamp(20px,5vw,76px) 72px!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout{
+  min-height:max-content!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+  height:auto!important;
+  min-height:max-content!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .cart-coupon-box{display:none!important}
+@media(max-width:760px){
+  dialog#cartPanel.cart-panel .cart-scroll-content{padding:22px 17px 36px!important}
+  dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{padding:14px 16px calc(56px + env(safe-area-inset-bottom))!important}
+}
