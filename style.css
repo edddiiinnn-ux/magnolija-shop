@@ -1862,3 +1862,12 @@ header.header .header-actions #showWishlist:hover{
 /* 04-12-2026: enforce zero spacing after the delivery strip */
 main > section#dostava.banner{margin:0!important;margin-bottom:0!important}
 main > section#kolekcije.collections-section{margin-top:0!important}
+
+
+/* Header logo: visibly larger, with matching vertical space */
+header.header{height:104px!important;min-height:104px!important}
+header.header > a.brand > img{width:88px!important;height:88px!important;max-width:none!important;flex:0 0 88px!important}
+@media(max-width:760px){
+ header.header{height:auto!important;min-height:0!important}
+ header.header > a.brand > img{width:68px!important;height:68px!important;flex:0 0 68px!important}
+}
