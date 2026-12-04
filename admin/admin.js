@@ -257,7 +257,13 @@ async function saveCatalogFeatured(){
 }
 function money(n){return Number(n||0).toLocaleString("bs-BA")+" KM";}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-$("newProduct").onclick=()=>productForm(null);
+$("newProduct").onclick=()=>{
+  const studioImage=sessionStorage.getItem("magnolija-studio-product-image");
+  if(studioImage){
+   sessionStorage.removeItem("magnolija-studio-product-image");
+   productForm(null,{id:"",sku:"",name:"",category:"Buketi",description:"",price:0,image:studioImage,featured:false,available:true,sortOrder:99,stockQty:null,lowStockThreshold:2});
+  }else productForm(null);
+ };
 function productForm(id,seed=null){
  const p=seed||(state.data.products||[]).find(x=>x.id===id)||{id:"",sku:"",name:"",category:"Buketi",description:"",price:0,image:"",featured:false,available:true,sortOrder:99,stockQty:null,lowStockThreshold:2};
  const old=$("productEditor");if(old)old.remove();
