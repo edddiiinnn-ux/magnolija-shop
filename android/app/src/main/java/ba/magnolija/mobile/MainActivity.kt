@@ -15,6 +15,8 @@ import android.widget.TextView
 import android.view.Gravity
 import android.graphics.Typeface
 import android.view.KeyEvent
+import android.content.Intent
+import android.net.Uri
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
@@ -57,7 +59,11 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return false
-                    return uri.scheme != "https" || uri.host != "cvjecaramagnolija.com"
+                    if (uri.scheme == "https" && uri.host == "cvjecaramagnolija.com") return false
+                    if (uri.scheme == "http" || uri.scheme == "https" || uri.scheme == "tel" || uri.scheme == "mailto") {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    }
+                    return true
                 }
             }
             webChromeClient = object : WebChromeClient() {
