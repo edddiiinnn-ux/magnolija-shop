@@ -262,15 +262,15 @@ function renderProducts(){
   if(activeCategory!=="Svi proizvodi"&&activeCategory!=="__wishlist__"){
    const categoryRank=new Map((categories||[]).map((category,index)=>[category.name,index]));
    list.sort((a,b)=>{
-    const rankA=categoryRank.has(a.category)?categoryRank.get(a.category):9999;
-    const rankB=categoryRank.has(b.category)?categoryRank.get(b.category):9999;
-    if(rankA!==rankB)return rankA-rankB;
     const featuredA=a.catalogFeatured===true,featuredB=b.catalogFeatured===true;
     if(featuredA!==featuredB)return featuredA?-1:1;
     if(featuredA&&featuredB){
      const orderDiff=(Number(a.catalogFeaturedOrder)||9999)-(Number(b.catalogFeaturedOrder)||9999);
      if(orderDiff)return orderDiff;
     }
+    const rankA=categoryRank.has(a.category)?categoryRank.get(a.category):9999;
+    const rankB=categoryRank.has(b.category)?categoryRank.get(b.category):9999;
+    if(rankA!==rankB)return rankA-rankB;
     return (Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||(Number(b.featured)-Number(a.featured));
    });
   }else list.sort((a,b)=>(Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||(Number(b.featured)-Number(a.featured)));
