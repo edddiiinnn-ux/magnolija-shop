@@ -22,7 +22,8 @@ if(canvas&&ctx){
   blush3d:{colors:["#d9bdbb","#f4e6e1","#a98184"],wood:"#c6a19a",wall:"#f0dfdb",trim:"#ddc4bf",style:"blush3d"},
   botanical3d:{colors:["#aebba9","#e7e9df","#73836f"],wood:"#9a987d",wall:"#e4e9df",trim:"#c8d0c2",style:"botanical3d"},
   walnut3d:{colors:["#6f5749","#b69a83","#45372f"],wood:"#6c4e3b",wall:"#b59b88",trim:"#d2bda8",style:"walnut3d"},
-  marble3d:{colors:["#d2d0ca","#f7f5ef","#a5a29a"],wood:"#b8b1a5",wall:"#efeee9",trim:"#d6d3cb",style:"marble"}
+  marble3d:{colors:["#d2d0ca","#f7f5ef","#a5a29a"],wood:"#b8b1a5",wall:"#efeee9",trim:"#d6d3cb",style:"marble"},
+  calacatta3d:{colors:["#e8e2d8","#fbf8f2","#c8bba9"],wood:"#e4ded4",wall:"#f5f0e8",trim:"#d8cbb9",style:"calacatta3d"}
  };
  let original=null,previewImage=null,subject=null,logo=null,drag=null,modelPromise=null,busy=false,drawQueued=false;
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
@@ -57,6 +58,16 @@ if(canvas&&ctx){
    ctx.save();ctx.strokeStyle="rgba(71,94,70,.28)";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(1030,820);ctx.bezierCurveTo(960,610,1080,420,1000,180);ctx.stroke();for(let i=0;i<7;i++){const y=270+i*78;ctx.fillStyle="rgba(92,122,88,.20)";ctx.beginPath();ctx.ellipse(970+(i%2)*95,y,75,24,-.55,0,Math.PI*2);ctx.fill();}ctx.restore();
   }else if(scene.style==="walnut3d"){
    ctx.save();ctx.fillStyle="rgba(36,25,19,.18)";ctx.fillRect(90,120,1020,730);ctx.strokeStyle="rgba(225,203,178,.22)";ctx.lineWidth=7;for(let x=125;x<1100;x+=38){ctx.beginPath();ctx.moveTo(x,130);ctx.lineTo(x,845);ctx.stroke();}ctx.fillStyle="rgba(238,222,201,.18)";ctx.fillRect(145,190,910,8);ctx.restore();
+  }else if(scene.style==="calacatta3d"){
+   // Calacatta wall: creamy stone panels, a soft architectural arch and fine champagne-metal accents.
+   ctx.save();
+   ctx.fillStyle="rgba(255,255,255,.34)";ctx.beginPath();ctx.roundRect(300,135,600,730,285);ctx.fill();
+   ctx.strokeStyle="rgba(255,255,255,.72)";ctx.lineWidth=12;ctx.stroke();
+   ctx.strokeStyle="rgba(177,148,111,.28)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(160,165);ctx.lineTo(160,850);ctx.moveTo(1040,165);ctx.lineTo(1040,850);ctx.stroke();
+   ctx.strokeStyle="rgba(143,132,116,.19)";ctx.lineWidth=5;
+   for(const [x,y] of [[180,230],[930,330],[250,670],[890,760]]){ctx.beginPath();ctx.moveTo(x-70,y-65);ctx.bezierCurveTo(x+25,y-10,x-35,y+65,x+75,y+120);ctx.stroke();}
+   ctx.strokeStyle="rgba(190,157,111,.30)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(210,875);ctx.lineTo(990,875);ctx.stroke();
+   ctx.restore();
   }else if(scene.style==="marble3d"){
    ctx.save();ctx.strokeStyle="rgba(126,128,128,.20)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(170,180);ctx.bezierCurveTo(380,290,260,500,480,650);ctx.moveTo(730,130);ctx.bezierCurveTo(620,330,900,430,790,830);ctx.stroke();ctx.fillStyle="rgba(255,255,255,.26)";ctx.beginPath();ctx.roundRect(165,140,870,700,24);ctx.fill();ctx.restore();
   }
@@ -74,6 +85,21 @@ if(canvas&&ctx){
   ctx.strokeStyle="rgba(255,255,255,.17)";ctx.lineWidth=3;
   for(let i=0;i<7;i++){const y=950+i*78;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(320,y-12,780,y+12,1200,y-4);ctx.stroke();}
   ctx.fillStyle="rgba(50,35,25,.10)";ctx.fillRect(0,900,1200,13);
+  if(scene.style==="calacatta3d"){
+   // Polished ivory Calacatta marble slab with fine branching grey and champagne veins.
+   ctx.save();ctx.globalAlpha=.62;ctx.lineCap="round";
+   const veins=[
+    [[-30,1015],[210,970],[310,1060],[510,1035],[640,1120],[850,1080],[1230,990]],
+    [[90,1190],[260,1140],[390,1195],[560,1160],[760,1230],[930,1180],[1210,1210]],
+    [[420,930],[470,1010],[430,1080],[520,1150],[500,1260]],
+    [[900,920],[820,1000],[900,1080],[830,1160],[870,1290]],
+    [[-10,1370],[190,1310],[350,1355],[510,1300],[690,1370],[910,1325],[1210,1380]]
+   ];
+   for(let i=0;i<veins.length;i++){const pts=veins[i];ctx.beginPath();ctx.moveTo(...pts[0]);ctx.bezierCurveTo(...pts[1],...pts[2],...pts[3]);if(pts[4])ctx.bezierCurveTo(...pts[4],...pts[4],...pts[4]);ctx.strokeStyle=i%2?"rgba(174,157,135,.42)":"rgba(117,126,128,.35)";ctx.lineWidth=i%2?3:5;ctx.stroke();}
+   ctx.strokeStyle="rgba(199,169,123,.30)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,1080);ctx.bezierCurveTo(320,1040,680,1130,1200,1060);ctx.stroke();
+   ctx.restore();
+  }
+
   ctx.fillStyle="rgba(255,255,255,.22)";ctx.fillRect(0,914,1200,4);
   // Front fascia creates a visible 3D table edge.
   const fascia=ctx.createLinearGradient(0,1365,0,1500);fascia.addColorStop(0,"rgba(70,48,34,.10)");fascia.addColorStop(1,"rgba(35,25,20,.26)");
