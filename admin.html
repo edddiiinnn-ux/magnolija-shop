@@ -217,11 +217,11 @@
     <div class="studio-progress" id="studioProgress" hidden><span id="studioProgressBar"></span></div>
     <button id="studioRestoreOriginal" type="button" class="ghost studio-full-button" disabled>Vrati originalnu fotografiju</button>
    </article>
-   <article class="photo-studio-card"><p class="eyebrow">03 · PRECIZNA DORADA RUBOVA</p><h3>Četkica za masku</h3><p>AI izdvoji buket, a ti možeš ručno popraviti rubove: vrati latice i listove ili ukloni ostatke pozadine. Odaberi četkicu pa pređi preko slike.</p>
-    <label class="photo-studio-range">Način rada<select id="studioBrushMode" class="studio-select"><option value="move">Pomjeri buket</option><option value="restore">Vrati dio buketa</option><option value="erase">Ukloni višak pozadine</option></select></label>
-    <label class="photo-studio-range">Veličina četkice <output id="studioBrushSizeValue">36 px</output><input id="studioBrushSize" type="range" min="8" max="140" value="36"></label>
+   <article class="photo-studio-card"><p class="eyebrow">03 · PRECIZNA DORADA RUBOVA</p><h3>Četkica za masku</h3><p>AI izdvoji buket, a četkicom možeš vratiti izvorne latice i listove iz fotografije ili ukloniti višak pozadine. Za najprecizniji rezultat koristi manju četkicu i uvećaj prikaz preglednika.</p>
+    <label class="photo-studio-range">Način rada<select id="studioBrushMode" class="studio-select"><option value="move">Pomjeri buket</option><option value="restore">Vrati iz originalne fotografije</option><option value="erase">Ukloni višak pozadine</option></select></label>
+    <label class="photo-studio-range">Veličina četkice <output id="studioBrushSizeValue">36 px</output><input id="studioBrushSize" type="range" min="2" max="100" value="18"></label>
     <button id="studioMaskReset" type="button" class="ghost studio-full-button">Vrati originalno AI izdvajanje</button>
-    <p class="photo-studio-hint">Četkica radi na izdvojenoj maski, bez promjene originalne fotografije.</p>
+    <p class="photo-studio-hint">Vraćanje koristi piksele iz originalne fotografije. Radi polako uz rubove latica kako ne bi vratio i pozadinu.</p>
    </article>
    <article class="photo-studio-card"><p class="eyebrow">03 · MAGNOLIJA AMBIJENT</p><h3>Odaberi pozadinu</h3>
     <label class="photo-studio-range">Stil pozadine<select id="studioBackground" class="studio-select" disabled><option value="signature">Originalna Magnolija scena — fiksna pozadina</option></select></label>
