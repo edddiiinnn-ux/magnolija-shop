@@ -94,7 +94,15 @@ if(canvas&&ctx){
   try{
    const mod=await getRemovalModule();if(bar)bar.style.width="35%";
    setModel("Model se preuzima i obrađuje fotografiju…");
-   const inputBlob=await new Promise(resolve=>{const c=document.createElement("canvas");c.width=original.naturalWidth||original.width;c.height=original.naturalHeight||original.height;c.getContext("2d").drawImage(original,0,0);c.toBlob(resolve,"image/png");});
+   const inputBlob=await new Promise(resolve=>{
+    const iw=original.naturalWidth||original.width,ih=original.naturalHeight||original.height;
+    const zoom=val("cropZoom",100)/100,scale=Math.max(canvas.width/iw,canvas.height/ih)*zoom;
+    const sw=canvas.width/scale,sh=canvas.height/scale;
+    const sx=clamp((iw-sw)/2+(val("cropX",0)/100)*iw*.35,0,Math.max(0,iw-sw));
+    const sy=clamp((ih-sh)/2+(val("cropY",0)/100)*ih*.35,0,Math.max(0,ih-sh));
+    const crop=document.createElement("canvas");crop.width=1200;crop.height=1500;
+    crop.getContext("2d").drawImage(original,sx,sy,sw,sh,0,0,1200,1500);crop.toBlob(resolve,"image/png");
+   });
    const result=await mod.removeBackground(inputBlob,{model:"small",output:{format:"image/png",quality:0.9}});
    const url=URL.createObjectURL(result);const cut=new Image();await new Promise((res,rej)=>{cut.onload=res;cut.onerror=rej;cut.src=url;});subject=cut;URL.revokeObjectURL(url);
    if(bar)bar.style.width="100%";setModel("Buket je izdvojen. Možeš ga namjestiti na sceni.");say("Uspješno izdvojeno. Odaberi pozadinu i prilagodi položaj.");draw();
