@@ -547,7 +547,7 @@
 .photo-studio-preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .photo-studio-preview-head h3{margin:2px 0 0}
 .photo-studio-chip{padding:7px 10px;border-radius:30px;background:#f4ece6;color:#856a62;font-size:10px;font-weight:700;white-space:nowrap}
-.photo-studio-canvas-frame{position:relative;max-width:580px;margin:0 auto;overflow:hidden;border-radius:12px;background:#f7f1eb;box-shadow:0 12px 34px rgba(50,40,32,.12);line-height:0}
+.photo-studio-canvas-frame{position:relative;max-width:580px;margin:0 auto;overflow:hidden;border-radius:12px;background:linear-gradient(180deg,#d7c2ad 0%,#efe3d6 58%,#d8c8b5 60%,#b59a80 100%);box-shadow:0 12px 34px rgba(50,40,32,.12);line-height:0}
 .photo-studio-canvas-frame canvas{display:block;width:100%;height:auto;cursor:crosshair}
 .photo-studio-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#66574e;background:transparent;line-height:1.4;pointer-events:none}.photo-studio-empty span{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;background:rgba(255,250,242,.72);box-shadow:0 5px 22px rgba(53,40,29,.12);backdrop-filter:blur(5px)}.photo-studio-empty strong{padding:10px 18px;border-radius:12px;background:rgba(255,250,244,.78);box-shadow:0 4px 18px rgba(53,40,29,.09);backdrop-filter:blur(7px)}.photo-studio-empty small{padding:7px 13px;border-radius:9px;background:rgba(255,250,244,.72);backdrop-filter:blur(7px)}
 .photo-studio-empty[hidden]{display:none}
