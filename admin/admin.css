@@ -514,7 +514,10 @@
 /* MAGNOLIJA PHOTO STUDIO */
 .photo-studio-hero{position:relative;overflow:hidden;margin:0 0 22px;padding:30px 34px;border:1px solid #e8ddd3;border-radius:20px;background:linear-gradient(118deg,#f8f1eb 0%,#f1e5df 58%,#eadbd4 100%)}
 .photo-studio-brand{display:flex;align-items:center;gap:18px;position:relative;z-index:1}
-.photo-studio-mark{width:68px;height:68px;display:grid;place-items:center;flex:0 0 68px;border-radius:50%;background:linear-gradient(145deg,#34483a,#223329);color:#f4e9dc;border:1px solid rgba(207,183,145,.72);box-shadow:0 9px 24px rgba(41,57,46,.16),inset 0 0 0 4px rgba(255,255,255,.08)}\n.photo-studio-mark svg{width:48px;height:48px;display:block}\n.studio-preview-panel .photo-studio-canvas-frame{padding:10px;background:linear-gradient(145deg,#e8ddce,#fffaf2 35%,#d5c3ad);border:1px solid #cdbda9;border-radius:15px;box-shadow:0 18px 42px rgba(50,40,32,.16),inset 0 0 0 1px rgba(255,255,255,.75)}\n.studio-preview-panel .photo-studio-canvas-frame canvas{border:1px solid rgba(105,83,63,.22);box-shadow:0 3px 12px rgba(49,39,31,.12)}
+.photo-studio-mark{width:68px;height:68px;display:grid;place-items:center;flex:0 0 68px;border-radius:50%;background:linear-gradient(145deg,#34483a,#223329);color:#f4e9dc;border:1px solid rgba(207,183,145,.72);box-shadow:0 9px 24px rgba(41,57,46,.16),inset 0 0 0 4px rgba(255,255,255,.08)}
+.photo-studio-mark svg{width:48px;height:48px;display:block}
+.studio-preview-panel .photo-studio-canvas-frame{padding:10px;background:linear-gradient(145deg,#e8ddce,#fffaf2 35%,#d5c3ad);border:1px solid #cdbda9;border-radius:15px;box-shadow:0 18px 42px rgba(50,40,32,.16),inset 0 0 0 1px rgba(255,255,255,.75)}
+.studio-preview-panel .photo-studio-canvas-frame canvas{border:1px solid rgba(105,83,63,.22);box-shadow:0 3px 12px rgba(49,39,31,.12)}
 .photo-studio-hero h2{font:500 clamp(26px,3vw,38px) "Playfair Display",Georgia,serif;color:#29251f;margin:3px 0 5px}
 .photo-studio-hero h2 em{color:#ae7880;font-weight:500}
 .photo-studio-hero p:not(.eyebrow){margin:0;color:#766b63;font-size:13px;line-height:1.6}
@@ -569,4 +572,10 @@
 .studio-preview-panel .photo-studio-canvas-frame{max-width:640px}
 .studio-preview-panel canvas{cursor:default}
 @media(max-width:900px){.studio-workspace{grid-template-columns:1fr}.studio-preview-panel{position:static;grid-row:1}.studio-preview-panel .photo-studio-canvas-frame{max-width:480px}}
-\n/* Premium Magnolija studio identity and editorial frame */\n.photo-studio-hero{background:linear-gradient(112deg,#f7f1e8 0%,#f1e6d9 48%,#e7ddd0 100%);border-color:#ddcdbb}\n.photo-studio-mark{position:relative}\n.photo-studio-mark:after{content:"";position:absolute;inset:5px;border:1px solid rgba(238,222,196,.35);border-radius:50%;pointer-events:none}\n.studio-preview-panel{border-color:#dfd2c3;box-shadow:0 12px 34px rgba(61,47,35,.055)}\n@media(max-width:600px){.photo-studio-mark{width:54px;height:54px;flex-basis:54px}.photo-studio-mark svg{width:39px;height:39px}}\n
+
+/* Premium Magnolija studio identity and editorial frame */
+.photo-studio-hero{background:linear-gradient(112deg,#f7f1e8 0%,#f1e6d9 48%,#e7ddd0 100%);border-color:#ddcdbb}
+.photo-studio-mark{position:relative}
+.photo-studio-mark:after{content:"";position:absolute;inset:5px;border:1px solid rgba(238,222,196,.35);border-radius:50%;pointer-events:none}
+.studio-preview-panel{border-color:#dfd2c3;box-shadow:0 12px 34px rgba(61,47,35,.055)}
+@media(max-width:600px){.photo-studio-mark{width:54px;height:54px;flex-basis:54px}.photo-studio-mark svg{width:39px;height:39px}}
