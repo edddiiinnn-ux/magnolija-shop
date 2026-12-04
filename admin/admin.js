@@ -1121,7 +1121,7 @@ $("editVisualProduct")?.addEventListener("click",()=>{
    if(state.cutout&&state.shadow>0){ctx.shadowColor="rgba(58,43,34,"+(state.shadow/100*.34)+")";ctx.shadowBlur=10+state.shadow*.42;ctx.shadowOffsetY=12;}
    ctx.drawImage(subject,dx,dy,dw,dh);ctx.restore();
   }
-  const ready=!!state.image&&!state.busy;
+  const ready=!!state.cutout&&!state.busy;
   if(removeBtn)removeBtn.disabled=!ready||!!state.cutout;
   if(restoreBtn)restoreBtn.disabled=!ready||!state.cutout;
   if(save)save.disabled=!ready;
@@ -1211,6 +1211,7 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  }
  async function upload(){
   if(!state.image||!state.file)throw new Error("Prvo odaberite fotografiju.");
+  if(!state.cutout)throw new Error("Prvo klikni na „Automatski izdvoji buket“ i sačekaj da se ukloni pozadina.");
   state.busy=true;draw();setStatus(status,"Pripremam i spremam fotografiju…");
   try{const file=await outputFile();if(file.size>500*1024)throw new Error("Gotova fotografija je veća od 500 KB. Smanji veličinu buketa ili probaj ponovo.");const url=await uploadImage(file);setStatus(status,"Fotografija je uspješno spremljena u biblioteku.");return url;}
   finally{state.busy=false;draw();}
