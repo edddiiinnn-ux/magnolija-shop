@@ -1898,3 +1898,66 @@ header.header > a.brand > img{width:88px!important;height:88px!important;max-wid
  .product-zoom-help{font-size:9px;bottom:12px}
 }
 @media(prefers-reduced-motion:reduce){.product-zoom-image{transition:none}}
+
+
+/* Product detail layout: make the bouquet the clear hero */
+.product-details-dialog{
+ width:min(1160px,96vw);
+ grid-template-columns:minmax(0,1.8fr) minmax(250px,.72fr);
+ max-height:92vh;
+}
+.product-details-photo{
+ min-height:min(700px,82vh);
+ height:min(760px,82vh);
+ padding:14px;
+ background:#f5f0ea;
+}
+.product-details-photo img.product-details-zoom-image{
+ width:100%;
+ height:100%;
+ min-height:0;
+ max-height:100%;
+ object-fit:contain;
+}
+.product-details-content{
+ padding:28px 24px;
+ gap:10px;
+ justify-content:flex-start;
+}
+.product-details-content h2{font-size:clamp(23px,2.1vw,30px);line-height:1.16}
+.product-details-content .eyebrow{font-size:9px;letter-spacing:.12em}
+.product-details-price{font-size:16px}
+.product-details-description{
+ font-size:11px;
+ line-height:1.55;
+ max-height:86px;
+ overflow:auto;
+}
+.product-details-list{font-size:10px;line-height:1.55}
+.product-care,.product-delivery-note{padding:9px 11px}
+.product-care strong,.product-delivery-note strong{font-size:10px;margin-bottom:3px}
+.product-care p,.product-delivery-note p{font-size:10px;line-height:1.5}
+.product-details-cta{margin-top:12px;width:100%;min-height:46px}
+@media(max-width:700px){
+ .product-details-dialog{
+  width:min(560px,96vw);
+  max-height:94vh;
+  grid-template-columns:1fr;
+ }
+ .product-details-photo{
+  height:min(54vh,500px);
+  min-height:300px;
+  padding:8px;
+ }
+ .product-details-photo img.product-details-zoom-image{
+  height:100%;
+  min-height:0;
+  max-height:100%;
+  object-fit:contain;
+ }
+ .product-details-content{padding:18px 20px 22px;gap:8px}
+ .product-details-content h2{font-size:24px}
+ .product-details-description{font-size:10px;line-height:1.45;max-height:62px}
+ .product-details-list{font-size:10px}
+ .product-details-cta{margin-top:8px}
+}
