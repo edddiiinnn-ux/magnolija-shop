@@ -1,17 +1,34 @@
 const $ = id => document.getElementById(id);
 const canvas=$("studioCanvas"),ctx=canvas?.getContext("2d");
 if(canvas&&ctx){
- const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),restoreBtn=$("studioRestoreOriginal"),bgSelect=$("studioBackground"),saveBtn=$("studioSaveMedia"),productBtn=$("studioCreateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
+ const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),restoreBtn=$("studioRestoreOriginal"),bgSelect=$("studioBackground"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,brushActive=false,logo=null,sceneImage=null,drag=null,modelPromise=null,busy=false,drawQueued=false;
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,busy=false,drawQueued=false;
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
  const loadLogo=()=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src="/uploads/magnolija-logo.jpg";});
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  const val=(key,def)=>Number(controls[key]?.value??def);
- function drawBackground(){
+ function buildStudioScene(preset){
+ const c=document.createElement("canvas");c.width=1200;c.height=1500;const g=c.getContext("2d");
+ const palettes={marble:["#f8f5ef","#e8e0d5","#d4c8b8"],stone:["#eee5d9","#d8c8b7","#bda996"],linen:["#f5eee3","#e7dac9","#d8c8b5"],dark:["#334238","#1e2b24","#17211c"]};
+ const colors=palettes[preset]||palettes.marble,grad=g.createLinearGradient(0,0,1200,1500);grad.addColorStop(0,colors[0]);grad.addColorStop(.58,colors[1]);grad.addColorStop(1,colors[2]);g.fillStyle=grad;g.fillRect(0,0,1200,1500);
+ if(preset==="marble"){
+  for(let i=0;i<13;i++){g.save();g.globalAlpha=.10+(i%3)*.025;g.strokeStyle=i%2?"#fffdf8":"#a89b8d";g.lineWidth=i%4===0?5:2;g.filter="blur(2px)";g.beginPath();const y=100+i*112;g.moveTo(-80,y);g.bezierCurveTo(260,y-95+(i%3)*35,570,y+105,1280,y-45);g.stroke();g.restore();}
+ }else if(preset==="linen"){
+  g.save();g.globalAlpha=.055;g.strokeStyle="#8e7d69";g.lineWidth=1;for(let x=0;x<1200;x+=8){g.beginPath();g.moveTo(x,0);g.lineTo(x,1500);g.stroke();}for(let y=0;y<1500;y+=8){g.beginPath();g.moveTo(0,y);g.lineTo(1200,y);g.stroke();}g.restore();
+ }else{
+  let seed=19;const rand=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};g.save();g.globalAlpha=preset==="dark"?.10:.12;for(let i=0;i<2600;i++){const x=rand()*1200,y=rand()*1500,r=.4+rand()*1.5;g.fillStyle=rand()>.5?"#fff":"#65584b";g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();}g.restore();
+ }
+ const table=g.createLinearGradient(0,1050,0,1500);table.addColorStop(0,preset==="dark"?"#28372e":"#d9c8b5");table.addColorStop(.12,preset==="dark"?"#1d2a23":"#c8b39d");table.addColorStop(1,preset==="dark"?"#17211c":"#b69e86");g.fillStyle=table;g.fillRect(0,1080,1200,420);g.save();g.globalAlpha=.18;g.fillStyle=preset==="dark"?"#000":"#fff";g.fillRect(0,1080,1200,3);g.restore();return c;
+}
+function drawBackground(){
+ if(scenePreset!=="signature"){
+  if(!generatedScene)generatedScene=buildStudioScene(scenePreset);
+  ctx.drawImage(generatedScene,0,0,1200,1500);return;
+ }
  if(sceneImage&&sceneImage.complete&&sceneImage.naturalWidth){
   const sw=sceneImage.naturalWidth,sh=sceneImage.naturalHeight;
   const scale=Math.max(1200/sw,1500/sh),cw=1200/scale,ch=1500/scale,sx=(sw-cw)/2,sy=(sh-ch)/2;
@@ -50,6 +67,7 @@ function draw(){
     if(empty)empty.hidden=!!original;
   const ready=!!original;
   if(saveBtn)saveBtn.disabled=!ready||busy;
+  if(saveOriginalBtn)saveOriginalBtn.disabled=!ready||busy;
   if(productBtn)productBtn.disabled=!ready||busy;
  }
  function updateControls(){
@@ -57,7 +75,7 @@ function draw(){
   if(!drawQueued){drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;draw();});}
  }
  Object.entries(controls).forEach(([key,el])=>el?.addEventListener("input",updateControls));
- bgSelect?.addEventListener("change",()=>{draw();say("Odabrana je pozadina: "+(bgSelect.selectedOptions[0]?.textContent||bgSelect.value)+".");});
+ bgSelect?.addEventListener("change",()=>{scenePreset=bgSelect.value||"signature";generatedScene=null;draw();say("Odabrana je pozadina: "+(bgSelect.selectedOptions[0]?.textContent||bgSelect.value)+".");});
   bgSelect?.addEventListener("input",draw);
  async function acceptFile(file){
   if(!file)return;
@@ -73,6 +91,14 @@ function draw(){
   }catch(e){say(e.message,true);}
  }
  fileInput?.addEventListener("change",e=>acceptFile(e.target.files?.[0]));
+ $("studioAutoEnhance")?.addEventListener("click",()=>{
+  if(!original){say("Prvo odaberi fotografiju.",true);return;}
+  let average=128;try{const sample=document.createElement("canvas");sample.width=64;sample.height=64;const sc=sample.getContext("2d",{willReadFrequently:true});sc.drawImage(previewImage||original,0,0,64,64);const d=sc.getImageData(0,0,64,64).data;let total=0,count=0;for(let i=0;i<d.length;i+=16){total+=(d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722);count++;}average=total/count;}catch(e){}
+  const settings={brightness:clamp(Math.round(108+(128-average)*.12),96,122),contrast:108,saturation:110,warmth:4,sharpness:18,shadow:38};
+  for(const [key,value] of Object.entries(settings))if(controls[key])controls[key].value=value;
+  updateControls();say("Primijenjeno je automatsko poboljšanje. Po želji dodatno prilagodi boje i oštrinu.");
+ });
+ $("studioRemoveExtraShadow")?.addEventListener("click",()=>{if(controls.shadow)controls.shadow.value=0;updateControls();say("Uklonjena je dodatna sjena koju Studio dodaje ispod buketa.");});
  cameraInput?.addEventListener("change",e=>acceptFile(e.target.files?.[0]));
  restoreBtn?.addEventListener("click",()=>{subject=null;subjectBase=null;subjectEditCanvas=null;subjectRect=null;draw();say("Vraćen je original. Možeš ponovo izdvojiti buket.");});
  async function getRemovalModule(){
@@ -144,8 +170,23 @@ function draw(){
  canvas.addEventListener("pointerup",()=>{drag=null;brushActive=false;});canvas.addEventListener("pointercancel",()=>{drag=null;brushActive=false;});
  $("studioMaskReset")?.addEventListener("click",()=>{if(!subjectBase||!subjectEditCanvas)return;const c=subjectEditCanvas.getContext("2d");c.clearRect(0,0,subjectEditCanvas.width,subjectEditCanvas.height);c.drawImage(subjectBase,0,0);subject=subjectEditCanvas;draw();say("Vraćena je originalna AI maska.");});
  $("studioReset")?.addEventListener("click",()=>{for(const [key,el] of Object.entries(controls))if(el)el.value=({scale:100,x:0,y:0,shadow:55,cropZoom:100,cropX:0,cropY:0,brightness:100,contrast:100,saturation:100,warmth:0,sharpness:0})[key];updateControls();say("Sve postavke su vraćene na početne vrijednosti.");});
+ async function saveOriginalCopy(){
+  if(!original||busy)return;busy=true;if(saveOriginalBtn)saveOriginalBtn.disabled=true;if(saveBtn)saveBtn.disabled=true;if(productBtn)productBtn.disabled=true;say("Pripremam optimiziranu kopiju originalne fotografije…");
+  try{
+   const max=2400,ratio=Math.min(1,max/Math.max(original.naturalWidth||original.width,original.naturalHeight||original.height));const source=document.createElement("canvas");source.width=Math.max(1,Math.round((original.naturalWidth||original.width)*ratio));source.height=Math.max(1,Math.round((original.naturalHeight||original.height)*ratio));source.getContext("2d").drawImage(original,0,0,source.width,source.height);
+   let blob=null;for(const quality of [.9,.82,.74,.66,.58,.5,.42]){blob=await new Promise(resolve=>source.toBlob(resolve,"image/webp",quality));if(blob&&blob.size<=470*1024)break;}
+   if(!blob||blob.size>480*1024)throw new Error("Originalna fotografija je prevelika za postojeću biblioteku čak i nakon optimizacije.");
+   const base64=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(",")[1]);fr.onerror=()=>reject(new Error("Ne mogu pročitati originalnu fotografiju."));fr.readAsDataURL(blob);});
+   const token=sessionStorage.getItem("magnolija-admin-token");if(!token)throw new Error("Administratorska sesija je istekla. Prijavi se ponovo.");
+   const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({contentType:"image/webp",base64}),credentials:"same-origin"});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Greška pri spremanju originala.");
+   say("Kopija originalne fotografije je sačuvana u biblioteci: "+data.url);return data.url;
+  }catch(e){say(e.message||"Greška pri spremanju originala.",true);return null;}
+  finally{busy=false;draw();}
+ }
+ saveOriginalBtn?.addEventListener("click",saveOriginalCopy);
  async function save(){
-  if(!original||busy)return;busy=true;saveBtn.disabled=true;if(productBtn)productBtn.disabled=true;say("Pripremam fotografiju za biblioteku…");
+  if(!original||busy)return;busy=true;saveBtn.disabled=true;if(saveOriginalBtn)saveOriginalBtn.disabled=true;if(productBtn)productBtn.disabled=true;say("Pripremam uređenu fotografiju za biblioteku…");
   try{
    let blob=null;
    for(const quality of [.88,.80,.72,.64,.56]){
