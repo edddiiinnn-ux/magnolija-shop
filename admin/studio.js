@@ -125,13 +125,12 @@ if(canvas&&ctx){
    const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({contentType:"image/webp",base64}),credentials:"same-origin"});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Greška pri spremanju fotografije.");
    say("Fotografija je sačuvana u biblioteci. Putanja: "+data.url);
-   if(productBtn&&productBtn.dataset.pending==="yes"){productBtn.dataset.pending="";document.querySelector('[data-tab="products"]')?.click();$("newProduct")?.click();}
    return data.url;
   }catch(e){say(e.message||"Greška pri spremanju.",true);return null;}
   finally{busy=false;draw();}
  }
  saveBtn?.addEventListener("click",save);
- productBtn?.addEventListener("click",async()=>{productBtn.dataset.pending="yes";const url=await save();if(url){productBtn.dataset.pending="";document.querySelector('[data-tab="products"]')?.click();$("newProduct")?.click();}});
+ productBtn?.addEventListener("click",async()=>{const url=await save();if(url){sessionStorage.setItem("magnolija-studio-product-image",url);document.querySelector('[data-tab="products"]')?.click();$("newProduct")?.click();}});
  loadLogo().then(im=>{logo=im;draw();});
  draw();setModel("Spremno. Model će se preuzeti kada zatražiš izdvajanje.");
 }
