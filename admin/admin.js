@@ -706,3 +706,104 @@ function draw(){
  });
  draw();
 })();
+
+
+// Administratorska prijava i obnova sesije.
+(()=>{
+ const loginForm=$("loginForm"),setupForm=$("setupForm"),loginView=$("loginView"),appView=$("appView");
+ const loginMessage=$("loginMessage"),setupMessage=$("setupMessage"),logout=$("logout");
+ const emailInput=$("email"),passwordInput=$("password");
+ const setMessage=(node,message,isError=false)=>{if(node){node.textContent=message;node.classList.toggle("error",!!isError);}};
+ const showLogin=()=>{
+  if(loginView)loginView.hidden=false;
+  if(appView)appView.classList.add("hidden");
+  if(logout)logout.classList.add("hidden");
+ };
+ const showApp=()=>{
+  if(loginView)loginView.hidden=true;
+  if(appView)appView.classList.remove("hidden");
+  if(logout)logout.classList.remove("hidden");
+ };
+ async function loadAdminState(){
+  try{
+   const statusResponse=await fetch("/api/admin/status",{cache:"no-store",credentials:"same-origin"});
+   const status=await statusResponse.json();
+   if(!statusResponse.ok)throw new Error(status.error||"Nije moguće provjeriti status administracije.");
+   const initialized=!!status.initialized;
+   if(setupForm)setupForm.classList.toggle("hidden",initialized);
+   if(loginForm)loginForm.classList.toggle("hidden",!initialized);
+   if(!initialized){
+    showLogin();
+    setMessage(setupMessage,"Postavite administratorsku lozinku koristeći jednokratni aktivacijski kod.");
+    return;
+   }
+   const token=sessionStorage.getItem("magnolija-admin-token");
+   if(token){
+    const verify=await fetch("/api/admin/account",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+    if(verify.ok){
+     showApp();
+     await loadAll();
+     return;
+    }
+    sessionStorage.removeItem("magnolija-admin-token");
+   }
+   showLogin();
+  }catch(error){
+   showLogin();
+   setMessage(loginMessage,"Greška pri povezivanju s administracijom: "+(error.message||error),true);
+  }
+ }
+ loginForm?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=loginForm.querySelector('button[type="submit"]');
+  const email=String(emailInput?.value||"").trim();
+  const password=String(passwordInput?.value||"");
+  if(button)button.disabled=true;
+  setMessage(loginMessage,"Provjeravam podatke za prijavu…");
+  try{
+   const response=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({email,password})});
+   const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
+   if(!response.ok)throw new Error(data.error||"Prijava nije uspjela ("+response.status+").");
+   if(!data.token)throw new Error("Server nije izdao sigurnosnu sesiju.");
+   sessionStorage.setItem("magnolija-admin-token",data.token);
+   showApp();
+   setMessage(loginMessage,"Prijava je uspješna.");
+   await loadAll();
+  }catch(error){
+   sessionStorage.removeItem("magnolija-admin-token");
+   showLogin();
+   setMessage(loginMessage,error.message||"Prijava nije uspjela.",true);
+  }finally{
+   if(button)button.disabled=false;
+  }
+ });
+ setupForm?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=setupForm.querySelector('button[type="submit"]');
+  const setupToken=String($("setupToken")?.value||"");
+  const password=String($("setupPassword")?.value||"");
+  if(button)button.disabled=true;
+  setMessage(setupMessage,"Postavljam administratorsku lozinku…");
+  try{
+   const response=await fetch("/api/admin/setup",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({setupToken,password})});
+   const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
+   if(!response.ok)throw new Error(data.error||"Aktivacija nije uspjela ("+response.status+").");
+   setupForm.reset();
+   setupForm.classList.add("hidden");
+   loginForm?.classList.remove("hidden");
+   setMessage(loginMessage,"Lozinka je postavljena. Sada se prijavite.");
+   if(emailInput)emailInput.focus();
+  }catch(error){
+   setMessage(setupMessage,error.message||"Aktivacija nije uspjela.",true);
+  }finally{
+   if(button)button.disabled=false;
+  }
+ });
+ logout?.addEventListener("click",()=>{
+  sessionStorage.removeItem("magnolija-admin-token");
+  showLogin();
+  if(passwordInput)passwordInput.value="";
+  setMessage(loginMessage,"Uspješno ste se odjavili.");
+ });
+ loadAdminState();
+})();
