@@ -29,9 +29,9 @@ function draw(){
   if(!ctx)return;
   drawBackground();
     if(subject){
-   const baseW=790*(val("scale",100)/100),ratio=subject.height/subject.width,baseH=baseW*ratio;
+   const baseW=790*(val("scale",100)/100)*(val("cropZoom",100)/100),ratio=subject.height/subject.width,baseH=baseW*ratio;
    const w=Math.min(baseW,1080),h=baseH*(w/baseW);
-   const x=(600-w/2)+(val("x",0)*7.2),y=(1190-h)+(val("y",0)*7.2);
+   const x=(600-w/2)+((val("x",0)+val("cropX",0))*7.2),y=(1190-h)+((val("y",0)+val("cropY",0))*7.2);
    const shadow=val("shadow",55)/100;
    if(shadow){ctx.save();ctx.globalAlpha=shadow*.25;ctx.filter="blur(30px)";ctx.fillStyle="#38291f";ctx.beginPath();ctx.ellipse(600+val("x",0)*7,1270,260,35,0,0,Math.PI*2);ctx.fill();ctx.restore();}
    ctx.save();ctx.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;ctx.drawImage(subject,x,y,w,h);ctx.restore();
@@ -82,22 +82,32 @@ function draw(){
  removeBtn?.addEventListener("click",async()=>{
   if(!original||busy)return;busy=true;removeBtn.disabled=true;if(restoreBtn)restoreBtn.disabled=true;
   const progress=$("studioProgress"),bar=$("studioProgressBar");if(progress)progress.hidden=false;if(bar)bar.style.width="12%";
-  setModel("Učitavam alat za izdvajanje…");say("Pripremam automatsko izdvajanje buketa…");
+  setModel("Učitavam alat za izdvajanje…");say("Pripremam automatsko izdvajanje cijelog buketa, bez prethodnog kropovanja…");
   try{
    const mod=await getRemovalModule();if(bar)bar.style.width="35%";
-   setModel("Model se preuzima i obrađuje fotografiju…");
-   const inputBlob=await new Promise(resolve=>{
-    const iw=original.naturalWidth||original.width,ih=original.naturalHeight||original.height;
-    const zoom=val("cropZoom",100)/100,scale=Math.max(canvas.width/iw,canvas.height/ih)*zoom;
-    const sw=canvas.width/scale,sh=canvas.height/scale;
-    const sx=clamp((iw-sw)/2+(val("cropX",0)/100)*iw*.35,0,Math.max(0,iw-sw));
-    const sy=clamp((ih-sh)/2+(val("cropY",0)/100)*ih*.35,0,Math.max(0,ih-sh));
-    const crop=document.createElement("canvas");crop.width=1200;crop.height=1500;
-    crop.getContext("2d").drawImage(original,sx,sy,sw,sh,0,0,1200,1500);crop.toBlob(resolve,"image/png");
+   setModel("Model srednje/visoke preciznosti obrađuje cijelu fotografiju…");
+   // Obradi CIJELU originalnu fotografiju. Kropovanje prije AI izdvajanja je ranije odsijecalo latice i rubove buketa.
+   const inputBlob=await new Promise((resolve,reject)=>{
+    const full=document.createElement("canvas");full.width=original.naturalWidth||original.width;full.height=original.naturalHeight||original.height;
+    const fullCtx=full.getContext("2d");if(!fullCtx){reject(new Error("Ne mogu pripremiti originalnu fotografiju."));return;}
+    fullCtx.drawImage(original,0,0,full.width,full.height);full.toBlob(blob=>blob?resolve(blob):reject(new Error("Ne mogu pripremiti originalnu fotografiju.")),"image/png");
    });
-   const result=await mod.removeBackground(inputBlob,{model:"small",output:{format:"image/png",quality:0.9}});
-   const url=URL.createObjectURL(result);const cut=new Image();await new Promise((res,rej)=>{cut.onload=res;cut.onerror=rej;cut.src=url;});subject=cut;URL.revokeObjectURL(url);
-   if(bar)bar.style.width="100%";setModel("Buket je izdvojen. Možeš ga namjestiti na sceni.");say("Uspješno izdvojeno. Odaberi pozadinu i prilagodi položaj.");draw();
+   const result=await mod.removeBackground(inputBlob,{model:"medium",output:{format:"image/png",quality:0.95}});
+   const url=URL.createObjectURL(result);const cut=new Image();await new Promise((res,rej)=>{cut.onload=res;cut.onerror=rej;cut.src=url;});URL.revokeObjectURL(url);
+   // Ukloni samo praznu transparentnu marginu, uz sigurnu rezervu oko cijelog buketa.
+   const trimCanvas=document.createElement("canvas");trimCanvas.width=cut.naturalWidth;trimCanvas.height=cut.naturalHeight;
+   const trimCtx=trimCanvas.getContext("2d",{willReadFrequently:true});trimCtx.drawImage(cut,0,0);
+   const pixels=trimCtx.getImageData(0,0,trimCanvas.width,trimCanvas.height).data;let minX=trimCanvas.width,minY=trimCanvas.height,maxX=-1,maxY=-1;
+   for(let py=0;py<trimCanvas.height;py++){for(let px=0;px<trimCanvas.width;px++){if(pixels[(py*trimCanvas.width+px)*4+3]>8){if(px<minX)minX=px;if(px>maxX)maxX=px;if(py<minY)minY=py;if(py>maxY)maxY=py;}}}
+   if(maxX>=minX&&maxY>=minY){
+    const pad=Math.max(12,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
+    minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(trimCanvas.width-1,maxX+pad);maxY=Math.min(trimCanvas.height-1,maxY+pad);
+    const trimmed=document.createElement("canvas");trimmed.width=maxX-minX+1;trimmed.height=maxY-minY+1;
+    trimmed.getContext("2d").drawImage(trimCanvas,minX,minY,trimmed.width,trimmed.height,0,0,trimmed.width,trimmed.height);
+    const trimmedBlob=await new Promise(resolve=>trimmed.toBlob(resolve,"image/png"));
+    if(trimmedBlob){const trimmedUrl=URL.createObjectURL(trimmedBlob);const finalCut=new Image();await new Promise((res,rej)=>{finalCut.onload=res;finalCut.onerror=rej;finalCut.src=trimmedUrl;});URL.revokeObjectURL(trimmedUrl);subject=finalCut;}else subject=cut;
+   }else subject=cut;
+   if(bar)bar.style.width="100%";setModel("Buket je izdvojen iz cijele fotografije. Rubovi su sačuvani.");say("Buket je izdvojen bez prethodnog odsijecanja. Sada ga možeš zumirati i namjestiti.");draw();
   }catch(e){console.error("Magnolija studio background removal:",e);setModel("Automatsko izdvajanje trenutno nije dostupno.");say("Nije uspjelo automatsko izdvajanje. Fotografija je sačuvana u editoru; možeš je kropovati i pokušati ponovo.",true);}
   finally{busy=false;removeBtn.disabled=!original;if(restoreBtn)restoreBtn.disabled=!original;if(progress)progress.hidden=true;}
  });
