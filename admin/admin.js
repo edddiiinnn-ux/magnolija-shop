@@ -602,10 +602,11 @@ function csv(rows){
    if(token){
     const verify=await fetch("/api/admin/account",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
     if(verify.ok){
-     showApp();
-     await loadAll();
-     return;
-    }
+      showApp();
+      try{await loadAll();}
+      catch(error){showStatus("Sesija je aktivna, ali podaci nisu učitani: "+(error.message||error),true);}
+      return;
+     }
     sessionStorage.removeItem("magnolija-admin-token");
    }
    showLogin();
@@ -627,9 +628,15 @@ function csv(rows){
    if(!response.ok)throw new Error(data.error||"Prijava nije uspjela ("+response.status+").");
    if(!data.token)throw new Error("Server nije izdao sigurnosnu sesiju.");
    sessionStorage.setItem("magnolija-admin-token",data.token);
-   showApp();
-   setMessage(loginMessage,"Prijava je uspješna.");
-   await loadAll();
+    showApp();
+    setMessage(loginMessage,"Prijava je uspješna.");
+    try{
+     await loadAll();
+    }catch(loadError){
+     // Uspješna prijava ostaje važeća i ako učitavanje podataka zakaže.
+     showApp();
+     showStatus("Prijava je uspješna, ali podaci nisu potpuno učitani: "+(loadError.message||loadError),true);
+    }
   }catch(error){
    sessionStorage.removeItem("magnolija-admin-token");
    showLogin();
