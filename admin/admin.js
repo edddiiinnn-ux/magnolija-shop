@@ -1116,7 +1116,7 @@ $("editVisualProduct")?.addEventListener("click",()=>{
    // Natural tabletop contact shadow, then soft cutout shadow.
    ctx.save();ctx.globalAlpha=.18+(state.shadow/100)*.18;ctx.fillStyle="#554238";
    ctx.filter="blur("+(12+state.shadow*.42)+"px)";
-   ctx.beginPath();ctx.ellipse(w/2+state.x*w/100,tableY=1085,Math.max(95,dw*.31),Math.max(18,dw*.055),0,0,Math.PI*2);ctx.fill();ctx.restore();
+   ctx.beginPath();ctx.ellipse(w/2+state.x*w/100,1085,Math.max(95,dw*.31),Math.max(18,dw*.055),0,0,Math.PI*2);ctx.fill();ctx.restore();
    ctx.save();
    if(state.cutout&&state.shadow>0){ctx.shadowColor="rgba(58,43,34,"+(state.shadow/100*.34)+")";ctx.shadowBlur=10+state.shadow*.42;ctx.shadowOffsetY=12;}
    ctx.drawImage(subject,dx,dy,dw,dh);ctx.restore();
