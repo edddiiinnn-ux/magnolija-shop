@@ -1855,8 +1855,8 @@ header.header .header-actions #showWishlist:hover{
 
 /* Final spacing and logo refinement — December 2026 */
 #dostava{margin-bottom:0!important}
-.header .brand img{width:68px;height:68px}
-@media(max-width:600px){.header .brand img{width:54px;height:54px}#dostava{margin-bottom:0!important}}
+.header .brand img{width:76px;height:76px}
+@media(max-width:600px){.header .brand img{width:62px;height:62px}#dostava{margin-bottom:0!important}}
 
 
 /* 04-12-2026: enforce zero spacing after the delivery strip */
