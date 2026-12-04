@@ -552,7 +552,7 @@ async function submitOrder(){
  if(!name||!address||!city||!phone){alert(tr("requiredFieldsAlert","Molimo unesite ime i prezime, ulicu i broj, grad dostave i broj telefona."));return;}
  const emailInput=byId("customerEmail");
  if(emailInput?.value.trim()&&!emailInput.checkValidity()){emailInput.focus();emailInput.reportValidity();alert("Provjerite format e-mail adrese ili ostavite polje prazno.");return;}
- if(phone.replace(/\\D/g,"").length<6){byId("customerPhone").focus();alert(tr("phoneValidation","Unesite ispravan broj telefona."));return;}
+ if(phone.replace(/\D/g,"").length<6){byId("customerPhone").focus();alert(tr("phoneValidation","Unesite ispravan broj telefona."));return;}
  if(commerce.deliveryEnabled!==false&&(!byId("deliveryDate").value||!byId("deliverySlot").value)){alert(tr("chooseDate","Odaberite datum i termin dostave."));return;}
  const paymentMethod=document.querySelector('input[name="paymentMethod"]:checked')?.value||"Pouzećem";
  if(paymentMethod!=="Pouzećem"){alert("Online kartično plaćanje još nije aktivirano. Molimo odaberite plaćanje pouzećem.");return;}
