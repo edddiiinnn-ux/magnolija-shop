@@ -23,7 +23,7 @@
 <link rel="preload" as="image" href="/uploads/magnolija-hero.webp.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=20261205-dialog-scroll-5">
+<link rel="stylesheet" href="/style.css?v=20261205-cart-overlay-6">
 <style id="magnolija-header-logo-override">
 header.header{height:112px!important;min-height:112px!important}
 header.header .brand img{width:96px!important;height:96px!important;min-width:96px!important;min-height:96px!important;max-width:none!important;object-fit:contain!important}
@@ -129,7 +129,7 @@ header.header .brand img{width:96px!important;height:96px!important;min-width:96
   <div class="consent-actions"><button type="button" id="consentReject">Samo neophodno</button><button type="button" id="consentAccept">Prihvati analitiku</button></div>
 </aside>
 <div class="overlay" id="overlay"></div>
-<dialog class="cart-panel" id="cartPanel" aria-label="Korpa">
+<div class="cart-panel" id="cartPanel" role="dialog" aria-modal="true" aria-label="Korpa" hidden>
   <div class="cart-scroll-content">
   <div class="cart-head"><h2 id="cartTitle">Vaša korpa</h2><button id="closeCart" class="close">×</button></div>
   <div id="cartItems" class="cart-items"><p class="empty">Vaša korpa je trenutno prazna.</p></div>
@@ -152,9 +152,9 @@ header.header .brand img{width:96px!important;height:96px!important;min-width:96
     <p class="checkout-privacy-note"><span aria-hidden="true">◆</span> Vaše podatke koristimo za obradu narudžbe i dogovor dostave. Kupovinu možete završiti bez kreiranja korisničkog računa.</p><section class="checkout-order-summary" aria-live="polite"><div class="checkout-order-summary-head"><strong>Pregled vaše narudžbe</strong><span>Pregled se automatski ažurira</span></div><div id="checkoutSummaryItems" class="checkout-summary-items"></div><div class="checkout-summary-totals"><div><span>Ukupno proizvodi</span><b id="checkoutSummarySubtotal">0 KM</b></div><div id="checkoutSummaryDiscountRow" hidden><span>Promotivni popust</span><b id="checkoutSummaryDiscount"></b></div><div><span>Dostava</span><b id="checkoutSummaryShipping">0 KM</b></div><div class="checkout-summary-grand"><strong>Ukupno za plaćanje</strong><strong id="checkoutSummaryTotal">0 KM</strong></div></div><div class="checkout-trust-list"><p><span>✓</span> Pažljivo pripremamo svaki aranžman</p><p><span>✓</span> Dostava i termin potvrđuju se s vama</p><p><span>✓</span> Plaćate pouzećem pri preuzimanju</p><a href="https://wa.me/38762149150" target="_blank" rel="noopener">Trebate pomoć? Pišite nam na WhatsApp ↗</a></div></section></div>
   </div>
   </div>
-</dialog>
+</div>
 <dialog class="order-confirmation" id="orderConfirmation" aria-labelledby="orderConfirmationTitle"><div class="order-confirmation-inner"><span class="confirmation-mark" aria-hidden="true">✓</span><p class="eyebrow">CVJEĆARA MAGNOLIJA</p><h2 id="orderConfirmationTitle">Hvala na narudžbi!</h2><p id="orderConfirmationText">Vaša narudžba je evidentirana.</p><strong id="orderConfirmationNumber"></strong><p id="orderConfirmationTotal"></p><p class="confirmation-next-step">Narudžba je evidentirana u našem sistemu. Naš tim će vas kontaktirati radi potvrde i dogovora oko dostave.</p><button class="checkout-back confirmation-close" id="orderConfirmationClose" type="button">Zatvori</button></div></dialog>
 <form name="narudzbe" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="hidden" name="form-name" value="narudzbe"><input name="bot-field"><input name="ime"><input name="telefon"><input name="adresa"><input name="proizvodi"><input name="iznos-proizvoda"><input name="dostava"><input name="ukupno"><input name="nacin-placanja"><input name="posveta"></form>
 <script src="/preferences.js?v=1"></script>
-<script src="/app.js?v=20261205-dialog-scroll-5"></script>
+<script src="/app.js?v=20261205-cart-overlay-6"></script>
 </body></html>
