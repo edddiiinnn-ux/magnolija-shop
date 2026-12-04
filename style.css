@@ -485,12 +485,12 @@ html,body{max-width:100%;overflow-x:hidden}
 
 
 /* Native dialog puts the cart in the browser top layer above sticky navigation. */
-dialog#cartPanel.cart-panel{position:fixed!important;inset:0 0 0 auto!important;margin:0!important;width:min(460px,100%)!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;border:0!important;border-radius:0!important;padding:24px!important;overflow:auto!important;background:#fbf8f4!important;color:#292622!important;transform:translateX(105%);z-index:auto!important}
-dialog#cartPanel.cart-panel[open]{display:block}
-dialog#cartPanel.cart-panel.open{transform:translateX(0)}
-dialog#cartPanel.cart-panel::backdrop{background:rgba(0,0,0,.52)}
+#cartPanel.cart-panel{position:fixed!important;inset:0 0 0 auto!important;margin:0!important;width:min(460px,100%)!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;border:0!important;border-radius:0!important;padding:24px!important;overflow:auto!important;background:#fbf8f4!important;color:#292622!important;transform:translateX(105%);z-index:auto!important}
+#cartPanel.cart-panel[open]{display:block}
+#cartPanel.cart-panel.open{transform:translateX(0)}
+#cartPanel.cart-panel::backdrop{background:rgba(0,0,0,.52)}
 body.cart-is-open{overflow:hidden}
-@media(max-width:600px){dialog#cartPanel.cart-panel{padding:22px 17px 28px!important}}
+@media(max-width:600px){#cartPanel.cart-panel{padding:22px 17px 28px!important}}
 
 
 .availability-pill{display:inline-block;margin:0 0 8px;padding:5px 8px;background:#f3ece5;color:#7c6256;font-size:9px;letter-spacing:.04em}.availability-pill.is-unavailable{background:#f7e9e6;color:#985d54}.availability-pill.is-made-to-order{background:#edf0e9;color:#52694f}.add:disabled{opacity:.5;cursor:not-allowed}
@@ -537,7 +537,7 @@ body.cart-is-open{overflow:hidden}
 
 
 /* Full-window checkout for a clearer, spacious ordering experience */
-dialog#cartPanel.cart-panel.checkout-fullscreen{inset:0!important;width:100vw!important;max-width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;padding:28px clamp(20px,5vw,76px)!important;overflow-y:auto!important;transform:none!important;background:#fbf8f4!important}
+#cartPanel.cart-panel.checkout-fullscreen{inset:0!important;width:100vw!important;max-width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;padding:28px clamp(20px,5vw,76px)!important;overflow-y:auto!important;transform:none!important;background:#fbf8f4!important}
 .checkout-fullscreen .cart-head{max-width:1160px;margin:0 auto 18px;padding-bottom:18px;position:sticky;top:-28px;z-index:2;background:#fbf8f4}
 .checkout-fullscreen .cart-head h2{font-size:30px}
 .checkout-fullscreen .cart-items{display:none}
@@ -557,7 +557,7 @@ dialog#cartPanel.cart-panel.checkout-fullscreen{inset:0!important;width:100vw!im
 .checkout-fullscreen .gift-fields>strong,.checkout-fullscreen .gift-fields>label:last-child{grid-column:1/-1}
 .checkout-fullscreen .payment-choice{padding:20px;font-size:14px}
 .checkout-fullscreen .send-order{width:100%;justify-content:center;padding:18px;font-size:14px}
-@media(max-width:760px){dialog#cartPanel.cart-panel.checkout-fullscreen{padding:18px 16px 30px!important}.checkout-fullscreen .cart-head{top:-18px}.checkout-fullscreen .checkout{display:block}.checkout-fullscreen .checkout>.total-line,.checkout-fullscreen .checkout-next,.checkout-fullscreen .currency-display-note{display:none}.checkout-fullscreen .checkout-details:not([hidden]){display:block}.checkout-fullscreen .checkout-details>label{display:block;margin:14px 0}.checkout-fullscreen .delivery-fields,.checkout-fullscreen .gift-fields{display:block}.checkout-fullscreen .checkout-step-heading h3{font-size:25px}}
+@media(max-width:760px){#cartPanel.cart-panel.checkout-fullscreen{padding:18px 16px 30px!important}.checkout-fullscreen .cart-head{top:-18px}.checkout-fullscreen .checkout{display:block}.checkout-fullscreen .checkout>.total-line,.checkout-fullscreen .checkout-next,.checkout-fullscreen .currency-display-note{display:none}.checkout-fullscreen .checkout-details:not([hidden]){display:block}.checkout-fullscreen .checkout-details>label{display:block;margin:14px 0}.checkout-fullscreen .delivery-fields,.checkout-fullscreen .gift-fields{display:block}.checkout-fullscreen .checkout-step-heading h3{font-size:25px}}
 
 
 /* Live order summary inside checkout */
@@ -586,11 +586,11 @@ dialog#cartPanel.cart-panel.checkout-fullscreen{inset:0!important;width:100vw!im
 .cart-coupon-box .coupon-entry{margin:0;padding:0;border:0;background:transparent}
 .cart-coupon-box .coupon-entry label{margin:0!important}
 .cart-coupon-box .coupon-entry input{min-width:0}
-dialog#cartPanel.cart-panel.checkout-fullscreen>.cart-coupon-box{display:none}
+#cartPanel.cart-panel.checkout-fullscreen>.cart-coupon-box{display:none}
 
 
 /* Magnolija checkout refinement — editorial, calm and conversion-focused */
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   grid-template-columns:minmax(0,1fr) minmax(310px,380px);
   grid-auto-flow:row;
   column-gap:clamp(28px,4vw,58px);
@@ -600,7 +600,7 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   margin:0 auto;
   padding:26px 0 44px;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{
+#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{
   grid-column:2!important;
   grid-row:1 / span 30;
   position:sticky;
@@ -612,18 +612,18 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{
   border:1px solid #e8dfd6;
   box-shadow:0 12px 36px rgba(54,43,34,.055);
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-back,
-dialog#cartPanel.cart-panel.checkout-fullscreen .payment-choice,
-dialog#cartPanel.cart-panel.checkout-fullscreen .delivery-schedule,
-dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields,
-dialog#cartPanel.cart-panel.checkout-fullscreen .send-order,
-dialog#cartPanel.cart-panel.checkout-fullscreen .order-status,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-note,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{
+#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-back,
+#cartPanel.cart-panel.checkout-fullscreen .payment-choice,
+#cartPanel.cart-panel.checkout-fullscreen .delivery-schedule,
+#cartPanel.cart-panel.checkout-fullscreen .gift-fields,
+#cartPanel.cart-panel.checkout-fullscreen .send-order,
+#cartPanel.cart-panel.checkout-fullscreen .order-status,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-note,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{
   grid-column:1!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading{margin:0 0 2px}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading{margin:0 0 2px}
 .checkout-progress{display:flex;align-items:center;gap:11px;margin:0 0 22px;max-width:520px}
 .checkout-progress>i{height:1px;flex:1;background:#ded4ca}
 .checkout-progress-step{display:flex;align-items:center;gap:8px;color:#9a9087;font-size:10px;white-space:nowrap}
@@ -631,69 +631,69 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading{margin:0 
 .checkout-progress-step.is-complete,.checkout-progress-step.is-active{color:#29392e}
 .checkout-progress-step.is-complete>b{background:#29392e;border-color:#29392e;color:#fff}
 .checkout-progress-step.is-active>b{border:1px solid #a8797e;background:#f4e9e8;color:#744f54}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading h3{font-size:clamp(25px,2.5vw,34px);line-height:1.2;max-width:620px;margin:0 0 9px}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading p{font-size:12px;line-height:1.7;max-width:600px}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-back{justify-self:start;margin:0 0 2px}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary-head{display:flex;flex-direction:column;gap:5px;padding-bottom:15px;border-bottom:1px solid #eee7e0}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary-head strong{font:600 20px "Playfair Display",serif;color:#29392e}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary-head span{font-size:10px;color:#92877e}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-items{padding:9px 0}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-item{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #f0ebe6;font-size:11px;line-height:1.5}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-item>span{min-width:0}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-item b{white-space:nowrap;font-size:11px}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-totals{padding-top:8px}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-totals>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;color:#756b62;font-size:11px}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-grand{margin-top:7px;padding:15px 0 2px!important;border-top:1px solid #e8dfd6;color:#29392e!important;font-size:14px!important}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-grand strong:last-child{font-size:19px}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading h3{font-size:clamp(25px,2.5vw,34px);line-height:1.2;max-width:620px;margin:0 0 9px}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading p{font-size:12px;line-height:1.7;max-width:600px}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-back{justify-self:start;margin:0 0 2px}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary-head{display:flex;flex-direction:column;gap:5px;padding-bottom:15px;border-bottom:1px solid #eee7e0}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary-head strong{font:600 20px "Playfair Display",serif;color:#29392e}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary-head span{font-size:10px;color:#92877e}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-items{padding:9px 0}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-item{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #f0ebe6;font-size:11px;line-height:1.5}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-item>span{min-width:0}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-item b{white-space:nowrap;font-size:11px}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-totals{padding-top:8px}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-totals>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;color:#756b62;font-size:11px}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-grand{margin-top:7px;padding:15px 0 2px!important;border-top:1px solid #e8dfd6;color:#29392e!important;font-size:14px!important}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-summary-grand strong:last-child{font-size:19px}
 .checkout-trust-list{margin-top:18px;padding-top:15px;border-top:1px solid #eee7e0}
 .checkout-trust-list p{display:flex;gap:9px;align-items:flex-start;margin:9px 0;color:#756b62;font-size:10px;line-height:1.5}
 .checkout-trust-list p span{color:#71806a;font-weight:700}
 .checkout-trust-list a{display:inline-block;margin-top:8px;color:#76585a;font-size:10px;text-decoration:underline;text-underline-offset:3px}
-dialog#cartPanel.cart-panel.checkout-fullscreen .payment-choice{padding:18px;background:#f5f0eb;border:1px solid #e8ded4}
-dialog#cartPanel.cart-panel.checkout-fullscreen .payment-choice>span{display:block;margin-bottom:10px;font-weight:700;color:#29392e}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{margin:0;font-size:11px;color:#5f574f}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label>span{font-weight:600;color:#50483f}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details input:not([type=radio]),
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details textarea,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details select{min-height:46px;border:1px solid #ded5cc;border-radius:3px;background:#fff;padding:12px 13px;font:12px "DM Sans",sans-serif;transition:border-color .18s,box-shadow .18s}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details input:focus,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details textarea:focus,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details select:focus{outline:0;border-color:#a8797e;box-shadow:0 0 0 3px rgba(168,121,126,.12)}
-dialog#cartPanel.cart-panel.checkout-fullscreen .delivery-schedule,
-dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields{padding:18px;background:#f7f3ef;border:1px solid #eee6df}
-dialog#cartPanel.cart-panel.checkout-fullscreen .delivery-schedule>strong,
-dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields>strong{display:block;margin-bottom:12px;font:600 18px "Playfair Display",serif;color:#29392e}
-dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields{grid-template-columns:1fr 1fr;gap:8px 16px}
-dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields>strong,
-dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields>label:last-child{grid-column:1/-1}
-dialog#cartPanel.cart-panel.checkout-fullscreen .send-order{width:100%;min-height:54px;justify-content:center;background:#29392e;font-size:13px;letter-spacing:.02em;box-shadow:0 7px 18px rgba(41,57,46,.13)}
-dialog#cartPanel.cart-panel.checkout-fullscreen .send-order:hover{background:#354a3b}
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-note{display:block;padding:12px 14px;background:#f5f0eb;color:#766c62;font-size:10px;line-height:1.7}
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head{max-width:1180px;margin:0 auto 4px;padding:15px 0 17px;top:-28px;border-bottom:1px solid #e9e1d8}
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head h2{font-size:27px}
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head .close{width:38px;height:38px;border:1px solid #e3d9d0;border-radius:50%;font-size:24px}
+#cartPanel.cart-panel.checkout-fullscreen .payment-choice{padding:18px;background:#f5f0eb;border:1px solid #e8ded4}
+#cartPanel.cart-panel.checkout-fullscreen .payment-choice>span{display:block;margin-bottom:10px;font-weight:700;color:#29392e}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{margin:0;font-size:11px;color:#5f574f}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label>span{font-weight:600;color:#50483f}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details input:not([type=radio]),
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details textarea,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details select{min-height:46px;border:1px solid #ded5cc;border-radius:3px;background:#fff;padding:12px 13px;font:12px "DM Sans",sans-serif;transition:border-color .18s,box-shadow .18s}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details input:focus,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details textarea:focus,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details select:focus{outline:0;border-color:#a8797e;box-shadow:0 0 0 3px rgba(168,121,126,.12)}
+#cartPanel.cart-panel.checkout-fullscreen .delivery-schedule,
+#cartPanel.cart-panel.checkout-fullscreen .gift-fields{padding:18px;background:#f7f3ef;border:1px solid #eee6df}
+#cartPanel.cart-panel.checkout-fullscreen .delivery-schedule>strong,
+#cartPanel.cart-panel.checkout-fullscreen .gift-fields>strong{display:block;margin-bottom:12px;font:600 18px "Playfair Display",serif;color:#29392e}
+#cartPanel.cart-panel.checkout-fullscreen .gift-fields{grid-template-columns:1fr 1fr;gap:8px 16px}
+#cartPanel.cart-panel.checkout-fullscreen .gift-fields>strong,
+#cartPanel.cart-panel.checkout-fullscreen .gift-fields>label:last-child{grid-column:1/-1}
+#cartPanel.cart-panel.checkout-fullscreen .send-order{width:100%;min-height:54px;justify-content:center;background:#29392e;font-size:13px;letter-spacing:.02em;box-shadow:0 7px 18px rgba(41,57,46,.13)}
+#cartPanel.cart-panel.checkout-fullscreen .send-order:hover{background:#354a3b}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-note{display:block;padding:12px 14px;background:#f5f0eb;color:#766c62;font-size:10px;line-height:1.7}
+#cartPanel.cart-panel.checkout-fullscreen .cart-head{max-width:1180px;margin:0 auto 4px;padding:15px 0 17px;top:-28px;border-bottom:1px solid #e9e1d8}
+#cartPanel.cart-panel.checkout-fullscreen .cart-head h2{font-size:27px}
+#cartPanel.cart-panel.checkout-fullscreen .cart-head .close{width:38px;height:38px;border:1px solid #e3d9d0;border-radius:50%;font-size:24px}
 @media(max-width:900px){
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{grid-column:1!important;grid-row:auto;position:relative;top:auto;order:0}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading{grid-column:1!important;order:-1}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-back,
-  dialog#cartPanel.cart-panel.checkout-fullscreen .payment-choice,
-  dialog#cartPanel.cart-panel.checkout-fullscreen .delivery-schedule,
-  dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields,
-  dialog#cartPanel.cart-panel.checkout-fullscreen .send-order,
-  dialog#cartPanel.cart-panel.checkout-fullscreen .order-status,
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-note,
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{grid-column:1!important}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{margin:0}
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{grid-column:1!important;grid-row:auto;position:relative;top:auto;order:0}
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading{grid-column:1!important;order:-1}
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-back,
+  #cartPanel.cart-panel.checkout-fullscreen .payment-choice,
+  #cartPanel.cart-panel.checkout-fullscreen .delivery-schedule,
+  #cartPanel.cart-panel.checkout-fullscreen .gift-fields,
+  #cartPanel.cart-panel.checkout-fullscreen .send-order,
+  #cartPanel.cart-panel.checkout-fullscreen .order-status,
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-note,
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{grid-column:1!important}
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{margin:0}
 }
 @media(max-width:600px){
   .checkout-progress{gap:6px;margin-bottom:17px}
   .checkout-progress-step{gap:5px;font-size:9px}
   .checkout-progress-step>b{width:22px;height:22px}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{padding:16px}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading h3{font-size:25px}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields{display:block}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields>label{margin:12px 0}
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{padding:16px}
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-step-heading h3{font-size:25px}
+  #cartPanel.cart-panel.checkout-fullscreen .gift-fields{display:block}
+  #cartPanel.cart-panel.checkout-fullscreen .gift-fields>label{margin:12px 0}
 }
 
 
@@ -887,7 +887,7 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head .close{width:38px;hei
 
 
 /* Cart scroll repair: keep the drawer scrollable in cart and checkout modes */
-dialog#cartPanel.cart-panel:not(.checkout-fullscreen){
+#cartPanel.cart-panel:not(.checkout-fullscreen){
   display:block!important;
   height:100vh!important;
   height:100dvh!important;
@@ -899,7 +899,7 @@ dialog#cartPanel.cart-panel:not(.checkout-fullscreen){
   overscroll-behavior-y:contain!important;
   touch-action:pan-y!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   min-height:0!important;
   max-height:100%!important;
   overflow-x:hidden!important;
@@ -910,7 +910,7 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   align-content:start!important;
 }
 @media(max-width:760px){
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
     height:100%!important;
     max-height:100%!important;
     padding-bottom:calc(48px + env(safe-area-inset-bottom))!important;
@@ -920,7 +920,7 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
 
 
 /* Final cart layout: one scroll container, no sticky/fixed inner elements */
-dialog#cartPanel.cart-panel{
+#cartPanel.cart-panel{
   position:fixed!important;
   inset:0 0 0 auto!important;
   margin:0!important;
@@ -939,16 +939,16 @@ dialog#cartPanel.cart-panel{
   transform:translateX(105%);
   background:#fbf8f4!important;
 }
-dialog#cartPanel.cart-panel[open]{display:block!important}
-dialog#cartPanel.cart-panel.open{transform:translateX(0)!important}
-dialog#cartPanel.cart-panel .cart-head{
+#cartPanel.cart-panel[open]{display:block!important}
+#cartPanel.cart-panel.open{transform:translateX(0)!important}
+#cartPanel.cart-panel .cart-head{
   position:static!important;
   inset:auto!important;
   z-index:auto!important;
   margin:0!important;
   background:transparent!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen{
+#cartPanel.cart-panel.checkout-fullscreen{
   inset:0!important;
   width:100vw!important;
   max-width:100vw!important;
@@ -961,7 +961,7 @@ dialog#cartPanel.cart-panel.checkout-fullscreen{
   overflow-y:auto!important;
   transform:none!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head{
+#cartPanel.cart-panel.checkout-fullscreen .cart-head{
   position:static!important;
   top:auto!important;
   margin:0 auto 18px!important;
@@ -969,7 +969,7 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head{
   max-width:1160px!important;
   background:transparent!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout{
+#cartPanel.cart-panel.checkout-fullscreen .checkout{
   display:block!important;
   width:100%!important;
   max-width:1160px!important;
@@ -980,7 +980,7 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout{
   padding:0 0 36px!important;
   overflow:visible!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   display:grid!important;
   position:static!important;
   inset:auto!important;
@@ -996,44 +996,44 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   overflow:visible!important;
   background:transparent!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>*{
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>*{
   min-width:0!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.checkout-order-summary,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.checkout-step-heading,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.checkout-back,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.payment-choice,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.delivery-schedule,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.gift-fields,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.send-order,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.order-status,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.checkout-note,
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.checkout-privacy-note{
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.checkout-order-summary,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.checkout-step-heading,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.checkout-back,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.payment-choice,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.delivery-schedule,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.gift-fields,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.send-order,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.order-status,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.checkout-note,
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details>.checkout-privacy-note{
   grid-column:1/-1!important;
 }
 @media(max-width:760px){
-  dialog#cartPanel.cart-panel{padding:18px 16px 36px!important}
-  dialog#cartPanel.cart-panel.checkout-fullscreen{padding:14px 16px 42px!important}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+  #cartPanel.cart-panel{padding:18px 16px 36px!important}
+  #cartPanel.cart-panel.checkout-fullscreen{padding:14px 16px 42px!important}
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
     display:block!important;
     padding:14px 0 42px!important;
   }
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>*{
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-details>*{
     margin-top:14px!important;
     margin-bottom:14px!important;
   }
-  dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{
     display:block!important;
   }
-  dialog#cartPanel.cart-panel.checkout-fullscreen .delivery-fields,
-  dialog#cartPanel.cart-panel.checkout-fullscreen .gift-fields{
+  #cartPanel.cart-panel.checkout-fullscreen .delivery-fields,
+  #cartPanel.cart-panel.checkout-fullscreen .gift-fields{
     display:block!important;
   }
 }
 
 
 /* Definitive fix: order summary must scroll with the checkout form */
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden])>.checkout-order-summary{
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden])>.checkout-order-summary{
   position:static!important;
   top:auto!important;
   right:auto!important;
@@ -1048,18 +1048,18 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden])>
 
 
 /* Checkout uses the dialog as its ONLY scroll container. */
-dialog#cartPanel.cart-panel.checkout-fullscreen{
+#cartPanel.cart-panel.checkout-fullscreen{
   overflow-x:hidden!important;
   overflow-y:auto!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   height:auto!important;
   min-height:0!important;
   max-height:none!important;
   overflow:visible!important;
   position:static!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden])>.checkout-order-summary{
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden])>.checkout-order-summary{
   position:static!important;
   inset:auto!important;
   top:auto!important;
@@ -1965,7 +1965,7 @@ header.header > a.brand > img{width:88px!important;height:88px!important;max-wid
 
 /* Mobile checkout scroll fix: keep the full order form reachable inside the dialog */
 @media(max-width:760px){
-  dialog#cartPanel.cart-panel.checkout-fullscreen{
+  #cartPanel.cart-panel.checkout-fullscreen{
     position:fixed!important;
     inset:0!important;
     width:100vw!important;
@@ -1994,7 +1994,7 @@ header.header > a.brand > img{width:88px!important;height:88px!important;max-wid
 
 
 /* Cross-device checkout scrolling: desktop and mobile use the dialog as the only scroll container */
-dialog#cartPanel.cart-panel.checkout-fullscreen{
+#cartPanel.cart-panel.checkout-fullscreen{
   display:block!important;
   position:fixed!important;
   inset:0!important;
@@ -2012,22 +2012,22 @@ dialog#cartPanel.cart-panel.checkout-fullscreen{
   touch-action:pan-y!important;
   padding-bottom:64px!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen>.cart-head,
-dialog#cartPanel.cart-panel.checkout-fullscreen>.checkout{
+#cartPanel.cart-panel.checkout-fullscreen>.cart-head,
+#cartPanel.cart-panel.checkout-fullscreen>.checkout{
   position:static!important;
   height:auto!important;
   min-height:max-content!important;
   max-height:none!important;
   overflow:visible!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   height:auto!important;
   min-height:max-content!important;
   max-height:none!important;
   overflow:visible!important;
   padding-bottom:64px!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{
+#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{
   position:static!important;
   top:auto!important;
   grid-row:auto!important;
@@ -2035,11 +2035,11 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{
 
 
 /* Magnolija checkout: dedicated inner scroll surface (independent of native dialog scrolling) */
-dialog#cartPanel.cart-panel{
+#cartPanel.cart-panel{
   padding:0!important;
   overflow:hidden!important;
 }
-dialog#cartPanel.cart-panel .cart-scroll-content{
+#cartPanel.cart-panel .cart-scroll-content{
   display:block!important;
   width:100%!important;
   height:100%!important;
@@ -2052,11 +2052,11 @@ dialog#cartPanel.cart-panel .cart-scroll-content{
   touch-action:pan-y!important;
   padding:24px 24px 40px!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen{
+#cartPanel.cart-panel.checkout-fullscreen{
   padding:0!important;
   overflow:hidden!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
+#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
   width:100%!important;
   height:100%!important;
   min-height:100%!important;
@@ -2068,25 +2068,25 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
   touch-action:pan-y!important;
   padding:28px clamp(20px,5vw,76px) 72px!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout{
+#cartPanel.cart-panel.checkout-fullscreen .checkout{
   min-height:max-content!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   height:auto!important;
   min-height:max-content!important;
   max-height:none!important;
   overflow:visible!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-coupon-box{display:none!important}
+#cartPanel.cart-panel.checkout-fullscreen .cart-coupon-box{display:none!important}
 @media(max-width:760px){
-  dialog#cartPanel.cart-panel .cart-scroll-content{padding:22px 17px 36px!important}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{padding:14px 16px calc(56px + env(safe-area-inset-bottom))!important}
+  #cartPanel.cart-panel .cart-scroll-content{padding:22px 17px 36px!important}
+  #cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{padding:14px 16px calc(56px + env(safe-area-inset-bottom))!important}
 }
 
 
 /* Checkout scroll: pin a definite scroll viewport inside the native dialog.
    This avoids percentage-height resolution and dialog overflow conflicts. */
-dialog#cartPanel.cart-panel{
+#cartPanel.cart-panel{
   position:fixed!important;
   inset:0 0 0 auto!important;
   height:100vh!important;
@@ -2095,7 +2095,7 @@ dialog#cartPanel.cart-panel{
   padding:0!important;
   overflow:hidden!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen{
+#cartPanel.cart-panel.checkout-fullscreen{
   inset:0!important;
   width:100vw!important;
   max-width:100vw!important;
@@ -2105,7 +2105,7 @@ dialog#cartPanel.cart-panel.checkout-fullscreen{
   overflow:hidden!important;
   transform:none!important;
 }
-dialog#cartPanel.cart-panel .cart-scroll-content{
+#cartPanel.cart-panel .cart-scroll-content{
   position:absolute!important;
   inset:0!important;
   display:block!important;
@@ -2120,23 +2120,23 @@ dialog#cartPanel.cart-panel .cart-scroll-content{
   touch-action:pan-y!important;
   padding:22px 22px 48px!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
+#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
   padding:22px clamp(20px,5vw,76px) 80px!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout{
+#cartPanel.cart-panel.checkout-fullscreen .checkout{
   min-height:max-content!important;
   height:auto!important;
   overflow:visible!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   min-height:max-content!important;
   height:auto!important;
   max-height:none!important;
   overflow:visible!important;
 }
 @media(max-width:760px){
-  dialog#cartPanel.cart-panel .cart-scroll-content{padding:18px 16px 48px!important}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
+  #cartPanel.cart-panel .cart-scroll-content{padding:18px 16px 48px!important}
+  #cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
     padding:14px 16px calc(64px + env(safe-area-inset-bottom))!important;
   }
 }
@@ -2144,7 +2144,7 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
 
 /* FINAL CHECKOUT FIX: the native dialog itself is the only scroll container.
    Keep the wrapper in normal document flow; never trap scrolling in a nested layer. */
-dialog#cartPanel.cart-panel{
+#cartPanel.cart-panel{
   position:fixed!important;
   inset:0 0 0 auto!important;
   margin:0!important;
@@ -2164,8 +2164,8 @@ dialog#cartPanel.cart-panel{
   transform:translateX(105%);
   background:#fbf8f4!important;
 }
-dialog#cartPanel.cart-panel.open{transform:translateX(0)!important}
-dialog#cartPanel.cart-panel.checkout-fullscreen{
+#cartPanel.cart-panel.open{transform:translateX(0)!important}
+#cartPanel.cart-panel.checkout-fullscreen{
   inset:0!important;
   width:100vw!important;
   max-width:100vw!important;
@@ -2178,7 +2178,7 @@ dialog#cartPanel.cart-panel.checkout-fullscreen{
   overflow-y:auto!important;
   transform:none!important;
 }
-dialog#cartPanel.cart-panel .cart-scroll-content{
+#cartPanel.cart-panel .cart-scroll-content{
   position:static!important;
   inset:auto!important;
   display:block!important;
@@ -2190,20 +2190,20 @@ dialog#cartPanel.cart-panel .cart-scroll-content{
   padding:22px 22px 48px!important;
   touch-action:auto!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
+#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
   padding:0 0 48px!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head{
+#cartPanel.cart-panel.checkout-fullscreen .cart-head{
   position:static!important;
   top:auto!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout{
+#cartPanel.cart-panel.checkout-fullscreen .checkout{
   height:auto!important;
   min-height:0!important;
   max-height:none!important;
   overflow:visible!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   height:auto!important;
   min-height:0!important;
   max-height:none!important;
@@ -2211,15 +2211,15 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   position:static!important;
 }
 @media(max-width:760px){
-  dialog#cartPanel.cart-panel .cart-scroll-content{padding:18px 16px 48px!important}
-  dialog#cartPanel.cart-panel.checkout-fullscreen{padding:12px 16px calc(64px + env(safe-area-inset-bottom))!important}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{padding:0 0 42px!important}
+  #cartPanel.cart-panel .cart-scroll-content{padding:18px 16px 48px!important}
+  #cartPanel.cart-panel.checkout-fullscreen{padding:12px 16px calc(64px + env(safe-area-inset-bottom))!important}
+  #cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{padding:0 0 42px!important}
 }
 
 
 /* Magnolija checkout scroll — one authoritative scroll surface for all screens.
    The inner wrapper is the only scroll container; JS uses this same element. */
-dialog#cartPanel.cart-panel{
+#cartPanel.cart-panel{
   position:fixed!important;
   inset:0 0 0 auto!important;
   width:min(460px,100vw)!important;
@@ -2234,7 +2234,7 @@ dialog#cartPanel.cart-panel{
   overscroll-behavior:none!important;
   background:#fbf8f4!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen{
+#cartPanel.cart-panel.checkout-fullscreen{
   inset:0!important;
   width:100vw!important;
   max-width:100vw!important;
@@ -2245,8 +2245,8 @@ dialog#cartPanel.cart-panel.checkout-fullscreen{
   overflow:hidden!important;
   transform:none!important;
 }
-dialog#cartPanel.cart-panel .cart-scroll-content,
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
+#cartPanel.cart-panel .cart-scroll-content,
+#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
   position:absolute!important;
   inset:0!important;
   display:block!important;
@@ -2261,29 +2261,93 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
   touch-action:pan-y!important;
   padding:22px 22px 48px!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
+#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
   padding:14px clamp(16px,5vw,76px) calc(64px + env(safe-area-inset-bottom))!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-head{
+#cartPanel.cart-panel.checkout-fullscreen .cart-head{
   position:static!important;
   top:auto!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout{
+#cartPanel.cart-panel.checkout-fullscreen .checkout{
   height:auto!important;
   min-height:max-content!important;
   max-height:none!important;
   overflow:visible!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
   height:auto!important;
   min-height:max-content!important;
   max-height:none!important;
   overflow:visible!important;
 }
-dialog#cartPanel.cart-panel.checkout-fullscreen .cart-coupon-box{display:none!important}
+#cartPanel.cart-panel.checkout-fullscreen .cart-coupon-box{display:none!important}
 @media(max-width:760px){
-  dialog#cartPanel.cart-panel .cart-scroll-content{padding:18px 16px 48px!important}
-  dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
+  #cartPanel.cart-panel .cart-scroll-content{padding:18px 16px 48px!important}
+  #cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
     padding:12px 16px calc(72px + env(safe-area-inset-bottom))!important;
   }
+}
+
+
+/* Cross-browser cart overlay: use a regular element, not the native dialog top layer. */
+#cartPanel.cart-panel{
+  position:fixed!important;
+  inset:0 0 0 auto!important;
+  z-index:10000!important;
+  display:block!important;
+  width:min(460px,100vw)!important;
+  max-width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  background:#fbf8f4!important;
+  transform:translateX(105%);
+}
+#cartPanel.cart-panel[hidden]{display:none!important}
+#cartPanel.cart-panel.open{transform:translateX(0)!important}
+#cartPanel.cart-panel.checkout-fullscreen{
+  inset:0!important;
+  width:100vw!important;
+  max-width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  transform:none!important;
+  padding:14px clamp(16px,5vw,76px) calc(72px + env(safe-area-inset-bottom))!important;
+}
+#cartPanel.cart-panel .cart-scroll-content{
+  position:static!important;
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  padding:22px 22px 48px!important;
+}
+#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{padding:0 0 48px!important}
+#cartPanel.cart-panel.checkout-fullscreen .cart-head{position:static!important;top:auto!important}
+#cartPanel.cart-panel.checkout-fullscreen .checkout{
+  display:block!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+  display:grid!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;position:static!important;
+}
+#cartPanel.cart-panel.checkout-fullscreen .checkout-order-summary{position:static!important;top:auto!important;grid-row:auto!important}
+@media(max-width:900px){
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){display:block!important}
+}
+@media(max-width:760px){
+  #cartPanel.cart-panel .cart-scroll-content{padding:18px 16px 48px!important}
+  #cartPanel.cart-panel.checkout-fullscreen{padding:12px 16px calc(72px + env(safe-area-inset-bottom))!important}
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){display:block!important;padding-bottom:42px!important}
+  #cartPanel.cart-panel.checkout-fullscreen .checkout-details>label{display:block!important}
 }
