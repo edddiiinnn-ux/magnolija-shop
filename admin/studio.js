@@ -35,8 +35,8 @@ let original=null,previewImage=null,subject=null,logo=null,drag=null,modelPromis
   b.addColorStop(0,"rgba(255,255,239,.88)");b.addColorStop(1,"rgba(255,247,225,0)");
   ctx.fillStyle=b;ctx.beginPath();ctx.arc(x,y,r*2.8,0,Math.PI*2);ctx.fill();
  }
- ctx.fillStyle="rgba(255,255,255,.18)";ctx.beginPath();ctx.roundRect(275,90,650,850,320);ctx.fill();
- ctx.strokeStyle="rgba(255,255,255,.48)";ctx.lineWidth=12;ctx.beginPath();ctx.roundRect(275,90,650,850,320);ctx.stroke();
+ ctx.fillStyle="rgba(255,255,255,.18)";ctx.beginPath();ctx.moveTo(600,90);ctx.bezierCurveTo(420,90,275,230,275,410);ctx.lineTo(275,940);ctx.lineTo(925,940);ctx.lineTo(925,410);ctx.bezierCurveTo(925,230,780,90,600,90);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="rgba(255,255,255,.48)";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(600,90);ctx.bezierCurveTo(420,90,275,230,275,410);ctx.lineTo(275,940);ctx.lineTo(925,940);ctx.lineTo(925,410);ctx.bezierCurveTo(925,230,780,90,600,90);ctx.closePath();ctx.stroke();
  ctx.strokeStyle="rgba(117,91,69,.12)";ctx.lineWidth=3;ctx.strokeRect(92,110,1016,770);
  ctx.strokeStyle="rgba(255,255,255,.32)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(80,870);ctx.lineTo(1120,870);ctx.stroke();
  ctx.strokeStyle="rgba(99,112,87,.12)";ctx.lineWidth=9;ctx.lineCap="round";
@@ -62,7 +62,7 @@ let original=null,previewImage=null,subject=null,logo=null,drag=null,modelPromis
 }
 function drawBrand(){
  ctx.save();ctx.shadowColor="rgba(50,38,29,.13)";ctx.shadowBlur=13;ctx.shadowOffsetY=5;
- ctx.fillStyle="rgba(250,247,240,.62)";ctx.beginPath();ctx.roundRect(902,138,190,68,10);ctx.fill();
+ ctx.fillStyle="rgba(250,247,240,.62)";ctx.beginPath();ctx.rect(902,138,190,68);ctx.fill();
  ctx.shadowColor="transparent";ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1.5;ctx.stroke();
  if(logo){const maxW=146,maxH=48,scale=Math.min(maxW/logo.width,maxH/logo.height),w=logo.width*scale,hh=logo.height*scale;ctx.globalAlpha=.84;ctx.drawImage(logo,997-w/2,172-hh/2,w,hh);}
  else{ctx.fillStyle="#29392e";ctx.font="500 17px Georgia";ctx.textAlign="center";ctx.fillText("Cvjećara Magnolija",997,178);}
