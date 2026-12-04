@@ -1062,7 +1062,7 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  const canvas=$("studioCanvas"),fileInput=$("studioFile"),cameraInput=$("studioCamera");
  if(!canvas||!fileInput||!cameraInput)return;
  const ctx=canvas.getContext("2d");
- const state={image:null,file:null,focus:{x:.5,y:.46},blur:4,soft:65,busy:false};
+ const state={image:null,file:null,focus:{x:.5,y:.46},blur:4,soft:65,brightness:100,contrast:100,saturation:100,warmth:0,zoom:100,offsetX:0,offsetY:0,busy:false};
  const status=$("studioStatus"),save=$("studioSaveMedia"),create=$("studioCreateProduct");
  const setStatus=(message,error=false)=>{status.textContent=message;status.classList.toggle("error",error);};
  const rounded=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();};
@@ -1074,7 +1074,6 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  function draw(){
   const w=canvas.width,h=canvas.height;
   ctx.clearRect(0,0,w,h);
-  // Elegantna, neutralna pozadina koja ostavlja cvijeće u prvom planu.
   const bg=ctx.createLinearGradient(0,0,w,h);
   bg.addColorStop(0,"#f5eee7");bg.addColorStop(.52,"#e9ddd3");bg.addColorStop(1,"#d9c9bd");
   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
@@ -1083,33 +1082,39 @@ $("editVisualProduct")?.addEventListener("click",()=>{
   ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
   if(state.image){
    const iw=state.image.width,ih=state.image.height;
-   // Fotografija ispunjava pozadinu uz blago zamućenje, a jasna verzija ostaje u centru.
    const cover=Math.max(w/iw,h/ih),cw=iw*cover,ch=ih*cover;
-   const bgCanvas=document.createElement("canvas");bgCanvas.width=w;bgCanvas.height=h;
-   const bgCtx=bgCanvas.getContext("2d");
-   bgCtx.filter="blur(30px)";bgCtx.globalAlpha=.42;
-   bgCtx.drawImage(state.image,(w-cw)/2,(h-ch)/2,cw,ch);bgCtx.filter="none";bgCtx.globalAlpha=1;
-   ctx.save();ctx.globalAlpha=.42;ctx.drawImage(bgCanvas,0,0);ctx.restore();
-   const scale=Math.min(w/iw,h/ih)*.88,dw=iw*scale,dh=ih*scale,dx=(w-dw)/2,dy=(h-dh)/2;
-   ctx.save();
-   ctx.shadowColor="rgba(65,48,38,.20)";ctx.shadowBlur=42;ctx.shadowOffsetY=18;
-   ctx.drawImage(state.image,dx,dy,dw,dh);
-   ctx.restore();
-   // Diskretan blur oko fokusa, bez dodatnih natpisa ili ukrasnih elemenata.
+   ctx.save();ctx.filter="blur(34px)";ctx.globalAlpha=.36;
+   ctx.drawImage(state.image,(w-cw)/2,(h-ch)/2,cw,ch);ctx.restore();ctx.filter="none";
+   const fit=Math.min(w/iw,h/ih)*.88*(state.zoom/100),dw=iw*fit,dh=ih*fit;
+   const dx=(w-dw)/2+state.offsetX*w/100,dy=(h-dh)/2+state.offsetY*h/100;
+   const filter="brightness("+state.brightness+"%) contrast("+state.contrast+"%) saturate("+state.saturation+"%)";
+   // Base image, with the exact same adjustments used for export.
+   ctx.save();ctx.filter=filter;ctx.shadowColor="rgba(65,48,38,.18)";ctx.shadowBlur=34;ctx.shadowOffsetY=12;
+   ctx.drawImage(state.image,dx,dy,dw,dh);ctx.restore();ctx.filter="none";
+   // Soft blur overlay is masked around the selected focus point.
    if(state.blur>0){
     const blurred=document.createElement("canvas");blurred.width=w;blurred.height=h;
-    const bl=blurred.getContext("2d");bl.filter="blur("+state.blur+"px)";bl.drawImage(state.image,dx,dy,dw,dh);bl.filter="none";
+    const bl=blurred.getContext("2d");bl.filter=filter+" blur("+state.blur+"px)";
+    bl.drawImage(state.image,dx,dy,dw,dh);bl.filter="none";
     const mask=document.createElement("canvas");mask.width=w;mask.height=h;
     const mc=mask.getContext("2d");
-    const fx=state.focus.x*w,fy=state.focus.y*h,outer=Math.max(w,h)*.78,inner=outer*(state.soft/100)*.42;
+    const fx=state.focus.x*w,fy=state.focus.y*h;
+    const outer=Math.max(w,h)*.74,inner=outer*(state.soft/100)*.48;
     const grad=mc.createRadialGradient(fx,fy,inner,fx,fy,outer);
-    grad.addColorStop(0,"rgba(0,0,0,0)");grad.addColorStop(.48,"rgba(0,0,0,.12)");grad.addColorStop(1,"rgba(0,0,0,.34)");
+    grad.addColorStop(0,"rgba(0,0,0,0)");
+    grad.addColorStop(.38,"rgba(0,0,0,.10)");
+    grad.addColorStop(1,"rgba(0,0,0,.72)");
     mc.fillStyle=grad;mc.fillRect(0,0,w,h);
     bl.globalCompositeOperation="destination-in";bl.drawImage(mask,0,0);
     ctx.drawImage(blurred,0,0);
    }
+   if(state.warmth!==0){
+    ctx.save();ctx.globalCompositeOperation="soft-light";
+    ctx.fillStyle=state.warmth>0?"rgba(255,174,91,"+(Math.abs(state.warmth)/260)+")":"rgba(112,166,255,"+(Math.abs(state.warmth)/340)+")";
+    ctx.fillRect(0,0,w,h);ctx.restore();
+   }
   }
-  // Jedini brendirani element na fotografiji: diskretni Magnolija znak.
+  // Minimal branding: logo only.
   ctx.save();ctx.shadowColor="rgba(41,57,46,.16)";ctx.shadowBlur=18;
   ctx.fillStyle="rgba(41,57,46,.94)";ctx.beginPath();ctx.arc(92,92,38,0,Math.PI*2);ctx.fill();ctx.restore();
   ctx.fillStyle="#f8f3ee";ctx.font='italic 46px "Playfair Display",Georgia,serif';
@@ -1127,14 +1132,30 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  fileInput.addEventListener("change",()=>{setImage(fileInput.files?.[0]);fileInput.value="";});
  cameraInput.addEventListener("change",()=>{setImage(cameraInput.files?.[0]);cameraInput.value="";});
  canvas.addEventListener("click",event=>{
-  if(!state.image)return;const rect=canvas.getBoundingClientRect();const px=(event.clientX-rect.left)/rect.width,py=(event.clientY-rect.top)/rect.height;
-  const fx=(px*canvas.width-55)/1090,fy=(py*canvas.height-158)/1190;
-  state.focus={x:Math.max(0,Math.min(1,fx)),y:Math.max(0,Math.min(1,fy))};setStatus("Fokus je postavljen. Možeš podesiti jačinu zamućenja.");draw();
+  if(!state.image)return;
+  const rect=canvas.getBoundingClientRect();
+  const px=(event.clientX-rect.left)/rect.width,py=(event.clientY-rect.top)/rect.height;
+  const iw=state.image.width,ih=state.image.height,fit=Math.min(canvas.width/iw,canvas.height/ih)*.88*(state.zoom/100);
+  const dw=iw*fit,dh=ih*fit,dx=(canvas.width-dw)/2+state.offsetX*canvas.width/100,dy=(canvas.height-dh)/2+state.offsetY*canvas.height/100;
+  state.focus={x:Math.max(0,Math.min(1,(px*canvas.width)/canvas.width)),y:Math.max(0,Math.min(1,(py*canvas.height)/canvas.height))};
+  setStatus("Fokus je postavljen na odabrano mjesto.");draw();
  });
- $("studioBlur").addEventListener("input",e=>{state.blur=Number(e.target.value);$("studioBlurValue").textContent=state.blur+" px";draw();});
- $("studioSoft").addEventListener("input",e=>{state.soft=Number(e.target.value);$("studioSoftValue").textContent=state.soft+"%";draw();});
- $("studioResetFocus").addEventListener("click",()=>{state.focus={x:.5,y:.46};draw();setStatus("Fokus je vraćen na sredinu.");});
- $("studioReset").addEventListener("click",()=>{$("studioBlur").value=4;$("studioSoft").value=65;state.blur=4;state.soft=65;state.focus={x:.5,y:.46};$("studioBlurValue").textContent="4 px";$("studioSoftValue").textContent="65%";draw();setStatus("Početne postavke su vraćene.");});
+ const bindRange=(id,key,out,suffix,reset)=>{const el=$(id);if(!el)return;el.addEventListener("input",()=>{state[key]=Number(el.value);if($(out))$(out).textContent=el.value+suffix;draw();});};
+ bindRange("studioBlur","blur","studioBlurValue"," px");
+ bindRange("studioSoft","soft","studioSoftValue","%");
+ bindRange("studioBrightness","brightness","studioBrightnessValue","%");
+ bindRange("studioContrast","contrast","studioContrastValue","%");
+ bindRange("studioSaturation","saturation","studioSaturationValue","%");
+ bindRange("studioWarmth","warmth","studioWarmthValue","");
+ bindRange("studioZoom","zoom","studioZoomValue","%");
+ bindRange("studioOffsetX","offsetX","studioOffsetXValue","%");
+ bindRange("studioOffsetY","offsetY","studioOffsetYValue","%");
+ $("studioResetFocus")?.addEventListener("click",()=>{state.focus={x:.5,y:.46};draw();setStatus("Fokus je vraćen na sredinu.");});
+ $("studioReset")?.addEventListener("click",()=>{
+  const defaults={blur:4,soft:65,brightness:100,contrast:100,saturation:100,warmth:0,zoom:100,offsetX:0,offsetY:0};
+  for(const [key,value] of Object.entries(defaults)){state[key]=value;const input=$("studio"+key[0].toUpperCase()+key.slice(1));if(input)input.value=value;const output=$(input?.id+"Value");if(output)output.textContent=value+(key==="blur"?" px":key==="soft"?"%":key==="warmth"?"": "%");}
+  state.focus={x:.5,y:.46};draw();setStatus("Sve postavke vraćene na početne vrijednosti.");
+ });
  function outputFile(){
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(new File([blob],"magnolija-"+Date.now()+".webp",{type:"image/webp",lastModified:Date.now()})):reject(new Error("Nije moguće pripremiti obrađenu fotografiju.")),"image/webp",.92));
  }
