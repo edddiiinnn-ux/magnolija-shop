@@ -13,7 +13,7 @@ if(canvas&&ctx){
  const val=(key,def)=>Number(controls[key]?.value??def);
  function drawBackground(){
  if(sceneImage&&sceneImage.complete&&sceneImage.naturalWidth){ctx.drawImage(sceneImage,0,0,1200,1500);}
- else{ctx.fillStyle="#eee0d1";ctx.fillRect(0,0,1200,1500);}
+ else{ctx.clearRect(0,0,1200,1500);}
 }
 function drawBrand(){
  if(!logo)return;
