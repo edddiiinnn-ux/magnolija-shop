@@ -1141,13 +1141,12 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  cameraInput.addEventListener("change",()=>{setImage(cameraInput.files?.[0]);cameraInput.value="";});
  async function loadSegmenter(){
   if(state.segmenter)return state.segmenter;
-  setStatus(modelStatus,"Preuzimam besplatni model za izdvajanje. Ovo može potrajati prvi put…");
+  setStatus(modelStatus,"Preuzimam besplatni model za izdvajanje. Prvo preuzimanje je veliko i može potrajati…");
   const module=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
   module.env.allowLocalModels=false;
   module.env.useBrowserCache=true;
   if(module.env.backends?.onnx?.wasm){module.env.backends.onnx.wasm.numThreads=1;module.env.backends.onnx.wasm.proxy=false;}
-  state.segmenter=await module.pipeline("background-removal","onnx-community/BiRefNet_lite-ONNX",{
-   dtype:"q8",
+  state.segmenter=await module.pipeline("image-segmentation","onnx-community/BiRefNet_lite-ONNX",{
    progress_callback:event=>{
     if(event.status==="progress"&&Number.isFinite(event.progress)){
      const pct=Math.round(event.progress);
@@ -1161,6 +1160,24 @@ $("editVisualProduct")?.addEventListener("click",()=>{
   setStatus(modelStatus,"Model je spreman. Obrada se izvršava lokalno u pregledniku.");
   return state.segmenter;
  }
+ async function makeTransparentCutout(mask){
+  const w=state.image.naturalWidth||state.image.width,h=state.image.naturalHeight||state.image.height;
+  const maskCanvas=document.createElement("canvas");maskCanvas.width=mask.width;maskCanvas.height=mask.height;
+  const mc=maskCanvas.getContext("2d");
+  const pixels=mc.createImageData(mask.width,mask.height),src=mask.data,channels=mask.channels||1;
+  for(let i=0,p=0;i<src.length;i+=channels,p+=4){
+   const alpha=channels===1?src[i]:Math.round((src[i]+src[i+1]+src[i+2])/3);
+   pixels.data[p]=255;pixels.data[p+1]=255;pixels.data[p+2]=255;pixels.data[p+3]=alpha;
+  }
+  mc.putImageData(pixels,0,0);
+  const cut=document.createElement("canvas");cut.width=w;cut.height=h;
+  const cc=cut.getContext("2d");
+  cc.drawImage(state.image,0,0,w,h);
+  cc.globalCompositeOperation="destination-in";
+  cc.drawImage(maskCanvas,0,0,w,h);
+  cc.globalCompositeOperation="source-over";
+  return cut;
+ }
  removeBtn?.addEventListener("click",async()=>{
   if(!state.image||state.busy)return;
   state.busy=true;draw();removeBtn.disabled=true;
@@ -1168,10 +1185,9 @@ $("editVisualProduct")?.addEventListener("click",()=>{
    setStatus(status,"Izdvajam buket… prvi prolaz može trajati nekoliko minuta.");
    const segmenter=await loadSegmenter();
    const result=await segmenter(state.image.src);
-   if(!result?.[0])throw new Error("Model nije vratio masku. Pokušaj s drugom fotografijom.");
-   const cutout=result[0].toCanvas();
-   if(!cutout)throw new Error("Nije moguće napraviti prozirni izrez.");
-   state.cutout=cutout;
+   const best=(Array.isArray(result)?result:[]).filter(item=>item?.mask).sort((a,b)=>(b.score||0)-(a.score||0))[0];
+   if(!best?.mask)throw new Error("Model nije vratio masku. Pokušaj s drugom fotografijom.");
+   state.cutout=await makeTransparentCutout(best.mask);
    setStatus(status,"Buket je izdvojen. Namjesti veličinu i položaj na Magnolija sceni.");
   }catch(error){
    console.error("Magnolija background removal",error);
