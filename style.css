@@ -2082,3 +2082,61 @@ dialog#cartPanel.cart-panel.checkout-fullscreen .cart-coupon-box{display:none!im
   dialog#cartPanel.cart-panel .cart-scroll-content{padding:22px 17px 36px!important}
   dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{padding:14px 16px calc(56px + env(safe-area-inset-bottom))!important}
 }
+
+
+/* Checkout scroll: pin a definite scroll viewport inside the native dialog.
+   This avoids percentage-height resolution and dialog overflow conflicts. */
+dialog#cartPanel.cart-panel{
+  position:fixed!important;
+  inset:0 0 0 auto!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-height:100dvh!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen{
+  inset:0!important;
+  width:100vw!important;
+  max-width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-height:100dvh!important;
+  overflow:hidden!important;
+  transform:none!important;
+}
+dialog#cartPanel.cart-panel .cart-scroll-content{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:auto!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:scroll!important;
+  overscroll-behavior:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  padding:22px 22px 48px!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
+  padding:22px clamp(20px,5vw,76px) 80px!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout{
+  min-height:max-content!important;
+  height:auto!important;
+  overflow:visible!important;
+}
+dialog#cartPanel.cart-panel.checkout-fullscreen .checkout-details:not([hidden]){
+  min-height:max-content!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+@media(max-width:760px){
+  dialog#cartPanel.cart-panel .cart-scroll-content{padding:18px 16px 48px!important}
+  dialog#cartPanel.cart-panel.checkout-fullscreen .cart-scroll-content{
+    padding:14px 16px calc(64px + env(safe-area-inset-bottom))!important;
+  }
+}
