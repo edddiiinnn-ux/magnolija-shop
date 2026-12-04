@@ -262,12 +262,11 @@ function renderProducts(){
   if(activeCategory!=="Svi proizvodi"&&activeCategory!=="__wishlist__"){
    const categoryRank=new Map((categories||[]).map((category,index)=>[category.name,index]));
    list.sort((a,b)=>{
-    const featuredA=a.catalogFeatured===true,featuredB=b.catalogFeatured===true;
+    const featuredOrderA=Number(a.catalogFeaturedByCategory?.[activeCategory])||0;
+    const featuredOrderB=Number(b.catalogFeaturedByCategory?.[activeCategory])||0;
+    const featuredA=featuredOrderA>0,featuredB=featuredOrderB>0;
     if(featuredA!==featuredB)return featuredA?-1:1;
-    if(featuredA&&featuredB){
-     const orderDiff=(Number(a.catalogFeaturedOrder)||9999)-(Number(b.catalogFeaturedOrder)||9999);
-     if(orderDiff)return orderDiff;
-    }
+    if(featuredA&&featuredB&&featuredOrderA!==featuredOrderB)return featuredOrderA-featuredOrderB;
     const rankA=categoryRank.has(a.category)?categoryRank.get(a.category):9999;
     const rankB=categoryRank.has(b.category)?categoryRank.get(b.category):9999;
     if(rankA!==rankB)return rankA-rankB;
