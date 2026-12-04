@@ -1867,3 +1867,35 @@ main .banner:after{display:none!important}
     background-image:none!important;
   }
 }
+
+/* DELIVERY PANEL — final dimensions aligned with 84% content grid */
+main section.banner#dostava{
+  box-sizing:border-box!important;
+  width:84%!important;
+  max-width:1200px!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:0 auto 72px!important;
+  padding:28px 5%!important;
+  border-radius:22px!important;
+  background-image:none!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:28px!important;
+  overflow:hidden!important;
+}
+main section.banner#dostava:before,
+main section.banner#dostava:after{content:none!important;display:none!important}
+main section.banner#dostava h2{margin:8px 0 10px!important}
+@media(max-width:760px){
+  main section.banner#dostava{
+    width:90%!important;
+    margin:0 auto 54px!important;
+    padding:26px 22px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-start!important;
+    gap:14px!important;
+  }
+}
