@@ -1817,119 +1817,37 @@ header.header .header-actions #showWishlist:hover{
  header.header .header-actions #openCart .cart-icon{transform:scale(.9);transform-origin:center}
 }
 
-/* DELIVERY PANEL — match the same contained card proportions used elsewhere */
-main .banner{
- box-sizing:border-box!important;width:88%!important;max-width:1200px!important;
- min-height:0!important;height:auto!important;margin:0 auto 72px!important;
- padding:38px 5.2%!important;border:1px solid #e8ddd4!important;
- border-radius:22px!important;display:flex!important;align-items:center!important;
- justify-content:space-between!important;gap:28px!important;overflow:hidden!important;
+/* Jedinstveni rezervni stil sekcije dostave; konačne dimenzije postavlja app.js nakon CMS učitavanja. */
+#dostava{
+  box-sizing:border-box;
+  width:100vw;
+  max-width:none;
+  min-height:0;
+  margin-left:calc(50% - 50vw);
+  margin-right:0;
+  margin-bottom:72px;
+  padding:38px max(8%,calc((100% - 1200px)/2));
+  border:0;
+  border-radius:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:32px;
+  background:#f3ece5;
+  background-image:none;
+  overflow:hidden;
 }
-main .banner h2{font-size:clamp(30px,3.4vw,41px)!important;line-height:1.12!important;margin:10px 0 12px!important}
-main .banner p:not(.eyebrow){max-width:430px!important;margin:7px 0!important;line-height:1.65!important}
-main .banner .outline{flex:0 0 auto!important}
+#dostava:before,#dostava:after{content:none!important;display:none!important}
+#dostava>div{max-width:650px}
 @media(max-width:760px){
- main .banner{width:92%!important;margin:0 auto 54px!important;padding:28px 22px!important;border-radius:18px!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:16px!important}
- main .banner h2{font-size:clamp(28px,7vw,35px)!important}
-}
-
-
-/* Banner dostave — poravnanje s glavnim sadržajem i uklanjanje cvjetnog motiva */
-.banner{
-  margin:0 8% 85px!important;
-  padding:clamp(30px,4vw,48px) clamp(26px,3.5vw,44px)!important;
-  background-image:none!important;
-  border-radius:var(--mag-radius-card);
-}
-@media(max-width:760px){
-  .banner{
-    margin:0 5% 60px!important;
-    padding:28px 22px!important;
-    background-image:none!important;
-  }
-}
-
-/* Završno poravnanje preko ranijih pravila bannera */
-main .banner{
-  box-sizing:border-box!important;
-  width:84%!important;
-  max-width:1200px!important;
-  margin:0 auto 72px!important;
-  padding:clamp(30px,4vw,48px) clamp(26px,3.5vw,44px)!important;
-  background-image:none!important;
-}
-main .banner:after{display:none!important}
-@media(max-width:760px){
-  main .banner{
-    width:90%!important;
-    margin:0 auto 54px!important;
-    padding:28px 22px!important;
-    background-image:none!important;
-  }
-}
-
-/* DELIVERY PANEL — final dimensions aligned with 84% content grid */
-main section.banner#dostava{
-  box-sizing:border-box!important;
-  width:84%!important;
-  max-width:1200px!important;
-  min-height:0!important;
-  height:auto!important;
-  margin:0 auto 72px!important;
-  padding:28px 5%!important;
-  border-radius:22px!important;
-  background-image:none!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:28px!important;
-  overflow:hidden!important;
-}
-main section.banner#dostava:before,
-main section.banner#dostava:after{content:none!important;display:none!important}
-main section.banner#dostava h2{margin:8px 0 10px!important}
-@media(max-width:760px){
-  main section.banner#dostava{
-    width:90%!important;
-    margin:0 auto 54px!important;
-    padding:26px 22px!important;
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:flex-start!important;
-    gap:14px!important;
-  }
-}
-
-/* DELIVERY SECTION — full-width band, matching the page section backgrounds */
-main section.banner#dostava{
-  box-sizing:border-box!important;
-  display:flex!important;
-  width:100%!important;
-  max-width:none!important;
-  min-height:0!important;
-  height:auto!important;
-  margin:0 0 72px!important;
-  padding:clamp(34px,4vw,48px) max(8%,calc((100% - 1200px)/2))!important;
-  border:0!important;
-  border-radius:0!important;
-  background-color:#f3ece5!important;
-  background-image:none!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:32px!important;
-  overflow:hidden!important;
-}
-main section.banner#dostava:before,
-main section.banner#dostava:after{content:none!important;display:none!important}
-main section.banner#dostava>div{max-width:650px!important}
-main section.banner#dostava h2{margin:8px 0 10px!important}
-@media(max-width:760px){
-  main section.banner#dostava{
-    width:100%!important;
-    margin:0 0 54px!important;
-    padding:30px 5%!important;
-    flex-direction:column!important;
-    align-items:flex-start!important;
-    gap:16px!important;
+  #dostava{
+    width:100vw;
+    margin-left:calc(50% - 50vw);
+    margin-right:0;
+    margin-bottom:54px;
+    padding:30px 5%;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:16px;
   }
 }
