@@ -11,7 +11,7 @@ if(canvas&&ctx){
   sage:{colors:["#aeb9a8","#e7e9df","#7d8b78"],wood:"#9b9d86",wall:"#e4e8df",trim:"#c5cdbf",style:"botanical"},
   mocha:{colors:["#8e7160","#c6ad99","#624a3f"],wood:"#775746",wall:"#bca391",trim:"#d1bba7",style:"wood"},
   charcoal:{colors:["#242a27","#444944","#161c19"],wood:"#493d32",wall:"#303a34",trim:"#7c7062",style:"dark"},
-  marble:{colors:["#d5d1c9","#f5f3ed","#aaa69d"],wood:"#c4bdb1",wall:"#f0eee8",trim:"#d5d0c7",style:"marble"},
+  marble:{colors:["#d5d1c9","#f5f3ed","#aaa69d"],wood:"#c4bdb1",wall:"#f0eee8",trim:"#d5d0c7",style:"marble3d"},
   lilac:{colors:["#c9bed5","#eee8f2","#9685a7"],wood:"#b5a5b8",wall:"#ece5ef",trim:"#d8cddd",style:"classic"},
   linen:{colors:["#cfc1aa","#eee5d5","#a7977d"],wood:"#b9a68a",wall:"#e9dfce",trim:"#d5c6af",style:"classic"},
   champagne:{colors:["#c9b18d","#f0e5d0","#947a56"],wood:"#aa906b",wall:"#eee3d0",trim:"#d9c6a5",style:"classic"},
