@@ -433,15 +433,23 @@ function changeCartQuantity(index,delta){const item=cart[index];if(!item)return;
 function openCart(){const panel=document.getElementById("cartPanel"),details=document.getElementById("checkoutDetails"),next=document.getElementById("goToCheckout");if(!panel)return;if(details)details.hidden=true;if(next)next.hidden=false;document.body.classList.remove("checkout-is-open");panel.hidden=false;panel.classList.remove("checkout-fullscreen");panel.classList.add("open");document.body.classList.add("cart-is-open");panel.scrollTop=0;}
 function setCheckoutStep(step){const details=document.getElementById("checkoutDetails"),next=document.getElementById("goToCheckout"),panel=document.getElementById("cartPanel");if(!details||!next||!panel)return;if(step==="checkout"){if(!cart.some(item=>products.some(p=>p.id===item.id)))return;if(details.parentElement!==document.body)document.body.appendChild(details);details.hidden=false;next.hidden=true;document.body.classList.add("checkout-is-open");requestAnimationFrame(()=>{details.scrollTop=0;document.getElementById("customerName")?.focus({preventScroll:true});});}else{details.hidden=true;next.hidden=false;document.body.classList.remove("checkout-is-open");panel.scrollTop=0;}}
 function closeCart(){const panel=document.getElementById("cartPanel"),details=document.getElementById("checkoutDetails");if(!panel)return;if(details)details.hidden=true;panel.classList.remove("open","checkout-fullscreen");panel.hidden=true;document.body.classList.remove("cart-is-open","checkout-is-open");}
-async function setupDeliveryFields(){
+function setupDeliveryFields(){
  const dateInput=document.getElementById("deliveryDate"),slotSelect=document.getElementById("deliverySlot"),wrap=document.querySelector(".delivery-schedule");
  if(!dateInput||!slotSelect)return;
  if(commerce.deliveryEnabled===false){if(wrap)wrap.hidden=true;return;}
  const today=dateInSarajevo(),advance=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45));
  const max=new Date(Date.now()+advance*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
  dateInput.min=today;dateInput.max=max;if(!dateInput.value)dateInput.value=today;
- dateInput.addEventListener("change",refreshDeliveryAvailability);
- await refreshDeliveryAvailability();
+ const defaults=[["09-12","09:00–12:00"],["12-15","12:00–15:00"],["15-18","15:00–18:00"]];
+ const hasSelectable=[...slotSelect.options].some(option=>option.value);
+ if(!hasSelectable){
+  slotSelect.replaceChildren(new Option(tr("deliverySlotPlaceholder","Odaberite termin"),""));
+  defaults.forEach(([id,label])=>slotSelect.add(new Option(label,id)));
+ }
+ slotSelect.disabled=false;
+ slotSelect.required=true;
+ const note=document.getElementById("deliveryScheduleNote");
+ if(note)note.textContent="Izaberite termin dostave. Raspoloživost se potvrđuje prilikom slanja narudžbe.";
 }
 let deliveryAvailabilityRequest=0;
 async function refreshDeliveryAvailability(){
