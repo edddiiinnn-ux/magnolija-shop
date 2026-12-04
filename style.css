@@ -2288,7 +2288,6 @@ body>#checkoutDetails.checkout-details:not([hidden]) .gift-fields .payment-optio
 body>#checkoutDetails.checkout-details:not([hidden]) .payment-option input{width:auto!important;min-height:0!important;margin:2px 0 0!important}
 body>#checkoutDetails.checkout-details:not([hidden]) .delivery-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
 body>#checkoutDetails.checkout-details:not([hidden]) .gift-fields>label{display:block!important;margin:12px 0!important}
-body>#checkoutDetails.checkoutDetails:not([hidden]) .checkout-order-summary{display:block!important}
 body>#checkoutDetails.checkout-details:not([hidden]) .send-order{display:flex!important;width:100%!important;min-height:56px!important;justify-content:center!important;margin:18px 0 8px!important}
 body>#checkoutDetails.checkout-details:not([hidden]) .order-status,
 body>#checkoutDetails.checkout-details:not([hidden]) .checkout-note,
