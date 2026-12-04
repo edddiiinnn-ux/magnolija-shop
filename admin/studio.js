@@ -118,8 +118,13 @@ if(canvas&&ctx){
  async function save(){
   if(!original||busy)return;busy=true;saveBtn.disabled=true;if(productBtn)productBtn.disabled=true;say("Pripremam fotografiju za biblioteku…");
   try{
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.88));if(!blob)throw new Error("Preglednik nije uspio izvesti fotografiju.");
-   if(blob.size>480*1024)throw new Error("Gotova fotografija je veća od 480 KB. Smanji veličinu buketa ili koristi jednostavniju scenu.");
+   let blob=null;
+   for(const quality of [.88,.80,.72,.64,.56]){
+    blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));
+    if(blob&&blob.size<=470*1024)break;
+   }
+   if(!blob)throw new Error("Preglednik nije uspio izvesti fotografiju.");
+   if(blob.size>480*1024)throw new Error("Fotografija je prevelika i nakon automatske kompresije. Pokušaj s jednostavnijom fotografijom.");
    const base64=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(",")[1]);fr.onerror=()=>reject(new Error("Ne mogu pročitati pripremljenu fotografiju."));fr.readAsDataURL(blob);});
    const token=sessionStorage.getItem("magnolija-admin-token");if(!token)throw new Error("Administratorska sesija je istekla. Prijavi se ponovo.");
    const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({contentType:"image/webp",base64}),credentials:"same-origin"});
