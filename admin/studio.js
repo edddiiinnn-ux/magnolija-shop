@@ -126,7 +126,15 @@ function draw(){
  loadLogo().then(im=>{logo=im;draw();});
  sceneImage=new Image();
  sceneImage.onload=()=>{draw();say("Učitana je originalna Magnolija pozadina.");};
- sceneImage.onerror=()=>say("Originalna pozadina se nije učitala.",true);
- sceneImage.src="/admin/magnolia-studio-background.jpg?v=20261204-final-photo-jpg-2";
+ sceneImage.onerror=()=>{
+  if(sceneImage.dataset.fallback!=="jpg"){
+   sceneImage.dataset.fallback="jpg";
+   sceneImage.src="/admin/magnolia-studio-background.jpg?v=20261204-fallback-jpg-3";
+  }else{
+   draw();
+   say("Pozadina nije dostupna. Provjeri vezu do fotografije u objavljenoj verziji.",true);
+  }
+ };
+ sceneImage.src="/admin/magnolia-studio-background.webp?v=20261204-exact-scene-webp-3";
  draw();setModel("Spremno. Model će se preuzeti kada zatražiš izdvajanje.");
 }
