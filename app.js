@@ -211,6 +211,26 @@ function applyHomepageLayout(config){
   if(Number.isFinite(bottom)&&bottom>=0&&bottom<=220)el.style.paddingBottom=bottom+"px";
   if(["left","center","right"].includes(section.align))el.style.textAlign=section.align;
  }
+ // Fiksne dimenzije bannera dostave primjenjuju se nakon CMS postavki.
+ const deliveryBanner=document.getElementById("dostava");
+ if(deliveryBanner){
+  const deliveryStyles={
+   "box-sizing":"border-box","width":"100vw","max-width":"none",
+   "min-height":"0","height":"auto",
+   "margin-left":"calc(50% - 50vw)","margin-right":"0","margin-bottom":"72px",
+   "padding":"38px max(8%, calc((100% - 1200px)/2))",
+   "border-radius":"0","display":"flex","align-items":"center",
+   "justify-content":"space-between","gap":"32px",
+   "background-image":"none","background-color":"#f3ece5","overflow":"hidden"
+  };
+  for(const [property,value] of Object.entries(deliveryStyles))deliveryBanner.style.setProperty(property,value,"important");
+  deliveryBanner.querySelector(":scope > div")?.style.setProperty("max-width","650px","important");
+  deliveryBanner.querySelector(".outline")?.style.setProperty("flex","0 0 auto","important");
+  if(window.matchMedia("(max-width:760px)").matches){
+   const mobileStyles={"width":"100vw","margin-left":"calc(50% - 50vw)","margin-right":"0","padding":"30px 5%","flex-direction":"column","align-items":"flex-start","gap":"16px"};
+   for(const [property,value] of Object.entries(mobileStyles))deliveryBanner.style.setProperty(property,value,"important");
+  }
+ }
 }
 function categoryMatches(productCategory,selectedName){
  if(!selectedName||selectedName==="Svi proizvodi"||selectedName==="__wishlist__")return true;
