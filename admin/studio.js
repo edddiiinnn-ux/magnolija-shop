@@ -4,7 +4,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),restoreBtn=$("studioRestoreOriginal"),bgSelect=$("studioBackground"),saveBtn=$("studioSaveMedia"),productBtn=$("studioCreateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectRect=null,brushActive=false,logo=null,sceneImage=null,drag=null,modelPromise=null,busy=false,drawQueued=false;
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,brushActive=false,logo=null,sceneImage=null,drag=null,modelPromise=null,busy=false,drawQueued=false;
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
@@ -64,7 +64,7 @@ function draw(){
   if(!/^image\/(jpeg|png|webp)$/i.test(file.type)){say("Koristi JPG, PNG ili WEBP fotografiju.",true);return;}
   if(file.size>15*1024*1024){say("Fotografija je prevelika. Maksimalna ulazna veličina je 15 MB.",true);return;}
   try{
-   original=await imgFromFile(file);subject=null;subjectBase=null;subjectEditCanvas=null;subjectRect=null;
+   original=await imgFromFile(file);subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;
    previewImage=await new Promise(resolve=>{const max=1400,ratio=Math.min(1,max/Math.max(original.width,original.height));if(ratio===1){resolve(original);return;}const p=document.createElement("canvas");p.width=Math.max(1,Math.round(original.width*ratio));p.height=Math.max(1,Math.round(original.height*ratio));p.getContext("2d",{alpha:false}).drawImage(original,0,0,p.width,p.height);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(p);im.src=p.toDataURL("image/jpeg",.82);});
    if(removeBtn)removeBtn.disabled=false;if(restoreBtn)restoreBtn.disabled=false;
    if(empty)empty.hidden=true;
@@ -97,17 +97,17 @@ function draw(){
    // Ukloni samo praznu transparentnu marginu, uz sigurnu rezervu oko cijelog buketa.
    const trimCanvas=document.createElement("canvas");trimCanvas.width=cut.naturalWidth;trimCanvas.height=cut.naturalHeight;
    const trimCtx=trimCanvas.getContext("2d",{willReadFrequently:true});trimCtx.drawImage(cut,0,0);
-   const pixels=trimCtx.getImageData(0,0,trimCanvas.width,trimCanvas.height).data;let minX=trimCanvas.width,minY=trimCanvas.height,maxX=-1,maxY=-1;
+   const pixels=trimCtx.getImageData(0,0,trimCanvas.width,trimCanvas.height).data;let minX=trimCanvas.width,minY=trimCanvas.height,maxX=-1,maxY=-1,sourceCropX=0,sourceCropY=0;
    for(let py=0;py<trimCanvas.height;py++){for(let px=0;px<trimCanvas.width;px++){if(pixels[(py*trimCanvas.width+px)*4+3]>8){if(px<minX)minX=px;if(px>maxX)maxX=px;if(py<minY)minY=py;if(py>maxY)maxY=py;}}}
    if(maxX>=minX&&maxY>=minY){
     const pad=Math.max(12,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
-    minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(trimCanvas.width-1,maxX+pad);maxY=Math.min(trimCanvas.height-1,maxY+pad);
+    minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(trimCanvas.width-1,maxX+pad);maxY=Math.min(trimCanvas.height-1,maxY+pad);sourceCropX=minX;sourceCropY=minY;
     const trimmed=document.createElement("canvas");trimmed.width=maxX-minX+1;trimmed.height=maxY-minY+1;
     trimmed.getContext("2d").drawImage(trimCanvas,minX,minY,trimmed.width,trimmed.height,0,0,trimmed.width,trimmed.height);
     const trimmedBlob=await new Promise(resolve=>trimmed.toBlob(resolve,"image/png"));
     if(trimmedBlob){const trimmedUrl=URL.createObjectURL(trimmedBlob);const finalCut=new Image();await new Promise((res,rej)=>{finalCut.onload=res;finalCut.onerror=rej;finalCut.src=trimmedUrl;});URL.revokeObjectURL(trimmedUrl);subject=finalCut;}else subject=cut;
    }else subject=cut;
-   if(bar)bar.style.width="100%";subjectBase=subject;subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=subjectBase.naturalWidth||subjectBase.width;subjectEditCanvas.height=subjectBase.naturalHeight||subjectBase.height;subjectEditCanvas.getContext("2d").drawImage(subjectBase,0,0);subject=subjectEditCanvas;setModel("Izdvajanje visoke preciznosti završeno. Po potrebi doradi rubove četkicom.");say("Buket je izdvojen. Po potrebi popravi rubove četkicom.");draw();
+   if(bar)bar.style.width="100%";subjectBase=subject;subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=subjectBase.naturalWidth||subjectBase.width;subjectEditCanvas.height=subjectBase.naturalHeight||subjectBase.height;subjectEditCanvas.getContext("2d").drawImage(subjectBase,0,0);subjectSourceCanvas=document.createElement("canvas");subjectSourceCanvas.width=subjectEditCanvas.width;subjectSourceCanvas.height=subjectEditCanvas.height;subjectSourceCanvas.getContext("2d").drawImage(original,sourceCropX,sourceCropY,subjectSourceCanvas.width,subjectSourceCanvas.height,0,0,subjectSourceCanvas.width,subjectSourceCanvas.height);subject=subjectEditCanvas;setModel("Izdvajanje završeno. Ako AI ukloni dio latice ili lista, vrati ga četkicom direktno iz originala.");say("Buket je izdvojen. Četkica sada može vratiti i dijelove koje je AI pogrešno uklonio.");draw();
   }catch(e){console.error("Magnolija studio background removal:",e);setModel("Automatsko izdvajanje trenutno nije dostupno.");say("Nije uspjelo automatsko izdvajanje. Fotografija je sačuvana u editoru; možeš je kropovati i pokušati ponovo.",true);}
   finally{busy=false;removeBtn.disabled=!original;if(restoreBtn)restoreBtn.disabled=!original;if(progress)progress.hidden=true;}
  });
@@ -118,11 +118,18 @@ function draw(){
   if(!subjectEditCanvas||!subjectBase||!subjectRect)return;
   const r=canvas.getBoundingClientRect(),cx=(e.clientX-r.left)/r.width*canvas.width,cy=(e.clientY-r.top)/r.height*canvas.height,q=subjectRect;
   if(cx<q.x||cx>q.x+q.w||cy<q.y||cy>q.y+q.h)return;
-  const px=(cx-q.x)/q.w*subjectEditCanvas.width,py=(cy-q.y)/q.h*subjectEditCanvas.height,radius=(Number(brushSize?.value||36)/2)*subjectEditCanvas.width/q.w,c=subjectEditCanvas.getContext("2d");
-  c.save();c.beginPath();c.arc(px,py,radius,0,Math.PI*2);c.clip();
-  if(brushMode?.value==="restore"){c.globalCompositeOperation="source-over";c.drawImage(subjectBase,0,0);}
-  else{c.globalCompositeOperation="destination-out";c.fillStyle="#000";c.fillRect(px-radius,py-radius,radius*2,radius*2);}
-  c.restore();draw();
+  const px=(cx-q.x)/q.w*subjectEditCanvas.width,py=(cy-q.y)/q.h*subjectEditCanvas.height,radius=(Number(brushSize?.value||18)/2)*subjectEditCanvas.width/q.w,c=subjectEditCanvas.getContext("2d");
+  if(radius<1)return;
+  const softness=.28,inner=radius*(1-softness);
+  if(brushMode?.value==="restore"&&subjectSourceCanvas){
+   const size=Math.max(2,Math.ceil(radius*2)),left=Math.round(px-radius),top=Math.round(py-radius),layer=document.createElement("canvas");layer.width=size;layer.height=size;
+   const lc=layer.getContext("2d");lc.drawImage(subjectSourceCanvas,left,top,size,size,0,0,size,size);
+   lc.globalCompositeOperation="destination-in";const gradient=lc.createRadialGradient(size/2,size/2,inner,size/2,size/2,radius);gradient.addColorStop(0,"rgba(0,0,0,1)");gradient.addColorStop(1,"rgba(0,0,0,0)");lc.fillStyle=gradient;lc.fillRect(0,0,size,size);
+   c.save();c.globalCompositeOperation="source-over";c.drawImage(layer,left,top);c.restore();
+  }else{
+   c.save();c.globalCompositeOperation="destination-out";const gradient=c.createRadialGradient(px,py,inner,px,py,radius);gradient.addColorStop(0,"rgba(0,0,0,1)");gradient.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=gradient;c.beginPath();c.arc(px,py,radius,0,Math.PI*2);c.fill();c.restore();
+  }
+  draw();
  }
  brushSize?.addEventListener("input",()=>{if(brushValue)brushValue.textContent=brushSize.value+" px";});
  canvas.addEventListener("pointerdown",e=>{
