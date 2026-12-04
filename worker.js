@@ -47,6 +47,10 @@ const DEFAULT_RESOURCES={
  commerce:{deliveryEnabled:true,slots:[{id:"09-12",label:"09:00–12:00"},{id:"12-15",label:"12:00–15:00"},{id:"15-18",label:"15:00–18:00"}],maxOrdersPerSlot:4,maxAdvanceDays:45,loyaltyPointsPer10:1,cards:{provider:"Monri WSPay",enabled:false}},
  coupons:[],collections:[],reviews:[],marketingLeads:[],financeExpenses:[],utmCampaigns:[],pageContent:{},seo:{"/":{title:"Cvjećara Magnolija Tuzla | Buketi i dostava cvijeća",description:"Cvjećara Magnolija u Tuzli – naručite ruže, bukete i cvjetne aranžmane online. Pogledajte ponudu i dogovorite dostavu u Tuzli, Kalesiji i širom BiH."},"/cvjecara-tuzla.html":{title:"Cvjećara Tuzla – Buketi i dostava cvijeća | Magnolija",description:"Tražite cvjećaru u Tuzli? Cvjećara Magnolija priprema bukete ruža, cvjetne aranžmane i poklon-boxeve. Naručite online i dogovorite dostavu u Tuzli."},"/buketi-tuzla.html":{title:"Buketi Tuzla – Cvjećara Magnolija | Naručite online",description:"Tražite buket u Tuzli? Cvjećara Magnolija priprema bukete za rođendane, godišnjice i posebne prilike. Pregledajte ponudu i dogovorite dostavu."},"/ruze-tuzla.html":{title:"Ruže Tuzla – Buketi od ruža | Cvjećara Magnolija",description:"Naručite ruže u Tuzli iz Cvjećare Magnolija. Pronađite buket ruža za rođendan, godišnjicu ili znak pažnje i dogovorite dostavu."},"/about.html":{title:"Cvjećara Magnolija Tuzla | O nama",description:"Cvjećara Magnolija iz Tuzle – upoznajte našu cvjećaru, način izrade buketa i cvjetnih aranžmana za rođendane, godišnjice i posebne trenutke."},"/delivery.html":{title:"Dostava cvijeća Tuzla i BiH | Magnolija",description:"Naručite bukete i cvjetne aranžmane iz Cvjećare Magnolija. Dostava u Tuzli i Kalesiji 7 KM, a u ostalim gradovima BiH 15 KM."},"/gallery.html":{title:"Galerija buketa i cvijeća | Magnolija Tuzla",description:"Pogledajte fotografije buketa, cvjetnih aranžmana i poklon ideja Cvjećare Magnolija iz Tuzle. Inspiracija za posebne trenutke."},"/services.html":{title:"Cvjetne dekoracije događaja | Magnolija Tuzla",description:"Cvjećara Magnolija Tuzla izrađuje cvjetne dekoracije za vjenčanja, rođendane, porodične proslave i poslovne događaje."},"/terms.html":{title:"Uslovi kupovine i dostave | Magnolija",description:"Informacije o naručivanju, plaćanju pouzećem i dostavi cvijeća iz Cvjećare Magnolija: Tuzla i Kalesija 7 KM, ostali gradovi BiH 15 KM."}}
 };
+const activeDeliverySlots = commerce => {
+ const configured=Array.isArray(commerce?.slots)?commerce.slots.filter(slot=>slot&&slot.active!==false&&clean(slot.id,40)&&clean(slot.label,60)):[];
+ return configured.length?configured:DEFAULT_RESOURCES.commerce.slots;
+};
 async function readResource(env,resource){
  const saved=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
  if(saved?.value){try{
@@ -108,7 +112,7 @@ async function api(request,env,url,ctx){
     return json(Object.fromEntries(publicKeys.filter(key=>Object.prototype.hasOwnProperty.call(value||{},key)).map(key=>[key,value[key]])));
    }
   if(resource==="reviews")return json((Array.isArray(value)?value:[]).filter(review=>review.approved===true));
-  if(resource==="commerce")return json({deliveryEnabled:value.deliveryEnabled!==false,slots:Array.isArray(value.slots)?value.slots:[],maxAdvanceDays:Number(value.maxAdvanceDays)||45,loyaltyPointsPer10:Number(value.loyaltyPointsPer10)||1,cards:{provider:clean(value.cards?.provider||"Monri WSPay",40),enabled:false}});
+  if(resource==="commerce")return json({deliveryEnabled:value.deliveryEnabled!==false,slots:activeDeliverySlots(value),maxAdvanceDays:Number(value.maxAdvanceDays)||45,loyaltyPointsPer10:Number(value.loyaltyPointsPer10)||1,cards:{provider:clean(value.cards?.provider||"Monri WSPay",40),enabled:false}});
   if(resource==="collections")return json((Array.isArray(value)?value:[]).filter(item=>item.active!==false));
   return json(value);
  }
@@ -125,7 +129,7 @@ async function api(request,env,url,ctx){
   if(!valid)return json({error:"Odaberite ispravan datum."},400);
   const commerce=await readResource(env,"commerce"),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"}),maxDays=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45)),latest=new Date(Date.now()+maxDays*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
   if(date<today||date>latest)return json({error:"Datum nije u dozvoljenom periodu."},400);
-  const slots=Array.isArray(commerce.slots)?commerce.slots.filter(slot=>slot.active!==false):[],capacity=Math.max(1,Math.min(100,Number(commerce.maxOrdersPerSlot)||4));
+  const slots=activeDeliverySlots(commerce),capacity=Math.max(1,Math.min(100,Number(commerce.maxOrdersPerSlot)||4));
   const availability=await Promise.all(slots.map(async slot=>{
    const row=await env.DB.prepare("SELECT COUNT(*) AS count FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?").bind(date,clean(slot.id,40)).first();
    const booked=Number(row?.count||0),remaining=Math.max(0,capacity-booked);
@@ -206,7 +210,7 @@ async function api(request,env,url,ctx){
    const maxDays=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45));
    const latest=new Date(Date.now()+maxDays*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
    if(deliveryDate<today||deliveryDate>latest)return json({error:"Odabrani datum dostave nije u dozvoljenom periodu."},400);
-   const slot=(Array.isArray(commerce.slots)?commerce.slots:[]).find(x=>x.id===slotId&&x.active!==false);
+   const slot=activeDeliverySlots(commerce).find(x=>x.id===slotId);
    if(!slot)return json({error:"Odaberite važeći termin dostave."},400);
    delivery.label=clean(slot.label,60);
    const countRow=await env.DB.prepare("SELECT COUNT(*) AS count FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?").bind(deliveryDate,slotId).first();
