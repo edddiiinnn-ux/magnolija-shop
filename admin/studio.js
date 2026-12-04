@@ -139,7 +139,8 @@ if(canvas&&ctx){
   if(!drawQueued){drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;draw();});}
  }
  Object.entries(controls).forEach(([key,el])=>el?.addEventListener("input",updateControls));
- bgSelect?.addEventListener("change",draw);
+ bgSelect?.addEventListener("change",()=>{draw();say("Odabrana je pozadina: "+(bgSelect.selectedOptions[0]?.textContent||bgSelect.value)+".");});
+  bgSelect?.addEventListener("input",draw);
  async function acceptFile(file){
   if(!file)return;
   if(!/^image\/(jpeg|png|webp)$/i.test(file.type)){say("Koristi JPG, PNG ili WEBP fotografiju.",true);return;}
