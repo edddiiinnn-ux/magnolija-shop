@@ -446,7 +446,9 @@ function notifyNewOrders(incoming){
  alert.hidden=false;
  alert.querySelector("[data-open-new-orders]")?.addEventListener("click",()=>{switchTab("orders");clearOrderNotification();});
  alert.querySelector("[data-dismiss-order-notice]")?.addEventListener("click",()=>{alert.hidden=true;});
- if("Notification" in window&&Notification.permission==="granted"){
+ if(window.MagnoliaNative&&typeof window.MagnoliaNative.notifyOrder==="function"){
+  try{window.MagnoliaNative.notifyOrder("Nova narudžba – Cvjećara Magnolija",names.join("\n")+more,incoming.map(o=>o.id).join(","));}catch{}
+ }else if("Notification" in window&&Notification.permission==="granted"){
   try{new Notification("Nova narudžba – Cvjećara Magnolija",{body:names.join("\n")+more,tag:"magnolija-new-order"});}catch{}
  }
 }
@@ -461,7 +463,7 @@ async function loadOrders(){
 }
 function startOrderPolling(){
  if(orderPollTimer)clearInterval(orderPollTimer);
- orderPollTimer=setInterval(()=>{if(!document.hidden)loadOrders().catch(()=>{});},20000);
+ orderPollTimer=setInterval(()=>{if(!document.hidden||window.MagnoliaNative)loadOrders().catch(()=>{});},20000);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadOrders().catch(()=>{});});
 }
 function printOrder(id){
