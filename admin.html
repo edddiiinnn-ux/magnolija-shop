@@ -228,7 +228,15 @@
     <label class="photo-studio-range">Mekoća sjene <output id="studioShadowValue">55%</output><input id="studioShadow" type="range" min="0" max="100" value="55"></label>
     <div class="photo-studio-actions"><button id="studioReset" type="button" class="secondary">Vrati početne postavke</button></div>
    </article>
-   <article class="photo-studio-card photo-studio-save"><p class="eyebrow">05 · SAČUVAJ I DODAJ</p><h3>Spremno za web-shop</h3><p>Gotova fotografija se sprema u postojeću biblioteku, bez nove usluge ili dodatne pohrane.</p>
+   <article class="photo-studio-card"><p class="eyebrow">05 · DORADA FOTOGRAFIJE</p><h3>Boja i kvalitet slike</h3><p>Prilagodi izgled fotografije prije spremanja. Promjene se odmah vide na pregledu i ulaze u konačnu sliku.</p>
+    <label class="photo-studio-range">Oštrina <output id="studioSharpnessValue">0%</output><input id="studioSharpness" type="range" min="0" max="100" value="0"></label>
+    <label class="photo-studio-range">Svjetlina <output id="studioBrightnessValue">100%</output><input id="studioBrightness" type="range" min="60" max="150" value="100"></label>
+    <label class="photo-studio-range">Kontrast <output id="studioContrastValue">100%</output><input id="studioContrast" type="range" min="60" max="150" value="100"></label>
+    <label class="photo-studio-range">Zasićenost boja <output id="studioSaturationValue">100%</output><input id="studioSaturation" type="range" min="0" max="180" value="100"></label>
+    <label class="photo-studio-range">Toplina boja <output id="studioWarmthValue">0%</output><input id="studioWarmth" type="range" min="0" max="100" value="0"></label>
+    <button id="studioReset" type="button" class="secondary">Vrati sve početne postavke</button>
+   </article>
+   <article class="photo-studio-card photo-studio-save"><p class="eyebrow">06 · SAČUVAJ I DODAJ</p><h3>Spremno za web-shop</h3><p>Gotova fotografija se sprema u postojeću biblioteku, bez nove usluge ili dodatne pohrane.</p>
     <button id="studioSaveMedia" type="button" class="secondary" disabled>Sačuvaj u biblioteku</button>
     <button id="studioCreateProduct" type="button" class="primary" disabled>Sačuvaj i dodaj kao artikal →</button>
     <p id="studioStatus" class="photo-studio-status" role="status">Prvo odaberi fotografiju.</p>
@@ -278,5 +286,5 @@
 <script type="module" src="/admin/management.js?v=20261203-bosnian-social-hub-1"></script>
 <script type="module" src="/admin/commerce.js?v=20261202-orders-customers-1"></script>
 <script type="module" src="/admin/finance.js?v=20261202-finance-ledger-1"></script>
- <script type="module" src="/admin/studio.js?v=20261204-hq-canvas-2"></script>
+ <script type="module" src="/admin/studio.js?v=20261204-photo-adjustments-1"></script>
 </body></html>
