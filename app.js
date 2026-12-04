@@ -182,7 +182,6 @@ async function init(){
   byId("showWishlist")?.addEventListener("click",()=>{activeCategory=activeCategory==="__wishlist__"?"Svi proizvodi":"__wishlist__";collectionProductFilter=null;renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
   byId("applyCoupon")?.addEventListener("click",validateCoupon);
   byId("reviewForm")?.addEventListener("submit",submitReview);
-  byId("sendOrder")?.addEventListener("click",submitOrder);
   byId("customerCity")?.addEventListener("input",updateCart);
  }catch(e){console.error(e);const target=document.getElementById("products");if(target&&!target.querySelector(".product-card"))target.innerHTML="<p>Ponuda trenutno nije dostupna. Pokušajte ponovo kasnije.</p>";}
 }
@@ -581,6 +580,7 @@ async function submitOrder(){
  }catch(error){status.textContent=error.message;status.classList.remove("success");}
  finally{orderSending=false;button.disabled=false;button.textContent="Pošalji narudžbu direktno cvjećari";}
 }
+document.addEventListener("click",event=>{const button=event.target.closest("#sendOrder");if(!button)return;event.preventDefault();submitOrder();});
 document.querySelectorAll("[data-marketing-kind]").forEach(form=>form.addEventListener("submit",submitMarketingLead));
 document.querySelectorAll('[data-marketing-kind="reminder"] input[name="date"],[data-marketing-kind="event"] input[name="date"]').forEach(input=>{input.min=new Date().toLocaleDateString("en-CA");});
 document.getElementById("openCart")?.addEventListener("click",openCart);
