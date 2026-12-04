@@ -1062,7 +1062,7 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  const canvas=$("studioCanvas"),fileInput=$("studioFile"),cameraInput=$("studioCamera");
  if(!canvas||!fileInput||!cameraInput)return;
  const ctx=canvas.getContext("2d");
- const state={image:null,file:null,focus:{x:.5,y:.46},blur:4,soft:65,brightness:100,contrast:100,saturation:100,warmth:0,zoom:100,offsetX:0,offsetY:0,busy:false};
+ const state={image:null,file:null,focus:{x:.5,y:.46},blur:6,soft:65,brightness:100,contrast:100,saturation:100,warmth:0,zoom:100,offsetX:0,offsetY:0,busy:false};
  const status=$("studioStatus"),save=$("studioSaveMedia"),create=$("studioCreateProduct");
  const setStatus=(message,error=false)=>{status.textContent=message;status.classList.toggle("error",error);};
  const rounded=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();};
@@ -1094,7 +1094,7 @@ $("editVisualProduct")?.addEventListener("click",()=>{
    // Soft blur overlay is masked around the selected focus point.
    if(state.blur>0){
     const blurred=document.createElement("canvas");blurred.width=w;blurred.height=h;
-    const bl=blurred.getContext("2d");bl.filter=filter+" blur("+state.blur+"px)";
+    const bl=blurred.getContext("2d");bl.filter=filter+" blur("+(state.blur*2.5)+"px)";
     bl.drawImage(state.image,dx,dy,dw,dh);bl.filter="none";
     const mask=document.createElement("canvas");mask.width=w;mask.height=h;
     const mc=mask.getContext("2d");
@@ -1103,7 +1103,7 @@ $("editVisualProduct")?.addEventListener("click",()=>{
     const grad=mc.createRadialGradient(fx,fy,inner,fx,fy,outer);
     grad.addColorStop(0,"rgba(0,0,0,0)");
     grad.addColorStop(.38,"rgba(0,0,0,.10)");
-    grad.addColorStop(1,"rgba(0,0,0,.72)");
+    grad.addColorStop(1,"rgba(0,0,0,.88)");
     mc.fillStyle=grad;mc.fillRect(0,0,w,h);
     bl.globalCompositeOperation="destination-in";bl.drawImage(mask,0,0);
     ctx.drawImage(blurred,0,0);
@@ -1152,7 +1152,7 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  bindRange("studioOffsetY","offsetY","studioOffsetYValue","%");
  $("studioResetFocus")?.addEventListener("click",()=>{state.focus={x:.5,y:.46};draw();setStatus("Fokus je vraćen na sredinu.");});
  $("studioReset")?.addEventListener("click",()=>{
-  const defaults={blur:4,soft:65,brightness:100,contrast:100,saturation:100,warmth:0,zoom:100,offsetX:0,offsetY:0};
+  const defaults={blur:6,soft:65,brightness:100,contrast:100,saturation:100,warmth:0,zoom:100,offsetX:0,offsetY:0};
   for(const [key,value] of Object.entries(defaults)){state[key]=value;const input=$("studio"+key[0].toUpperCase()+key.slice(1));if(input)input.value=value;const output=$(input?.id+"Value");if(output)output.textContent=value+(key==="blur"?" px":key==="soft"?"%":key==="warmth"?"": "%");}
   state.focus={x:.5,y:.46};draw();setStatus("Sve postavke vraćene na početne vrijednosti.");
  });
