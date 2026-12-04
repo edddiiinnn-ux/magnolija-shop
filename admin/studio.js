@@ -94,7 +94,6 @@ if(canvas&&ctx){
   try{
    const mod=await getRemovalModule();if(bar)bar.style.width="35%";
    setModel("Model se preuzima i obrađuje fotografiju…");
-   const source=await new Promise(resolve=>original.toBlob?canvasToBlob(original,resolve):resolve(null));
    const inputBlob=await new Promise(resolve=>{const c=document.createElement("canvas");c.width=original.naturalWidth||original.width;c.height=original.naturalHeight||original.height;c.getContext("2d").drawImage(original,0,0);c.toBlob(resolve,"image/png");});
    const result=await mod.removeBackground(inputBlob,{model:"small",output:{format:"image/png",quality:0.9}});
    const url=URL.createObjectURL(result);const cut=new Image();await new Promise((res,rej)=>{cut.onload=res;cut.onerror=rej;cut.src=url;});subject=cut;URL.revokeObjectURL(url);
