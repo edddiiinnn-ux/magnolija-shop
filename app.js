@@ -443,24 +443,31 @@ async function setupDeliveryFields(){
  dateInput.addEventListener("change",refreshDeliveryAvailability);
  await refreshDeliveryAvailability();
 }
+let deliveryAvailabilityRequest=0;
 async function refreshDeliveryAvailability(){
  const dateInput=document.getElementById("deliveryDate"),slotSelect=document.getElementById("deliverySlot"),note=document.getElementById("deliveryScheduleNote");
  if(!dateInput||!slotSelect||!dateInput.value)return;
- const selected=slotSelect.value;
+ const requestedDate=dateInput.value,requestId=++deliveryAvailabilityRequest,selected=slotSelect.value;
+ const configuredSlots=Array.isArray(commerce?.slots)?commerce.slots.filter(slot=>slot&&slot.active!==false):[];
+ const fallbackSlots=configuredSlots.length?configuredSlots:[{id:"09-12",label:"09:00–12:00"},{id:"12-15",label:"12:00–15:00"},{id:"15-18",label:"15:00–18:00"}];
  slotSelect.disabled=true;if(note)note.textContent=tr("dateChecking","Provjeravamo slobodne termine…");
+ const renderSlots=slots=>{
+  if(requestId!==deliveryAvailabilityRequest||dateInput.value!==requestedDate)return;
+  slotSelect.innerHTML='<option value="">'+esc(tr("deliverySlotPlaceholder","Odaberite termin"))+'</option>'+slots.map(slot=>'<option value="'+esc(slot.id)+'" '+(!slot.available?"disabled":"")+'>'+esc(slot.label)+(slot.remaining!==undefined?' · '+(slot.available?(lang()==="en"?slot.remaining+" available":slot.remaining+" slobodno"):(lang()==="en"?"FULL":"POPUNJENO")):' · provjera pri slanju')+'</option>').join("");
+  if(selected&&slots.some(slot=>slot.id===selected&&slot.available))slotSelect.value=selected;
+ };
  try{
-  const response=await fetch("/api/delivery/availability?date="+encodeURIComponent(dateInput.value),{cache:"no-store"});
+  const response=await fetch("/api/delivery/availability?date="+encodeURIComponent(requestedDate),{cache:"no-store"});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Termine trenutno nije moguće provjeriti.");
-  slotSelect.innerHTML='<option value="">'+esc(tr("deliverySlotPlaceholder","Odaberite termin"))+'</option>'+(data.slots||[]).map(slot=>'<option value="'+esc(slot.id)+'" '+(!slot.available?"disabled":"")+'>'+esc(slot.label)+' · '+(slot.available?(lang()==="en"?slot.remaining+" available":slot.remaining+" slobodno"):(lang()==="en"?"FULL":"POPUNJENO"))+'</option>').join("");
-  if(selected&&data.slots?.some(slot=>slot.id===selected&&slot.available))slotSelect.value=selected;
-  if(note)note.textContent=(data.slots||[]).some(slot=>slot.available)?tr("dateAvailable","Prikazani su samo raspoloživi termini. Termin se konačno rezerviše nakon slanja narudžbe."):tr("dateNone","Za ovaj datum nema slobodnih termina. Odaberite drugi datum.");
+  const slots=Array.isArray(data.slots)&&data.slots.length?data.slots:fallbackSlots.map(slot=>({...slot,available:true}));
+  renderSlots(slots);
+  if(requestId===deliveryAvailabilityRequest&&dateInput.value===requestedDate&&note)note.textContent=slots.some(slot=>slot.available)?tr("dateAvailable","Prikazani su samo raspoloživi termini. Termin se konačno rezerviše nakon slanja narudžbe."):tr("dateNone","Za ovaj datum nema slobodnih termina. Odaberite drugi datum.");
  }catch(error){
-  const configuredSlots=Array.isArray(commerce?.slots)?commerce.slots.filter(slot=>slot&&slot.active!==false):[];
-  const fallbackSlots=configuredSlots.length?configuredSlots:[{id:"09-12",label:"09:00–12:00"},{id:"12-15",label:"12:00–15:00"},{id:"15-18",label:"15:00–18:00"}];
-  slotSelect.innerHTML='<option value="">'+esc(tr("deliverySlotPlaceholder","Odaberite termin"))+'</option>'+fallbackSlots.map(slot=>'<option value="'+esc(slot.id)+'">'+esc(slot.label)+' · provjera pri slanju</option>').join("");
-  if(selected&&fallbackSlots.some(slot=>slot.id===selected))slotSelect.value=selected;
-  if(note)note.textContent="Raspoloživost trenutno nije moguće prikazati. Odabrani termin provjerit ćemo prilikom slanja narudžbe.";
- }finally{slotSelect.disabled=false;}
+  renderSlots(fallbackSlots.map(slot=>({...slot,available:true})));
+  if(requestId===deliveryAvailabilityRequest&&dateInput.value===requestedDate&&note)note.textContent="Raspoloživost trenutno nije moguće prikazati. Odabrani termin će se provjeriti prilikom slanja narudžbe.";
+ }finally{
+  if(requestId===deliveryAvailabilityRequest)slotSelect.disabled=false;
+ }
 }
 function isBouquetProduct(product){
  const category=String(product?.category||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs");
