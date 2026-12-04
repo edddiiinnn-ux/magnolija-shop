@@ -1857,3 +1857,8 @@ header.header .header-actions #showWishlist:hover{
 #dostava{margin-bottom:0!important}
 .header .brand img{width:60px;height:60px}
 @media(max-width:600px){.header .brand img{width:48px;height:48px}#dostava{margin-bottom:0!important}}
+
+
+/* 04-12-2026: enforce zero spacing after the delivery strip */
+main > section#dostava.banner{margin:0!important;margin-bottom:0!important}
+main > section#kolekcije.collections-section{margin-top:0!important}
