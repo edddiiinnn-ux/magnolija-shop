@@ -1848,3 +1848,22 @@ main .banner .outline{flex:0 0 auto!important}
     background-image:none!important;
   }
 }
+
+/* Završno poravnanje preko ranijih pravila bannera */
+main .banner{
+  box-sizing:border-box!important;
+  width:84%!important;
+  max-width:1200px!important;
+  margin:0 auto 72px!important;
+  padding:clamp(30px,4vw,48px) clamp(26px,3.5vw,44px)!important;
+  background-image:none!important;
+}
+main .banner:after{display:none!important}
+@media(max-width:760px){
+  main .banner{
+    width:90%!important;
+    margin:0 auto 54px!important;
+    padding:28px 22px!important;
+    background-image:none!important;
+  }
+}
