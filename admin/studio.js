@@ -64,8 +64,8 @@ if(canvas&&ctx){
   if(productBtn)productBtn.disabled=!ready||busy;
  }
  function updateControls(){
-  for(const key of Object.keys(controls)){const el=controls[key],out=outputs[key];if(el&&out)out.value=(key==="scale"||key==="cropZoom"?Math.round(val(key,100))+"%":Math.round(val(key,0))+(key==="shadow"?"%":"%"));}
-  draw();
+  for(const key of Object.keys(controls)){const el=controls[key],out=outputs[key];if(el&&out)out.value=(key==="scale"||key==="cropZoom"?Math.round(val(key,100))+"%":Math.round(val(key,0))+"%");}
+  if(!drawQueued){drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;draw();});}
  }
  Object.entries(controls).forEach(([key,el])=>el?.addEventListener("input",updateControls));
  bgSelect?.addEventListener("change",draw);
