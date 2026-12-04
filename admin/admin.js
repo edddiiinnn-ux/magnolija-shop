@@ -76,6 +76,8 @@ function renderGallery(){
   catch(error){button.disabled=false;showStatus(error.message,true);}
  }));
 }
+// Omogući poziv iz drugih administracijskih modula koji koriste globalni prostor.
+window.renderGallery = renderGallery;
 $("newGallery")?.addEventListener("click",()=>{
  const input=document.createElement("input");
  input.type="file";input.accept="image/jpeg,image/png,image/webp";
