@@ -162,7 +162,7 @@ async function init(){
   initGoogleIntegrations(settings);
   const structured=document.getElementById("magnolijaStructuredData");if(structured){try{const data=JSON.parse(structured.textContent);data.sameAs=[settings.facebook,settings.instagram,settings.tiktok].filter(Boolean);data.telephone=settings.phone||data.telephone;data.name=settings.shopName||data.name;structured.textContent=JSON.stringify(data);}catch{}}
   const wa="https://wa.me/"+(settings.whatsapp||"38762149150");const waLink=document.getElementById("whatsappLink");setText("whatsappLink",txt("footerWhatsappLabel","WhatsApp"));waLink.href=wa;
-  const deliveryButton=document.getElementById("deliveryButton");if(deliveryButton)deliveryButton.href=wa;
+  const deliveryButton=document.getElementById("deliveryButton");if(deliveryButton){deliveryButton.href="#ponuda";deliveryButton.textContent=lang()==="en"?"Browse flowers":"Pogledajte ponudu";}
   const hero=document.getElementById("heroImage");if(hero&&content.heroImage)hero.src=content.heroImage;if(hero&&content.heroImageAlt)hero.alt=content.heroImageAlt;
   document.title=txt("seoTitle",settings.shopName||"Cvjećara Magnolija");const desc=document.getElementById("seoDescription");if(desc)desc.content=txt("seoDescription","");updateShareMetadata();
   const sort=document.getElementById("productSort");if(sort){sort.onchange=()=>{sortMode=sort.value;renderProducts();};}
