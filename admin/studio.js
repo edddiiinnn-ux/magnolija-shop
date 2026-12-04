@@ -13,16 +13,46 @@ if(canvas&&ctx){
  const val=(key,def)=>Number(controls[key]?.value??def);
  function buildStudioScene(preset){
  const c=document.createElement("canvas");c.width=1200;c.height=1500;const g=c.getContext("2d");
- const palettes={marble:["#f8f5ef","#e8e0d5","#d4c8b8"],stone:["#eee5d9","#d8c8b7","#bda996"],linen:["#f5eee3","#e7dac9","#d8c8b5"],dark:["#334238","#1e2b24","#17211c"]};
- const colors=palettes[preset]||palettes.marble,grad=g.createLinearGradient(0,0,1200,1500);grad.addColorStop(0,colors[0]);grad.addColorStop(.58,colors[1]);grad.addColorStop(1,colors[2]);g.fillStyle=grad;g.fillRect(0,0,1200,1500);
- if(preset==="marble"){
-  for(let i=0;i<13;i++){g.save();g.globalAlpha=.10+(i%3)*.025;g.strokeStyle=i%2?"#fffdf8":"#a89b8d";g.lineWidth=i%4===0?5:2;g.filter="blur(2px)";g.beginPath();const y=100+i*112;g.moveTo(-80,y);g.bezierCurveTo(260,y-95+(i%3)*35,570,y+105,1280,y-45);g.stroke();g.restore();}
- }else if(preset==="linen"){
-  g.save();g.globalAlpha=.055;g.strokeStyle="#8e7d69";g.lineWidth=1;for(let x=0;x<1200;x+=8){g.beginPath();g.moveTo(x,0);g.lineTo(x,1500);g.stroke();}for(let y=0;y<1500;y+=8){g.beginPath();g.moveTo(0,y);g.lineTo(1200,y);g.stroke();}g.restore();
- }else{
-  let seed=19;const rand=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};g.save();g.globalAlpha=preset==="dark"?.10:.12;for(let i=0;i<2600;i++){const x=rand()*1200,y=rand()*1500,r=.4+rand()*1.5;g.fillStyle=rand()>.5?"#fff":"#65584b";g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();}g.restore();
+ const palettes={
+  marble:["#f8f5ef","#e8e0d5","#d4c8b8"],stone:["#eee5d9","#d8c8b7","#bda996"],linen:["#f5eee3","#e7dac9","#d8c8b5"],dark:["#334238","#1e2b24","#17211c"],
+  magnoliaSoft:["#f7f0e8","#eaded1","#cdb9a7"],magnoliaWindow:["#f6f0e6","#e6d8c7","#cbb69f"],magnoliaArch:["#f5eee5","#e5d7c8","#c8b39f"],magnoliaGarden:["#eee9df","#d9d7c9","#b7b7a4"],magnoliaEvening:["#e8ddd2","#bca99b","#786f65"]
+ };
+ const colors=palettes[preset]||palettes.magnoliaSoft,grad=g.createLinearGradient(0,0,1200,1500);grad.addColorStop(0,colors[0]);grad.addColorStop(.58,colors[1]);grad.addColorStop(1,colors[2]);g.fillStyle=grad;g.fillRect(0,0,1200,1500);
+ const randFactory=()=>{let seed=29;return()=>{seed=(seed*9301+49297)%233280;return seed/233280;};};const rand=randFactory();
+ // Soft plaster texture and natural light falloff.
+ const glow=g.createRadialGradient(260,260,30,330,390,1050);glow.addColorStop(0,"rgba(255,255,255,.62)");glow.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=glow;g.fillRect(0,0,1200,1200);
+ g.save();g.globalAlpha=.035;for(let i=0;i<4200;i++){g.fillStyle=rand()>.5?"#fff":"#766657";g.fillRect(rand()*1200,rand()*1500,1+rand()*2,1+rand()*2);}g.restore();
+ // Architectural backdrop: soft rounded niche or an elegant wall panel.
+ if(["magnoliaArch","magnoliaEvening","magnoliaGarden"].includes(preset)){
+  g.save();g.fillStyle=preset==="magnoliaEvening"?"rgba(42,48,41,.12)":"rgba(255,255,255,.22)";
+  g.beginPath();g.moveTo(250,1010);g.lineTo(250,440);g.bezierCurveTo(250,170,950,170,950,440);g.lineTo(950,1010);g.closePath();g.fill();
+  g.strokeStyle=preset==="magnoliaEvening"?"rgba(255,255,255,.16)":"rgba(255,255,255,.48)";g.lineWidth=5;g.stroke();g.restore();
  }
- const table=g.createLinearGradient(0,1050,0,1500);table.addColorStop(0,preset==="dark"?"#28372e":"#d9c8b5");table.addColorStop(.12,preset==="dark"?"#1d2a23":"#c8b39d");table.addColorStop(1,preset==="dark"?"#17211c":"#b69e86");g.fillStyle=table;g.fillRect(0,1080,1200,420);g.save();g.globalAlpha=.18;g.fillStyle=preset==="dark"?"#000":"#fff";g.fillRect(0,1080,1200,3);g.restore();return c;
+ if(preset==="magnoliaWindow"){
+  g.save();g.globalAlpha=.2;g.fillStyle="#fff";g.fillRect(90,110,365,710);g.fillStyle="#c7b9a8";g.fillRect(265,110,8,710);g.fillRect(90,455,365,8);
+  g.filter="blur(22px)";g.fillStyle="rgba(255,255,255,.7)";g.beginPath();g.moveTo(455,150);g.lineTo(880,900);g.lineTo(540,900);g.closePath();g.fill();g.restore();
+ }
+ // Delicate botanical shadows on the wall, deliberately subtle behind the bouquet.
+ if(["magnoliaSoft","magnoliaWindow","magnoliaArch","magnoliaGarden"].includes(preset)){
+  g.save();g.translate(preset==="magnoliaGarden"?1060:100,250);g.rotate(-.32);g.globalAlpha=.09;g.fillStyle="#53604c";
+  for(let branch=0;branch<4;branch++){g.save();g.rotate(branch*.22);g.strokeStyle="#52604d";g.lineWidth=7;g.beginPath();g.moveTo(0,0);g.bezierCurveTo(80,180,120,320,240,500);g.stroke();
+   for(let k=0;k<7;k++){const x=45+k*26,y=90+k*55;g.save();g.translate(x,y);g.rotate((k%2?-.8:.8));g.beginPath();g.ellipse(0,0,26,75,0,0,Math.PI*2);g.fill();g.restore();}g.restore();}
+  g.restore();
+ }
+ // Countertop with a softly lit edge and subtle stone grain.
+ const horizon=preset==="magnoliaGarden"?1080:1060,table=g.createLinearGradient(0,horizon,0,1500);
+ const tableTop=preset==="magnoliaEvening"?"#88796d":preset==="magnoliaGarden"?"#c3c0b1":"#ddcbbb";
+ table.addColorStop(0,tableTop);table.addColorStop(.12,preset==="magnoliaEvening"?"#6f665c":"#cbb8a5");table.addColorStop(1,preset==="magnoliaEvening"?"#514b44":"#b69f8a");
+ g.fillStyle=table;g.fillRect(0,horizon,1200,440);
+ g.save();g.globalAlpha=.22;g.strokeStyle=preset==="magnoliaEvening"?"#eee1d2":"#fff";g.lineWidth=3;g.beginPath();g.moveTo(0,horizon+8);g.lineTo(1200,horizon+8);g.stroke();
+ for(let i=0;i<18;i++){g.globalAlpha=.035;g.lineWidth=1+rand()*2;g.beginPath();const y=horizon+55+i*24;g.moveTo(0,y);g.bezierCurveTo(300,y-15,780,y+18,1200,y-8);g.stroke();}g.restore();
+ // Small styling props at the far edges, leaving the central bouquet area clear.
+ if(["magnoliaSoft","magnoliaArch","magnoliaEvening"].includes(preset)){
+  g.save();g.globalAlpha=.16;g.fillStyle=preset==="magnoliaEvening"?"#e8d9c7":"#fffaf3";
+  g.beginPath();g.ellipse(1020,1030,72,22,0,0,Math.PI*2);g.fill();g.fillRect(980,915,80,115);g.beginPath();g.ellipse(1020,915,40,13,0,0,Math.PI*2);g.fill();
+  g.strokeStyle=preset==="magnoliaEvening"?"#d7c6b4":"#a79a89";g.lineWidth=3;g.beginPath();g.moveTo(1020,915);g.bezierCurveTo(970,850,1000,820,1020,790);g.bezierCurveTo(1060,840,1070,870,1020,915);g.stroke();g.restore();
+ }
+ return c;
 }
 function drawBackground(){
  if(scenePreset!=="signature"){
