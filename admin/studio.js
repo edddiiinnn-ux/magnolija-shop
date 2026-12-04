@@ -5,7 +5,24 @@ if(canvas&&ctx){
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue")};
  const backgrounds={
-  sand:["#e9dfd2","#f7f1e8","#d6c5b1"],ivory:["#f4f0e9","#fffdf8","#ded6ca"],rose:["#ead8d5","#f8ece9","#d9bfc0"],sage:["#cbd2c3","#edf0e7","#aab49f"],mocha:["#9c8170","#d4c0ae","#765d50"],charcoal:["#292b2a","#55534e","#171a18"],marble:["#e6e4df","#faf9f5","#c9c5bd"],lilac:["#d9d0e2","#f4eff8","#b9abc9"],linen:["#d8cdbb","#f1e9db","#b9aa95"],champagne:["#d8c5a5","#f6edda","#b59a70"],forest:["#35483d","#718071","#202f27"],terracotta:["#b77f69","#e8c9b7","#8c5c4d"]
+  sand:{colors:["#d8c7b4","#f3e9dc","#bda58e"],wood:"#b99b7b",wall:"#f1e7dc",trim:"#d8c9b8",style:"classic"},
+  ivory:{colors:["#e9e3d8","#fffaf2","#cfc5b7"],wood:"#d8c9b6",wall:"#f6f0e7",trim:"#ddd3c7",style:"classic"},
+  rose:{colors:["#d9bfc0","#f6e7e3","#b88e91"],wood:"#c5a29a",wall:"#f3e2df",trim:"#dfc8c4",style:"classic"},
+  sage:{colors:["#aeb9a8","#e7e9df","#7d8b78"],wood:"#9b9d86",wall:"#e4e8df",trim:"#c5cdbf",style:"botanical"},
+  mocha:{colors:["#8e7160","#c6ad99","#624a3f"],wood:"#775746",wall:"#bca391",trim:"#d1bba7",style:"wood"},
+  charcoal:{colors:["#242a27","#444944","#161c19"],wood:"#493d32",wall:"#303a34",trim:"#7c7062",style:"dark"},
+  marble:{colors:["#d5d1c9","#f5f3ed","#aaa69d"],wood:"#c4bdb1",wall:"#f0eee8",trim:"#d5d0c7",style:"marble"},
+  lilac:{colors:["#c9bed5","#eee8f2","#9685a7"],wood:"#b5a5b8",wall:"#ece5ef",trim:"#d8cddd",style:"classic"},
+  linen:{colors:["#cfc1aa","#eee5d5","#a7977d"],wood:"#b9a68a",wall:"#e9dfce",trim:"#d5c6af",style:"classic"},
+  champagne:{colors:["#c9b18d","#f0e5d0","#947a56"],wood:"#aa906b",wall:"#eee3d0",trim:"#d9c6a5",style:"classic"},
+  forest:{colors:["#34483c","#687d6a","#1d3026"],wood:"#574a3a",wall:"#43584a",trim:"#879482",style:"botanical"},
+  terracotta:{colors:["#a96e59","#e1b9a6","#784b3f"],wood:"#9a705a",wall:"#dcb8a5",trim:"#c9957f",style:"classic"},
+  atelier3d:{colors:["#d8c7b5","#f4eadf","#ad9278"],wood:"#b89470",wall:"#eee3d7",trim:"#d8c8b7",style:"classic"},
+  travertine3d:{colors:["#d6c8b7","#f2e9dc","#a9937d"],wood:"#b9a58c",wall:"#e8ddcf",trim:"#d5c7b6",style:"marble"},
+  blush3d:{colors:["#d9bdbb","#f4e6e1","#a98184"],wood:"#c6a19a",wall:"#f0dfdb",trim:"#ddc4bf",style:"classic"},
+  botanical3d:{colors:["#aebba9","#e7e9df","#73836f"],wood:"#9a987d",wall:"#e4e9df",trim:"#c8d0c2",style:"botanical"},
+  walnut3d:{colors:["#6f5749","#b69a83","#45372f"],wood:"#6c4e3b",wall:"#b59b88",trim:"#d2bda8",style:"wood"},
+  marble3d:{colors:["#d2d0ca","#f7f5ef","#a5a29a"],wood:"#b8b1a5",wall:"#efeee9",trim:"#d6d3cb",style:"marble"}
  };
  let original=null,previewImage=null,subject=null,logo=null,drag=null,modelPromise=null,busy=false,drawQueued=false;
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
@@ -15,22 +32,62 @@ if(canvas&&ctx){
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  const val=(key,def)=>Number(controls[key]?.value??def);
  function drawBackground(){
-  const [top,mid,bottom]=backgrounds[bgSelect?.value]||backgrounds.sand;
-  const g=ctx.createLinearGradient(0,0,0,canvas.height);g.addColorStop(0,top);g.addColorStop(.62,mid);g.addColorStop(1,bottom);ctx.fillStyle=g;ctx.fillRect(0,0,canvas.width,canvas.height);
-  // Soft architectural wall and a tabletop, designed as a reusable product-photo set.
-  ctx.save();ctx.globalAlpha=.16;ctx.fillStyle="#fff";ctx.beginPath();ctx.roundRect(105,95,990,930,28);ctx.fill();ctx.restore();
-  const horizon=1040;const table=ctx.createLinearGradient(0,horizon,0,1500);table.addColorStop(0,"rgba(90,67,48,.04)");table.addColorStop(1,"rgba(66,48,35,.20)");ctx.fillStyle=table;ctx.fillRect(0,horizon,1200,460);
-  ctx.strokeStyle="rgba(255,255,255,.38)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,horizon);ctx.lineTo(1200,horizon);ctx.stroke();
-  // Soft window light.
-  ctx.save();ctx.globalAlpha=.18;ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(105,90);ctx.lineTo(480,90);ctx.lineTo(700,850);ctx.lineTo(320,850);ctx.closePath();ctx.fill();ctx.restore();
+  const scene=backgrounds[bgSelect?.value]||backgrounds.sand;
+  const [top,mid,bottom]=scene.colors;
+  const wall=ctx.createLinearGradient(0,0,0,1030);
+  wall.addColorStop(0,top);wall.addColorStop(.58,scene.wall);wall.addColorStop(1,mid);
+  ctx.fillStyle=wall;ctx.fillRect(0,0,1200,1500);
+  // Soft studio light and architectural wall panels.
+  ctx.save();
+  const glow=ctx.createRadialGradient(260,230,30,300,300,850);
+  glow.addColorStop(0,"rgba(255,255,255,.58)");glow.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,1200,1050);
+  ctx.strokeStyle="rgba(255,255,255,.28)";ctx.lineWidth=5;
+  ctx.strokeRect(66,70,1068,820);ctx.strokeRect(88,92,1024,776);
+  ctx.strokeStyle="rgba(80,60,45,.10)";ctx.lineWidth=2;
+  ctx.strokeRect(118,120,964,720);
+  // A softly lit window and its diagonal daylight.
+  ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(115,145,220,430);
+  ctx.strokeStyle="rgba(255,255,255,.26)";ctx.lineWidth=8;
+  ctx.beginPath();ctx.moveTo(225,145);ctx.lineTo(225,575);ctx.moveTo(115,360);ctx.lineTo(335,360);ctx.stroke();
+  ctx.globalAlpha=.16;ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(335,145);ctx.lineTo(520,145);ctx.lineTo(810,900);ctx.lineTo(585,900);ctx.closePath();ctx.fill();
+  ctx.restore();
+  // Perspective tabletop with a real front edge and subtle material grain.
+  const table=ctx.createLinearGradient(0,900,0,1500);
+  table.addColorStop(0,scene.wood);table.addColorStop(.16,mid);table.addColorStop(1,bottom);
+  ctx.fillStyle=table;ctx.beginPath();ctx.moveTo(0,900);ctx.lineTo(1200,900);ctx.lineTo(1200,1500);ctx.lineTo(0,1500);ctx.closePath();ctx.fill();
+  ctx.save();
+  ctx.strokeStyle="rgba(255,255,255,.17)";ctx.lineWidth=3;
+  for(let i=0;i<7;i++){const y=950+i*78;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(320,y-12,780,y+12,1200,y-4);ctx.stroke();}
+  ctx.fillStyle="rgba(50,35,25,.10)";ctx.fillRect(0,900,1200,13);
+  ctx.fillStyle="rgba(255,255,255,.22)";ctx.fillRect(0,914,1200,4);
+  // Front fascia creates a visible 3D table edge.
+  const fascia=ctx.createLinearGradient(0,1365,0,1500);fascia.addColorStop(0,"rgba(70,48,34,.10)");fascia.addColorStop(1,"rgba(35,25,20,.26)");
+  ctx.fillStyle=fascia;ctx.fillRect(0,1365,1200,135);
+  ctx.fillStyle="rgba(255,255,255,.25)";ctx.fillRect(0,1365,1200,5);
+  // Small ceramic vase on the far side, kept outside the bouquet placement zone.
+  if(scene.style==="botanical"||scene.style==="classic"){
+   ctx.save();ctx.globalAlpha=.28;ctx.fillStyle=scene.trim;
+   ctx.beginPath();ctx.ellipse(1030,875,54,13,0,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.moveTo(990,870);ctx.quadraticCurveTo(1000,780,1030,780);ctx.quadraticCurveTo(1060,780,1070,870);ctx.closePath();ctx.fill();
+   ctx.fillStyle="#fff";ctx.fillRect(1021,765,18,25);ctx.restore();
+  }
+  ctx.restore();
  }
  function drawBrand(){
+  // Use the exact shop header logo, presented as a small wall-mounted atelier plaque.
+  ctx.save();
+  ctx.shadowColor="rgba(50,38,29,.16)";ctx.shadowBlur=18;ctx.shadowOffsetY=7;
+  ctx.fillStyle="rgba(250,247,240,.78)";ctx.beginPath();ctx.roundRect(842,122,250,104,12);ctx.fill();
+  ctx.shadowColor="transparent";ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=2;ctx.stroke();
   if(logo){
-   const maxW=255,maxH=100,s=Math.min(maxW/logo.width,maxH/logo.height);
-   ctx.save();ctx.globalAlpha=.92;ctx.drawImage(logo,canvas.width-285,112,logo.width*s,logo.height*s);ctx.restore();
+   const maxW=184,maxH=72,scale=Math.min(maxW/logo.width,maxH/logo.height);
+   const w=logo.width*scale,hh=logo.height*scale;
+   ctx.globalAlpha=.94;ctx.drawImage(logo,967-w/2,174-hh/2,w,hh);
   }else{
-   ctx.save();ctx.fillStyle="#29392e";ctx.font="600 28px Georgia";ctx.textAlign="right";ctx.fillText("Cvjećara Magnolija",1080,170);ctx.restore();
+   ctx.fillStyle="#29392e";ctx.font="600 22px Georgia";ctx.textAlign="center";ctx.fillText("Cvjećara Magnolija",967,181);
   }
+  ctx.restore();
  }
  function draw(){
   if(!ctx)return;
