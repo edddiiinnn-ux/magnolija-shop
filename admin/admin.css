@@ -556,3 +556,16 @@
 .photo-studio-preview-foot i{width:7px;height:7px;border-radius:50%;background:#b98a91}
 @media(max-width:900px){.photo-studio-layout{grid-template-columns:1fr}.photo-studio-preview-wrap{position:static;grid-row:1}.photo-studio-canvas-frame{max-width:480px}}
 @media(max-width:600px){.photo-studio-hero{padding:22px 18px}.photo-studio-mark{width:50px;height:50px;flex-basis:50px;font-size:31px}.photo-studio-flower{right:-25px;top:-15px;font-size:130px}.photo-studio-card{padding:16px}.photo-studio-preview-wrap{padding:12px}.photo-studio-preview-head h3{font-size:19px}.photo-studio-preview-foot{gap:8px;font-size:9px}}
+
+/* MAGNOLIJA CUTOUT STUDIO */
+.studio-workspace{display:grid;grid-template-columns:minmax(290px,.78fr) minmax(390px,1.22fr);gap:20px;align-items:start}
+.studio-tools{display:grid;gap:13px;min-width:0}
+.studio-full-button{width:100%;margin-top:5px}
+.studio-select{width:100%;padding:11px 12px;border:1px solid #e5d9cf;border-radius:8px;background:#fffdfa;color:#514941;font:12px "DM Sans",sans-serif}
+.studio-progress{height:6px;margin:12px 0 5px;border-radius:20px;background:#eee5dd;overflow:hidden}
+.studio-progress[hidden]{display:none}
+.studio-progress span{display:block;width:0;height:100%;border-radius:20px;background:#71836e;transition:width .2s}
+.studio-preview-panel{position:sticky;top:16px}
+.studio-preview-panel .photo-studio-canvas-frame{max-width:640px}
+.studio-preview-panel canvas{cursor:default}
+@media(max-width:900px){.studio-workspace{grid-template-columns:1fr}.studio-preview-panel{position:static;grid-row:1}.studio-preview-panel .photo-studio-canvas-frame{max-width:480px}}
