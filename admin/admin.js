@@ -49,6 +49,49 @@ const DEFAULT_PAGES_EN={
  galleryTitleEn:"Gallery",galleryLeadEn:"A little inspiration from our floral world."
 };
 
+function renderGallery(){
+ const box=$("galleryList");
+ if(!box)return;
+ const items=Array.isArray(state.data.gallery)?state.data.gallery:[];
+ if(!items.length){
+  box.innerHTML='<div class="empty">Galerija je trenutno prazna. Kliknite „Dodaj fotografiju“ da unesete prvu fotografiju.</div>';
+ }else{
+  box.innerHTML=items.map((item,index)=>{
+   const src=String(item.image||item.url||item.src||"");
+   const title=String(item.title||item.caption||item.alt||"Fotografija "+(index+1));
+   return '<article class="gallery-admin-card" data-gallery-index="'+index+'">'+
+    (src?'<img src="'+esc(src)+'" alt="'+esc(title)+'" loading="lazy">':'<div class="empty">Nema fotografije</div>')+
+    '<div><strong>'+esc(title)+'</strong><p class="hint">'+(item.active===false?'Sakriveno sa web-stranice':'Prikazano na web-stranici')+'</p>'+
+    '<button type="button" class="small-btn danger" data-gallery-delete="'+index+'">Ukloni</button></div></article>';
+  }).join("");
+ }
+ box.querySelectorAll("[data-gallery-delete]").forEach(button=>button.addEventListener("click",async()=>{
+  const index=Number(button.dataset.galleryDelete);
+  const next=[...items];
+  if(!Number.isInteger(index)||index<0||index>=next.length)return;
+  if(!confirm("Ukloniti ovu fotografiju iz galerije?"))return;
+  next.splice(index,1);
+  button.disabled=true;
+  try{await api("gallery","PUT",next);state.data.gallery=next;renderGallery();showStatus("Fotografija je uklonjena iz galerije.");}
+  catch(error){button.disabled=false;showStatus(error.message,true);}
+ }));
+}
+$("newGallery")?.addEventListener("click",()=>{
+ const input=document.createElement("input");
+ input.type="file";input.accept="image/jpeg,image/png,image/webp";
+ input.onchange=async()=>{
+  const file=input.files?.[0];if(!file)return;
+  const title=prompt("Unesite kratak naziv ili opis fotografije:","Naša cvjetna kreacija");
+  if(title===null)return;
+  try{
+   const image=await uploadImage(file);
+   const next=[...(state.data.gallery||[]),{id:"gallery-"+Date.now(),image,alt:title.trim()||"Cvjetni aranžman",title:title.trim()||"Cvjetni aranžman",active:true,sortOrder:(state.data.gallery||[]).length+1}];
+   await api("gallery","PUT",next);state.data.gallery=next;renderGallery();showStatus("Fotografija je dodana u galeriju.");
+  }catch(error){showStatus(error.message,true);}
+ };
+ input.click();
+});
+ 
 async function loadAll(){
  for(const resource of resources) state.data[resource]=await api(resource);
  state.data.settings={...DEFAULT_SETTINGS,taglineEn:"",...(state.data.settings||{})};
