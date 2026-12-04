@@ -585,7 +585,8 @@ function draw(){
    if(state.cutout&&state.shadow>0){ctx.shadowColor="rgba(58,43,34,"+(state.shadow/100*.34)+")";ctx.shadowBlur=10+state.shadow*.42;ctx.shadowOffsetY=12;}
    ctx.drawImage(subject,dx,dy,dw,dh);ctx.restore();
   }
-  drawFrame();\n  const hasImage=!!state.image,hasCutout=!!state.cutout,canProcess=hasImage&&!state.busy;
+  drawFrame();
+  const hasImage=!!state.image,hasCutout=!!state.cutout,canProcess=hasImage&&!state.busy;
   if(removeBtn)removeBtn.disabled=!canProcess||hasCutout;
   if(restoreBtn)restoreBtn.disabled=!canProcess||!hasCutout;
   if(save)save.disabled=!hasCutout||state.busy;
