@@ -1961,3 +1961,33 @@ header.header > a.brand > img{width:88px!important;height:88px!important;max-wid
  .product-details-list{font-size:10px}
  .product-details-cta{margin-top:8px}
 }
+
+
+/* Mobile checkout scroll fix: keep the full order form reachable inside the dialog */
+@media(max-width:760px){
+  dialog#cartPanel.cart-panel.checkout-fullscreen{
+    position:fixed!important;
+    inset:0!important;
+    width:100vw!important;
+    max-width:100vw!important;
+    height:100vh!important;
+    height:100dvh!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:scroll!important;
+    -webkit-overflow-scrolling:touch!important;
+    overscroll-behavior-y:contain;
+    touch-action:pan-y;
+    padding:16px 16px 48px!important;
+  }
+  .checkout-fullscreen .checkout{display:block!important;min-height:max-content}
+  .checkout-fullscreen .checkout-details:not([hidden]){
+    display:block!important;
+    overflow:visible!important;
+    height:auto!important;
+    max-height:none!important;
+    padding-bottom:32px;
+  }
+  .checkout-fullscreen .checkout-details>label{display:block!important;margin:16px 0!important}
+  .checkout-fullscreen .checkout-order-summary{display:block!important}
+}
