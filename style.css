@@ -1832,3 +1832,19 @@ main .banner .outline{flex:0 0 auto!important}
  main .banner{width:92%!important;margin:0 auto 54px!important;padding:28px 22px!important;border-radius:18px!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:16px!important}
  main .banner h2{font-size:clamp(28px,7vw,35px)!important}
 }
+
+
+/* Banner dostave — poravnanje s glavnim sadržajem i uklanjanje cvjetnog motiva */
+.banner{
+  margin:0 8% 85px!important;
+  padding:clamp(30px,4vw,48px) clamp(26px,3.5vw,44px)!important;
+  background-image:none!important;
+  border-radius:var(--mag-radius-card);
+}
+@media(max-width:760px){
+  .banner{
+    margin:0 5% 60px!important;
+    padding:28px 22px!important;
+    background-image:none!important;
+  }
+}
