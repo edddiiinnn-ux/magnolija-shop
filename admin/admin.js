@@ -1062,7 +1062,7 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  const canvas=$("studioCanvas"),fileInput=$("studioFile"),cameraInput=$("studioCamera");
  if(!canvas||!fileInput||!cameraInput)return;
  const ctx=canvas.getContext("2d");
- const state={image:null,file:null,focus:{x:.5,y:.46},blur:5,soft:65,busy:false};
+ const state={image:null,file:null,focus:{x:.5,y:.46},blur:4,soft:65,busy:false};
  const status=$("studioStatus"),save=$("studioSaveMedia"),create=$("studioCreateProduct");
  const setStatus=(message,error=false)=>{status.textContent=message;status.classList.toggle("error",error);};
  const rounded=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();};
@@ -1073,35 +1073,48 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  }
  function draw(){
   const w=canvas.width,h=canvas.height;
-  ctx.clearRect(0,0,w,h);ctx.fillStyle="#f7f1eb";ctx.fillRect(0,0,w,h);
-  const wash=ctx.createLinearGradient(0,0,w,h);wash.addColorStop(0,"rgba(255,255,255,.42)");wash.addColorStop(1,"rgba(228,211,201,.20)");ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
-  flower(ctx,1060,115,65,.22);flower(ctx,90,1400,46,.18);
-  ctx.fillStyle="#29392e";ctx.beginPath();ctx.arc(94,76,28,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#f8f3ee";ctx.font='italic 34px "Playfair Display",Georgia,serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("M",94,76);
-  ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.fillStyle="#29392e";ctx.font='600 29px "Playfair Display",Georgia,serif';ctx.fillText("Cvjećara Magnolija",140,73);
-  ctx.fillStyle="#8c7770";ctx.font='10px "DM Sans",Arial,sans-serif';ctx.letterSpacing="2px";ctx.fillText("CVijeĆE KOJE GOVORI UMJESTO VAS",142,98);ctx.letterSpacing="0px";
-  ctx.strokeStyle="rgba(169,139,128,.35)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(60,132);ctx.lineTo(1140,132);ctx.stroke();
-  const x=55,y=158,pw=1090,ph=1190,r=28;
-  ctx.save();ctx.shadowColor="rgba(62,48,39,.14)";ctx.shadowBlur=30;ctx.shadowOffsetY=12;rounded(ctx,x,y,pw,ph,r);ctx.fillStyle="#fffaf5";ctx.fill();ctx.restore();
-  ctx.save();rounded(ctx,x,y,pw,ph,r);ctx.clip();ctx.fillStyle="#eee5dc";ctx.fillRect(x,y,pw,ph);
+  ctx.clearRect(0,0,w,h);
+  // Elegantna, neutralna pozadina koja ostavlja cvijeće u prvom planu.
+  const bg=ctx.createLinearGradient(0,0,w,h);
+  bg.addColorStop(0,"#f5eee7");bg.addColorStop(.52,"#e9ddd3");bg.addColorStop(1,"#d9c9bd");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  const glow=ctx.createRadialGradient(w*.5,h*.43,80,w*.5,h*.43,Math.max(w,h)*.72);
+  glow.addColorStop(0,"rgba(255,252,247,.92)");glow.addColorStop(.62,"rgba(255,250,244,.22)");glow.addColorStop(1,"rgba(185,157,143,.12)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
   if(state.image){
-   const iw=state.image.width,ih=state.image.height,scale=Math.min(pw/iw,ph/ih),dw=iw*scale,dh=ih*scale,dx=(pw-dw)/2,dy=(ph-dh)/2;
-   const base=document.createElement("canvas");base.width=pw;base.height=ph;const bc=base.getContext("2d");bc.fillStyle="#eee5dc";bc.fillRect(0,0,pw,ph);bc.drawImage(state.image,dx,dy,dw,dh);
-   ctx.drawImage(base,x,y);
+   const iw=state.image.width,ih=state.image.height;
+   // Fotografija ispunjava pozadinu uz blago zamućenje, a jasna verzija ostaje u centru.
+   const cover=Math.max(w/iw,h/ih),cw=iw*cover,ch=ih*cover;
+   const bgCanvas=document.createElement("canvas");bgCanvas.width=w;bgCanvas.height=h;
+   const bgCtx=bgCanvas.getContext("2d");
+   bgCtx.filter="blur(30px)";bgCtx.globalAlpha=.42;
+   bgCtx.drawImage(state.image,(w-cw)/2,(h-ch)/2,cw,ch);bgCtx.filter="none";bgCtx.globalAlpha=1;
+   ctx.save();ctx.globalAlpha=.42;ctx.drawImage(bgCanvas,0,0);ctx.restore();
+   const scale=Math.min(w/iw,h/ih)*.88,dw=iw*scale,dh=ih*scale,dx=(w-dw)/2,dy=(h-dh)/2;
+   ctx.save();
+   ctx.shadowColor="rgba(65,48,38,.20)";ctx.shadowBlur=42;ctx.shadowOffsetY=18;
+   ctx.drawImage(state.image,dx,dy,dw,dh);
+   ctx.restore();
+   // Diskretan blur oko fokusa, bez dodatnih natpisa ili ukrasnih elemenata.
    if(state.blur>0){
-    const blurred=document.createElement("canvas");blurred.width=pw;blurred.height=ph;const bl=blurred.getContext("2d");bl.filter="blur("+state.blur+"px)";bl.drawImage(base,0,0);bl.filter="none";
-    const mask=document.createElement("canvas");mask.width=pw;mask.height=ph;const mc=mask.getContext("2d");
-    const fx=state.focus.x*pw,fy=state.focus.y*ph,outer=Math.max(pw,ph)*.78,inner=outer*(state.soft/100)*.42;
-    const grad=mc.createRadialGradient(fx,fy,inner,fx,fy,outer);grad.addColorStop(0,"rgba(0,0,0,0)");grad.addColorStop(.48,"rgba(0,0,0,.18)");grad.addColorStop(1,"rgba(0,0,0,.52)");mc.fillStyle=grad;mc.fillRect(0,0,pw,ph);
-    bl.globalCompositeOperation="destination-in";bl.drawImage(mask,0,0);bl.globalCompositeOperation="source-over";ctx.drawImage(blurred,x,y);
+    const blurred=document.createElement("canvas");blurred.width=w;blurred.height=h;
+    const bl=blurred.getContext("2d");bl.filter="blur("+state.blur+"px)";bl.drawImage(state.image,dx,dy,dw,dh);bl.filter="none";
+    const mask=document.createElement("canvas");mask.width=w;mask.height=h;
+    const mc=mask.getContext("2d");
+    const fx=state.focus.x*w,fy=state.focus.y*h,outer=Math.max(w,h)*.78,inner=outer*(state.soft/100)*.42;
+    const grad=mc.createRadialGradient(fx,fy,inner,fx,fy,outer);
+    grad.addColorStop(0,"rgba(0,0,0,0)");grad.addColorStop(.48,"rgba(0,0,0,.12)");grad.addColorStop(1,"rgba(0,0,0,.34)");
+    mc.fillStyle=grad;mc.fillRect(0,0,w,h);
+    bl.globalCompositeOperation="destination-in";bl.drawImage(mask,0,0);
+    ctx.drawImage(blurred,0,0);
    }
-   ctx.strokeStyle="rgba(255,255,255,.72)";ctx.lineWidth=3;rounded(ctx,x+13,y+13,pw-26,ph-26,20);ctx.stroke();
-   ctx.fillStyle="rgba(255,250,245,.92)";rounded(ctx,82,1290,365,44,22);ctx.fill();ctx.fillStyle="#765c55";ctx.font='italic 22px "Playfair Display",Georgia,serif';ctx.fillText("S ljubavlju, Magnolija",103,1319);
-  }else{
-   flower(ctx,600,720,125,.42);ctx.fillStyle="#8a7770";ctx.textAlign="center";ctx.font='22px "Playfair Display",Georgia,serif';ctx.fillText("Vaš cvjetni trenutak",600,890);ctx.textAlign="left";
   }
-  ctx.restore();
-  ctx.fillStyle="#8c7770";ctx.font='11px "DM Sans",Arial,sans-serif';ctx.textAlign="center";ctx.fillText("PAŽLJIVO ODABRANO · RUČNO PRIPREMLJENO · MAGNOLIJA",600,1415);ctx.textAlign="left";
+  // Jedini brendirani element na fotografiji: diskretni Magnolija znak.
+  ctx.save();ctx.shadowColor="rgba(41,57,46,.16)";ctx.shadowBlur=18;
+  ctx.fillStyle="rgba(41,57,46,.94)";ctx.beginPath();ctx.arc(92,92,38,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.fillStyle="#f8f3ee";ctx.font='italic 46px "Playfair Display",Georgia,serif';
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("M",92,91);
+  ctx.textAlign="left";ctx.textBaseline="alphabetic";
   const ready=!!state.image&&!state.busy;save.disabled=!ready;create.disabled=!ready;
  }
  function setImage(file){
@@ -1121,7 +1134,7 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  $("studioBlur").addEventListener("input",e=>{state.blur=Number(e.target.value);$("studioBlurValue").textContent=state.blur+" px";draw();});
  $("studioSoft").addEventListener("input",e=>{state.soft=Number(e.target.value);$("studioSoftValue").textContent=state.soft+"%";draw();});
  $("studioResetFocus").addEventListener("click",()=>{state.focus={x:.5,y:.46};draw();setStatus("Fokus je vraćen na sredinu.");});
- $("studioReset").addEventListener("click",()=>{$("studioBlur").value=5;$("studioSoft").value=65;state.blur=5;state.soft=65;state.focus={x:.5,y:.46};$("studioBlurValue").textContent="5 px";$("studioSoftValue").textContent="65%";draw();setStatus("Početne postavke su vraćene.");});
+ $("studioReset").addEventListener("click",()=>{$("studioBlur").value=4;$("studioSoft").value=65;state.blur=4;state.soft=65;state.focus={x:.5,y:.46};$("studioBlurValue").textContent="4 px";$("studioSoftValue").textContent="65%";draw();setStatus("Početne postavke su vraćene.");});
  function outputFile(){
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(new File([blob],"magnolija-"+Date.now()+".webp",{type:"image/webp",lastModified:Date.now()})):reject(new Error("Nije moguće pripremiti obrađenu fotografiju.")),"image/webp",.92));
  }
