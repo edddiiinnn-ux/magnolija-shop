@@ -79,7 +79,7 @@ function applyLanguage(){
  const footerTerms=document.getElementById("footerTerms");if(footerTerms)footerTerms.textContent=tr("footerTerms","Uslovi kupovine");
  const footerGallery=document.getElementById("footerGallery");if(footerGallery)footerGallery.textContent=tr("footerGallery","Galerija");
  const adminLink=document.querySelector('.footer-links a[href="/admin/"]');if(adminLink)adminLink.textContent=tr("adminLink","Administracija");
- const send=document.getElementById("sendOrder");if(send&&!orderSending)send.textContent=txt("sendOrderButton","Potvrdi narudžbu – plaćanje pouzećem");
+ const send=document.getElementById("sendOrder");if(send&&!orderSending)send.textContent=txt("sendOrderButton","Pošalji narudžbu direktno cvjećari");
  document.title=txt("seoTitle",settings.shopName||"Cvjećara Magnolija");const meta=document.getElementById("seoDescription");if(meta)meta.content=txt("seoDescription","");
 }
 
@@ -155,7 +155,7 @@ async function init(){
   setText("brandTagline",((lang()==="en"?(settings.taglineEn||settings.tagline):settings.tagline)||"").toLocaleUpperCase(lang()==="en"?"en":"bs-BA"));
   ["announcement","navProducts","navAbout","navDelivery","heroEyebrow","heroTitleFirst","heroTitleSecond","heroDescription","heroButton","heroNote","heroPhotoTag","introEyebrow","introTitleFirst","introTitleSecond","introText","productsEyebrow","productsTitle","productsSideText","deliveryEyebrow","deliveryTitleFirst","deliveryTitleSecond","deliveryText","deliveryButton","footerTagline","cartTitle","subtotalLabel","shippingLabel","grandTotalLabel","paymentHeading","codLabel","nameLabel","addressLabel","phoneLabel","dedicationLabel","checkoutNote"].forEach(k=>setText(k,txt(k)));
   const cartButton=document.getElementById("openCart");if(cartButton){const label=cartButton.querySelector(".cart-label");if(label)label.textContent=txt("cartButton","Korpa");}
-  setText("sendOrder",txt("sendOrderButton","Potvrdi narudžbu – plaćanje pouzećem"));
+  setText("sendOrder",txt("sendOrderButton","Pošalji narudžbu direktno cvjećari"));
   const phone=document.getElementById("phoneLink");setText("phoneLink",settings.phone||"");phone.href="tel:"+(settings.phone||"").replace(/\s/g,"");
   const fb=document.getElementById("facebookLink");if(fb){const label=fb.querySelector("span");if(label)label.textContent=txt("footerFacebookLabel","Facebook");fb.href=settings.facebook||"#";fb.hidden=!settings.facebook;}
   for(const [id,url,label] of [["instagramLink",settings.instagram,"Instagram"],["tiktokLink",settings.tiktok,"TikTok"]]){const link=document.getElementById(id);if(link){link.href=url||"#";link.hidden=!url;const text=link.querySelector("span");if(text)text.textContent=label;}}
@@ -579,7 +579,7 @@ async function submitOrder(){
   if(confirmation&&!confirmation.open)confirmation.showModal();
   if(byId("couponStatus"))byId("couponStatus").textContent="";
  }catch(error){status.textContent=error.message;status.classList.remove("success");}
- finally{orderSending=false;button.disabled=false;button.textContent=txt("sendOrderButton","Potvrdi narudžbu – plaćanje pouzećem");}
+ finally{orderSending=false;button.disabled=false;button.textContent=txt("sendOrderButton","Pošalji narudžbu direktno cvjećari");}
 }
 document.querySelectorAll("[data-marketing-kind]").forEach(form=>form.addEventListener("submit",submitMarketingLead));
 document.querySelectorAll('[data-marketing-kind="reminder"] input[name="date"],[data-marketing-kind="event"] input[name="date"]').forEach(input=>{input.min=new Date().toLocaleDateString("en-CA");});
