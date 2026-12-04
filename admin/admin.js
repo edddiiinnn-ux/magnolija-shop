@@ -1054,3 +1054,89 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  if(!visualCurrent?.productId)return;
  const id=visualCurrent.productId;switchTab("products");productForm(id);
 });
+
+
+
+/* MAGNOLIJA PHOTO STUDIO — local browser processing, no external paid service */
+(()=>{
+ const canvas=$("studioCanvas"),fileInput=$("studioFile"),cameraInput=$("studioCamera");
+ if(!canvas||!fileInput||!cameraInput)return;
+ const ctx=canvas.getContext("2d");
+ const state={image:null,file:null,focus:{x:.5,y:.46},blur:5,soft:65,busy:false};
+ const status=$("studioStatus"),save=$("studioSaveMedia"),create=$("studioCreateProduct");
+ const setStatus=(message,error=false)=>{status.textContent=message;status.classList.toggle("error",error);};
+ const rounded=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();};
+ function flower(c,x,y,size,alpha=1){
+  c.save();c.translate(x,y);c.globalAlpha=alpha;c.strokeStyle="#b98a91";c.lineWidth=2;
+  for(let i=0;i<6;i++){c.save();c.rotate(i*Math.PI/3);c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-size*.38,-size*.2,-size*.36,-size*.78,0,-size);c.bezierCurveTo(size*.36,-size*.78,size*.38,-size*.2,0,0);c.stroke();c.restore();}
+  c.beginPath();c.arc(0,0,size*.11,0,Math.PI*2);c.stroke();c.restore();
+ }
+ function draw(){
+  const w=canvas.width,h=canvas.height;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle="#f7f1eb";ctx.fillRect(0,0,w,h);
+  const wash=ctx.createLinearGradient(0,0,w,h);wash.addColorStop(0,"rgba(255,255,255,.42)");wash.addColorStop(1,"rgba(228,211,201,.20)");ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
+  flower(ctx,1060,115,65,.22);flower(ctx,90,1400,46,.18);
+  ctx.fillStyle="#29392e";ctx.beginPath();ctx.arc(94,76,28,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#f8f3ee";ctx.font='italic 34px "Playfair Display",Georgia,serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("M",94,76);
+  ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.fillStyle="#29392e";ctx.font='600 29px "Playfair Display",Georgia,serif';ctx.fillText("Cvjećara Magnolija",140,73);
+  ctx.fillStyle="#8c7770";ctx.font='10px "DM Sans",Arial,sans-serif';ctx.letterSpacing="2px";ctx.fillText("CVijeĆE KOJE GOVORI UMJESTO VAS",142,98);ctx.letterSpacing="0px";
+  ctx.strokeStyle="rgba(169,139,128,.35)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(60,132);ctx.lineTo(1140,132);ctx.stroke();
+  const x=55,y=158,pw=1090,ph=1190,r=28;
+  ctx.save();ctx.shadowColor="rgba(62,48,39,.14)";ctx.shadowBlur=30;ctx.shadowOffsetY=12;rounded(ctx,x,y,pw,ph,r);ctx.fillStyle="#fffaf5";ctx.fill();ctx.restore();
+  ctx.save();rounded(ctx,x,y,pw,ph,r);ctx.clip();ctx.fillStyle="#eee5dc";ctx.fillRect(x,y,pw,ph);
+  if(state.image){
+   const iw=state.image.width,ih=state.image.height,scale=Math.min(pw/iw,ph/ih),dw=iw*scale,dh=ih*scale,dx=(pw-dw)/2,dy=(ph-dh)/2;
+   const base=document.createElement("canvas");base.width=pw;base.height=ph;const bc=base.getContext("2d");bc.fillStyle="#eee5dc";bc.fillRect(0,0,pw,ph);bc.drawImage(state.image,dx,dy,dw,dh);
+   ctx.drawImage(base,x,y);
+   if(state.blur>0){
+    const blurred=document.createElement("canvas");blurred.width=pw;blurred.height=ph;const bl=blurred.getContext("2d");bl.filter="blur("+state.blur+"px)";bl.drawImage(base,0,0);bl.filter="none";
+    const mask=document.createElement("canvas");mask.width=pw;mask.height=ph;const mc=mask.getContext("2d");
+    const fx=state.focus.x*pw,fy=state.focus.y*ph,outer=Math.max(pw,ph)*.78,inner=outer*(state.soft/100)*.42;
+    const grad=mc.createRadialGradient(fx,fy,inner,fx,fy,outer);grad.addColorStop(0,"rgba(0,0,0,0)");grad.addColorStop(.48,"rgba(0,0,0,.18)");grad.addColorStop(1,"rgba(0,0,0,.52)");mc.fillStyle=grad;mc.fillRect(0,0,pw,ph);
+    bl.globalCompositeOperation="destination-in";bl.drawImage(mask,0,0);bl.globalCompositeOperation="source-over";ctx.drawImage(blurred,x,y);
+   }
+   ctx.strokeStyle="rgba(255,255,255,.72)";ctx.lineWidth=3;rounded(ctx,x+13,y+13,pw-26,ph-26,20);ctx.stroke();
+   ctx.fillStyle="rgba(255,250,245,.92)";rounded(ctx,82,1290,365,44,22);ctx.fill();ctx.fillStyle="#765c55";ctx.font='italic 22px "Playfair Display",Georgia,serif';ctx.fillText("S ljubavlju, Magnolija",103,1319);
+  }else{
+   flower(ctx,600,720,125,.42);ctx.fillStyle="#8a7770";ctx.textAlign="center";ctx.font='22px "Playfair Display",Georgia,serif';ctx.fillText("Vaš cvjetni trenutak",600,890);ctx.textAlign="left";
+  }
+  ctx.restore();
+  ctx.fillStyle="#8c7770";ctx.font='11px "DM Sans",Arial,sans-serif';ctx.textAlign="center";ctx.fillText("PAŽLJIVO ODABRANO · RUČNO PRIPREMLJENO · MAGNOLIJA",600,1415);ctx.textAlign="left";
+  const ready=!!state.image&&!state.busy;save.disabled=!ready;create.disabled=!ready;
+ }
+ function setImage(file){
+  if(!file)return;
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){setStatus("Odaberi JPG, PNG ili WEBP fotografiju.",true);return;}
+  if(state.image?.src)URL.revokeObjectURL(state.image.src);
+  const img=new Image();img.onload=()=>{state.image=img;state.file=file;state.focus={x:.5,y:.46};$("studioEmpty").hidden=true;setStatus("Fotografija je spremna. Klikni na buket da postaviš fokus.");draw();};
+  img.onerror=()=>setStatus("Fotografiju nije moguće otvoriti.",true);img.src=URL.createObjectURL(file);
+ }
+ fileInput.addEventListener("change",()=>{setImage(fileInput.files?.[0]);fileInput.value="";});
+ cameraInput.addEventListener("change",()=>{setImage(cameraInput.files?.[0]);cameraInput.value="";});
+ canvas.addEventListener("click",event=>{
+  if(!state.image)return;const rect=canvas.getBoundingClientRect();const px=(event.clientX-rect.left)/rect.width,py=(event.clientY-rect.top)/rect.height;
+  const fx=(px*canvas.width-55)/1090,fy=(py*canvas.height-158)/1190;
+  state.focus={x:Math.max(0,Math.min(1,fx)),y:Math.max(0,Math.min(1,fy))};setStatus("Fokus je postavljen. Možeš podesiti jačinu zamućenja.");draw();
+ });
+ $("studioBlur").addEventListener("input",e=>{state.blur=Number(e.target.value);$("studioBlurValue").textContent=state.blur+" px";draw();});
+ $("studioSoft").addEventListener("input",e=>{state.soft=Number(e.target.value);$("studioSoftValue").textContent=state.soft+"%";draw();});
+ $("studioResetFocus").addEventListener("click",()=>{state.focus={x:.5,y:.46};draw();setStatus("Fokus je vraćen na sredinu.");});
+ $("studioReset").addEventListener("click",()=>{$("studioBlur").value=5;$("studioSoft").value=65;state.blur=5;state.soft=65;state.focus={x:.5,y:.46};$("studioBlurValue").textContent="5 px";$("studioSoftValue").textContent="65%";draw();setStatus("Početne postavke su vraćene.");});
+ function outputFile(){
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(new File([blob],"magnolija-"+Date.now()+".webp",{type:"image/webp",lastModified:Date.now()})):reject(new Error("Nije moguće pripremiti obrađenu fotografiju.")),"image/webp",.92));
+ }
+ async function upload(){
+  if(!state.image||!state.file)throw new Error("Prvo odaberite fotografiju.");
+  state.busy=true;draw();setStatus("Pripremam i spremam fotografiju…");
+  try{const file=await outputFile();const url=await uploadImage(file);setStatus("Fotografija je uspješno spremljena u biblioteku.");return url;}
+  finally{state.busy=false;draw();}
+ }
+ save.addEventListener("click",async()=>{try{await upload();}catch(e){setStatus(e.message,true);}});
+ create.addEventListener("click",async()=>{
+  try{
+   const url=await upload();const seed={id:"",sku:"",name:"",category:"Buketi",description:"",price:0,image:url,imageAlt:state.file?.name||"Cvjetni aranžman",featured:false,available:true,sortOrder:99,stockQty:null,lowStockThreshold:2};
+   switchTab("products");requestAnimationFrame(()=>productForm(null,seed));setStatus("Fotografija je prenesena u novi artikal. Dopuni podatke i sačuvaj proizvod.");
+  }catch(e){setStatus(e.message,true);}
+ });
+ draw();
+})();
