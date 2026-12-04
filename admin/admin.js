@@ -1062,7 +1062,7 @@ $("editVisualProduct")?.addEventListener("click",()=>{
  const canvas=$("studioCanvas"),fileInput=$("studioFile"),cameraInput=$("studioCamera");
  if(!canvas||!fileInput||!cameraInput)return;
  const ctx=canvas.getContext("2d",{alpha:false});
- const state={image:null,file:null,cutout:null,scale:100,x:0,y:0,shadow:55,background:"sand",busy:false,model:null,processor:null};
+ const state={image:null,file:null,cutout:null,scale:100,x:0,y:0,shadow:55,background:"sand",busy:false,segmenter:null};
  const status=$("studioStatus"),modelStatus=$("studioModelStatus"),removeBtn=$("studioRemoveBg"),restoreBtn=$("studioRestoreOriginal"),save=$("studioSaveMedia"),create=$("studioCreateProduct");
  const setStatus=(el,message,error=false)=>{if(!el)return;el.textContent=message;el.classList.toggle("error",error);};
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -1147,36 +1147,35 @@ $("editVisualProduct")?.addEventListener("click",()=>{
   if(state.image?.src)URL.revokeObjectURL(state.image.src);
   state.cutout=null;state.file=file;
   const img=new Image();
-  img.onload=()=>{state.image=img;$("studioEmpty").hidden=true;setStatus(status,"Fotografija je spremna. Sada možeš automatski izdvojiti buket.");setStatus(modelStatus,"Model će se preuzeti pri prvom pokretanju.");draw();};
+  img.onload=()=>{state.image=img;$("studioEmpty").hidden=true;if(removeBtn)removeBtn.disabled=false;setStatus(status,"Fotografija je spremna. Klikni na „Automatski izdvoji buket“.");setStatus(modelStatus,"Model će se preuzeti pri prvom pokretanju.");draw();};
   img.onerror=()=>setStatus(status,"Fotografiju nije moguće otvoriti.",true);
   img.src=URL.createObjectURL(file);
  }
  fileInput.addEventListener("change",()=>{setImage(fileInput.files?.[0]);fileInput.value="";});
  cameraInput.addEventListener("change",()=>{setImage(cameraInput.files?.[0]);cameraInput.value="";});
- async function loadMattingModel(){
-  if(state.model&&state.processor)return {model:state.model,processor:state.processor};
-  setStatus(modelStatus,"Učitavam besplatni model za izdvajanje buketa. Prvo preuzimanje može potrajati…");
+ async function loadSegmenter(){
+  if(state.segmenter)return state.segmenter;
+  setStatus(modelStatus,"Preuzimam model za izdvajanje buketa. Prvo preuzimanje je veće i može potrajati…");
   const module=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
   module.env.allowLocalModels=false;
   module.env.useBrowserCache=true;
-  if(module.env.backends?.onnx?.wasm){module.env.backends.onnx.wasm.numThreads=1;module.env.backends.onnx.wasm.proxy=false;}
   const progress_callback=event=>{
    if(event.status==="progress"&&Number.isFinite(event.progress)){
     const pct=Math.round(event.progress);
     setStatus(modelStatus,"Preuzimanje modela: "+pct+"%");
     const bar=$("studioProgressBar");if(bar)bar.style.width=pct+"%";
     $("studioProgress").hidden=false;
-   }else if(event.status==="done"){const bar=$("studioProgressBar");if(bar)bar.style.width="100%";}
+   }else if(event.status==="done"){
+    const bar=$("studioProgressBar");if(bar)bar.style.width="100%";
+   }
   };
-  const modelId="onnx-community/BiRefNet_lite-ONNX";
-  const [model,processor]=await Promise.all([
-   module.AutoModel.from_pretrained(modelId,{dtype:"fp32",progress_callback}),
-   module.AutoProcessor.from_pretrained(modelId,{progress_callback})
-  ]);
-  state.model=model;state.processor=processor;
+  state.segmenter=await module.pipeline("image-segmentation","onnx-community/BiRefNet_lite-ONNX",{
+   progress_callback,
+   device:"wasm"
+  });
   $("studioProgress").hidden=true;
   setStatus(modelStatus,"Model je spreman. Obrada se izvršava lokalno u pregledniku.");
-  return {model,processor};
+  return state.segmenter;
  }
  async function makeTransparentCutout(mask){
   const w=state.image.naturalWidth||state.image.width,h=state.image.naturalHeight||state.image.height;
@@ -1184,14 +1183,16 @@ $("editVisualProduct")?.addEventListener("click",()=>{
   const maskCanvas=document.createElement("canvas");maskCanvas.width=mask.width;maskCanvas.height=mask.height;
   const mc=maskCanvas.getContext("2d");
   const pixels=mc.createImageData(mask.width,mask.height),src=mask.data,channels=mask.channels||1;
+  if(src.length!==mask.width*mask.height*channels)throw new Error("Maska fotografije ima neočekivan format.");
   for(let i=0,p=0;i<src.length;i+=channels,p+=4){
-   const raw=channels===1?src[i]:Math.max(src[i],src[i+1],src[i+2]);
+   let raw=channels===1?src[i]:Math.max(src[i],src[i+1],src[i+2]);
+   if(!Number.isFinite(raw))raw=0;
    const alpha=raw<=1?Math.round(raw*255):Math.round(raw);
    pixels.data[p]=255;pixels.data[p+1]=255;pixels.data[p+2]=255;pixels.data[p+3]=clamp(alpha,0,255);
   }
   mc.putImageData(pixels,0,0);
   const cut=document.createElement("canvas");cut.width=w;cut.height=h;
-  const cc=cut.getContext("2d");
+  const cc=cut.getContext("2d",{willReadFrequently:false});
   cc.drawImage(state.image,0,0,w,h);
   cc.globalCompositeOperation="destination-in";
   cc.drawImage(maskCanvas,0,0,w,h);
@@ -1202,21 +1203,25 @@ $("editVisualProduct")?.addEventListener("click",()=>{
   if(!state.image||state.busy)return;
   state.busy=true;draw();removeBtn.disabled=true;
   try{
-   setStatus(status,"Analiziram fotografiju i izdvajam buket…");
-   const {model,processor}=await loadMattingModel();
+   setStatus(status,"Pripremam fotografiju za izdvajanje…");
+   const segmenter=await loadSegmenter();
    const module=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
    const source=await module.RawImage.fromURL(state.image.src);
-   const {pixel_values}=await processor(source);
-   const {output_image}=await model({input_image:pixel_values});
-   if(!output_image?.[0])throw new Error("Model nije proizveo masku. Pokušaj s drugom fotografijom.");
-   const mask=await module.RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8")).resize(source.width,source.height);
-   state.cutout=await makeTransparentCutout(mask);
-   setStatus(status,"Buket je uspješno izdvojen. Sada možeš namjestiti veličinu, položaj i pozadinu.");
+   setStatus(status,"AI prepoznaje buket i odvaja ga od pozadine…");
+   const result=await segmenter(source,{threshold:0.15,mask_threshold:0.5});
+   const candidates=(Array.isArray(result)?result:[result]).flat().filter(item=>item?.mask?.data);
+   if(!candidates.length)throw new Error("Model nije pronašao objekat za izdvajanje. Probaj fotografiju na kojoj se buket jasno razlikuje od pozadine.");
+   const best=candidates.sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0))[0];
+   state.cutout=await makeTransparentCutout(best.mask);
+   setStatus(status,"Buket je izdvojen. Sada možeš promijeniti pozadinu, veličinu i položaj.");
   }catch(error){
    console.error("Magnolija background removal",error);
    const message=error?.message||String(error)||"nepoznata greška";
-   setStatus(status,"Izdvajanje nije uspjelo: "+message+". Provjeri internet, memoriju preglednika i pokušaj ponovo.",true);
-  }finally{state.busy=false;$("studioProgress").hidden=true;draw();}
+   setStatus(status,"Izdvajanje nije uspjelo: "+message,true);
+   setStatus(modelStatus,"Ako se model ne može preuzeti, provjeri internet i ponovi pokušaj. Model se čuva u pregledniku nakon prvog preuzimanja.",true);
+  }finally{
+   state.busy=false;$("studioProgress").hidden=true;draw();
+  }
  });
  restoreBtn?.addEventListener("click",()=>{state.cutout=null;draw();setStatus(status,"Vraćena je originalna fotografija.");});
  $("studioBackground")?.addEventListener("change",e=>{state.background=e.target.value;draw();});
