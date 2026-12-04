@@ -17,11 +17,11 @@ if(canvas&&ctx){
   champagne:{colors:["#c9b18d","#f0e5d0","#947a56"],wood:"#aa906b",wall:"#eee3d0",trim:"#d9c6a5",style:"classic"},
   forest:{colors:["#34483c","#687d6a","#1d3026"],wood:"#574a3a",wall:"#43584a",trim:"#879482",style:"botanical"},
   terracotta:{colors:["#a96e59","#e1b9a6","#784b3f"],wood:"#9a705a",wall:"#dcb8a5",trim:"#c9957f",style:"classic"},
-  atelier3d:{colors:["#d8c7b5","#f4eadf","#ad9278"],wood:"#b89470",wall:"#eee3d7",trim:"#d8c8b7",style:"classic"},
-  travertine3d:{colors:["#d6c8b7","#f2e9dc","#a9937d"],wood:"#b9a58c",wall:"#e8ddcf",trim:"#d5c7b6",style:"marble"},
-  blush3d:{colors:["#d9bdbb","#f4e6e1","#a98184"],wood:"#c6a19a",wall:"#f0dfdb",trim:"#ddc4bf",style:"classic"},
-  botanical3d:{colors:["#aebba9","#e7e9df","#73836f"],wood:"#9a987d",wall:"#e4e9df",trim:"#c8d0c2",style:"botanical"},
-  walnut3d:{colors:["#6f5749","#b69a83","#45372f"],wood:"#6c4e3b",wall:"#b59b88",trim:"#d2bda8",style:"wood"},
+  atelier3d:{colors:["#d8c7b5","#f4eadf","#ad9278"],wood:"#b89470",wall:"#eee3d7",trim:"#d8c8b7",style:"atelier3d"},
+  travertine3d:{colors:["#d6c8b7","#f2e9dc","#a9937d"],wood:"#b9a58c",wall:"#e8ddcf",trim:"#d5c7b6",style:"travertine3d"},
+  blush3d:{colors:["#d9bdbb","#f4e6e1","#a98184"],wood:"#c6a19a",wall:"#f0dfdb",trim:"#ddc4bf",style:"blush3d"},
+  botanical3d:{colors:["#aebba9","#e7e9df","#73836f"],wood:"#9a987d",wall:"#e4e9df",trim:"#c8d0c2",style:"botanical3d"},
+  walnut3d:{colors:["#6f5749","#b69a83","#45372f"],wood:"#6c4e3b",wall:"#b59b88",trim:"#d2bda8",style:"walnut3d"},
   marble3d:{colors:["#d2d0ca","#f7f5ef","#a5a29a"],wood:"#b8b1a5",wall:"#efeee9",trim:"#d6d3cb",style:"marble"}
  };
  let original=null,previewImage=null,subject=null,logo=null,drag=null,modelPromise=null,busy=false,drawQueued=false;
@@ -46,6 +46,20 @@ if(canvas&&ctx){
   ctx.strokeRect(66,70,1068,820);ctx.strokeRect(88,92,1024,776);
   ctx.strokeStyle="rgba(80,60,45,.10)";ctx.lineWidth=2;
   ctx.strokeRect(118,120,964,720);
+  // Distinct architectural features for the six premium 3D-style scenes.
+  if(scene.style==="atelier3d"){
+   ctx.save();ctx.fillStyle="rgba(255,255,255,.24)";ctx.beginPath();ctx.roundRect(390,155,470,690,225);ctx.fill();ctx.strokeStyle="rgba(255,255,255,.42)";ctx.lineWidth=12;ctx.stroke();ctx.fillStyle="rgba(117,91,68,.13)";ctx.fillRect(80,820,1040,18);ctx.fillRect(80,845,1040,8);ctx.restore();
+  }else if(scene.style==="travertine3d"){
+   ctx.save();ctx.strokeStyle="rgba(128,105,82,.18)";ctx.lineWidth=3;for(let x=145;x<1120;x+=190){ctx.beginPath();ctx.moveTo(x,95);ctx.lineTo(x,875);ctx.stroke();}ctx.strokeStyle="rgba(255,255,255,.45)";ctx.lineWidth=8;ctx.strokeRect(145,130,910,690);ctx.restore();
+  }else if(scene.style==="blush3d"){
+   ctx.save();ctx.fillStyle="rgba(255,255,255,.25)";ctx.beginPath();ctx.roundRect(230,190,740,650,320);ctx.fill();ctx.strokeStyle="rgba(255,255,255,.48)";ctx.lineWidth=10;ctx.stroke();ctx.fillStyle="rgba(169,112,116,.10)";ctx.beginPath();ctx.ellipse(1020,750,95,160,-.25,0,Math.PI*2);ctx.fill();ctx.restore();
+  }else if(scene.style==="botanical3d"){
+   ctx.save();ctx.strokeStyle="rgba(71,94,70,.28)";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(1030,820);ctx.bezierCurveTo(960,610,1080,420,1000,180);ctx.stroke();for(let i=0;i<7;i++){const y=270+i*78;ctx.fillStyle="rgba(92,122,88,.20)";ctx.beginPath();ctx.ellipse(970+(i%2)*95,y,75,24,-.55,0,Math.PI*2);ctx.fill();}ctx.restore();
+  }else if(scene.style==="walnut3d"){
+   ctx.save();ctx.fillStyle="rgba(36,25,19,.18)";ctx.fillRect(90,120,1020,730);ctx.strokeStyle="rgba(225,203,178,.22)";ctx.lineWidth=7;for(let x=125;x<1100;x+=38){ctx.beginPath();ctx.moveTo(x,130);ctx.lineTo(x,845);ctx.stroke();}ctx.fillStyle="rgba(238,222,201,.18)";ctx.fillRect(145,190,910,8);ctx.restore();
+  }else if(scene.style==="marble3d"){
+   ctx.save();ctx.strokeStyle="rgba(126,128,128,.20)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(170,180);ctx.bezierCurveTo(380,290,260,500,480,650);ctx.moveTo(730,130);ctx.bezierCurveTo(620,330,900,430,790,830);ctx.stroke();ctx.fillStyle="rgba(255,255,255,.26)";ctx.beginPath();ctx.roundRect(165,140,870,700,24);ctx.fill();ctx.restore();
+  }
   // A softly lit window and its diagonal daylight.
   ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(115,145,220,430);
   ctx.strokeStyle="rgba(255,255,255,.26)";ctx.lineWidth=8;
