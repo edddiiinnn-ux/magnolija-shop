@@ -113,6 +113,11 @@ assert.match(worker,/appendResourceStatement\(env,"reviews",review,1000/,"Review
 assert.match(worker,/appendResourceStatement\(env,"marketingLeads",lead,3000/,"Marketing leads must append atomically without stale full-list writes.");
 assert.match(worker,/await env\.DB\.batch\(reviewStatements\)/,"A review and its optional photo must be committed together.");
 assert.match(worker,/request\.method==="PATCH"&&\["reviews","marketingLeads"\]\.includes\(resource\)/,"Admin moderation must use guarded item-level updates.");
+assert.match(worker,/CREATE TABLE IF NOT EXISTS admin_restore_guard/,"Backup restore must create a concurrency guard.");
+assert.match(worker,/SELECT key,value FROM content WHERE key IN /,"Backup restore must capture raw database resource versions.");
+assert.match(worker,/const guardExists="EXISTS\(SELECT 1 FROM admin_restore_guard WHERE id=\? AND ok=1\)"/,"Backup restore writes must require an unchanged pre-restore snapshot.");
+assert.match(worker,/Podaci su u međuvremenu promijenjeni\. Vraćanje je zaustavljeno/,"Backup restore must reject concurrent edits.");
+
 assert.match(worker,/WHERE key=\? AND value=\?/,"Admin moderation must compare the stored list version before writing.");
 assert.match(commerceAdmin,/api\("reviews","PATCH",\{action:"approve",id\}\)/,"Review moderation must not overwrite the full review list.");
 assert.match(commerceAdmin,/api\("marketingLeads","PATCH",\{action:"toggleStatus",id\}\)/,"Lead status changes must not overwrite the full lead list.");
