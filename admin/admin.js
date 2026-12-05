@@ -153,6 +153,39 @@ async function loadAll(){
  window.MagnoliaAdminDataReady = true;
  window.dispatchEvent(new Event("magnolia-admin-data-ready"));
 }
+function renderFinance(){
+ const monthInput=$("financeMonth");
+ if(monthInput&&!monthInput.value)monthInput.value=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo",year:"numeric",month:"2-digit"}).format(new Date()).slice(0,7);
+ const month=monthInput?.value||"",orders=(state.orders||[]).filter(o=>o.status!=="Otkazano"&&String(o.createdAt||"").slice(0,7)===month),expenses=(state.data.financeExpenses||[]).filter(x=>String(x.date||"").slice(0,7)===month);
+ const revenue=orders.reduce((s,o)=>s+Math.max(0,Number(o.total)||0),0);
+ let costKnown=0,unknownLines=0,units=0;
+ orders.forEach(o=>(o.items||[]).forEach(item=>{const qty=Math.max(0,Number(item.qty)||0);units+=qty;if(item.unitCost===null||item.unitCost===undefined){unknownLines++;return;}costKnown+=Math.max(0,Number(item.unitCost)||0)*qty;}));
+ const expenseTotal=expenses.reduce((s,x)=>s+Math.max(0,Number(x.amount)||0),0),estimated=revenue-costKnown-expenseTotal;
+ const moneyFmt=n=>Number(n||0).toLocaleString("bs-BA",{minimumFractionDigits:2,maximumFractionDigits:2})+" KM";
+ const k=$("financeKpis");
+ if(k)k.innerHTML=[["Evidentirani prihod",moneyFmt(revenue),"narudžbe koje nisu otkazane"],["Nabavna vrijednost",moneyFmt(costKnown),unknownLines+" stavki bez nabavne cijene"],["Poslovni rashodi",moneyFmt(expenseTotal),expenses.length+" evidentiranih troškova"],["Okvirni rezultat",moneyFmt(estimated),"prije poreza i drugih neevidentiranih troškova"]].map(([a,b,c])=>'<article class="dashboard-kpi"><span>'+esc(a)+'</span><strong>'+esc(b)+'</strong><small>'+esc(c)+'</small></article>').join("");
+ const breakdown=$("financeBreakdown");
+ if(breakdown)breakdown.innerHTML='<div class="finance-line"><span>Prihod od narudžbi</span><strong>'+moneyFmt(revenue)+'</strong></div><div class="finance-line"><span>Nabavna vrijednost artikala</span><strong>− '+moneyFmt(costKnown)+'</strong></div><div class="finance-line"><span>Ostali rashodi</span><strong>− '+moneyFmt(expenseTotal)+'</strong></div><div class="finance-line finance-total"><span>Okvirni rezultat</span><strong>'+moneyFmt(estimated)+'</strong></div><p class="dashboard-empty">Obuhvaćeno '+orders.length+' narudžbi i '+units+' komada. '+(unknownLines?"Nedostaje nabavna cijena za "+unknownLines+" stavki.":"Sve stavke imaju evidentiranu nabavnu cijenu.")+'</p>';
+ const list=$("expenseList");
+ if(list)list.innerHTML=expenses.length?[...expenses].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(x=>'<article class="manager-row"><div class="manager-main"><strong>'+esc(x.description||"Trošak")+'</strong><small>'+esc(x.date||"")+' · '+esc(x.category||"Ostalo")+'</small></div><span class="manager-status">'+moneyFmt(x.amount)+'</span><div class="manager-actions"><button type="button" class="small-btn danger" data-expense-delete="'+esc(x.id)+'">Ukloni</button></div></article>').join(""):'<p class="dashboard-empty">Nema evidentiranih rashoda za odabrani mjesec.</p>';
+ list?.querySelectorAll("[data-expense-delete]").forEach(b=>b.addEventListener("click",async()=>{
+  const id=b.dataset.expenseDelete;if(!confirm("Ukloniti ovaj evidentirani trošak?"))return;
+  const next=(state.data.financeExpenses||[]).filter(x=>x.id!==id);
+  try{await api("financeExpenses","PUT",next);state.data.financeExpenses=next;renderFinance();showStatus("Trošak je uklonjen.");}catch(e){showStatus(e.message,true);}
+ }));
+}
+function expenseForm(){
+ const box=$("expenseEditor");if(!box)return;box.hidden=false;
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo"}).format(new Date());
+ box.innerHTML='<h3>Novi poslovni trošak</h3><form id="expenseForm" class="manager-form"><label>Datum<input name="date" type="date" required value="'+today+'"></label><label>Kategorija<select name="category"><option>Materijal i cvijeće</option><option>Ambalaža</option><option>Dostava i gorivo</option><option>Režije</option><option>Marketing</option><option>Oprema</option><option>Ostalo</option></select></label><label class="wide">Opis troška<input name="description" maxlength="160" required placeholder="Npr. nabavka ruža"></label><label>Iznos (KM)<input name="amount" type="number" min="0.01" max="1000000" step="0.01" required></label><div class="form-actions"><button type="button" class="secondary" id="cancelExpense">Odustani</button><button class="primary" type="submit">Sačuvaj trošak</button></div></form>';
+ $("cancelExpense").onclick=()=>{box.hidden=true;box.innerHTML="";};
+ $("expenseForm").onsubmit=async event=>{
+  event.preventDefault();const fd=new FormData(event.currentTarget),amount=Number(fd.get("amount")),date=String(fd.get("date")||"");
+  if(!Number.isFinite(amount)||amount<=0||amount>1000000||!/^d{4}-d{2}-d{2}$/.test(date)){showStatus("Provjeri datum i iznos troška.",true);return;}
+  const next=[...(state.data.financeExpenses||[]),{id:"expense-"+crypto.randomUUID(),date,category:String(fd.get("category")),description:String(fd.get("description")||"").trim(),amount,createdAt:new Date().toISOString()}];
+  try{await api("financeExpenses","PUT",next);state.data.financeExpenses=next;box.hidden=true;box.innerHTML="";if($("financeMonth"))$("financeMonth").value=date.slice(0,7);renderFinance();showStatus("Trošak je evidentiran.");}catch(e){showStatus(e.message,true);}
+ };
+}
 function renderCategories(){
  const box=$("categoryList");if(!box)return;
  const categories=Array.isArray(state.data.categories)?state.data.categories:[];
@@ -249,6 +282,7 @@ function renderAdminSection(tab){
  else if(tab==="analytics")loadAnalytics();
  else if(tab==="categories")renderCategories();
  else if(tab==="coupons")renderCoupons();
+ else if(tab==="finance")renderFinance();
  renderedAdminSections.add(tab);
 }
 let studioModulePromise=null;
@@ -272,6 +306,9 @@ function switchTab(tab){
 // Expose one stable navigation entry point for the Android WebView click bridge.
 window.MagnoliaSwitchAdminTab = switchTab;
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+$("newExpense")?.addEventListener("click",expenseForm);
+$("refreshFinance")?.addEventListener("click",renderFinance);
+$("financeMonth")?.addEventListener("change",renderFinance);
 $("newCategory")?.addEventListener("click",()=>categoryForm());
 $("newCoupon")?.addEventListener("click",()=>couponForm());
 $("businessRefresh")?.addEventListener("click",()=>loadOrders().then(renderBusinessCenter).catch(e=>showStatus(e.message,true)));
