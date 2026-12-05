@@ -7,6 +7,10 @@ on:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
 
+concurrency:
+  group: magnolija-android-release
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
