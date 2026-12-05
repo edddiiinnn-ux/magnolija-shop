@@ -2744,3 +2744,20 @@ header.header nav a{color:#39443a!important}
 @media(max-width:760px){
  .hero::before{left:-118px;bottom:-75px;width:390px;height:390px;opacity:.23}
 }
+
+
+/* MAGNOLIA WATERMARK VISIBILITY BOOST V6 */
+.hero::before{
+ left:-38px;
+ bottom:-58px;
+ width:min(54vw,640px);
+ height:min(54vw,640px);
+ opacity:.48;
+ mix-blend-mode:multiply;
+ filter:sepia(.08) saturate(.82) brightness(1.06) contrast(1);
+ -webkit-mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.98) 0%,rgba(0,0,0,.82) 62%,rgba(0,0,0,.3) 82%,transparent 96%);
+ mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.98) 0%,rgba(0,0,0,.82) 62%,rgba(0,0,0,.3) 82%,transparent 96%);
+}
+@media(max-width:760px){
+ .hero::before{left:-100px;bottom:-48px;width:430px;height:430px;opacity:.4}
+}
