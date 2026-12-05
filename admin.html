@@ -6,7 +6,7 @@
 <title>Administracija | Cvjećara Magnolija</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/admin.css?v=20261205-studio-entry-49">
+<link rel="stylesheet" href="/admin/admin.css?v=20261205-fixed-bedding-50">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/"><span class="mark">M</span><span><b>Cvjećara Magnolija</b><small>ADMINISTRACIJA</small></span></a><div class="top-actions"><a href="https://github.com/edddiiinnn-ux/magnolija-shop/releases/latest/download/Magnolija-Admin.apk">Preuzmi Admin aplikaciju ↓</a><a href="/" target="_blank">Pogledaj web shop ↗</a><button id="logout" class="ghost hidden">Odjava</button></div></header>
@@ -225,10 +225,7 @@
     <button id="studioMaskReset" type="button" class="ghost studio-full-button">Vrati originalno AI izdvajanje</button>
     <p class="photo-studio-hint">Vraćanje koristi piksele iz originalne fotografije. Radi polako uz rubove latica kako ne bi vratio i pozadinu.</p>
    </article>
-   <article class="photo-studio-card"><p class="eyebrow">03 · MAGNOLIJA AMBIJENT</p><h3>Odaberi pozadinu</h3><label class="photo-studio-range">Tvoja stalna pozadina<input id="studioSceneUpload" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="photo-studio-hint">Postavi čistu fotografiju posteljine jednom. Studio će je zapamtiti na ovom uređaju i koristiti za svaki naredni buket.</p>
-    <label class="photo-studio-range">Stil pozadine<select id="studioBackground" class="studio-select"><option value="signature">Originalna Magnolija scena</option><option value="marble">Svijetli mermer</option><option value="stone">Topli prirodni kamen</option><option value="linen">Bež lan i tekstura</option><option value="dark">Elegantna tamnozelena</option><option value="magnoliaSoft">Magnolija · topli bež studio</option><option value="magnoliaWindow">Magnolija · jutarnje svjetlo</option><option value="magnoliaArch">Magnolija · elegantni luk</option><option value="magnoliaGarden">Magnolija · botanički ambijent</option><option value="magnoliaEvening">Magnolija · večernji luksuz</option></select></label>
-    <p class="photo-studio-hint">Izaberi originalnu scenu ili jednu od novih Magnolija ambijentalnih pozadina. Sve se generišu u pregledniku, bez plaćenih servisa i bez učitavanja fotografija s interneta.</p>
-   </article>
+   <article class="photo-studio-card"><p class="eyebrow">03 · STALNA MAGNOLIJA POZADINA</p><h3>Posteljina je već postavljena</h3><p>Ova čista fotografija posteljine je trajno ugrađena u Studio i automatski se koristi za svaki buket. Ne trebaš je birati, učitavati niti podešavati.</p><p class="photo-studio-hint">Tvoj jedini korak je da odabereš fotografiju buketa. AI izdvaja originalni buket i postavlja ga na ovu istu scenu radi ujednačenog kataloga.</p></article>
    <article class="photo-studio-card"><p class="eyebrow">04 · POZICIJA I SJENA</p><h3>Namjesti buket</h3>
     <label class="photo-studio-range">Veličina buketa <output id="studioScaleValue">100%</output><input id="studioScale" type="range" min="45" max="125" value="100"></label>
     <label class="photo-studio-range">Lijevo / desno <output id="studioXValue">0%</output><input id="studioX" type="range" min="-25" max="25" value="0"></label>
@@ -297,7 +294,7 @@
  observer.observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
-<script type="module" src="/admin/admin.js?v=20261205-studio-entry-49"></script>
+<script type="module" src="/admin/admin.js?v=20261205-fixed-bedding-50"></script>
 <script type="module" src="/admin/analytics.js?v=1"></script>
 <script type="module" src="/admin/storefront.js?v=20261203-1"></script>
 <script type="module" src="/admin/seo.js?v=20261203-1"></script>
@@ -305,7 +302,7 @@
 <script type="module" src="/admin/management.js?v=20261205-admin-navigation-29"></script>
 <script type="module" src="/admin/commerce.js?v=20261205-admin-navigation-29"></script>
 <script type="module" src="/admin/finance.js?v=20261202-finance-ledger-1"></script>
- <script type="module" src="/admin/studio.js?v=20261205-studio-entry-49"></script>
+ <script type="module" src="/admin/studio.js?v=20261205-fixed-bedding-50"></script>
 <script>
 /* Android/WebView navigation safety net: delegate taps at document level. */
 (()=>{
