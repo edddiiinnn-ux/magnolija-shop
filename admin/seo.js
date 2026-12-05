@@ -7,7 +7,13 @@ const SEO_PAGES=[
 {path:"/delivery.html",label:"Dostava"},
 {path:"/gallery.html",label:"Galerija"},
 {path:"/services.html",label:"Usluge i dekoracije"},
-{path:"/terms.html",label:"Uslovi kupovine"}
+{path:"/terms.html",label:"Uslovi kupovine"},
+{path:"/cvijece-za-rodjendan-tuzla.html",label:"Cvijeće za rođendan"},
+{path:"/cvijece-za-godisnjicu-tuzla.html",label:"Cvijeće za godišnjicu"},
+{path:"/cvijece-za-dan-zaljubljenih-tuzla.html",label:"Dan zaljubljenih"},
+{path:"/cvijece-za-8-mart-tuzla.html",label:"Cvijeće za 8. mart"},
+{path:"/posebne-prilike-tuzla.html",label:"Posebne prilike"},
+{path:"/kako-odabrati-buket.html",label:"Kako odabrati buket"}
 ];
 const SEO_DEFAULTS={
 "/":{title:"Cvjećara Magnolija Tuzla | Buketi i dostava cvijeća",description:"Cvjećara Magnolija u Tuzli – naručite ruže, bukete i cvjetne aranžmane online. Pogledajte ponudu i dogovorite dostavu u Tuzli, Kalesiji i širom BiH."},
@@ -18,7 +24,13 @@ const SEO_DEFAULTS={
 "/delivery.html":{title:"Dostava cvijeća Tuzla i BiH | Magnolija",description:"Naručite bukete i cvjetne aranžmane iz Cvjećare Magnolija. Dostava u Tuzli i Kalesiji 7 KM, a u ostalim gradovima BiH 15 KM."},
 "/gallery.html":{title:"Galerija buketa i cvijeća | Magnolija Tuzla",description:"Pogledajte fotografije buketa, cvjetnih aranžmana i poklon ideja Cvjećare Magnolija iz Tuzle. Inspiracija za posebne trenutke."},
 "/services.html":{title:"Cvjetne dekoracije događaja | Magnolija Tuzla",description:"Cvjećara Magnolija Tuzla izrađuje cvjetne dekoracije za vjenčanja, rođendane, porodične proslave i poslovne događaje."},
-"/terms.html":{title:"Uslovi kupovine i dostave | Magnolija",description:"Informacije o naručivanju, plaćanju pouzećem i dostavi cvijeća iz Cvjećare Magnolija: Tuzla i Kalesija 7 KM, ostali gradovi BiH 15 KM."}
+"/terms.html":{title:"Uslovi kupovine i dostave | Magnolija",description:"Informacije o naručivanju, plaćanju pouzećem i dostavi cvijeća iz Cvjećare Magnolija: Tuzla i Kalesija 7 KM, ostali gradovi BiH 15 KM."},
+"/cvijece-za-rodjendan-tuzla.html":{title:"Cvijeće za rođendan Tuzla | Rođendanski buketi – Magnolija",description:"Odaberite rođendanski buket ili cvjetni poklon iz ponude Cvjećare Magnolija u Tuzli i dogovorite dostavu."},
+"/cvijece-za-godisnjicu-tuzla.html":{title:"Cvijeće za godišnjicu Tuzla | Buketi – Magnolija",description:"Pronađite cvijeće i buket za godišnjicu u Cvjećari Magnolija Tuzla. Pregledajte ponudu i dogovorite dostavu."},
+"/cvijece-za-dan-zaljubljenih-tuzla.html":{title:"Cvijeće za Dan zaljubljenih Tuzla | Magnolija",description:"Izaberite cvijeće i buket za Dan zaljubljenih u Cvjećari Magnolija Tuzla. Naručite online i dogovorite dostavu."},
+"/cvijece-za-8-mart-tuzla.html":{title:"Cvijeće za 8. mart Tuzla | Magnolija",description:"Pronađite cvijeće, ruže i poklon za 8. mart u Cvjećari Magnolija Tuzla. Pregledajte ponudu i dogovorite dostavu."},
+"/posebne-prilike-tuzla.html":{title:"Cvijeće za posebne prilike Tuzla | Magnolija",description:"Buket za rođendan, godišnjicu, zahvalnicu ili posebnu priliku. Pogledajte ponudu Cvjećare Magnolija Tuzla."},
+"/kako-odabrati-buket.html":{title:"Kako odabrati buket cvijeća | Savjeti – Magnolija",description:"Saznajte kako odabrati buket prema prilici, bojama i poruci koju želite prenijeti uz cvijeće."}
 };
 const $seo=id=>document.getElementById(id);
 async function seoApi(method="GET",body){const response=await fetch("/api/admin?resource=seo",{method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+(sessionStorage.getItem("magnolija-admin-token")||"")},credentials:"include",body:body?JSON.stringify(body):undefined});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"SEO postavke nisu dostupne.");return data;}
@@ -27,3 +39,4 @@ function renderSeoEditor(data){const root=$seo("seoEditor");if(!root)return;root
 async function loadSeo(){try{const data=await seoApi();renderSeoEditor(data||{});$seo("seoStatus").textContent="SEO postavke su učitane. Možete urediti svih 9 stranica."; }catch(error){$seo("seoStatus").textContent=error.message;}}
 $seo("seoSave")?.addEventListener("click",async()=>{const data={};document.querySelectorAll(".seo-page-card").forEach(card=>{data[card.dataset.seoPath]={title:card.querySelector("[data-seo-title]").value.trim(),description:card.querySelector("[data-seo-description]").value.trim()};});if(Object.values(data).some(x=>!x.title||!x.description)){ $seo("seoStatus").textContent="Svaka stranica mora imati naslov i opis.";return;}try{await seoApi("PUT",data);$seo("seoStatus").textContent="SEO postavke su sačuvane i odmah se primjenjuju na javnim stranicama."; }catch(error){$seo("seoStatus").textContent=error.message;}});
 document.querySelector('[data-tab="seo"]')?.addEventListener("click",loadSeo);
+window.MagnoliaLoadSeo=loadSeo;
