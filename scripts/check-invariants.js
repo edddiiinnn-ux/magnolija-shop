@@ -6,14 +6,14 @@ const commerceAdmin=fs.readFileSync("admin/commerce.js","utf8");
 const analyticsAdmin=fs.readFileSync("admin/analytics.js","utf8");
 const storefrontCss=fs.readFileSync("style.css","utf8");
 const storefrontHtml=fs.readFileSync("index.html","utf8");
-const orderInsert=worker.match(/const insertResult=await env\.DB\.prepare\("([^"]*INSERT INTO orders[^"]*)"\)\s*\.bind\(([^;]+)\)\.run\(\);/);
+const orderInsert=worker.match(/orderResult=await env\\.DB\\.prepare\\("([^"]*INSERT INTO orders[^"]*)"\\)\\s*\\.bind\\(([^;]+)\\)\\.run\\(\\);/);
 assert.ok(orderInsert,"Checkout must use the guarded atomic order insert.");
-const placeholders=(orderInsert[1].match(/\?/g)||[]).length;
+const placeholders=(orderInsert[1].match(/\\?/g)||[]).length;
 function countTopLevelArguments(source){
  let depth=0,quote="",escaped=false,count=1;
  for(const char of source){
-  if(quote){if(escaped)escaped=false;else if(char==="\\")escaped=true;else if(char===quote)quote="";continue;}
-  if(char==="'"||char==='"'||char==="\x60"){quote=char;continue;}
+  if(quote){if(escaped)escaped=false;else if(char==="\\\\")escaped=true;else if(char===quote)quote="";continue;}
+  if(char==="'"||char==='"'||char==="\\x60"){quote=char;continue;}
   if(char==="("||char==="["||char==="{")depth++;
   else if(char===")"||char==="]"||char==="}")depth--;
   else if(char===","&&depth===0)count++;
@@ -22,6 +22,10 @@ function countTopLevelArguments(source){
 }
 const bindArgs=countTopLevelArguments(orderInsert[2]);
 assert.equal(placeholders,bindArgs,"Checkout SQL placeholders must match bound values.");
+assert.match(worker,/env\\.DB\\.batch\\(\\[couponUpdate,guardedOrderInsert\\]\\)/,"Coupon redemption and order creation must commit in one D1 transaction.");
+assert.match(worker,/UPDATE content SET value=\\?,updated_at=\\? WHERE key='coupons' AND value=\\?/,"Coupon counter updates must compare the previously read coupon JSON.");
+assert.match(worker,/WHERE EXISTS\\(SELECT 1 FROM content WHERE key='coupons' AND value=\\?\\)/,"Coupon order insertion must require the atomic counter update to succeed.");
+assert.doesNotMatch(worker,/writeResource\\(env,"coupons",next\\)/,"Order checkout must not overwrite coupon counters with a stale full-resource write.");
 assert.match(worker,/const chosenPrice=variant&&Number\(variant\.price\)>0\?Number\(variant\.price\):Number\(p\.price\)/,"Checkout must calculate product prices from the server catalog.");
 assert.match(worker,/if\(Number\(insertResult\.meta\?\.changes\|\|0\)!==1\)return json\(\{error:"Termin je upravo popunjen/,"Delivery capacity must be checked when the order is inserted.");
 
