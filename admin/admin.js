@@ -210,7 +210,8 @@ function updateStats(){
  $("statNew").textContent=state.orders.filter(o=>o.status==="Novo").length;
  if($("statLowStock"))$("statLowStock").textContent=(state.data.products||[]).filter(p=>p.stockQty!==null&&p.stockQty!==undefined&&Number(p.stockQty)<=Number(p.lowStockThreshold??2)).length;
  if($("statCategories"))$("statCategories").textContent=(state.data.categories||[]).filter(c=>c.active!==false).length;
-  renderDashboard();
+ // Dashboard cards are refreshed only when that panel is visible.
+ // Avoid rebuilding its charts and summaries during background order polling.
 }
 function renderProducts(){
  const list=$("productList");
