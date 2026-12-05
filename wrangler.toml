@@ -6,3 +6,6 @@ compatibility_date = "2026-12-02"
 binding = "DB"
 database_name = "magnolija-data"
 database_id = "6bfc97c2-58d3-4362-8f87-1884a359a6dc"
+
+[triggers]
+crons = ["0 8 * * *"]
