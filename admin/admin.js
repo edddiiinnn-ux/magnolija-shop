@@ -95,17 +95,22 @@ $("newGallery")?.addEventListener("click",()=>{
 });
  
 async function loadAll(){
- for(const resource of resources) state.data[resource]=await api(resource);
+ // Fetch independent admin datasets together instead of waiting for 15 sequential
+ // network round-trips. This is especially important inside the Android WebView.
+ const [loadedResources,freshOrders]=await Promise.all([
+  Promise.all(resources.map(resource=>api(resource))),
+  api("orders")
+ ]);
+ resources.forEach((resource,index)=>{state.data[resource]=loadedResources[index];});
  state.data.settings={...DEFAULT_SETTINGS,taglineEn:"",...(state.data.settings||{})};
- if(!state.data.settings.email)state.data.settings.email=DEFAULT_SETTINGS.email;
- if(!state.data.settings.notificationEmail)state.data.settings.notificationEmail=DEFAULT_SETTINGS.notificationEmail;
  if(!state.data.settings.email)state.data.settings.email=DEFAULT_SETTINGS.email;
  if(!state.data.settings.notificationEmail)state.data.settings.notificationEmail=DEFAULT_SETTINGS.notificationEmail;
  state.data.content={...DEFAULT_CONTENT_EN,...(state.data.content||{})};
  state.data.pages={...DEFAULT_PAGES_EN,...(state.data.pages||{})};
+ state.orders=Array.isArray(freshOrders)?freshOrders:[];
+ knownOrderIds=new Set(state.orders.map(order=>order.id));
  renderProducts(); renderCatalogFeaturedManager(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]); renderJsonForm("content"); renderJsonForm("pages"); window.renderGallery();
- await loadOrders();
- renderDashboard();
+ renderOrders(); updateStats(); renderDashboard();
  startOrderPolling();
 }
 function switchTab(tab){
