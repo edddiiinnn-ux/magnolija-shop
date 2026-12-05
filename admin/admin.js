@@ -285,6 +285,7 @@ function renderAdminSection(tab){
  else if(tab==="finance")renderFinance();
  else if(tab==="site-editor")loadSitePreview();
  else if(tab==="seo")window.MagnoliaLoadSeo?.();
+ else if(tab==="backups")loadBackups().catch(error=>backupStatus(error.message,true));
  renderedAdminSections.add(tab);
 }
 let studioModulePromise=null;
@@ -308,6 +309,35 @@ function switchTab(tab){
 // Expose one stable navigation entry point for the Android WebView click bridge.
 window.MagnoliaSwitchAdminTab = switchTab;
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+function backupStatus(message,error=false){const node=$("backupStatus");if(node){node.textContent=message;node.classList.toggle("error",error);}}
+async function backupRequest(path,method="GET",body){
+ const response=await fetch(path,{method,headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:body===undefined?undefined:JSON.stringify(body)});
+ const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
+ if(!response.ok)throw new Error(data.error||"Greška "+response.status);return data;
+}
+function formatBackupSize(bytes){const n=Number(bytes)||0;return n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(2)+" MB";}
+function formatBackupDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?String(value||""):date.toLocaleString("bs-BA",{dateStyle:"medium",timeStyle:"short"});}
+async function loadBackups(){
+ backupStatus("Učitavanje sigurnosnih kopija…");
+ const list=await backupRequest("/api/admin/backups"),container=$("backupList");
+ if(!container)return;
+ if(!list.length){container.innerHTML='<div class="empty-state">Još nema sigurnosnih kopija. Napravi prvu kopiju prije većih izmjena.</div>';backupStatus("Nema sačuvanih kopija.");return;}
+ container.innerHTML=list.map(item=>'<article class="backup-card"><div><span class="backup-label">SIGURNOSNA KOPIJA</span><h3>'+esc(item.label)+'</h3><p>'+esc(formatBackupDate(item.created_at))+' · '+esc(String(item.resource_count))+' grupa podataka · '+esc(formatBackupSize(item.size_bytes))+'</p></div><button type="button" class="secondary" data-restore-backup="'+esc(item.id)+'">Vrati ovu verziju</button></article>').join("");
+ container.querySelectorAll("[data-restore-backup]").forEach(button=>button.addEventListener("click",async()=>{
+  const chosen=list.find(item=>item.id===button.dataset.restoreBackup);if(!chosen)return;
+  if(!confirm("Vratiti kopiju od "+formatBackupDate(chosen.created_at)+"? Trenutni sadržaj će biti zamijenjen. Prije toga automatski ćemo sačuvati trenutno stanje."))return;
+  button.disabled=true;backupStatus("Vraćanje podataka i pravljenje zaštitne kopije…");
+  try{const result=await backupRequest("/api/admin/backups/restore","POST",{backupId:chosen.id});backupStatus(result.message||"Podaci su vraćeni.");await loadBackups();showStatus("Podaci su vraćeni. Osvježite administraciju da se svi prikazi ponovo učitaju.");}
+  catch(error){backupStatus(error.message,true);button.disabled=false;}
+ }));
+ backupStatus("Prikazano "+list.length+" sigurnosnih kopija.");
+}
+$("createBackup")?.addEventListener("click",async()=>{
+ const button=$("createBackup");if(!button)return;button.disabled=true;backupStatus("Pravim sigurnosnu kopiju svih uređivih podataka…");
+ try{const result=await backupRequest("/api/admin/backups","POST",{label:"Ručna kopija · "+formatBackupDate(new Date().toISOString())});backupStatus("Kopija je sačuvana · "+formatBackupSize(result.sizeBytes));await loadBackups();}
+ catch(error){backupStatus(error.message,true);}finally{button.disabled=false;}
+});
+$("refreshBackups")?.addEventListener("click",()=>loadBackups().catch(error=>backupStatus(error.message,true)));
 $("newExpense")?.addEventListener("click",expenseForm);
 $("refreshFinance")?.addEventListener("click",renderFinance);
 $("financeMonth")?.addEventListener("change",renderFinance);
