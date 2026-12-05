@@ -225,7 +225,7 @@ function draw(){
   setModel("Drugi AI model analizira buket i odvaja sitne listove i latice…");
   const blob=await makeOriginalBlob(),url=URL.createObjectURL(blob);
   let result;
-  try{result=await segmenter(url);}finally{URL.revokeObjectURL(url);}
+  try{result=await segmenter([url]);}finally{URL.revokeObjectURL(url);}
   const item=result?.[0];if(!item)throw new Error("Drugi AI model nije vratio rezultat.");
   const cutCanvas=typeof item.toCanvas==="function"?item.toCanvas():null;
   if(!cutCanvas)throw new Error("Drugi AI model nije vratio sliku za obradu.");
@@ -244,6 +244,8 @@ function draw(){
   const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height;
   subjectSourceCanvas.getContext("2d").drawImage(original,minX*sourceWidth/width,minY*sourceHeight/height,out.width*sourceWidth/width,out.height*sourceHeight/height,0,0,out.width,out.height);
   subject=subjectEditCanvas;subjectRect=null;
+  shadowSilhouette=document.createElement("canvas");shadowSilhouette.width=out.width;shadowSilhouette.height=out.height;
+  const shadowCtx=shadowSilhouette.getContext("2d");shadowCtx.drawImage(out,0,0);shadowCtx.globalCompositeOperation="source-in";shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,out.width,out.height);
   if(progress)progress.style.width="100%";
   setModel("Drugi AI model je završio izdvajanje. Pripremam realističan prikaz na Magnolija posteljini…");
   draw();
@@ -277,7 +279,7 @@ function draw(){
    let maskImage;
    try{
     setModel("BiRefNet Lite analizira fotografiju i izrađuje finu masku buketa…");
-    const image=await engine.RawImage.fromURL(inferenceUrl);
+    const image=await engine.RawImage.read(inferenceUrl);
     const {pixel_values}=await engine.processor(image);
     const prediction=await engine.model({input_image:pixel_values});
     const logits=prediction.logits||prediction.output;
@@ -327,8 +329,16 @@ function draw(){
    draw();
   }catch(error){
    console.error("Magnolija BiRefNet:",error);
-   setModel("AI obrada nije završena. Originalna fotografija je sačuvana.");
-   say("Izdvajanje nije uspjelo: "+(error?.message||"nepoznata greška")+". Pokušaj ponovo kada se model učita.",true);
+   setModel("Prvi AI model nije završio obradu. Automatski pokušavam rezervni model…");
+   try{
+    await applyOrmbgCutout();
+    setModel("Rezervni AI model je uspješno izdvojio buket. Možeš ga pomjerati i rotirati.");
+    say("Buket je izdvojen rezervnim AI modelom. Originalna fotografija je sačuvana.");
+   }catch(fallbackError){
+    console.error("Magnolija ORMBG fallback:",fallbackError);
+    setModel("AI obrada nije završena. Originalna fotografija je sačuvana.");
+    say("Prvi AI model: "+(error?.message||"greška")+" · Rezervni model: "+(fallbackError?.message||"greška"),true);
+   }
   }finally{
    busy=false;
    if(removeBtn)removeBtn.disabled=!original;
@@ -339,7 +349,7 @@ function draw(){
   }
  }
  removeBtn?.addEventListener("click",()=>{if(original&&!busy)applyBirefnetCutout();});
- fallbackBtn?.addEventListener("click",()=>{if(original&&!busy)applyBirefnetCutout();});
+ fallbackBtn?.addEventListener("click",()=>{if(original&&!busy)applyOrmbgCutout();});
  function canvasToBlob(image,callback){const c=document.createElement("canvas");c.width=image.width;c.height=image.height;c.getContext("2d").drawImage(image,0,0);c.toBlob(callback,"image/png");}
  // Move the bouquet or refine the AI mask with a brush.
  const brushMode=$("studioBrushMode"),brushSize=$("studioBrushSize"),brushValue=$("studioBrushSizeValue");
