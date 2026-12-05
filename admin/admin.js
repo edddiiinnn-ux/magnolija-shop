@@ -20,7 +20,7 @@ window.MagnoliaStudioUpdateProductImage = async (productId,imageUrl) => {
  return true;
 };
 
-let knownOrderIds=null,orderNotificationCount=0,orderPollTimer=null,visibilityPollBound=false,renderedAdminSections=new Set();
+let knownOrderIds=null,orderNotificationCount=0,orderPollTimer=null,visibilityPollBound=false,renderedAdminSections=new Set(),orderLoadPromise=null;
 const DEFAULT_SETTINGS={googleAnalyticsId:"",googleSiteVerification:"",email:"cvjecaramagnolija2026@gmail.com",notificationEmail:"cvjecaramagnolija2026@gmail.com",registeredBusinessName:"Trgovinska radnja Cvjećara \"Magnolija\"",businessOwner:"Imamović Sedina",businessAddress:"Ismeta Mujezinovića 39, Tuzla",businessJib:"4312136900001",companyProfileUrl:"https://www.companywall.ba/firma/trgovinska-radnja-cvjecara-magnolija-vl-imamovic-sedina-tuzla/MMx6Nj05q",mapsUrl:"https://www.google.com/maps/place/Cvjecara+Magnolija/@44.5325081,18.7043986,17z/",deliveryPriceTuzla:7,deliveryPriceOther:15};
 
 const labels = {
@@ -538,19 +538,27 @@ function notifyNewOrders(incoming){
  }
 }
 async function loadOrders(){
- // Poll only the newest 50 orders. Keep the initial full 500-order history
- // in memory so search, filters, dashboard and reports remain unchanged.
- const fresh=await api("recentOrders");
- const incoming=knownOrderIds===null?[]:fresh.filter(o=>!knownOrderIds.has(o.id));
- const byId=new Map((state.orders||[]).map(order=>[order.id,order]));
- fresh.forEach(order=>byId.set(order.id,order));
- state.orders=[...byId.values()].sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
- if(knownOrderIds===null)knownOrderIds=new Set();
- fresh.forEach(order=>knownOrderIds.add(order.id));
- if(state.tab==="orders")renderOrders();updateStats();
- if(state.tab==="dashboard")renderDashboard();
- if(state.tab==="business")renderBusinessCenter();
- if(incoming.length)notifyNewOrders(incoming);
+ // Coalesce manual refreshes, tab changes and timer ticks into one request.
+ // This prevents overlapping network calls and out-of-order state updates.
+ if(orderLoadPromise)return orderLoadPromise;
+ const request=(async()=>{
+  // Poll only the newest 50 orders. Keep the initial full 500-order history
+  // in memory so search, filters, dashboard and reports remain unchanged.
+  const fresh=await api("recentOrders");
+  const incoming=knownOrderIds===null?[]:fresh.filter(o=>!knownOrderIds.has(o.id));
+  const byId=new Map((state.orders||[]).map(order=>[order.id,order]));
+  fresh.forEach(order=>byId.set(order.id,order));
+  state.orders=[...byId.values()].sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+  if(knownOrderIds===null)knownOrderIds=new Set();
+  fresh.forEach(order=>knownOrderIds.add(order.id));
+  if(state.tab==="orders")renderOrders();updateStats();
+  if(state.tab==="dashboard")renderDashboard();
+  if(state.tab==="business")renderBusinessCenter();
+  if(incoming.length)notifyNewOrders(incoming);
+ })();
+ orderLoadPromise=request;
+ try{return await request;}
+ finally{if(orderLoadPromise===request)orderLoadPromise=null;}
 }
 function startOrderPolling(){
  if(orderPollTimer)clearInterval(orderPollTimer);
