@@ -273,28 +273,36 @@
 </section>
 </main>
 <script>
-(()=> {
- const clean=()=>{
-  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-  while(walker.nextNode()){
-   const node=walker.currentNode;
-   if(node.parentElement?.closest("script,style,textarea,input")) continue;
+(()=>{
+ const cleanNode=node=>{
+  if(node.nodeType===Node.TEXT_NODE){
+   if(node.parentElement?.closest("script,style,textarea,input"))return;
    const value=node.nodeValue||"";
    const next=value.split("\\n").join("").split("/n").join("");
-   if(next!==value) node.nodeValue=next;
+   if(next!==value)node.nodeValue=next;
+   return;
   }
+  if(node.nodeType!==Node.ELEMENT_NODE||node.matches("script,style,textarea,input"))return;
+  const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode())cleanNode(walker.currentNode);
  };
- clean();
- new MutationObserver(clean).observe(document.body,{childList:true,subtree:true,characterData:true});
+ cleanNode(document.body);
+ const observer=new MutationObserver(records=>{
+  for(const record of records){
+   if(record.type==="characterData")cleanNode(record.target);
+   else for(const node of record.addedNodes)cleanNode(node);
+  }
+ });
+ observer.observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
-<script type="module" src="/admin/admin.js?v=20261205-studio-edit-1"></script>
+<script type="module" src="/admin/admin.js?v=20261205-admin-performance-28"></script>
 <script type="module" src="/admin/analytics.js?v=1"></script>
 <script type="module" src="/admin/storefront.js?v=20261203-1"></script>
 <script type="module" src="/admin/seo.js?v=20261203-1"></script>
-<script type="module" src="/admin/marketing-center.js?v=20261203-central-campaigns-1"></script>
-<script type="module" src="/admin/management.js?v=20261203-bosnian-social-hub-1"></script>
-<script type="module" src="/admin/commerce.js?v=20261202-orders-customers-1"></script>
+<script type="module" src="/admin/marketing-center.js?v=20261205-admin-performance-28"></script>
+<script type="module" src="/admin/management.js?v=20261205-admin-performance-28"></script>
+<script type="module" src="/admin/commerce.js?v=20261205-admin-performance-28"></script>
 <script type="module" src="/admin/finance.js?v=20261202-finance-ledger-1"></script>
  <script type="module" src="/admin/studio.js?v=20261205-studio-edit-1"></script>
 </body></html>
