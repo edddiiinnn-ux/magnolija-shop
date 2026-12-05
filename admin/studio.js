@@ -376,7 +376,7 @@ function draw(){
  brushSize?.addEventListener("input",()=>{if(brushValue)brushValue.textContent=brushSize.value+" px";});
  canvas.addEventListener("pointerdown",e=>{
   if(!subject)return;
-  if(subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
+  if(!apkSimpleMode&&subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
   if(apkSimpleMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);updateGestureBase();return;}
   drag={x:e.clientX,y:e.clientY,startX:val("x",0),startY:val("y",0)};canvas.setPointerCapture(e.pointerId);
  });
@@ -385,7 +385,7 @@ function draw(){
   if(apkSimpleMode&&activePointers.has(e.pointerId)){
    activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const pts=[...activePointers.values()];
    if(pts.length===1&&gesture?.kind==="move"){const r=canvas.getBoundingClientRect();controls.x.value=clamp(gesture.startX+(pts[0].x-gesture.x)/r.width*100,-25,25);controls.y.value=clamp(gesture.startY+(pts[0].y-gesture.y)/r.height*100,-20,20);updateControls();}
-   else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));setRotation(gesture.rotation+(angle-gesture.angle)*180/Math.PI);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,45,125);updateControls();}
+   else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));let delta=(angle-gesture.angle)*180/Math.PI;delta=((delta+540)%360)-180;setRotation(gesture.rotation+delta);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,45,125);updateControls();}
    return;
   }
   if(!drag)return;const r=canvas.getBoundingClientRect();controls.x.value=clamp(drag.startX+(e.clientX-drag.x)/r.width*100,-25,25);controls.y.value=clamp(drag.startY+(e.clientY-drag.y)/r.height*100,-20,20);updateControls();
