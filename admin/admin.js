@@ -153,6 +153,88 @@ async function loadAll(){
  window.MagnoliaAdminDataReady = true;
  window.dispatchEvent(new Event("magnolia-admin-data-ready"));
 }
+function renderCategories(){
+ const box=$("categoryList");if(!box)return;
+ const categories=Array.isArray(state.data.categories)?state.data.categories:[];
+ const byId=new Map(categories.map(c=>[c.id,c]));
+ const ordered=[...categories].sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999)||String(a.name||"").localeCompare(String(b.name||""),"bs"));
+ if(!ordered.length){box.innerHTML='<p class="dashboard-empty">Nema kategorija. Dodaj prvu kategoriju.</p>';return;}
+ box.innerHTML=ordered.map(c=>{
+  const parent=byId.get(c.parentId),children=categories.filter(x=>x.parentId===c.id).length;
+  const productCount=(state.data.products||[]).filter(p=>p.category===c.name).length;
+  return '<article class="manager-row"><div class="manager-main"><strong>'+esc(c.name)+'</strong><small>'+esc(parent?parent.name:"Glavna kategorija")+' · '+productCount+' proizvoda · '+children+' podkategorija</small><small>'+esc(c.nameEn||"Engleski naziv nije unesen")+'</small></div><span class="manager-status">'+(c.active===false?"Sakrivena":"Aktivna")+'</span><div class="manager-actions"><button type="button" class="small-btn" data-category-edit="'+esc(c.id)+'">Uredi</button><button type="button" class="small-btn" data-category-toggle="'+esc(c.id)+'">'+(c.active===false?"Aktiviraj":"Sakrij")+'</button><button type="button" class="small-btn danger" data-category-delete="'+esc(c.id)+'">Ukloni</button></div></article>';
+ }).join("");
+ box.querySelectorAll("[data-category-edit]").forEach(b=>b.addEventListener("click",()=>categoryForm(b.dataset.categoryEdit)));
+ box.querySelectorAll("[data-category-toggle]").forEach(b=>b.addEventListener("click",async()=>{
+  const next=categories.map(c=>c.id===b.dataset.categoryToggle?{...c,active:c.active===false}:c);
+  try{await api("categories","PUT",next);state.data.categories=next;renderCategories();renderCatalogFeaturedManager();showStatus("Vidljivost kategorije je ažurirana.");}catch(e){showStatus(e.message,true);}
+ }));
+ box.querySelectorAll("[data-category-delete]").forEach(b=>b.addEventListener("click",async()=>{
+  const item=categories.find(c=>c.id===b.dataset.categoryDelete);if(!item)return;
+  const hasChildren=categories.some(c=>c.parentId===item.id),hasProducts=(state.data.products||[]).some(p=>p.category===item.name);
+  if(hasChildren||hasProducts){showStatus("Kategorija se ne može ukloniti dok ima podkategorije ili proizvode. Sakrij je ili prvo premjesti sadržaj.",true);return;}
+  if(!confirm("Trajno ukloniti kategoriju „"+item.name+"”?"))return;
+  const next=categories.filter(c=>c.id!==item.id);
+  try{await api("categories","PUT",next);state.data.categories=next;renderCategories();renderCatalogFeaturedManager();showStatus("Kategorija je uklonjena.");}catch(e){showStatus(e.message,true);}
+ }));
+}
+function categoryForm(id=null){
+ const box=$("categoryEditor");if(!box)return;
+ const list=state.data.categories||[],item=list.find(c=>c.id===id)||{id:"",name:"",nameEn:"",parentId:"",sortOrder:list.length+1,active:true};
+ const parentOptions=list.filter(c=>!c.parentId&&c.id!==item.id).map(c=>'<option value="'+esc(c.id)+'" '+(item.parentId===c.id?"selected":"")+'>'+esc(c.name)+'</option>').join("");
+ box.hidden=false;
+ box.innerHTML='<h3>'+(id?"Uredi kategoriju":"Nova kategorija")+'</h3><form id="categoryForm" class="manager-form"><label>Interni ID<input name="id" required pattern="[a-zA-Z0-9-]+" value="'+esc(item.id)+'" '+(id?"readonly":"")+' placeholder="npr. cvjetni-box"></label><label>Naziv kategorije<input name="name" required maxlength="100" value="'+esc(item.name)+'"></label><label>English name<input name="nameEn" maxlength="100" value="'+esc(item.nameEn||"")+'"></label><label>Nadređena kategorija<select name="parentId"><option value="">Glavna kategorija</option>'+parentOptions+'</select></label><label>Redoslijed<input name="sortOrder" type="number" min="0" step="1" value="'+(Number(item.sortOrder)||1)+'"></label><label class="manager-check"><input name="active" type="checkbox" '+(item.active!==false?"checked":"")+'> Prikaži kategoriju</label><div class="form-actions"><button type="button" class="secondary" id="cancelCategory">Odustani</button><button class="primary" type="submit">Sačuvaj kategoriju</button></div></form>';
+ $("cancelCategory").onclick=()=>{box.hidden=true;box.innerHTML="";};
+ $("categoryForm").onsubmit=async event=>{
+  event.preventDefault();const form=event.currentTarget,fd=new FormData(form),nextId=String(fd.get("id")||"").trim(),name=String(fd.get("name")||"").trim(),parentId=String(fd.get("parentId")||"");
+  if(!nextId||!name)return;
+  if(list.some(c=>c.id===nextId&&c.id!==id)){showStatus("Interni ID kategorije već postoji.",true);return;}
+  if(parentId&&list.some(c=>c.id===parentId&&c.parentId)){showStatus("Podkategorije mogu biti najviše na jednom nivou ispod glavne kategorije.",true);return;}
+  if(parentId&&list.some(c=>c.id===parentId&&c.name===name)){showStatus("Naziv se već koristi u ovoj kategoriji.",true);return;}
+  const nextItem={id:nextId,name,nameEn:String(fd.get("nameEn")||"").trim(),parentId,sortOrder:Math.max(0,Number(fd.get("sortOrder"))||0),active:fd.has("active")};
+  const next=id?list.map(c=>c.id===id?nextItem:c):[...list,nextItem];
+  try{await api("categories","PUT",next);state.data.categories=next;box.hidden=true;box.innerHTML="";renderCategories();renderCatalogFeaturedManager();showStatus("Kategorija je sačuvana.");}catch(e){showStatus(e.message,true);}
+ };
+}
+function renderCoupons(){
+ const box=$("couponList");if(!box)return;
+ const coupons=Array.isArray(state.data.coupons)?state.data.coupons:[];
+ if(!coupons.length){box.innerHTML='<p class="dashboard-empty">Još nema kupona. Kreiraj prvi promotivni kod.</p>';return;}
+ box.innerHTML=[...coupons].sort((a,b)=>String(a.code||"").localeCompare(String(b.code||""))).map(c=>{
+  const type=c.type==="fixed"?"Fiksni popust":c.type==="bouquet_percent"?"Popust na bukete":"Procentualni popust";
+  const value=c.type==="fixed"?money(c.value):Number(c.value||0)+"%";
+  const dates=[c.startsAt?new Date(c.startsAt).toLocaleDateString("bs-BA"):"Odmah",c.endsAt?new Date(c.endsAt).toLocaleDateString("bs-BA"):"Bez isteka"].join(" – ");
+  const usage=(Number(c.usedCount)||0)+" / "+(Number(c.usageLimit)>0?Number(c.usageLimit):"∞");
+  return '<article class="manager-row"><div class="manager-main"><strong class="coupon-code">'+esc(c.code)+'</strong><small>'+esc(type)+' · '+esc(value)+' · minimalno '+money(c.minSubtotal||0)+'</small><small>'+esc(dates)+' · korištenja '+esc(usage)+'</small></div><span class="manager-status">'+(c.active===false?"Isključen":"Aktivan")+'</span><div class="manager-actions"><button type="button" class="small-btn" data-coupon-edit="'+esc(c.code)+'">Uredi</button><button type="button" class="small-btn" data-coupon-toggle="'+esc(c.code)+'">'+(c.active===false?"Aktiviraj":"Isključi")+'</button><button type="button" class="small-btn danger" data-coupon-delete="'+esc(c.code)+'">Ukloni</button></div></article>';
+ }).join("");
+ box.querySelectorAll("[data-coupon-edit]").forEach(b=>b.addEventListener("click",()=>couponForm(b.dataset.couponEdit)));
+ box.querySelectorAll("[data-coupon-toggle]").forEach(b=>b.addEventListener("click",async()=>{
+  const next=coupons.map(c=>c.code===b.dataset.couponToggle?{...c,active:c.active===false}:c);
+  try{await api("coupons","PUT",next);state.data.coupons=next;renderCoupons();showStatus("Status kupona je ažuriran.");}catch(e){showStatus(e.message,true);}
+ }));
+ box.querySelectorAll("[data-coupon-delete]").forEach(b=>b.addEventListener("click",async()=>{
+  const code=b.dataset.couponDelete;if(!confirm("Ukloniti kupon "+code+"?"))return;
+  try{const next=coupons.filter(c=>c.code!==code);await api("coupons","PUT",next);state.data.coupons=next;renderCoupons();showStatus("Kupon je uklonjen.");}catch(e){showStatus(e.message,true);}
+ }));
+}
+function couponForm(code=null){
+ const box=$("couponEditor");if(!box)return;
+ const list=state.data.coupons||[],item=list.find(c=>c.code===code)||{code:"",type:"percent",value:10,minSubtotal:0,startsAt:"",endsAt:"",usageLimit:0,usedCount:0,active:true};
+ const dateValue=value=>value?new Date(value).toISOString().slice(0,16):"";
+ box.hidden=false;
+ box.innerHTML='<h3>'+(code?"Uredi kupon":"Novi kupon")+'</h3><form id="couponForm" class="manager-form"><label>Promotivni kod<input name="code" required maxlength="40" pattern="[A-Za-z0-9_-]+" value="'+esc(item.code)+'" placeholder="MAGNOLIJA10" '+(code?"readonly":"")+'></label><label>Vrsta popusta<select name="type"><option value="percent" '+(item.type==="percent"?"selected":"")+'>Procenat na cijelu narudžbu</option><option value="fixed" '+(item.type==="fixed"?"selected":"")+'>Fiksni iznos (KM)</option><option value="bouquet_percent" '+(item.type==="bouquet_percent"?"selected":"")+'>Procenat samo na bukete</option></select></label><label>Vrijednost popusta<input name="value" type="number" min="0.01" step="0.01" required value="'+Number(item.value||0)+'"></label><label>Minimalna vrijednost narudžbe (KM)<input name="minSubtotal" type="number" min="0" step="0.01" value="'+Number(item.minSubtotal||0)+'"></label><label>Početak važenja<input name="startsAt" type="datetime-local" value="'+dateValue(item.startsAt)+'"></label><label>Kraj važenja<input name="endsAt" type="datetime-local" value="'+dateValue(item.endsAt)+'"></label><label>Najveći broj korištenja<input name="usageLimit" type="number" min="0" step="1" value="'+Number(item.usageLimit||0)+'"><small>0 = bez ograničenja.</small></label><label class="manager-check"><input name="active" type="checkbox" '+(item.active!==false?"checked":"")+'> Kupon je aktivan</label><div class="form-actions"><button type="button" class="secondary" id="cancelCoupon">Odustani</button><button class="primary" type="submit">Sačuvaj kupon</button></div></form>';
+ $("cancelCoupon").onclick=()=>{box.hidden=true;box.innerHTML="";};
+ $("couponForm").onsubmit=async event=>{
+  event.preventDefault();const fd=new FormData(event.currentTarget),nextCode=String(fd.get("code")||"").trim().toUpperCase(),type=String(fd.get("type")),value=Number(fd.get("value")),minSubtotal=Number(fd.get("minSubtotal"))||0,usageLimit=Math.max(0,Math.floor(Number(fd.get("usageLimit"))||0)),startsRaw=String(fd.get("startsAt")||""),endsRaw=String(fd.get("endsAt")||"");
+  if(!nextCode||!Number.isFinite(value)||value<=0||minSubtotal<0||(type!=="fixed"&&value>100)||type==="fixed"&&value>10000){showStatus("Provjeri vrijednost i vrstu popusta. Procenat mora biti do 100%, a fiksni popust do 10.000 KM.",true);return;}
+  const startsAt=startsRaw?new Date(startsRaw).toISOString():"",endsAt=endsRaw?new Date(endsRaw).toISOString():"";
+  if(startsAt&&endsAt&&endsAt<=startsAt){showStatus("Datum završetka mora biti nakon početka.",true);return;}
+  const previous=list.find(c=>c.code===code);
+  const nextItem={code:nextCode,type,value,minSubtotal,startsAt,endsAt,usageLimit,usedCount:Number(previous?.usedCount??item.usedCount??0),active:fd.has("active")};
+  const next=code?list.map(c=>c.code===code?nextItem:c):[...list,nextItem];
+  try{await api("coupons","PUT",next);state.data.coupons=next;box.hidden=true;box.innerHTML="";renderCoupons();showStatus("Kupon je sačuvan.");}catch(e){showStatus(e.message,true);}
+ };
+}
 function renderAdminSection(tab){
  if(renderedAdminSections.has(tab))return;
  if(tab==="settings"){
@@ -165,6 +247,8 @@ function renderAdminSection(tab){
  else if(tab==="dashboard")renderDashboard();
  else if(tab==="business")renderBusinessCenter();
  else if(tab==="analytics")loadAnalytics();
+ else if(tab==="categories")renderCategories();
+ else if(tab==="coupons")renderCoupons();
  renderedAdminSections.add(tab);
 }
 let studioModulePromise=null;
@@ -188,6 +272,8 @@ function switchTab(tab){
 // Expose one stable navigation entry point for the Android WebView click bridge.
 window.MagnoliaSwitchAdminTab = switchTab;
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+$("newCategory")?.addEventListener("click",()=>categoryForm());
+$("newCoupon")?.addEventListener("click",()=>couponForm());
 $("businessRefresh")?.addEventListener("click",()=>loadOrders().then(renderBusinessCenter).catch(e=>showStatus(e.message,true)));
 
 const adminNavSearch=$("adminNavSearch");
