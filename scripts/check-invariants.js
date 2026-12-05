@@ -30,4 +30,11 @@ assert.ok(worker.includes('Number(recentAttempts?.total||0)>=10)return json({err
 assert.match(worker,/DELETE FROM admin_login_attempts WHERE ip_hash=\?/,"Successful admin login must clear the IP failure counter.");
 assert.match(worker,/UPDATE orders SET status=\? WHERE id=\? AND status=\?/,"Order status updates must compare the previously read status to prevent stale concurrent writes.");
 assert.match(worker,/Narudžba je u međuvremenu promijenjena/,"Stale order status updates must return a conflict message.");
+assert.match(worker,/function validRasterImage\(base64,contentType,maxBytes\)/,"Uploaded images must be checked against their actual file signatures.");
+assert.match(worker,/validRasterImage\(body\.base64,body\.contentType,512000\)/,"Admin media uploads must enforce real 500 KB raster-image validation.");
+assert.match(worker,/validRasterImage\(photo\.base64,photo\.contentType,480000\)/,"Customer review images must enforce real 480 KB raster-image validation.");
+assert.match(worker,/image\/jpeg[\s\S]{0,350}0xff,0xd8,0xff/,"JPEG uploads must have a matching JPEG signature.");
+assert.match(worker,/image\/png[\s\S]{0,350}0x89,0x50,0x4e,0x47/,"PNG uploads must have a matching PNG signature.");
+assert.match(worker,/image\/webp[\s\S]{0,500}0x52,0x49,0x46,0x46/,"WebP uploads must have a matching RIFF signature.");
+
 console.log("Magnolija checkout and security invariants passed.");
