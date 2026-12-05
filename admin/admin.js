@@ -332,11 +332,17 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
  <label class="wide">Interna napomena (ne prikazuje se kupcima)<textarea name="internalNote" rows="2" placeholder="Dobavljač, sezonska napomena, detalji izrade...">${esc(p.internalNote||"")}</textarea></label>
  <div><label class="checkline"><input type="checkbox" name="featured" ${p.featured?"checked":""}> Izdvojen proizvod na početnoj</label><label class="checkline"><input type="checkbox" name="available" ${p.available!==false?"checked":""}> Prikazuj na web-shopu</label></div>
  <div class="form-actions"><button type="button" class="secondary" id="cancelProduct">Odustani</button><button class="primary" type="submit">Sačuvaj proizvod</button></div>`;
- $("productList").prepend(form);$("cancelProduct").onclick=()=>form.remove();
+ $("productList").prepend(form);
+ let previewObjectUrl=null;
+ const releasePreviewUrl=()=>{if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}};
+ $("cancelProduct").onclick=()=>{releasePreviewUrl();form.remove();};
  const imageInput=form.querySelector('[name="imageFile"]');
- imageInput.onchange=()=>{const file=imageInput.files?.[0];if(!file)return;const preview=form.querySelector(".product-image-preview");let img=preview.querySelector("img");if(!img){img=document.createElement("img");img.id="productImagePreview";img.alt="Nova fotografija proizvoda";preview.append(img);}img.src=URL.createObjectURL(file);preview.hidden=false;};
+ imageInput.onchange=()=>{const file=imageInput.files?.[0];if(!file)return;releasePreviewUrl();const preview=form.querySelector(".product-image-preview");let img=preview.querySelector("img");if(!img){img=document.createElement("img");img.id="productImagePreview";img.alt="Nova fotografija proizvoda";preview.append(img);}previewObjectUrl=URL.createObjectURL(file);img.src=previewObjectUrl;preview.hidden=false;};
  form.onsubmit=async e=>{
   e.preventDefault();
+  const submitButton=form.querySelector('button[type="submit"]');
+  if(submitButton?.disabled)return;
+  if(submitButton){submitButton.disabled=true;submitButton.textContent="Čuvanje...";}
   const fd=new FormData(form);
   try{
   const stockRaw=String(fd.get("stockQty")??"").trim();
@@ -378,8 +384,11 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
     categoriesNext.push({id:slug||"kategorija-"+Date.now(),name:item.category,sortOrder:categoriesNext.length+1,active:true});
     await api("categories","PUT",categoriesNext);state.data.categories=categoriesNext;
    }
-   renderProducts();updateStats();form.remove();showStatus("Proizvod je sačuvan. Nabavna cijena i interna evidencija ostaju skriveni od kupaca.");
-  }catch(err){showStatus(err.message,true);}
+   renderProducts();updateStats();releasePreviewUrl();form.remove();showStatus("Proizvod je sačuvan. Nabavna cijena i interna evidencija ostaju skriveni od kupaca.");
+  }catch(err){
+   if(submitButton){submitButton.disabled=false;submitButton.textContent="Sačuvaj proizvod";}
+   showStatus(err.message,true);
+  }
  };
 }
 async function deleteProduct(id){const product=(state.data.products||[]).find(p=>p.id===id);if(!product)return;const name=String(product.name||"ovaj proizvod");if(!confirm("Da li sigurno želiš obrisati proizvod „"+name+"“?\n\nProizvod će biti uklonjen iz kataloga. Već zaprimljene narudžbe i njihove historijske stavke ostaju sačuvane. Ovu radnju nije moguće automatski poništiti."))return;const list=state.data.products.filter(p=>p.id!==id);try{await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod „"+name+"“ je obrisan iz kataloga. Historija narudžbi je sačuvana.");}catch(e){showStatus(e.message,true);}}
