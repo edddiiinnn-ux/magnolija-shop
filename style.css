@@ -3287,3 +3287,10 @@ header.header nav a{color:#39443a!important}
 }
 @media(max-width:760px){.hero-stamp{right:18px!important;bottom:28px!important;width:88px!important;height:88px!important;}}
 @media(max-width:600px){.hero-stamp{display:grid!important;right:20px!important;bottom:24px!important;width:82px!important;height:82px!important;font-size:7px!important;}}
+
+
+/* HERO STAMP ANCHORED TO PHOTO — structural positioning fix */
+.hero-photo{position:relative!important;overflow:visible!important;}
+.hero-photo .hero-stamp{position:absolute!important;right:-34px!important;bottom:24px!important;top:auto!important;left:auto!important;z-index:8!important;display:grid!important;place-content:center!important;width:104px!important;height:104px!important;margin:0!important;border-radius:50%!important;transform:rotate(12deg)!important;background:rgba(251,248,244,.94)!important;border:1px solid #d9cfc4!important;box-shadow:0 12px 30px rgba(45,36,28,.13)!important;}
+@media(max-width:760px){.hero-photo .hero-stamp{right:-10px!important;bottom:18px!important;width:88px!important;height:88px!important;}}
+@media(max-width:600px){.hero-photo .hero-stamp{right:10px!important;bottom:16px!important;width:82px!important;height:82px!important;font-size:7px!important;}}
