@@ -1,3 +1,4 @@
+import { resourceVersionHeaders, captureResourceVersions } from "./resource-versions.js";
 
 
 const $ = (id) => document.getElementById(id);
@@ -31,7 +32,8 @@ const labels = {
 function showStatus(message, error=false){ $("status").textContent=message; $("status").className="status show"+(error?" error":""); window.scrollTo({top:0,behavior:"smooth"}); }
 function authHeaders(){const token=adminTokenStorage.getItem("magnolija-admin-token");return token?{Authorization:"Bearer "+token}:{};}
 async function api(resource, method="GET", body=null){
- const response=await fetch("/api/admin?resource="+encodeURIComponent(resource),{method,headers:{"Content-Type":"application/json",...authHeaders()},body:body===null?undefined:JSON.stringify(body),credentials:"include"});
+ const response=await fetch("/api/admin?resource="+encodeURIComponent(resource),{method,headers:{"Content-Type":"application/json",...authHeaders(),...resourceVersionHeaders(resource,method)},body:body===null?undefined:JSON.stringify(body),credentials:"include"});
+ captureResourceVersions(resource,response,method);
  const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
  if(!response.ok) throw new Error(data.error||"Greška "+response.status);
  return data;
