@@ -163,12 +163,19 @@ function renderAdminSection(tab){
  else if(tab==="orders")renderOrders();
  renderedAdminSections.add(tab);
 }
+let studioModulePromise=null;
 function switchTab(tab){
  state.tab=tab;
  if(tab==="orders")clearOrderNotification();
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
  renderAdminSection(tab);
+ if(tab==="studio"&&!studioModulePromise){
+  studioModulePromise=import("./studio.js").catch(error=>{
+   studioModulePromise=null;
+   showStatus("Foto Studio nije moguće učitati: "+(error.message||error),true);
+  });
+ }
  if(tab==="orders") loadOrders().catch(e=>showStatus(e.message,true));
  if(tab==="dashboard") renderDashboard();
  if(tab==="business") renderBusinessCenter();
