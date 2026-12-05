@@ -406,6 +406,7 @@ async function api(request,env,url,ctx){
      env.DB.prepare("DELETE FROM admin_backups WHERE id NOT IN (SELECT id FROM admin_backups ORDER BY created_at DESC LIMIT 20)")
     ];
     await env.DB.batch(statements);
+    await env.DB.prepare("DELETE FROM admin_backup_items WHERE backup_id NOT IN (SELECT id FROM admin_backups)").run();
     return json({ok:true,id,createdAt,label,resourceCount:prepared.length,sizeBytes});
    }
    return json({error:"Metoda nije podržana."},405);
@@ -441,6 +442,7 @@ async function api(request,env,url,ctx){
    await env.DB.batch(safetyStatements);
    await env.DB.batch(restored.map(item=>env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(item.resource,JSON.stringify(item.value),now)));
    await env.DB.prepare("DELETE FROM admin_backups WHERE id NOT IN (SELECT id FROM admin_backups ORDER BY created_at DESC LIMIT 20)").run();
+   await env.DB.prepare("DELETE FROM admin_backup_items WHERE backup_id NOT IN (SELECT id FROM admin_backups)").run();
    return json({ok:true,restoredCount:restored.length,safetyBackupId:safetyId,message:"Podaci su vraćeni. Automatska kopija prethodnog stanja je sačuvana."});
   }
   if(url.pathname==="/api/admin/analytics"&&request.method==="GET"){
