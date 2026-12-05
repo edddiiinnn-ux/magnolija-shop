@@ -19,4 +19,9 @@ const bindArgs=countTopLevelArguments(orderInsert[2]);
 assert.equal(placeholders,bindArgs,"Checkout SQL placeholders must match bound values.");
 assert.match(worker,/const chosenPrice=variant&&Number\(variant\.price\)>0\?Number\(variant\.price\):Number\(p\.price\)/,"Checkout must calculate product prices from the server catalog.");
 assert.match(worker,/if\(Number\(insertResult\.meta\?\.changes\|\|0\)!==1\)return json\(\{error:"Termin je upravo popunjen/,"Delivery capacity must be checked when the order is inserted.");
-console.log("Magnolija checkout invariants passed.");
+
+assert.match(worker,/const SECURITY_HEADERS = \{/,"Responses must define shared security headers.");
+assert.match(worker,/\.\.\.SECURITY_HEADERS/,"API JSON responses must include security headers.");
+assert.match(worker,/for\(const \[name,value\] of Object\.entries\(SECURITY_HEADERS\)\)headers\.set\(name,value\)/,"Static storefront and admin responses must include security headers.");
+assert.doesNotMatch(worker,/detail:String\(error\?\.name\|\|"Error"\)/,"Setup errors must not expose internal exception details to visitors.");
+console.log("Magnolija checkout and security invariants passed.");
