@@ -393,14 +393,18 @@ async function api(request,env,url,ctx){
    const resourceNames=[...EDITABLE];
    const [values,orderRows]=await Promise.all([
     Promise.all(resourceNames.map(key=>readResource(env,key))),
-    env.DB.prepare("SELECT * FROM orders ORDER BY created_at DESC LIMIT 500").all()
+    env.DB.prepare("SELECT id,created_at,status,customer_json,items_json,dedication,subtotal,shipping,total,currency,payment_method FROM orders ORDER BY created_at DESC LIMIT 500").all()
    ]);
    const data=Object.fromEntries(resourceNames.map((key,index)=>[key,values[index]]));
    const orders=(orderRows.results||[]).map(o=>({id:o.id,createdAt:o.created_at,status:o.status,customer:JSON.parse(o.customer_json),items:JSON.parse(o.items_json),dedication:o.dedication,subtotal:o.subtotal,shipping:o.shipping,total:o.total,currency:o.currency,paymentMethod:o.payment_method}));
    return json({resources:data,orders});
   }
+  if(request.method==="GET"&&resource==="recentOrders"){
+   const {results=[]}=await env.DB.prepare("SELECT id,created_at,status,customer_json,items_json,dedication,subtotal,shipping,total,currency,payment_method FROM orders ORDER BY created_at DESC LIMIT 50").all();
+   return json(results.map(o=>({id:o.id,createdAt:o.created_at,status:o.status,customer:JSON.parse(o.customer_json),items:JSON.parse(o.items_json),dedication:o.dedication,subtotal:o.subtotal,shipping:o.shipping,total:o.total,currency:o.currency,paymentMethod:o.payment_method})));
+  }
   if(request.method==="GET"&&resource==="orders"){
-   const {results=[]}=await env.DB.prepare("SELECT * FROM orders ORDER BY created_at DESC LIMIT 500").all();
+   const {results=[]}=await env.DB.prepare("SELECT id,created_at,status,customer_json,items_json,dedication,subtotal,shipping,total,currency,payment_method FROM orders ORDER BY created_at DESC LIMIT 500").all();
    return json(results.map(o=>({id:o.id,createdAt:o.created_at,status:o.status,customer:JSON.parse(o.customer_json),items:JSON.parse(o.items_json),dedication:o.dedication,subtotal:o.subtotal,shipping:o.shipping,total:o.total,currency:o.currency,paymentMethod:o.payment_method})));
   }
   if(request.method==="GET"&&resource==="media"){
