@@ -21,7 +21,7 @@ async function sign(value,secret){
  return b64url(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value)));
 }
 async function tokenFor(secret){
- const payload=b64url(new TextEncoder().encode(JSON.stringify({exp:Date.now()+12*60*60*1000,scope:"admin"})));
+ const payload=b64url(new TextEncoder().encode(JSON.stringify({exp:Date.now()+30*24*60*60*1000,scope:"admin"})));
  return payload+"."+await sign(payload,secret);
 }
 async function sha256(value){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");}
