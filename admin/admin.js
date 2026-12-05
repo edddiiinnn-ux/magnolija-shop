@@ -502,10 +502,16 @@ function notifyNewOrders(incoming){
  }
 }
 async function loadOrders(){
- const fresh=await api("orders");
+ // Poll only the newest 50 orders. Keep the initial full 500-order history
+ // in memory so search, filters, dashboard and reports remain unchanged.
+ const fresh=await api("recentOrders");
  const incoming=knownOrderIds===null?[]:fresh.filter(o=>!knownOrderIds.has(o.id));
- knownOrderIds=new Set(fresh.map(o=>o.id));
- state.orders=fresh;if(state.tab==="orders")renderOrders();updateStats();
+ const byId=new Map((state.orders||[]).map(order=>[order.id,order]));
+ fresh.forEach(order=>byId.set(order.id,order));
+ state.orders=[...byId.values()].sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+ if(knownOrderIds===null)knownOrderIds=new Set();
+ fresh.forEach(order=>knownOrderIds.add(order.id));
+ if(state.tab==="orders")renderOrders();updateStats();
  if(state.tab==="dashboard")renderDashboard();
  if(state.tab==="business")renderBusinessCenter();
  if(incoming.length)notifyNewOrders(incoming);
