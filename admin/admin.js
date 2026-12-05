@@ -1,4 +1,4 @@
-import { resourceVersionHeaders, captureResourceVersions } from "./resource-versions.js";
+import { resourceVersionHeaders, captureResourceVersions } from "./resource-versions.js?v=20261206-resource-cas-40";
 
 
 const $ = (id) => document.getElementById(id);
