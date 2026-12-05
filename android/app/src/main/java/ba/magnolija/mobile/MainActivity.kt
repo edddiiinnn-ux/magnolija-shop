@@ -34,6 +34,7 @@ import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.ValueCallback
 import android.webkit.WebViewClient
@@ -194,20 +195,37 @@ class MainActivity : Activity() {
                 }
             }
             webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                    super.onPageStarted(view, url, favicon)
+                    pageLoadFailed = false
+                    connectionBanner.visibility = View.GONE
+                }
+
+                private fun showMainPageError(message: String) {
+                    pageLoadFailed = true
+                    swipeRefresh.isRefreshing = false
+                    connectionBanner.text = message
+                    connectionBanner.visibility = View.VISIBLE
+                }
+
                 override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: android.webkit.WebResourceError?) {
                     super.onReceivedError(view, request, error)
                     if (request?.isForMainFrame == true) {
-                        pageLoadFailed = true
-                        swipeRefresh.isRefreshing = false
-                        connectionBanner.visibility = View.VISIBLE
+                        showMainPageError("Stranica se nije mogla učitati. Provjeri internet i dodirni ovdje za ponovni pokušaj.")
+                    }
+                }
+
+                override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?) {
+                    super.onReceivedHttpError(view, request, errorResponse)
+                    if (request?.isForMainFrame == true && (errorResponse?.statusCode ?: 0) >= 400) {
+                        showMainPageError("Server trenutno ne može prikazati stranicu. Dodirni ovdje za ponovni pokušaj.")
                     }
                 }
 
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
-                    pageLoadFailed = false
                     swipeRefresh.isRefreshing = false
-                    if (hasNetworkConnection()) connectionBanner.visibility = View.GONE
+                    if (!pageLoadFailed && hasNetworkConnection()) connectionBanner.visibility = View.GONE
                     hideSplash()
                     if (BuildConfig.IS_ADMIN) injectAdminMobileStyles()
                 }
@@ -379,7 +397,8 @@ class MainActivity : Activity() {
         val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val network = manager.activeNetwork ?: return false
         val capabilities = manager.getNetworkCapabilities(network) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
     }
 
     private fun registerConnectivityMonitor() {
