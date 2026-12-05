@@ -44,7 +44,7 @@ assert.match(worker,/validRasterImage\(body\.base64,body\.contentType,512000\)/,
 assert.match(worker,/validRasterImage\(photo\.base64,photo\.contentType,480000\)/,"Customer review images must enforce real 480 KB raster-image validation.");
 assert.match(worker,/new TextEncoder\(\)\.encode\(raw\)\.byteLength>1000000/,"Admin JSON updates must enforce a byte-accurate payload limit.");
 assert.match(worker,/declaredLength>1100000/,"Admin JSON updates must reject oversized declared request bodies before reading them.");
-assert.match(worker,/resource==="bootstrap"[\s\S]{0,500}Promise\.all\([\s\S]{0,300}readResource\(env,key\)/,"Admin bootstrap must load editable resources concurrently.");
+assert.match(worker,/resource==="bootstrap"[\s\S]{0,700}Promise\.all\([\s\S]{0,500}readResource\(env,key,storedByKey/,"Admin bootstrap must load editable resources and their matching stored versions concurrently.");
 assert.match(worker,/return json\(\{resources:data,orders\}\)/,"Admin bootstrap must return the existing resource data and orders together.");
 assert.match(worker,/resource==="recentOrders"[\s\S]{0,300}LIMIT 50/,"Background admin polling must fetch only the newest 50 orders.");
 assert.match(worker,/SELECT id,created_at,status,customer_json,items_json,dedication,subtotal,shipping,total,currency,payment_method FROM orders ORDER BY created_at DESC LIMIT 500/,"Order queries must select only the columns used by the admin.");
