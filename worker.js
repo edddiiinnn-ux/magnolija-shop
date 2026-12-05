@@ -207,7 +207,7 @@ async function api(request,env,url,ctx){
       appliedCoupon={code:couponCode,type:coupon.type,value:Number(coupon.value)||0,discount};
   }
   const deliveryDate=clean(body.deliveryDate,10),slotId=clean(body.deliverySlot,40);
-  let delivery={date:deliveryDate,slotId,label:""};
+  let delivery={date:deliveryDate,slotId,label:""},deliveryCapacity=0;
   if(commerce.deliveryEnabled!==false){
    if(!isDateKey(deliveryDate))return json({error:"Odaberite ispravan datum dostave."},400);
    const today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
@@ -219,6 +219,7 @@ async function api(request,env,url,ctx){
    delivery.label=clean(slot.label,60);
    const countRow=await env.DB.prepare("SELECT COUNT(*) AS count FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?").bind(deliveryDate,slotId).first();
    const capacity=Math.max(1,Math.min(100,Number(commerce.maxOrdersPerSlot)||4));
+   deliveryCapacity=capacity;
    if(Number(countRow?.count||0)>=capacity)return json({error:"Termin je popunjen. Odaberite drugi termin dostave."},409);
   }else delivery={date:"",slotId:"",label:"Dogovor s cvjećarom"};
   const normalizedCity=city.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs");
@@ -231,8 +232,9 @@ async function api(request,env,url,ctx){
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"Unesite ispravnu e-mail adresu ili ostavite polje prazno."},400);
   const customer={name,phone,address,city,shippingZone:["tuzla","kalesija"].includes(normalizedCity)?"Tuzla i Kalesija":"Ostali gradovi",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1)))};
   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
-  await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-   .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8)).run();
+  const insertResult=await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?")
+   .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8),deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity).run();
+  if(Number(insertResult.meta?.changes||0)!==1)return json({error:"Termin je upravo popunjen. Odaberite drugi termin dostave."},409);
   if(appliedCoupon){
    const next=(Array.isArray(coupons)?coupons:[]).map(item=>String(item.code||"").toUpperCase()===couponCode?{...item,usedCount:Number(item.usedCount||0)+1}:item);
    await writeResource(env,"coupons",next);
