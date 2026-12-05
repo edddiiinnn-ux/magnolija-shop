@@ -88,6 +88,14 @@ const managementAdmin=fs.readFileSync("admin/management.js","utf8");
 assert.ok(managementAdmin.includes('if (!orders || $("orderFilters") || ($("orderSearch") && $("orderStatusFilter"))) return;'),"Legacy management must not insert duplicate order search controls.");
 assert.ok(managementAdmin.includes("if (tabsAttached) return;"),"Legacy management tab handlers must only be attached once across logins.");
 assert.ok(managementAdmin.includes("const references = snapshot?.resources"),"Media library must check the complete admin snapshot before offering image deletion.");
+const studioSource=fs.readFileSync("admin/studio.js","utf8");
+const mobileAdminCss=fs.readFileSync("android/app/src/main/assets/admin-mobile.css","utf8");
+assert.ok(fs.existsSync("data/bedding-studio.svg"),"The fixed bedding background used by the Studio must exist in the repository.");
+assert.ok(studioSource.includes('sceneImage.src="/data/bedding-studio.svg?v=20261205-premium-linen"'),"Photo Studio must load the fixed bedding background.");
+assert.ok(worker.includes('"/data/"'),"Worker must serve the data directory used by the photo background.");
+assert.ok(studioSource.includes("applyBirefnetCutout();"),"Uploading a photo must trigger automatic bouquet cutout.");
+assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
+
 
 assert.ok(fs.readFileSync("wrangler.toml","utf8").includes('crons = ["0 8 * * *"]'),"Wrangler configuration must preserve the existing daily reminder schedule.");
 const androidGradle=fs.readFileSync("android/app/build.gradle","utf8");
