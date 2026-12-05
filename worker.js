@@ -99,6 +99,9 @@ async function readPageOverrides(env){
 async function writeResource(env,resource,value){
  await env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(resource,JSON.stringify(value),new Date().toISOString()).run();
 }
+function appendResourceStatement(env,resource,item,limit,updatedAt=new Date().toISOString()){
+ return env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,json_array(json(?)),?) ON CONFLICT(key) DO UPDATE SET value=(SELECT json_group_array(json(item)) FROM (SELECT item FROM (SELECT json_extract(excluded.value,'$[0]') AS item,0 AS pos UNION ALL SELECT value AS item,CAST(key AS INTEGER)+1 AS pos FROM json_each(CASE WHEN json_valid(content.value) AND json_type(content.value)='array' THEN content.value ELSE '[]' END)) ORDER BY pos LIMIT ?)),updated_at=excluded.updated_at").bind(resource,JSON.stringify(item),updatedAt,limit);
+}
 async function api(request,env,url,ctx){
  if(url.pathname==="/api/analytics"&&request.method==="POST"){
   try{
@@ -301,8 +304,7 @@ async function api(request,env,url,ctx){
    if(eventDate&&!isDateKey(eventDate))return json({error:"Unesite ispravan datum događaja."},400);
    lead.date=eventDate;lead.eventType=eventType;lead.guests=guests;lead.note=clean(body.note,700);
   }
-  const leads=await readResource(env,"marketingLeads");
-  await writeResource(env,"marketingLeads",[lead,...(Array.isArray(leads)?leads:[])].slice(0,3000));
+  await appendResourceStatement(env,"marketingLeads",lead,3000).run();
   return json({ok:true,message:kind==="reminder"?"Podsjetnik je evidentiran.":"Upit je zaprimljen. Kontaktirat ćemo vas radi dogovora."},201);
  }
  if(url.pathname==="/api/reviews"&&request.method==="POST"){
@@ -316,12 +318,13 @@ async function api(request,env,url,ctx){
    const photo=body.photo;
    if(!["image/jpeg","image/png","image/webp"].includes(photo.contentType)||!validRasterImage(photo.base64,photo.contentType,480000))return json({error:"Fotografija recenzije mora biti ispravan JPG, PNG ili WEBP do 480 KB."},400);
    const imageId=crypto.randomUUID();
-   await env.DB.prepare("INSERT INTO media(id,content_type,data_base64,created_at) VALUES(?,?,?,?)").bind(imageId,photo.contentType,photo.base64,new Date().toISOString()).run();
    photoUrl="/api/media?id="+imageId;
   }
-  const reviews=await readResource(env,"reviews");
   const review={id:crypto.randomUUID(),productId,name,rating,comment,photoUrl,createdAt:new Date().toISOString(),approved:false};
-  await writeResource(env,"reviews",[review,...(Array.isArray(reviews)?reviews:[])].slice(0,1000));
+  const reviewStatements=[];
+  if(body.photo)reviewStatements.push(env.DB.prepare("INSERT INTO media(id,content_type,data_base64,created_at) VALUES(?,?,?,?)").bind(photoUrl.split("=").pop(),body.photo.contentType,body.photo.base64,review.createdAt));
+  reviewStatements.push(appendResourceStatement(env,"reviews",review,1000,review.createdAt));
+  await env.DB.batch(reviewStatements);
   return json({ok:true,message:"Recenzija je zaprimljena i bit će prikazana nakon pregleda."},201);
  }
  if(url.pathname==="/api/admin/status"&&request.method==="GET"){
@@ -502,6 +505,23 @@ async function api(request,env,url,ctx){
    if(arrayResources.has(resource)&&!Array.isArray(data))return json({error:"Očekuje se lista stavki."},400);
    if(!arrayResources.has(resource)&&(!data||typeof data!=="object"||Array.isArray(data)))return json({error:"Neispravan sadržaj."},400);
    await writeResource(env,resource,data);return json({ok:true});
+  }
+  if(request.method==="PATCH"&&["reviews","marketingLeads"].includes(resource)){
+   const body=await request.json().catch(()=>({}));
+   const id=clean(body.id,80),action=clean(body.action,20);
+   const allowed=resource==="reviews"?["approve","delete"]:["toggleStatus","delete"];
+   if(!/^[a-zA-Z0-9-]{8,80}$/.test(id)||!allowed.includes(action))return json({error:"Neispravna izmjena stavke."},400);
+   const row=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
+   let items=[];try{items=JSON.parse(row?.value||"[]");}catch{return json({error:"Lista je neispravna. Osvježite administraciju."},409);}
+   if(!Array.isArray(items))return json({error:"Lista je neispravna. Osvježite administraciju."},409);
+   const index=items.findIndex(item=>item.id===id);
+   if(index<0)return json({error:"Stavka nije pronađena. Osvježite listu."},404);
+   if(action==="delete")items.splice(index,1);
+   else if(resource==="reviews")items[index]={...items[index],approved:!items[index].approved};
+   else items[index]={...items[index],status:items[index].status==="Obrađeno"?"Novo":"Obrađeno"};
+   const result=await env.DB.prepare("UPDATE content SET value=?,updated_at=? WHERE key=? AND value=?").bind(JSON.stringify(items),new Date().toISOString(),resource,row.value).run();
+   if(!result.meta?.changes)return json({error:"Lista je u međuvremenu promijenjena. Podaci nisu prepisani; osvježite listu i pokušajte ponovo."},409);
+   return json({ok:true,resource:items});
   }
   if(request.method==="PATCH"&&resource==="orders"){
    const body=await request.json();if(!/^[a-zA-Z0-9-]{8,80}$/.test(body.id||"")||!STATUSES.has(body.status))return json({error:"Neispravan status narudžbe."},400);
