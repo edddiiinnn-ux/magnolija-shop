@@ -460,7 +460,7 @@ async function api(request,env,url,ctx){
 }
 
 const STATIC_PREFIXES=["/uploads/","/admin/","/data/"];
-const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/preferences.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/services.html","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/services.js","/bouquet-builder.js","/bouquet-builder.css","/favicon.ico","/robots.txt","/sitemap.xml"]);
+const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/preferences.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/services.html","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/services.js","/bouquet-builder.js","/bouquet-builder.css","/kreiraj-buket.html","/favicon.ico","/robots.txt","/sitemap.xml"]);
 async function staticFile(path,request,env){
  let cleanPath=decodeURIComponent(path||"/");
  if(cleanPath==="/")cleanPath="/index.html";
@@ -469,7 +469,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261205-speed-bouquet-1":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:300,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261205-bouquet-page-2":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:300,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
