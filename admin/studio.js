@@ -18,7 +18,7 @@ if(canvas&&ctx){
  }
  sceneUpload?.addEventListener("change",async event=>{
   const file=event.target.files?.[0];if(!file)return;
-  if(!/^image\\/(jpeg|png|webp)$/i.test(file.type)){say("Pozadina mora biti JPG, PNG ili WEBP.",true);return;}
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){say("Pozadina mora biti JPG, PNG ili WEBP.",true);return;}
   if(file.size>6*1024*1024){say("Pozadina je prevelika. Maksimalna veličina je 6 MB.",true);return;}
   try{
    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Ne mogu pročitati pozadinu."));reader.readAsDataURL(file);});
@@ -404,5 +404,5 @@ function draw(){
  sceneImage.onload=()=>{draw();say(savedScene?"Tvoja stalna pozadina je učitana sa ovog uređaja.":"Učitana je početna Magnolija pozadina.");};
  sceneImage.onerror=()=>{say("Greška pri učitavanju Magnolija pozadine. Možeš postaviti svoju pozadinu iz ovog panela.",true);};
  sceneImage.src=savedScene||"/data/magnolia-studio-background-hq.jpg?v=20261204-hq-1";
- draw();setModel("Spremno. Model će se preuzeti kada zatražiš izdvajanje.");
+ draw();setModel("Spremno. Nakon odabira fotografije AI automatski izdvaja buket; prvi put je potrebno preuzeti model.");
 }
