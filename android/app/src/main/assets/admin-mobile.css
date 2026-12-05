@@ -193,3 +193,25 @@
 .magnolia-apk-photo-only #panel-studio .studio-tools article:first-child h3 { font-size:21px; }
 .magnolia-apk-photo-only #panel-studio .studio-tools article:first-child .photo-studio-status { display:block; margin-top:12px; }
 .magnolia-apk-photo-only #panel-studio .photo-studio-hero p:not(.eyebrow) { max-width:560px; }
+
+
+/* APK photo placement: visible controls for direct bouquet positioning and free rotation. */
+.magnolia-apk-photo-only #apkBouquetControls {
+  display:grid; gap:10px; margin:12px 0 18px; padding:15px;
+  border:1px solid #e4d9ce; border-radius:14px; background:#fffdf9;
+  color:#394238; box-shadow:0 5px 18px rgba(62,48,36,.06);
+}
+.magnolia-apk-photo-only .apk-bouquet-instructions {
+  font-size:13px; line-height:1.5; color:#6e655b;
+}
+.magnolia-apk-photo-only #apkBouquetControls label {
+  display:flex; justify-content:space-between; align-items:center;
+  gap:12px; font-size:14px; font-weight:600;
+}
+.magnolia-apk-photo-only #apkBouquetControls output { color:#64765e; font-variant-numeric:tabular-nums; }
+.magnolia-apk-photo-only #apkBouquetRotation { width:100%; min-height:30px; accent-color:#71836e; }
+.magnolia-apk-photo-only #apkBouquetReset {
+  width:100%; min-height:46px; border:1px solid #d9cfc3; border-radius:10px;
+  background:#f7f2eb; color:#394238; font-size:13px; font-weight:600;
+}
+.magnolia-apk-photo-only #studioCanvas { touch-action:none!important; user-select:none; -webkit-user-select:none; }
