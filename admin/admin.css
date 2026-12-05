@@ -708,3 +708,16 @@
 .seo-preview strong{font:500 15px Arial,sans-serif;color:#1a0dab;overflow-wrap:anywhere}
 .seo-preview span{font:11px/1.5 Arial,sans-serif;color:#4d5156}
 @media(max-width:760px){.site-editor-shortcuts,.seo-editor-grid{grid-template-columns:1fr}#siteVisualPreview{height:68vh;min-height:460px}.site-editor-shortcuts p{min-height:0}}
+
+/* Secure backup manager */
+.backup-notice{padding:16px 18px;background:#f7f7f2;border:1px solid var(--line);margin:16px 0;color:var(--ink)}
+.backup-notice strong{font:500 16px "Playfair Display",serif;color:var(--green)}
+.backup-notice p{font-size:11px;line-height:1.65;color:var(--muted);margin:7px 0 0}
+.backup-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0;font-size:11px;color:var(--muted)}
+.backup-list{display:grid;gap:10px}
+.backup-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 18px;background:#fff;border:1px solid var(--line)}
+.backup-label{font-size:9px;letter-spacing:.14em;color:var(--rose);font-weight:700}
+.backup-card h3{font:500 18px "Playfair Display",serif;color:var(--green);margin:6px 0}
+.backup-card p{font-size:10px;color:var(--muted);margin:0}
+.backup-card button{flex-shrink:0}
+@media(max-width:600px){.backup-card{align-items:flex-start;flex-direction:column}.backup-toolbar{align-items:flex-start;flex-direction:column}}
