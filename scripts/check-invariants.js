@@ -50,7 +50,10 @@ assert.doesNotMatch(commerceAdmin,/api\("products"\),api\("orders"\),api\("comme
 assert.match(analyticsAdmin,/Promise\.all\(\[[\s\S]{0,250}fetch\("\/api\/admin\/analytics\?[\s\S]{0,250}fetch\("\/api\/storefront\?resource=products"/,"Analytics and product labels must load concurrently.");
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
-assert.match(storefrontHtml,/style\.css\?v=20261205-editorial-refresh-1/,"Storefront must use the refreshed stylesheet cache version.");
+assert.match(storefrontHtml,/style\\.css\\?v=20261205-boutique-refinement-2/,"Storefront must use the current boutique refinement stylesheet cache version.");
+assert.match(storefrontCss,/MAGNOLIJA VISUAL REFINEMENT/,"Boutique visual refinement must be present in the storefront stylesheet.");
+assert.match(storefrontCss,/header\\.header\\{[\\s\\S]*?position:sticky/,"Storefront header must retain refined sticky navigation.");
+assert.match(storefrontCss,/aspect-ratio:4\\/5/,"Mobile product cards must keep consistent image proportions.");
 assert.match(admin,/new Map\(\(state\.orders\|\|\[\]\)\.map\(order=>\[order\.id,order\]\)\)/,"Recent polling must merge updates without discarding older orders.");
 assert.match(worker,/image\/jpeg[\s\S]{0,350}0xff,0xd8,0xff/,"JPEG uploads must have a matching JPEG signature.");
 assert.match(worker,/image\/png[\s\S]{0,350}0x89,0x50,0x4e,0x47/,"PNG uploads must have a matching PNG signature.");
