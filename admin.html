@@ -296,13 +296,38 @@
  observer.observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
-<script type="module" src="/admin/admin.js?v=20261205-admin-performance-28"></script>
+<script type="module" src="/admin/admin.js?v=20261205-admin-navigation-29"></script>
 <script type="module" src="/admin/analytics.js?v=1"></script>
 <script type="module" src="/admin/storefront.js?v=20261203-1"></script>
 <script type="module" src="/admin/seo.js?v=20261203-1"></script>
-<script type="module" src="/admin/marketing-center.js?v=20261205-admin-performance-28"></script>
-<script type="module" src="/admin/management.js?v=20261205-admin-performance-28"></script>
-<script type="module" src="/admin/commerce.js?v=20261205-admin-performance-28"></script>
+<script type="module" src="/admin/marketing-center.js?v=20261205-admin-navigation-29"></script>
+<script type="module" src="/admin/management.js?v=20261205-admin-navigation-29"></script>
+<script type="module" src="/admin/commerce.js?v=20261205-admin-navigation-29"></script>
 <script type="module" src="/admin/finance.js?v=20261202-finance-ledger-1"></script>
  <script type="module" src="/admin/studio.js?v=20261205-studio-edit-1"></script>
+<script>
+/* Android/WebView navigation safety net: delegate taps at document level. */
+(()=>{
+ const navigate=(tab)=>{
+  if(!tab)return;
+  if(typeof window.MagnoliaSwitchAdminTab==="function"){
+   window.MagnoliaSwitchAdminTab(tab);
+   return;
+  }
+  document.querySelectorAll(".tab").forEach(button=>button.classList.toggle("active",button.dataset.tab===tab));
+  document.querySelectorAll(".panel").forEach(panel=>panel.classList.toggle("active",panel.id==="panel-"+tab));
+  const status=document.getElementById("status");
+  if(status){status.textContent="Prikaz je otvoren, ali administracijski modul nije učitan. Osvježite aplikaciju.";status.className="status show error";}
+ };
+ document.addEventListener("click",event=>{
+  const tabButton=event.target.closest(".tab[data-tab]");
+  const shortcut=event.target.closest("[data-go-tab]");
+  const target=tabButton?.dataset.tab||shortcut?.dataset.goTab;
+  if(!target)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  navigate(target);
+ },true);
+})();
+</script>
 </body></html>
