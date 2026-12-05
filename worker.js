@@ -1,4 +1,5 @@
-const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+const SECURITY_HEADERS = { "x-content-type-options":"nosniff", "x-frame-options":"DENY", "referrer-policy":"strict-origin-when-cross-origin", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000; includeSubDomains" };
+const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS };
 const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent"]);
 const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
@@ -124,7 +125,7 @@ async function api(request,env,url,ctx){
   const row=await env.DB.prepare("SELECT content_type,data_base64 FROM media WHERE id=?").bind(id).first();
   if(!row)return new Response("Not found",{status:404});
   const bytes=Uint8Array.from(atob(row.data_base64),c=>c.charCodeAt(0));
-  return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public,max-age=86400","x-content-type-options":"nosniff"}});
+  return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public,max-age=86400",...SECURITY_HEADERS}});
  }
  if(url.pathname==="/api/delivery/availability"&&request.method==="GET"){
   const date=clean(url.searchParams.get("date"),10),valid=isDateKey(date);
@@ -314,7 +315,7 @@ async function api(request,env,url,ctx){
    return json({ok:true,message:"Administratorska lozinka je postavljena."});
   }catch(error){
    console.error("Magnolija setup failed at "+stage,error);
-   return json({error:"Aktivacija nije uspjela. Dijagnostička oznaka: "+stage+".",detail:String(error?.name||"Error")+": "+String(error?.message||error).slice(0,240)},500);
+   return json({error:"Aktivacija nije uspjela. Pokušajte ponovo ili kontaktirajte podršku. Referenca: "+stage+"."},500);
   }
  }
  if(url.pathname==="/api/admin/login"&&request.method==="POST"){
@@ -432,7 +433,7 @@ async function staticFile(path,request,env){
  const upstream=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath,{headers:{accept:request.headers.get("accept")||"*/*"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:0}:{cacheTtl:120,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
- headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("x-frame-options");headers.delete("cross-origin-resource-policy");const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isCodeAsset||isAdminAsset||isDataAsset?"no-store":"public, max-age=120");headers.set("x-content-type-options","nosniff");
+ headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isCodeAsset||isAdminAsset||isDataAsset?"no-store":"public, max-age=120");headers.set("x-content-type-options","nosniff");
  let output=upstream.body;
  if(ext==="html"&&!cleanPath.startsWith("/admin/")&&cleanPath!=="/admin.html"){
   let html=await upstream.text();
