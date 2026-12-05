@@ -121,6 +121,26 @@ assert.equal((worker.match(/batchResults\[batchResults\.length-2\]\?\.results\?\
 assert.match(worker,/SELECT key,value FROM content WHERE key IN /,"Backup restore must capture raw database resource versions.");
 assert.match(worker,/const guardExists="EXISTS\(SELECT 1 FROM admin_restore_guard WHERE id=\? AND ok=1\)"/,"Backup restore writes must require an unchanged pre-restore snapshot.");
 assert.match(worker,/Podaci su u međuvremenu promijenjeni\. Vraćanje je zaustavljeno/,"Backup restore must reject concurrent edits.");
+assert.match(worker,/const json = \(data,status=200,extraHeaders=\{\}\)/,"API responses must support resource version headers.");
+assert.match(worker,/X-Resource-Versions/,"Admin bootstrap must return version tokens for editable resources.");
+assert.match(worker,/if\(!expected\)return json\(\{error:"Verzija podataka nije učitana/, "Editable resource writes must require an If-Match token.");
+assert.match(worker,/const currentEtag=current\?\.value!==undefined\?'"/,"Editable resource writes must compare the stored resource version.");
+assert.match(worker,/UPDATE content SET value=\?,updated_at=\? WHERE key=\? AND value=\?/,"Existing resource writes must use an atomic compare-and-swap update.");
+assert.match(worker,/INSERT INTO content\(key,value,updated_at\) SELECT \?,\?,\? WHERE NOT EXISTS/,"First-time resource writes must atomically require the resource to remain absent.");
+assert.match(worker,/return json\(\{ok:true\},200,\{ETag:/,"Successful resource writes must return the next resource version.");
+assert.doesNotMatch(worker,/await writeResource\(env,resource,data\)/,"Generic editable resource writes must not bypass concurrency checks.");
+for(const [file,scope] of [["admin.js","admin"],["commerce.js","commerce"],["management.js","management"],["finance.js","finance"],["marketing-center.js","marketing"],["storefront.js","storefront"]]){
+ const source=fs.readFileSync("admin/"+file,"utf8");
+ assert.ok(source.includes("resourceVersionHeaders(resource,method,\""+scope+"\")"),file+" must send its own resource version.");
+ assert.ok(source.includes("captureResourceVersions(resource,"),file+" must capture resource versions from server responses.");
+}
+const resourceVersionModule=fs.readFileSync("admin/resource-versions.js","utf8");
+assert.match(resourceVersionModule,/versionKey = \(scope, resource\)/,"Admin resource versions must be isolated by editor module.");
+assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('"financeExpenses"'),"Admin bootstrap must include the finance resource version.");
+assert.ok(fs.readFileSync("admin/storefront.js","utf8").includes("storefrontSnapshot"),"Storefront edits must retain the version captured when the form was loaded.");
+assert.ok(!fs.readFileSync("admin/storefront.js","utf8").includes('const [content,settings]=await Promise.all([storeApi("content"),storeApi("settings")]);document.querySelectorAll'),"Storefront save must not silently fetch a fresh version over stale form data.");
+assert.ok(adminHtml.includes("20261206-admin-resource-cas-40"),"Admin modules must use the resource concurrency cache version.");
+
 
 assert.match(worker,/WHERE key=\? AND value=\?/,"Admin moderation must compare the stored list version before writing.");
 assert.match(commerceAdmin,/api\("reviews","PATCH",\{action:"approve",id\}\)/,"Review moderation must not overwrite the full review list.");
