@@ -6,7 +6,7 @@
 <title>Administracija | Cvjećara Magnolija</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/admin.css?v=20261205-mobile-27">
+<link rel="stylesheet" href="/admin/admin.css?v=20261205-studio-28">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/"><span class="mark">M</span><span><b>Cvjećara Magnolija</b><small>ADMINISTRACIJA</small></span></a><div class="top-actions"><a href="/" target="_blank">Pogledaj web shop ↗</a><button id="logout" class="ghost hidden">Odjava</button></div></header>
@@ -18,7 +18,7 @@
 <section id="appView" class="hidden">
  <div class="welcome"><div><p class="eyebrow">KONTROLNA PLOČA</p><h1>Dobro došli u <em>Magnoliju.</em></h1><p class="lead">Upravljajte ponudom i narudžbama bez uređivanja koda.</p></div><div class="welcome-flower">✿</div></div>
  <div id="stats" class="stats"><div><b id="statProducts">—</b><span>Proizvoda</span></div><div><b id="statOrders">—</b><span>Narudžbi</span></div><div><b id="statNew">—</b><span>Novih narudžbi</span></div></div>
- <nav class="tabs" id="tabs"><button class="tab active" data-tab="products">Proizvodi</button><button class="tab" data-tab="orders">Narudžbe</button><button class="tab" data-tab="settings">Trgovina i dostava</button><button class="tab" data-tab="content">Naslovna i tekstovi</button><button class="tab" data-tab="pages">Informativne stranice</button><button class="tab" data-tab="gallery">Galerija</button></nav>
+ <nav class="tabs" id="tabs"><button class="tab active" data-tab="products">Proizvodi</button><button class="tab" data-tab="orders">Narudžbe</button><button class="tab" data-tab="settings">Trgovina i dostava</button><button class="tab" data-tab="content">Naslovna i tekstovi</button><button class="tab" data-tab="pages">Informativne stranice</button><button class="tab" data-tab="gallery">Galerija</button><button class="tab" data-tab="studio">Foto Studio</button></nav>
  <div id="status" class="status" role="status"></div>
  <section id="panel-products" class="panel active"><div class="panel-head"><div><p class="eyebrow">KATALOG</p><h2>Proizvodi i cijene</h2><p>Dodajte bukete i aranžmane, promijenite fotografije, cijene ili vidljivost.</p></div><button id="newProduct" class="primary">+ Novi proizvod</button></div><div class="catalog-featured-manager">
  <div class="catalog-featured-head"><div><p class="eyebrow">UREĐIVANJE KATALOGA</p><h3>Izdvojeni proizvodi po kategoriji</h3><p>Odaberite kategoriju, označite proizvode koje želite prikazati prve i složite njihov redoslijed strelicama. Promjene na web-shopu stupaju na snagu nakon čuvanja.</p></div><button type="button" class="primary" id="saveCatalogFeatured">Sačuvaj raspored</button></div>
@@ -31,8 +31,47 @@
  <section id="panel-content" class="panel"><div class="panel-head"><div><p class="eyebrow">POČETNA STRANICA</p><h2>Naslovna i tekstovi</h2><p>Promijenite naslove, opise, glavnu fotografiju i SEO podatke.</p></div><button class="primary save-json" data-resource="content">Sačuvaj izmjene</button></div><div id="contentForm" class="field-grid"></div></section>
  <section id="panel-pages" class="panel"><div class="panel-head"><div><p class="eyebrow">INFORMACIJE</p><h2>O nama, dostava i uslovi</h2><p>Uredite tekstove na informativnim stranicama.</p></div><button class="primary save-json" data-resource="pages">Sačuvaj izmjene</button></div><div id="pagesForm" class="field-grid"></div></section>
  <section id="panel-gallery" class="panel"><div class="panel-head"><div><p class="eyebrow">FOTOGRAFIJE</p><h2>Galerija Magnolije</h2><p>Dodajte i uklanjajte fotografije koje želite prikazati.</p></div><button id="newGallery" class="primary">+ Dodaj fotografiju</button></div><div id="galleryList" class="gallery-list"></div></section>
+ <section id="panel-studio" class="panel">
+ <div class="photo-studio-hero"><div class="photo-studio-brand"><div class="photo-studio-mark">✿</div><div><p class="eyebrow">MAGNOLIJA PHOTO STUDIO</p><h2>Uredi fotografiju <em>buketa.</em></h2><p>Učitaj fotografiju, automatski izdvoji stvarni buket i postavi ga na stalnu Magnolija pozadinu. Originalni cvjetovi se ne generišu niti mijenjaju.</p></div></div><div class="photo-studio-flower">✿</div></div>
+ <div class="studio-workspace">
+  <div class="studio-tools">
+   <div class="photo-studio-card"><p class="eyebrow">01 · FOTOGRAFIJA</p><h3>Učitaj buket</h3><p>Odaberi fotografiju iz telefona ili snimi novu. Obrada automatski počinje nakon učitavanja.</p>
+    <div class="photo-studio-pick"><label class="photo-studio-upload">Odaberi fotografiju<input id="studioFile" class="studio-file-input" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="photo-studio-camera">Otvori kameru<input id="studioCamera" class="studio-file-input" type="file" accept="image/*" capture="environment"></label></div>
+    <p class="photo-studio-hint">JPG, PNG ili WEBP · do 15 MB. Prvo AI izdvajanje može zahtijevati preuzimanje modela i internet.</p>
+    <div class="studio-progress" id="studioProgress" hidden><span id="studioProgressBar"></span></div><p id="studioModelStatus" class="photo-studio-status">Spremno za učitavanje fotografije.</p>
+    <div class="photo-studio-actions"><button type="button" class="secondary" id="studioRemoveBg" disabled>Ponovi BiRefNet</button><button type="button" class="secondary" id="studioRemoveBgFallback" disabled>Rezervno izdvajanje</button><button type="button" class="secondary" id="studioRestoreOriginal" disabled>Vrati original</button></div>
+   </div>
+   <div class="photo-studio-card"><p class="eyebrow">02 · POZADINA</p><h3>Magnolija scena</h3><p>Početna pozadina je odobrena svijetla podloga. Možeš dodati i svoju pozadinu; ona se pamti na ovom uređaju.</p>
+    <label for="studioBackground">Odaberi pozadinu</label><select class="studio-select" id="studioBackground"><option value="signature" selected>Magnolija – stalna pozadina</option><option value="magnoliaSoft">Magnolija Soft</option><option value="magnoliaWindow">Prirodno svjetlo</option><option value="magnoliaArch">Elegantni luk</option><option value="magnoliaGarden">Vrtna scena</option><option value="magnoliaEvening">Večernja scena</option><option value="marble">Svijetli mramor</option><option value="stone">Kamen</option><option value="linen">Lan</option><option value="dark">Tamna scena</option></select>
+    <label for="studioSceneUpload">Postavi vlastitu pozadinu</label><input id="studioSceneUpload" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-studio-hint">Vlastita pozadina: JPG, PNG ili WEBP · do 6 MB.</p>
+   </div>
+   <div class="photo-studio-card"><p class="eyebrow">03 · POLOŽAJ I KADAR</p><h3>Ujednači katalog</h3><p>Povuci buket prstom na pregledu ili precizno podesi veličinu i položaj.</p>
+    <label class="photo-studio-range">Veličina buketa <output id="studioScaleValue">100%</output><input id="studioScale" type="range" min="55" max="140" value="100"></label>
+    <label class="photo-studio-range">Horizontalni položaj <output id="studioXValue">0%</output><input id="studioX" type="range" min="-25" max="25" value="0"></label>
+    <label class="photo-studio-range">Vertikalni položaj <output id="studioYValue">0%</output><input id="studioY" type="range" min="-20" max="20" value="0"></label>
+    <label class="photo-studio-range">Uvećanje kadra <output id="studioCropZoomValue">100%</output><input id="studioCropZoom" type="range" min="80" max="130" value="100"></label>
+    <label class="photo-studio-range">Kadar lijevo/desno <output id="studioCropXValue">0%</output><input id="studioCropX" type="range" min="-30" max="30" value="0"></label>
+    <label class="photo-studio-range">Kadar gore/dolje <output id="studioCropYValue">0%</output><input id="studioCropY" type="range" min="-30" max="30" value="0"></label>
+    <label class="photo-studio-range">Sjena ispod buketa <output id="studioShadowValue">55%</output><input id="studioShadow" type="range" min="0" max="100" value="55"></label>
+   </div>
+   <div class="photo-studio-card"><p class="eyebrow">04 · DORADA</p><h3>Boje i detalji</h3><button type="button" class="secondary" id="studioAutoEnhance">Automatski poboljšaj</button><button type="button" class="secondary" id="studioRemoveExtraShadow">Ukloni dodatnu sjenu</button>
+    <label class="photo-studio-range">Svjetlina <output id="studioBrightnessValue">100%</output><input id="studioBrightness" type="range" min="70" max="130" value="100"></label>
+    <label class="photo-studio-range">Kontrast <output id="studioContrastValue">100%</output><input id="studioContrast" type="range" min="70" max="140" value="100"></label>
+    <label class="photo-studio-range">Zasićenost <output id="studioSaturationValue">100%</output><input id="studioSaturation" type="range" min="50" max="150" value="100"></label>
+    <label class="photo-studio-range">Toplina <output id="studioWarmthValue">0%</output><input id="studioWarmth" type="range" min="-30" max="30" value="0"></label>
+    <label class="photo-studio-range">Oštrina <output id="studioSharpnessValue">0%</output><input id="studioSharpness" type="range" min="0" max="40" value="0"></label>
+   </div>
+   <div class="photo-studio-card"><p class="eyebrow">05 · AI MASKA</p><h3>Precizna dorada rubova</h3><label for="studioBrushMode">Način četkice</label><select id="studioBrushMode" class="studio-select"><option value="move">Pomjeri buket</option><option value="erase">Ukloni dio pozadine</option><option value="restore">Vrati dio originala</option></select>
+    <label class="photo-studio-range">Veličina četkice <output id="studioBrushSizeValue">18 px</output><input id="studioBrushSize" type="range" min="4" max="90" value="18"></label><button type="button" class="secondary" id="studioMaskReset">Vrati AI masku</button><button type="button" class="secondary" id="studioReset">Resetuj sva podešavanja</button>
+   </div>
+   <div class="photo-studio-card photo-studio-save"><p class="eyebrow">06 · SAČUVAJ</p><h3>Spremi fotografiju</h3><p>Original ostaje netaknut. Pregledaj rezultat prije nego što zamijeniš sliku postojećeg artikla.</p><button type="button" class="primary" id="studioSaveMedia" disabled>Sačuvaj uređenu fotografiju</button><button type="button" class="secondary" id="studioSaveOriginal" disabled>Sačuvaj i original</button><button type="button" class="secondary" id="studioCreateProduct" disabled>Koristi za novi proizvod</button><button type="button" id="studioUpdateProduct" hidden>Sačuvaj novu sliku na artiklu</button><p id="studioStatus" class="photo-studio-status" role="status">Čeka se fotografija.</p></div>
+  </div>
+  <div class="photo-studio-preview-wrap studio-preview-panel"><div class="photo-studio-preview-head"><div><p class="eyebrow">PREGLED REZULTATA</p><h3>Magnolija katalog format</h3></div><span class="photo-studio-chip">1200 × 1500</span></div><div class="photo-studio-canvas-frame"><canvas id="studioCanvas" width="1200" height="1500"></canvas><div id="studioEmpty" class="photo-studio-empty"><span>✿</span><strong>Ovdje će biti tvoj buket</strong><small>Učitaj fotografiju da počne automatska obrada.</small></div></div><div class="photo-studio-preview-foot"><span><i></i>Jedinstvena pozicija</span><span><i></i>Stalna pozadina</span><span><i></i>Originalni buket</span></div></div>
+ </div>
+</section>
  <div class="footer-note">Izmjene se čuvaju na sigurnoj serverskoj pohrani. Narudžbe i podaci kupaca nisu javno dostupni.</div>
 </section>
 </main>
-<script type="module" src="/admin/admin.js?v=20261205-admin-27"></script>
+<script type="module" src="/admin/admin.js?v=20261205-admin-studio-28"></script>
+<script type="module" src="/admin/studio.js?v=20261205-studio-28"></script>
 </body></html>
