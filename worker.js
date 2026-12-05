@@ -136,7 +136,7 @@ async function api(request,env,url,ctx){
   const row=await env.DB.prepare("SELECT content_type,data_base64 FROM media WHERE id=?").bind(id).first();
   if(!row)return new Response("Not found",{status:404});
   const bytes=Uint8Array.from(atob(row.data_base64),c=>c.charCodeAt(0));
-  return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public,max-age=86400",...SECURITY_HEADERS}});
+  return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"no-store, max-age=0, must-revalidate",...SECURITY_HEADERS}});
  }
  if(url.pathname==="/api/delivery/availability"&&request.method==="GET"){
   const date=clean(url.searchParams.get("date"),10),valid=isDateKey(date);
