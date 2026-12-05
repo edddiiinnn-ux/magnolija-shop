@@ -102,6 +102,9 @@ async function writeResource(env,resource,value){
 function appendResourceStatement(env,resource,item,limit,updatedAt=new Date().toISOString()){
  return env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,json_array(json(?)),?) ON CONFLICT(key) DO UPDATE SET value=(SELECT json_group_array(json(item)) FROM (SELECT item FROM (SELECT json_extract(excluded.value,'$[0]') AS item,0 AS pos UNION ALL SELECT value AS item,CAST(key AS INTEGER)+1 AS pos FROM json_each(CASE WHEN json_valid(content.value) AND json_type(content.value)='array' THEN content.value ELSE '[]' END)) ORDER BY pos LIMIT ?)),updated_at=excluded.updated_at").bind(resource,JSON.stringify(item),updatedAt,limit);
 }
+function markMarketingReminderStatement(env,id,year,sentAt){
+ return env.DB.prepare("UPDATE content SET value=(SELECT json_group_array(json(item)) FROM (SELECT CASE WHEN json_extract(value,'$.id')=? THEN json_set(value,'$.reminderSentYear',?,'$.lastReminderSentAt',?) ELSE value END AS item FROM json_each(content.value) ORDER BY CAST(key AS INTEGER))),updated_at=? WHERE key='marketingLeads' AND json_valid(value) AND json_type(value)='array' AND EXISTS(SELECT 1 FROM json_each(content.value) WHERE json_extract(value,'$.id')=?)").bind(id,year,sentAt,sentAt,id);
+}
 async function api(request,env,url,ctx){
  if(url.pathname==="/api/analytics"&&request.method==="POST"){
   try{
@@ -708,15 +711,18 @@ export default {async fetch(request,env,ctx){
    if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return;
    const leads=await readResource(env,"marketingLeads"),items=Array.isArray(leads)?leads:[];
    const tomorrow=new Date(Date.now()+86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
-   const monthDay=tomorrow.slice(5),year=Number(tomorrow.slice(0,4));let changed=false;
+   const monthDay=tomorrow.slice(5),year=Number(tomorrow.slice(0,4)),reminderUpdates=[];
    for(const lead of items){
     if(lead.kind!=="reminder"||lead.status==="Obrisano"||!lead.email)continue;
     const matches=lead.recurring?String(lead.date||"").slice(5)===monthDay:lead.date===tomorrow;
     if(!matches||Number(lead.reminderSentYear||0)>=year)continue;
     const sent=await sendTransactionalEmail(env,{to:lead.email,subject:"Podsjetnik za poseban datum | Cvjećara Magnolija",text:"Podsjećamo vas da se približava: "+lead.eventType+". Ako želite cvijeće ili poklon, posjetite naš web-shop ili kontaktirajte Cvjećaru Magnolija.",html:"<p>Poštovani/a "+htmlSafe(lead.name)+",</p><p>Podsjećamo vas da se približava važan datum: <b>"+htmlSafe(lead.eventType)+"</b>.</p><p>Ako želite cvijeće ili poklon, posjetite naš web-shop ili kontaktirajte Cvjećaru Magnolija.</p>"});
-    if(sent){lead.reminderSentYear=year;lead.lastReminderSentAt=new Date().toISOString();changed=true;}
+    if(sent)reminderUpdates.push({id:clean(lead.id,80),sentAt:new Date().toISOString()});
    }
-   if(changed)await writeResource(env,"marketingLeads",items);
+   for(let offset=0;offset<reminderUpdates.length;offset+=100){
+    const statements=reminderUpdates.slice(offset,offset+100).map(item=>markMarketingReminderStatement(env,item.id,year,item.sentAt));
+    await env.DB.batch(statements);
+   }
   })());
  }
 };
