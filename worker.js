@@ -162,9 +162,9 @@ async function api(request,env,url,ctx){
   if(requestedPayment!=="Pouzećem")return json({error:"Online kartično plaćanje još nije aktivirano. Odaberite plaćanje pouzećem dok Monri/WSPay ne dostavi produkcijske podatke."},409);
   const items=[];
   for(const entry of body.items){
-   const p=products.find(x=>x.id===clean(entry.id,100)&&x.available!==false&&x.availabilityStatus!=="unavailable");
+   const p=products.find(x=>String(x.id)===clean(entry.id,100)&&x.available!==false&&x.availabilityStatus!=="unavailable");
    const qty=Math.max(1,Math.min(20,Math.floor(Number(entry.qty)||1)));
-   if(!p)return json({error:"Jedan od proizvoda više nije dostupan."},400);
+   if(!p)return json({error:"Proizvod sa šifrom "+clean(entry.id,100)+" više nije u aktivnoj ponudi ili je označen kao nedostupan. Uklonite taj artikal iz korpe i dodajte ga ponovo iz aktuelne ponude."},400);
    const activeVariants=Array.isArray(p.variants)?p.variants.filter(v=>v.active!==false):[];
    const variant=activeVariants.length?activeVariants.find(v=>v.id===clean(entry.variantId,100)):null;
    if(activeVariants.length&&!variant)return json({error:"Odaberite važeću varijantu proizvoda: "+clean(p.name,120)+"."},400);
