@@ -7,6 +7,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.DownloadManager
 import android.media.AudioAttributes
 import android.provider.Settings
 import android.content.Context
@@ -15,6 +16,11 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.os.Environment
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -26,6 +32,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.ValueCallback
 import android.webkit.WebViewClient
+import android.webkit.URLUtil
+import android.widget.Toast
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
@@ -37,6 +45,10 @@ class MainActivity : Activity() {
     private val notificationChannelId = "magnolija_orders_sound_v2"
     private var uploadMessage: ValueCallback<Array<Uri>>? = null
     private val fileChooserRequestCode = 4102
+    private lateinit var connectionBanner: TextView
+    private var pageLoadFailed = false
+    private var connectivityManager: ConnectivityManager? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -100,6 +112,17 @@ class MainActivity : Activity() {
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(241, 232, 228))
         }
         shell.addView(progress, LinearLayout.LayoutParams(-1, dp(2)))
+        connectionBanner = TextView(this).apply {
+            text = "Nema internet veze. Dodirni ovdje za ponovni pokušaj."
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(145, 91, 91))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            visibility = View.GONE
+            setOnClickListener { web.reload() }
+        }
+        shell.addView(connectionBanner, LinearLayout.LayoutParams(-1, -2))
         web = WebView(this).apply {
             setBackgroundColor(Color.WHITE)
             settings.javaScriptEnabled = true
@@ -110,7 +133,38 @@ class MainActivity : Activity() {
             settings.allowContentAccess = true
             settings.setSupportMultipleWindows(false)
             if (BuildConfig.IS_ADMIN) addJavascriptInterface(MagnoliaBridge(), "MagnoliaNative")
+            setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+                try {
+                    val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                    val request = DownloadManager.Request(Uri.parse(url)).apply {
+                        setTitle(fileName)
+                        setDescription("Preuzimanje iz Magnolija aplikacije")
+                        setMimeType(mimeType)
+                        addRequestHeader("User-Agent", userAgent)
+                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                    }
+                    (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+                    Toast.makeText(this@MainActivity, "Preuzimanje je pokrenuto", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Preuzimanje nije uspjelo", Toast.LENGTH_LONG).show()
+                }
+            }
             webViewClient = object : WebViewClient() {
+                override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: android.webkit.WebResourceError?) {
+                    super.onReceivedError(view, request, error)
+                    if (request?.isForMainFrame == true) {
+                        pageLoadFailed = true
+                        connectionBanner.visibility = View.VISIBLE
+                    }
+                }
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    pageLoadFailed = false
+                    if (hasNetworkConnection()) connectionBanner.visibility = View.GONE
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return false
                     if (uri.scheme == "https" && uri.host == "cvjecaramagnolija.com") return false
@@ -153,6 +207,7 @@ class MainActivity : Activity() {
         shell.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(shell)
         web.loadUrl(BuildConfig.START_URL)
+        registerConnectivityMonitor()
     }
 
     @Deprecated("Deprecated in Android, retained for WebView file chooser compatibility")
@@ -175,6 +230,44 @@ class MainActivity : Activity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun hasNetworkConnection(): Boolean {
+        val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    private fun registerConnectivityMonitor() {
+        connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                runOnUiThread {
+                    if (connectionBanner.visibility == View.VISIBLE) {
+                        connectionBanner.visibility = View.GONE
+                        if (pageLoadFailed) web.reload()
+                    }
+                }
+            }
+
+            override fun onLost(network: Network) {
+                runOnUiThread {
+                    connectionBanner.visibility = View.VISIBLE
+                    connectionBanner.text = "Internet veza je prekinuta. Čekam ponovno povezivanje…"
+                }
+            }
+        }
+        networkCallback = callback
+        try {
+            connectivityManager?.registerNetworkCallback(
+                NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),
+                callback
+            )
+        } catch (_: Exception) {
+            // The app remains usable even if the device blocks network callbacks.
+        }
+        if (!hasNetworkConnection()) connectionBanner.visibility = View.VISIBLE
+    }
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -226,6 +319,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        try { networkCallback?.let { connectivityManager?.unregisterNetworkCallback(it) } } catch (_: Exception) { }
+        networkCallback = null
         uploadMessage?.onReceiveValue(null)
         uploadMessage = null
         if (::web.isInitialized) {
