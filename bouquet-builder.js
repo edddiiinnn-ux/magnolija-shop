@@ -78,7 +78,7 @@
       if(note)lines.push("Dodatna želja: "+note);
       lines.push("Molim vas da mi potvrdite dostupnost i konačnu cijenu.");
       const url="https://wa.me/38762149150?text="+encodeURIComponent(lines.join("\n"));
-      const opened=window.open(url,"_blank","noopener,noreferrer");
+      const opened=window.open(url,"_blank");if(opened)opened.opener=null;
       const status=section.querySelector("#bouquetBuilderStatus");
       if(!opened){status.textContent="Otvorite WhatsApp putem ovog linka: ";const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Pošalji upit";status.append(link);}
       else status.textContent="Vaš upit je pripremljen u WhatsAppu. Pošaljite poruku kako bismo dogovorili detalje.";
