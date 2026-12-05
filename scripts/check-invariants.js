@@ -26,6 +26,8 @@ assert.match(worker,/for\(const \[name,value\] of Object\.entries\(SECURITY_HEAD
 assert.doesNotMatch(worker,/detail:String\(error\?\.name\|\|"Error"\)/,"Setup errors must not expose internal exception details to visitors.");
 assert.match(worker,/CREATE TABLE IF NOT EXISTS admin_login_attempts/,"Admin login must persist failed-attempt counters.");
 assert.match(worker,/julianday\(attempted_at\)>=julianday\(\x27now\x27,\x27-15 minutes\x27\)/,"Admin login must enforce a rolling failure window.");
-assert.match(worker,/recentAttempts\?\.total\|\|0\)\)>=10/,"Admin login must block repeated failed attempts.");
+assert.ok(worker.includes('Number(recentAttempts?.total||0)>=10)return json({error:"Previše neuspješnih pokušaja. Pokušajte ponovo za 15 minuta."},429)'),"Admin login must block repeated failed attempts.");
 assert.match(worker,/DELETE FROM admin_login_attempts WHERE ip_hash=\?/,"Successful admin login must clear the IP failure counter.");
+assert.match(worker,/UPDATE orders SET status=\? WHERE id=\? AND status=\?/,"Order status updates must compare the previously read status to prevent stale concurrent writes.");
+assert.match(worker,/Narudžba je u međuvremenu promijenjena/,"Stale order status updates must return a conflict message.");
 console.log("Magnolija checkout and security invariants passed.");
