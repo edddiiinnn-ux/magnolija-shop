@@ -3254,3 +3254,21 @@ header.header nav a{color:#39443a!important}
 @media(prefers-reduced-motion:reduce){
  .product-details-overlay,.product-details-dialog,#cartPanel.cart-panel,#cartPanel.cart-panel .cart-row,#cartCount,.product-details-photo img,.product-details-cta,.checkout-next{animation:none!important;transition:none!important}
 }
+
+
+/* MAGNOLIJA — four-product image alignment pilot */
+.products-section .product-grid .product-card[data-product-id="1"] .product-image,
+.products-section .product-grid .product-card[data-product-id="3"] .product-image,
+.products-section .product-grid .product-card[data-product-id="4"] .product-image,
+.products-section .product-grid .product-card[data-product-id="2"] .product-image{
+  background:#f5eee8!important;
+}
+.products-section .product-grid .product-card[data-product-id="1"] .product-image img,
+.products-section .product-grid .product-card[data-product-id="3"] .product-image img,
+.products-section .product-grid .product-card[data-product-id="4"] .product-image img,
+.products-section .product-grid .product-card[data-product-id="2"] .product-image img{
+  width:100%!important;height:100%!important;
+  object-fit:contain!important;object-position:center bottom!important;
+  padding:5px 5px 0!important;
+  border-radius:13px!important;
+}
