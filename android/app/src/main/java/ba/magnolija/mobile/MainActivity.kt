@@ -129,7 +129,9 @@ class MainActivity : Activity() {
         web.loadUrl(BuildConfig.START_URL)
     }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()\n\n    private fun createNotificationChannel() {
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(notificationChannelId, "Nove narudžbe", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Obavijesti o novim narudžbama Cvjećare Magnolija"
