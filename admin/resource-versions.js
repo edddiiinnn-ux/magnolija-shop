@@ -1,28 +1,25 @@
 const versions = window.MagnoliaResourceVersions || (window.MagnoliaResourceVersions = new Map());
+const versionKey = (scope, resource) => String(scope || "admin") + ":" + resource;
 
-export function resourceVersionHeaders(resource, method = "GET") {
+export function resourceVersionHeaders(resource, method = "GET", scope = "admin") {
   if (method !== "PUT") return {};
-  const version = versions.get(resource);
+  const version = versions.get(versionKey(scope, resource));
   if (!version) throw new Error("Verzija podataka nije učitana. Osvježite administraciju prije spremanja.");
   return { "If-Match": version };
 }
 
-export function captureResourceVersions(resource, response, method = "GET") {
+export function captureResourceVersions(resource, response, method = "GET", scope = "admin", trackedResources = []) {
   if (!response?.ok) return;
   if (resource === "bootstrap" && method === "GET") {
     try {
       const values = JSON.parse(response.headers.get("X-Resource-Versions") || "{}");
-      for (const [key, value] of Object.entries(values)) {
-        if (!versions.has(key) && typeof value === "string") versions.set(key, value);
+      const selected = trackedResources.length ? trackedResources : Object.keys(values);
+      for (const key of selected) {
+        if (typeof values[key] === "string") versions.set(versionKey(scope, key), values[key]);
       }
     } catch {}
     return;
   }
-  if (method === "GET" && !versions.has(resource)) {
-    const etag = response.headers.get("ETag");
-    if (etag) versions.set(resource, etag);
-  } else if (method === "PUT") {
-    const etag = response.headers.get("ETag");
-    if (etag) versions.set(resource, etag);
-  }
+  const etag = response.headers.get("ETag");
+  if (etag && (method === "GET" || method === "PUT")) versions.set(versionKey(scope, resource), etag);
 }
