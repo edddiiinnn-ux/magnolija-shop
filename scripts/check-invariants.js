@@ -26,12 +26,8 @@ assert.ok(worker.includes("env.DB.batch([couponUpdate,guardedOrderInsert])"),"Co
 assert.ok(worker.includes("UPDATE content SET value=?,updated_at=? WHERE key='coupons' AND value=?"),"Coupon counter updates must compare the previously read coupon JSON.");
 assert.ok(worker.includes("WHERE EXISTS(SELECT 1 FROM content WHERE key='coupons' AND value=?)"),"Coupon order insertion must require the atomic counter update to succeed.");
 assert.ok(!worker.includes('writeResource(env,"coupons",next)'),"Order checkout must not overwrite coupon counters with a stale full-resource write.");
-assert.match(worker,/env\\.DB\\.batch\\(\\[couponUpdate,guardedOrderInsert\\]\\)/,"Coupon redemption and order creation must commit in one D1 transaction.");
-assert.match(worker,/UPDATE content SET value=\\?,updated_at=\\? WHERE key='coupons' AND value=\\?/,"Coupon counter updates must compare the previously read coupon JSON.");
-assert.match(worker,/WHERE EXISTS\\(SELECT 1 FROM content WHERE key='coupons' AND value=\\?\\)/,"Coupon order insertion must require the atomic counter update to succeed.");
-assert.doesNotMatch(worker,/writeResource\\(env,"coupons",next\\)/,"Order checkout must not overwrite coupon counters with a stale full-resource write.");
 assert.match(worker,/const chosenPrice=variant&&Number\(variant\.price\)>0\?Number\(variant\.price\):Number\(p\.price\)/,"Checkout must calculate product prices from the server catalog.");
-assert.match(worker,/if\(Number\(insertResult\.meta\?\.changes\|\|0\)!==1\)return json\(\{error:"Termin je upravo popunjen/,"Delivery capacity must be checked when the order is inserted.");
+assert.match(worker,/if\(Number\(orderResult\.meta\?\.changes\|\|0\)!==1\)return json\(\{error:"Termin je upravo popunjen/,"Delivery capacity must be checked when the order is inserted.");
 
 assert.match(worker,/const SECURITY_HEADERS = \{/,"Responses must define shared security headers.");
 assert.match(worker,/\.\.\.SECURITY_HEADERS/,"API JSON responses must include security headers.");
