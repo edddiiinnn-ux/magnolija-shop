@@ -426,8 +426,9 @@ async function api(request,env,url,ctx){
    const declaredLength=Number(request.headers.get("content-length")||0);if(declaredLength>1100000)return json({error:"Sadržaj je prevelik."},413);
    const raw=await request.text();if(new TextEncoder().encode(raw).byteLength>1000000)return json({error:"Sadržaj je prevelik."},413);
    let data;try{data=JSON.parse(raw)}catch{return json({error:"Neispravan JSON sadržaj."},400)}
-   if(["products","gallery","utmCampaigns"].includes(resource)&&!Array.isArray(data))return json({error:"Očekuje se lista stavki."},400);
-   if(!["products","gallery"].includes(resource)&&(!data||typeof data!=="object"||Array.isArray(data)))return json({error:"Neispravan sadržaj."},400);
+   const arrayResources=new Set(["products","gallery","categories","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns"]);
+   if(arrayResources.has(resource)&&!Array.isArray(data))return json({error:"Očekuje se lista stavki."},400);
+   if(!arrayResources.has(resource)&&(!data||typeof data!=="object"||Array.isArray(data)))return json({error:"Neispravan sadržaj."},400);
    await writeResource(env,resource,data);return json({ok:true});
   }
   if(request.method==="PATCH"&&resource==="orders"){
