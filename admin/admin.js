@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const adminTokenStorage = window.MagnoliaNative ? localStorage : sessionStorage;
 const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","utmCampaigns","seo","pageContent"];
 const state = { data:{}, orders:[], tab:"products", search:"", filter:"all" };
-let knownOrderIds=null,orderNotificationCount=0,orderPollTimer=null;
+let knownOrderIds=null,orderNotificationCount=0,orderPollTimer=null,visibilityPollBound=false,renderedAdminSections=new Set();
 const DEFAULT_SETTINGS={googleAnalyticsId:"",googleSiteVerification:"",email:"cvjecaramagnolija2026@gmail.com",notificationEmail:"cvjecaramagnolija2026@gmail.com",registeredBusinessName:"Trgovinska radnja Cvjećara \"Magnolija\"",businessOwner:"Imamović Sedina",businessAddress:"Ismeta Mujezinovića 39, Tuzla",businessJib:"4312136900001",companyProfileUrl:"https://www.companywall.ba/firma/trgovinska-radnja-cvjecara-magnolija-vl-imamovic-sedina-tuzla/MMx6Nj05q",mapsUrl:"https://www.google.com/maps/place/Cvjecara+Magnolija/@44.5325081,18.7043986,17z/",deliveryPriceTuzla:7,deliveryPriceOther:15};
 
 const labels = {
@@ -109,17 +109,32 @@ async function loadAll(){
  state.data.pages={...DEFAULT_PAGES_EN,...(state.data.pages||{})};
  state.orders=Array.isArray(freshOrders)?freshOrders:[];
  knownOrderIds=new Set(state.orders.map(order=>order.id));
- renderProducts(); renderCatalogFeaturedManager(); renderJsonForm("settings"); renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]); renderJsonForm("content"); renderJsonForm("pages"); window.renderGallery();
- renderOrders(); updateStats(); renderDashboard();
+ renderProducts(); renderCatalogFeaturedManager();
+ // Build only the screen the administrator sees first. Large settings,
+ // content and gallery DOM trees are prepared when their tabs are opened.
+ renderedAdminSections=new Set(["products"]);
+ updateStats(); renderDashboard();
  startOrderPolling();
+}
+function renderAdminSection(tab){
+ if(renderedAdminSections.has(tab))return;
+ if(tab==="settings"){
+  renderJsonForm("settings");
+  renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]);
+ }else if(tab==="content")renderJsonForm("content");
+ else if(tab==="pages")renderJsonForm("pages");
+ else if(tab==="gallery")window.renderGallery();
+ else if(tab==="orders")renderOrders();
+ renderedAdminSections.add(tab);
 }
 function switchTab(tab){
  state.tab=tab;
  if(tab==="orders")clearOrderNotification();
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
+ renderAdminSection(tab);
  if(tab==="orders") loadOrders().catch(e=>showStatus(e.message,true));
-  if(tab==="dashboard") renderDashboard();
+ if(tab==="dashboard") renderDashboard();
  if(tab==="business") renderBusinessCenter();
  if(tab==="preview") loadVisualPreview().catch(e=>{visualMessage("Greška pri učitavanju web-shopa: "+e.message);});
 }
@@ -462,15 +477,20 @@ async function loadOrders(){
  const fresh=await api("orders");
  const incoming=knownOrderIds===null?[]:fresh.filter(o=>!knownOrderIds.has(o.id));
  knownOrderIds=new Set(fresh.map(o=>o.id));
- state.orders=fresh;renderOrders();updateStats();
+ state.orders=fresh;if(state.tab==="orders")renderOrders();updateStats();
  if(state.tab==="dashboard")renderDashboard();
  if(state.tab==="business")renderBusinessCenter();
  if(incoming.length)notifyNewOrders(incoming);
 }
 function startOrderPolling(){
  if(orderPollTimer)clearInterval(orderPollTimer);
- orderPollTimer=setInterval(()=>{if(!document.hidden||window.MagnoliaNative)loadOrders().catch(()=>{});},20000);
- document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadOrders().catch(()=>{});});
+ // Background polling is paused while the app is not visible to reduce
+ // WebView CPU use, battery drain and unnecessary network activity.
+ orderPollTimer=setInterval(()=>{if(!document.hidden)loadOrders().catch(()=>{});},30000);
+ if(!visibilityPollBound){
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadOrders().catch(()=>{});});
+  visibilityPollBound=true;
+ }
 }
 function printOrder(id){
  const o=(state.orders||[]).find(item=>item.id===id);if(!o)return;
