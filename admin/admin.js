@@ -283,6 +283,8 @@ function renderAdminSection(tab){
  else if(tab==="categories")renderCategories();
  else if(tab==="coupons")renderCoupons();
  else if(tab==="finance")renderFinance();
+ else if(tab==="site-editor")loadSitePreview();
+ else if(tab==="seo")window.MagnoliaLoadSeo?.();
  renderedAdminSections.add(tab);
 }
 let studioModulePromise=null;
@@ -311,6 +313,23 @@ $("refreshFinance")?.addEventListener("click",renderFinance);
 $("financeMonth")?.addEventListener("change",renderFinance);
 $("newCategory")?.addEventListener("click",()=>categoryForm());
 $("newCoupon")?.addEventListener("click",()=>couponForm());
+function loadSitePreview(){
+ const frame=$("siteVisualPreview"),select=$("sitePreviewPage"),status=$("sitePreviewStatus");
+ if(!frame||!select)return;
+ if(!frame.dataset.loaded){frame.src=select.value;frame.dataset.loaded="1";}
+}
+$("refreshSitePreview")?.addEventListener("click",()=>{
+ const frame=$("siteVisualPreview"),status=$("sitePreviewStatus");if(!frame)return;
+ const url=new URL($("sitePreviewPage")?.value||"/",location.origin);
+ url.searchParams.set("adminPreview",String(Date.now()));
+ frame.src=url.pathname+url.search; if(status)status.textContent="Pregled je ponovo učitan.";
+});
+$("sitePreviewPage")?.addEventListener("change",event=>{
+ const frame=$("siteVisualPreview"),status=$("sitePreviewStatus");if(!frame)return;
+ frame.src=event.target.value;if(status)status.textContent="Učitava se odabrana stranica…";
+});
+$("siteVisualPreview")?.addEventListener("load",()=>{const status=$("sitePreviewStatus");if(status)status.textContent="Prikazana je trenutno objavljena verzija stranice.";});
+document.querySelectorAll("[data-open-editor]").forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.openEditor)));
 $("businessRefresh")?.addEventListener("click",()=>loadOrders().then(renderBusinessCenter).catch(e=>showStatus(e.message,true)));
 
 const adminNavSearch=$("adminNavSearch");
