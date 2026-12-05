@@ -398,9 +398,10 @@ async function api(request,env,url,ctx){
    const body=await request.json();if(!/^[a-zA-Z0-9-]{8,80}$/.test(body.id||"")||!STATUSES.has(body.status))return json({error:"Neispravan status narudžbe."},400);
    const existing=await env.DB.prepare("SELECT customer_json,status FROM orders WHERE id=?").bind(body.id).first();
    if(!existing)return json({error:"Narudžba nije pronađena."},404);
-   const result=await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(body.status,body.id).run();
-   if(!result.meta?.changes)return json({error:"Narudžba nije pronađena."},404);
-   if(existing.status!==body.status){
+   if(existing.status===body.status)return json({ok:true,unchanged:true});
+   const result=await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status=?").bind(body.status,body.id,existing.status).run();
+   if(!result.meta?.changes)return json({error:"Narudžba je u međuvremenu promijenjena. Osvježite listu i pokušajte ponovo."},409);
+   {
     try{
      const customer=JSON.parse(existing.customer_json||"{}"),recipient=clean(customer.email,160);
      if(recipient)ctx.waitUntil(sendTransactionalEmail(env,{to:recipient,subject:"Ažuriranje narudžbe – "+body.status+" | Cvjećara Magnolija",text:"Status vaše narudžbe "+body.id+" je promijenjen u: "+body.status+". Za dodatne informacije kontaktirajte Cvjećaru Magnolija na 062 149 150.",html:"<p>Poštovani,</p><p>status vaše narudžbe <b>#"+htmlSafe(body.id.slice(0,8))+"</b> je ažuriran:</p><p style='font-size:18px'><b>"+htmlSafe(body.status)+"</b></p><p>Za dodatne informacije kontaktirajte Cvjećaru Magnolija na 062 149 150.</p><p>Hvala na povjerenju.</p>"}));
