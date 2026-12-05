@@ -10,12 +10,12 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
     const resource = "utmCampaigns";
     const response = await fetch("/api/admin?resource=utmCampaigns", {
       method,
-      headers: {"Content-Type":"application/json", ...(token() ? {Authorization:"Bearer "+token()} : {}), ...resourceVersionHeaders(resource,method)},
+      headers: {"Content-Type":"application/json", ...(token() ? {Authorization:"Bearer "+token()} : {}), ...resourceVersionHeaders(resource,method,"marketing")},
       credentials:"include",
       cache:"no-store",
       body: body === null ? undefined : JSON.stringify(body)
     });
-    captureResourceVersions(resource,response,method);
+    captureResourceVersions(resource,response,method,"marketing");
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Greška " + response.status);
     return data;
