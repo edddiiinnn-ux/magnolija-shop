@@ -1,10 +1,10 @@
 const $ = id => document.getElementById(id);
 const canvas=$("studioCanvas"),ctx=canvas?.getContext("2d");
 if(canvas&&ctx){
- const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),restoreBtn=$("studioRestoreOriginal"),bgSelect=$("studioBackground"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
+ const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),restoreBtn=$("studioRestoreOriginal"),bgSelect=$("studioBackground"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,busy=false,drawQueued=false;
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,busy=false,drawQueued=false,editingProduct=null;
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
@@ -98,7 +98,7 @@ function draw(){
   const ready=!!original;
   if(saveBtn)saveBtn.disabled=!ready||busy;
   if(saveOriginalBtn)saveOriginalBtn.disabled=!ready||busy;
-  if(productBtn)productBtn.disabled=!ready||busy;
+  if(productBtn)productBtn.disabled=!ready||busy;if(updateProductBtn)updateProductBtn.disabled=!ready||busy||!editingProduct;
  }
  function updateControls(){
   for(const key of Object.keys(controls)){const el=controls[key],out=outputs[key];if(el&&out){const fallback=({scale:100,cropZoom:100,brightness:100,contrast:100,saturation:100})[key]??0;out.value=(key==="scale"||key==="cropZoom"||key==="brightness"||key==="contrast"||key==="saturation"?Math.round(val(key,fallback))+"%":Math.round(val(key,0))+"%");}}
@@ -119,6 +119,29 @@ function draw(){
    say("Fotografija je učitana. Možeš je kropovati ili izdvojiti buket.");
    draw();
   }catch(e){say(e.message,true);}
+ }
+
+ async function loadExistingProduct(detail){
+  if(!detail||!detail.id||!detail.image){say("Nije moguće pronaći artikal ili njegovu fotografiju.",true);return;}
+  editingProduct={id:String(detail.id),name:String(detail.name||"Artikal"),image:String(detail.image)};
+  if(updateProductBtn){updateProductBtn.hidden=false;updateProductBtn.textContent="Sačuvaj novu sliku na artiklu „"+editingProduct.name+"”";}
+  say("Učitavam postojeću fotografiju artikla „"+editingProduct.name+"”…");
+  try{
+   const response=await fetch(editingProduct.image,{credentials:"same-origin",cache:"no-store"});
+   if(!response.ok)throw new Error("Postojeća fotografija nije dostupna (HTTP "+response.status+").");
+   const blob=await response.blob();
+   if(!/^image\/(jpeg|png|webp)$/i.test(blob.type))throw new Error("Fotografija artikla nije u podržanom JPG, PNG ili WEBP formatu.");
+   const file=new File([blob],(editingProduct.id||"artikal")+"-original."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[blob.type]||"webp"),{type:blob.type});
+   await acceptFile(file);
+   if(fileInput)fileInput.value="";
+   say("Uređuješ fotografiju artikla „"+editingProduct.name+"”. Original je netaknut dok ne potvrdiš novu sliku.");
+  }catch(error){say("Nisam uspio učitati postojeću fotografiju: "+(error.message||error),true);}
+ }
+ window.addEventListener("magnolia:studio-load-product",event=>loadExistingProduct(event.detail));
+ const pendingProduct=sessionStorage.getItem("magnolija-studio-edit-product");
+ if(pendingProduct){
+  try{const detail=JSON.parse(pendingProduct);sessionStorage.removeItem("magnolija-studio-edit-product");loadExistingProduct(detail);}
+  catch(error){sessionStorage.removeItem("magnolija-studio-edit-product");say("Podaci o artiklu nisu mogli biti učitani.",true);}
  }
  fileInput?.addEventListener("change",e=>acceptFile(e.target.files?.[0]));
  $("studioAutoEnhance")?.addEventListener("click",()=>{
@@ -341,6 +364,18 @@ function draw(){
   finally{busy=false;draw();}
  }
  saveBtn?.addEventListener("click",save);
+ updateProductBtn?.addEventListener("click",async()=>{
+  if(!editingProduct||busy)return;
+  const url=await save();
+  if(!url)return;
+  try{
+   if(typeof window.MagnoliaStudioUpdateProductImage!=="function")throw new Error("Veza s katalogom nije dostupna. Osvježi administraciju i pokušaj ponovo.");
+   await window.MagnoliaStudioUpdateProductImage(editingProduct.id,url);
+   editingProduct.image=url;
+   say("Nova fotografija je uspješno sačuvana na artiklu „"+editingProduct.name+"”. Originalna fotografija je ostala sačuvana u biblioteci.");
+  }catch(error){say("Fotografija je sačuvana u biblioteci, ali artikal nije izmijenjen: "+(error.message||error),true);}
+ });
+
  productBtn?.addEventListener("click",async()=>{const url=await save();if(url){sessionStorage.setItem("magnolija-studio-product-image",url);document.querySelector('[data-tab="products"]')?.click();$("newProduct")?.click();}});
  loadLogo().then(im=>{logo=im;draw();});
  sceneImage=new Image();
