@@ -878,7 +878,7 @@ function exportFilteredOrdersCsv(){
  const columns=["Broj narudžbe","Datum prijema","Status","Kupac","Telefon","E-mail","Adresa","Grad","Datum dostave","Termin dostave","Stavke","Dostava KM","Popust KM","Ukupno KM","Način plaćanja","Primalac","Telefon primaoca","Poruka","Napomena"];
  const cell=value=>{
   let text=String(value??"");
-  if(/^[=+@\-\\t\\r]/.test(text))text="'"+text;
+  if(["=","+","@","-","\t","\r"].includes(text[0]))text="'"+text;
   return '"'+text.replace(/"/g,'""')+'"';
  };
  const rows=filtered.map(o=>{
@@ -890,7 +890,7 @@ function exportFilteredOrdersCsv(){
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download="magnolija-narudzbe-"+new Date().toISOString().slice(0,10)+".csv";
- document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  showStatus("Izvezeno "+filtered.length+" narudžbi u CSV datoteku. Izvoz poštuje trenutno odabrane filtere.");
 }
 
