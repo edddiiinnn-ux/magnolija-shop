@@ -366,7 +366,9 @@ function closeProductDetails(){document.getElementById("productDetails")?.remove
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function toggleWishlist(id){
  wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];
- localStorage.setItem("magnolija-wishlist",JSON.stringify(wishlist));renderProducts();updateWishlistCount();
+ try{localStorage.setItem("magnolija-wishlist",JSON.stringify(wishlist));}
+ catch(error){console.warn("Magnolija: lista želja nije sačuvana na ovom uređaju.",error);}
+ renderProducts();updateWishlistCount();
 }
 function updateWishlistCount(){const count=document.getElementById("wishlistCount");if(count)count.textContent=wishlist.length;}
 function productUnitPrice(product,item){
