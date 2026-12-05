@@ -196,13 +196,13 @@
     target.querySelectorAll("[data-lead-delete]").forEach(button=>button.onclick=()=>deleteMarketingLead(button.dataset.leadDelete));
   }
   async function updateMarketingLead(id){
-    const next=marketingLeads.map(item=>item.id===id?{...item,status:item.status==="Obrađeno"?"Novo":"Obrađeno"}:item);
-    try{await api("marketingLeads","PUT",next);marketingLeads=next;renderMarketingLeads();status("Status upita je ažuriran.");}catch(error){status(error.message,true);}
+    try{const data=await api("marketingLeads","PATCH",{action:"toggleStatus",id});marketingLeads=data.resource;renderMarketingLeads();status("Status upita je ažuriran.");}
+    catch(error){await loadMarketingLeads().catch(()=>{});status(error.message,true);}
   }
   async function deleteMarketingLead(id){
     if(!confirm("Obrisati ovaj upit?"))return;
-    const next=marketingLeads.filter(item=>item.id!==id);
-    try{await api("marketingLeads","PUT",next);marketingLeads=next;renderMarketingLeads();status("Upit je obrisan.");}catch(error){status(error.message,true);}
+    try{const data=await api("marketingLeads","PATCH",{action:"delete",id});marketingLeads=data.resource;renderMarketingLeads();status("Upit je obrisan.");}
+    catch(error){await loadMarketingLeads().catch(()=>{});status(error.message,true);}
   }
   function resetCollectionForm(){
     editingCollectionId=null;$("collectionForm")?.reset();$("collectionActive").checked=true;
@@ -238,13 +238,13 @@
     target.querySelectorAll("[data-review-delete]").forEach(button=>button.onclick=()=>deleteReview(button.dataset.reviewDelete));
   }
   async function moderateReview(id){
-    try{reviews=reviews.map(r=>r.id===id?{...r,approved:!r.approved}:r);await api("reviews","PUT",reviews);renderReviews();status("Status recenzije je promijenjen.");}
-    catch(error){status(error.message,true);}
+    try{const data=await api("reviews","PATCH",{action:"approve",id});reviews=data.resource;renderReviews();status("Status recenzije je promijenjen.");}
+    catch(error){await loadReviews().catch(()=>{});status(error.message,true);}
   }
   async function deleteReview(id){
     if(!confirm("Trajno obrisati ovu recenziju?"))return;
-    try{reviews=reviews.filter(r=>r.id!==id);await api("reviews","PUT",reviews);renderReviews();status("Recenzija je obrisana.");}
-    catch(error){status(error.message,true);}
+    try{const data=await api("reviews","PATCH",{action:"delete",id});reviews=data.resource;renderReviews();status("Recenzija je obrisana.");}
+    catch(error){await loadReviews().catch(()=>{});status(error.message,true);}
   }
   function renderCommerceSettings(){
     $("deliveryEnabled").checked=commerce.deliveryEnabled!==false;
