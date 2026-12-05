@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "deploy": "wrangler deploy",
-    "check:js": "node --check worker.js && node --check app.js && node --check analytics.js && node --check pages.js && node --check preferences.js && node --check services.js && node --check admin/admin.js && node --check admin/analytics.js && node --check admin/commerce.js && node --check admin/finance.js && node --check admin/management.js && node --check admin/marketing-center.js && node --check admin/seo.js && node --check admin/storefront.js && node --check admin/studio.js && node scripts/check-invariants.js"
+    "check:js": "node --check worker.js && node --check app.js && node --check bouquet-builder.js && node --check analytics.js && node --check pages.js && node --check preferences.js && node --check services.js && node --check admin/admin.js && node --check admin/analytics.js && node --check admin/commerce.js && node --check admin/finance.js && node --check admin/management.js && node --check admin/marketing-center.js && node --check admin/seo.js && node --check admin/storefront.js && node --check admin/studio.js && node scripts/check-invariants.js"
   },
   "devDependencies": {
     "wrangler": "^4.50.0"
