@@ -7,6 +7,9 @@ on:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,12 +28,27 @@ jobs:
       - name: Build both APKs
         working-directory: android
         run: gradle assembleShopDebug assembleAdminDebug
+      - name: Prepare downloadable APK files
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/shop/debug/*.apk dist/Magnolija-Shop.apk
+          cp android/app/build/outputs/apk/admin/debug/*.apk dist/Magnolija-Admin.apk
       - name: Publish APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: magnolija-android-apks
-          path: |
-            android/app/build/outputs/apk/shop/debug/*.apk
-            android/app/build/outputs/apk/admin/debug/*.apk
+          path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish downloadable Android release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          name: Magnolija Android aplikacije (build ${{ github.run_number }})
+          body: |
+            Android instalacijski paketi za Magnolija Shop i Magnolija Admin.
+            Ovo su APK testne verzije iz trenutnog Android projekta.
+          files: |
+            dist/Magnolija-Shop.apk
+            dist/Magnolija-Admin.apk
+          make_latest: true
