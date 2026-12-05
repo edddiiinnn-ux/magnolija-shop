@@ -171,6 +171,13 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = true
+            settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
+            settings.textZoom = 100
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.setSupportZoom(false)
+            settings.builtInZoomControls = false
+            settings.displayZoomControls = false
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.allowFileAccess = false
             settings.allowContentAccess = true
@@ -503,6 +510,19 @@ class MainActivity : Activity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    override fun onPause() {
+        if (::web.isInitialized) web.onPause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::web.isInitialized) {
+            web.onResume()
+            if (hasNetworkConnection() && pageLoadFailed) web.reload()
+        }
+    }
+
     override fun onDestroy() {
         try { networkCallback?.let { connectivityManager?.unregisterNetworkCallback(it) } } catch (_: Exception) { }
         networkCallback = null
@@ -510,6 +530,8 @@ class MainActivity : Activity() {
         uploadMessage = null
         if (::web.isInitialized) {
             web.stopLoading()
+            web.onPause()
+            web.removeAllViews()
             web.destroy()
         }
         super.onDestroy()
