@@ -3,7 +3,7 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
 
 const $ = (id) => document.getElementById(id);
 const adminTokenStorage = window.MagnoliaNative ? localStorage : sessionStorage;
-const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","utmCampaigns","seo","pageContent"];
+const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent"];
 const state = { data:{}, orders:[], tab:"dashboard", search:"", filter:"all" };
 window.MagnoliaAdminGetSnapshot = () => ({ resources: state.data, orders: state.orders });
 window.MagnoliaAdminDataReady = false;
