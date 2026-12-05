@@ -1,4 +1,4 @@
-import { resourceVersionHeaders, captureResourceVersions } from "./resource-versions.js";
+import { resourceVersionHeaders, captureResourceVersions } from "./resource-versions.js?v=20261206-resource-cas-40";
 const $store=id=>document.getElementById(id);
 function storeHeaders(){const token=(window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token");return token?{Authorization:"Bearer "+token}:{};}
 async function storeApi(resource,method="GET",body){const r=await fetch("/api/admin?resource="+encodeURIComponent(resource),{method,headers:{"Content-Type":"application/json",...storeHeaders(),...resourceVersionHeaders(resource,method)},credentials:"include",body:body===undefined?undefined:JSON.stringify(body)});captureResourceVersions(resource,r,method);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Postavke nisu dostupne.");return d;}
