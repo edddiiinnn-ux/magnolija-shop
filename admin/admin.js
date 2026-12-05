@@ -1,8 +1,9 @@
+import { resourceVersionHeaders, captureResourceVersions } from "./resource-versions.js?v=20261206-resource-cas-40";
 
 
 const $ = (id) => document.getElementById(id);
 const adminTokenStorage = window.MagnoliaNative ? localStorage : sessionStorage;
-const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","utmCampaigns","seo","pageContent"];
+const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent"];
 const state = { data:{}, orders:[], tab:"dashboard", search:"", filter:"all" };
 window.MagnoliaAdminGetSnapshot = () => ({ resources: state.data, orders: state.orders });
 window.MagnoliaAdminDataReady = false;
@@ -31,7 +32,8 @@ const labels = {
 function showStatus(message, error=false){ $("status").textContent=message; $("status").className="status show"+(error?" error":""); window.scrollTo({top:0,behavior:"smooth"}); }
 function authHeaders(){const token=adminTokenStorage.getItem("magnolija-admin-token");return token?{Authorization:"Bearer "+token}:{};}
 async function api(resource, method="GET", body=null){
- const response=await fetch("/api/admin?resource="+encodeURIComponent(resource),{method,headers:{"Content-Type":"application/json",...authHeaders()},body:body===null?undefined:JSON.stringify(body),credentials:"include"});
+ const response=await fetch("/api/admin?resource="+encodeURIComponent(resource),{method,headers:{"Content-Type":"application/json",...authHeaders(),...resourceVersionHeaders(resource,method,"admin")},body:body===null?undefined:JSON.stringify(body),credentials:"include"});
+ captureResourceVersions(resource,response,method,"admin",resources);
  const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
  if(!response.ok) throw new Error(data.error||"Greška "+response.status);
  return data;

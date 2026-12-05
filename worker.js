@@ -2,7 +2,7 @@ const SECURITY_HEADERS = { "x-content-type-options":"nosniff", "x-frame-options"
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS };
 const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent"]);
 const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
-const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
+const json = (data,status=200,extraHeaders={})=>new Response(JSON.stringify(data),{status,headers:{...JSON_HEADERS,...extraHeaders}});
 
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
 function validRasterImage(base64,contentType,maxBytes){
@@ -65,8 +65,8 @@ const activeDeliverySlots = commerce => {
  const configured=Array.isArray(commerce?.slots)?commerce.slots.filter(slot=>slot&&slot.active!==false&&clean(slot.id,40)&&clean(slot.label,60)):[];
  return configured.length?configured:DEFAULT_RESOURCES.commerce.slots;
 };
-async function readResource(env,resource){
- const saved=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
+async function readResource(env,resource,savedRow){
+ const saved=savedRow===undefined?await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first():savedRow;
  if(saved?.value){try{
   const parsed=JSON.parse(saved.value);
   if(resource==="settings"){
@@ -101,6 +101,9 @@ async function writeResource(env,resource,value){
 }
 function appendResourceStatement(env,resource,item,limit,updatedAt=new Date().toISOString()){
  return env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,json_array(json(?)),?) ON CONFLICT(key) DO UPDATE SET value=(SELECT json_group_array(json(item)) FROM (SELECT item FROM (SELECT json_extract(excluded.value,'$[0]') AS item,0 AS pos UNION ALL SELECT value AS item,CAST(key AS INTEGER)+1 AS pos FROM json_each(CASE WHEN json_valid(content.value) AND json_type(content.value)='array' THEN content.value ELSE '[]' END)) ORDER BY pos LIMIT ?)),updated_at=excluded.updated_at").bind(resource,JSON.stringify(item),updatedAt,limit);
+}
+function markMarketingReminderStatement(env,id,year,sentAt){
+ return env.DB.prepare("UPDATE content SET value=(SELECT json_group_array(json(item)) FROM (SELECT CASE WHEN json_extract(value,'$.id')=? THEN json_set(value,'$.reminderSentYear',?,'$.lastReminderSentAt',?) ELSE value END AS item FROM json_each(content.value) ORDER BY CAST(key AS INTEGER))),updated_at=? WHERE key='marketingLeads' AND json_valid(value) AND json_type(value)='array' AND EXISTS(SELECT 1 FROM json_each(content.value) WHERE json_extract(value,'$.id')=?)").bind(id,year,sentAt,sentAt,id);
 }
 async function api(request,env,url,ctx){
  if(url.pathname==="/api/analytics"&&request.method==="POST"){
@@ -513,13 +516,18 @@ async function api(request,env,url,ctx){
   const resource=url.searchParams.get("resource");
   if(request.method==="GET"&&resource==="bootstrap"){
    const resourceNames=[...EDITABLE];
-   const [values,orderRows]=await Promise.all([
-    Promise.all(resourceNames.map(key=>readResource(env,key))),
+   const [storedRows,orderRows]=await Promise.all([
+    env.DB.prepare("SELECT key,value FROM content WHERE key IN ("+resourceNames.map(()=>"?").join(",")+")").bind(...resourceNames).all(),
     env.DB.prepare("SELECT id,created_at,status,customer_json,items_json,dedication,subtotal,shipping,total,currency,payment_method FROM orders ORDER BY created_at DESC LIMIT 500").all()
+   ]);
+   const storedByKey=new Map((storedRows.results||[]).map(row=>[row.key,row.value]));
+   const [values,versions]=await Promise.all([
+    Promise.all(resourceNames.map(key=>readResource(env,key,storedByKey.has(key)?{value:storedByKey.get(key)}:null))),
+    Promise.all(resourceNames.map(async key=>[key,storedByKey.has(key)?'"'+await sha256(storedByKey.get(key))+'"':'"missing"']))
    ]);
    const data=Object.fromEntries(resourceNames.map((key,index)=>[key,values[index]]));
    const orders=(orderRows.results||[]).map(o=>({id:o.id,createdAt:o.created_at,status:o.status,customer:JSON.parse(o.customer_json),items:JSON.parse(o.items_json),dedication:o.dedication,subtotal:o.subtotal,shipping:o.shipping,total:o.total,currency:o.currency,paymentMethod:o.payment_method}));
-   return json({resources:data,orders});
+   return json({resources:data,orders},200,{"X-Resource-Versions":JSON.stringify(Object.fromEntries(versions))});
   }
   if(request.method==="GET"&&resource==="recentOrders"){
    const {results=[]}=await env.DB.prepare("SELECT id,created_at,status,customer_json,items_json,dedication,subtotal,shipping,total,currency,payment_method FROM orders ORDER BY created_at DESC LIMIT 50").all();
@@ -533,15 +541,30 @@ async function api(request,env,url,ctx){
    const {results=[]}=await env.DB.prepare("SELECT id,content_type,created_at,length(data_base64) AS bytes FROM media ORDER BY created_at DESC LIMIT 500").all();
    return json(results.map(row=>({id:row.id,contentType:row.content_type,createdAt:row.created_at,bytes:Math.round((row.bytes||0)*0.75),url:"/api/media?id="+row.id})));
   }
-  if(request.method==="GET"&&EDITABLE.has(resource))return json(await readResource(env,resource));
+  if(request.method==="GET"&&EDITABLE.has(resource)){
+   const row=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
+   const value=await readResource(env,resource,row||null);
+   const etag=row?.value!==undefined?'"'+await sha256(row.value)+'"':'"missing"';
+   return json(value,200,{ETag:etag});
+  }
   if(request.method==="PUT"&&EDITABLE.has(resource)){
+   const expected=request.headers.get("if-match");
+   if(!expected)return json({error:"Verzija podataka nije učitana. Osvježite administraciju prije spremanja."},428);
+   const current=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
+   const currentEtag=current?.value!==undefined?'"'+await sha256(current.value)+'"':'"missing"';
+   if(expected!==currentEtag)return json({error:"Ovaj sadržaj je u međuvremenu promijenjen u drugoj administracijskoj sesiji. Osvježite stranicu prije ponovnog spremanja; postojeće izmjene nisu prepisane."},409);
    const declaredLength=Number(request.headers.get("content-length")||0);if(declaredLength>1100000)return json({error:"Sadržaj je prevelik."},413);
    const raw=await request.text();if(new TextEncoder().encode(raw).byteLength>1000000)return json({error:"Sadržaj je prevelik."},413);
    let data;try{data=JSON.parse(raw)}catch{return json({error:"Neispravan JSON sadržaj."},400)}
    const arrayResources=new Set(["products","gallery","categories","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns"]);
    if(arrayResources.has(resource)&&!Array.isArray(data))return json({error:"Očekuje se lista stavki."},400);
    if(!arrayResources.has(resource)&&(!data||typeof data!=="object"||Array.isArray(data)))return json({error:"Neispravan sadržaj."},400);
-   await writeResource(env,resource,data);return json({ok:true});
+   const serialized=JSON.stringify(data),updatedAt=new Date().toISOString();
+   const result=current?.value!==undefined
+    ?await env.DB.prepare("UPDATE content SET value=?,updated_at=? WHERE key=? AND value=?").bind(serialized,updatedAt,resource,current.value).run()
+    :await env.DB.prepare("INSERT INTO content(key,value,updated_at) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM content WHERE key=?)").bind(resource,serialized,updatedAt,resource).run();
+   if(Number(result.meta?.changes||0)!==1)return json({error:"Ovaj sadržaj je upravo promijenjen u drugoj administracijskoj sesiji. Osvježite administraciju; vaše izmjene nisu prepisane."},409);
+   return json({ok:true},200,{ETag:'"'+await sha256(serialized)+'"'});
   }
   if(request.method==="PATCH"&&["reviews","marketingLeads"].includes(resource)){
    const body=await request.json().catch(()=>({}));
@@ -609,7 +632,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261206-admin-audit-39":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261206-admin-resource-cas-40":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",ext==="html"?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
@@ -688,15 +711,18 @@ export default {async fetch(request,env,ctx){
    if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return;
    const leads=await readResource(env,"marketingLeads"),items=Array.isArray(leads)?leads:[];
    const tomorrow=new Date(Date.now()+86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
-   const monthDay=tomorrow.slice(5),year=Number(tomorrow.slice(0,4));let changed=false;
+   const monthDay=tomorrow.slice(5),year=Number(tomorrow.slice(0,4)),reminderUpdates=[];
    for(const lead of items){
     if(lead.kind!=="reminder"||lead.status==="Obrisano"||!lead.email)continue;
     const matches=lead.recurring?String(lead.date||"").slice(5)===monthDay:lead.date===tomorrow;
     if(!matches||Number(lead.reminderSentYear||0)>=year)continue;
     const sent=await sendTransactionalEmail(env,{to:lead.email,subject:"Podsjetnik za poseban datum | Cvjećara Magnolija",text:"Podsjećamo vas da se približava: "+lead.eventType+". Ako želite cvijeće ili poklon, posjetite naš web-shop ili kontaktirajte Cvjećaru Magnolija.",html:"<p>Poštovani/a "+htmlSafe(lead.name)+",</p><p>Podsjećamo vas da se približava važan datum: <b>"+htmlSafe(lead.eventType)+"</b>.</p><p>Ako želite cvijeće ili poklon, posjetite naš web-shop ili kontaktirajte Cvjećaru Magnolija.</p>"});
-    if(sent){lead.reminderSentYear=year;lead.lastReminderSentAt=new Date().toISOString();changed=true;}
+    if(sent)reminderUpdates.push({id:clean(lead.id,80),sentAt:new Date().toISOString()});
    }
-   if(changed)await writeResource(env,"marketingLeads",items);
+   for(let offset=0;offset<reminderUpdates.length;offset+=100){
+    const statements=reminderUpdates.slice(offset,offset+100).map(item=>markMarketingReminderStatement(env,item.id,year,item.sentAt));
+    await env.DB.batch(statements);
+   }
   })());
  }
 };

@@ -1,3 +1,4 @@
+import { resourceVersionHeaders, captureResourceVersions } from "./resource-versions.js?v=20261206-resource-cas-40";
 (() => {
   const $ = id => document.getElementById(id);
   const token = () => (window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token") || "";
@@ -6,13 +7,15 @@
   let currentUrl = "";
   let loadedOnce = false;
   async function api(method = "GET", body = null) {
+    const resource = "utmCampaigns";
     const response = await fetch("/api/admin?resource=utmCampaigns", {
       method,
-      headers: {"Content-Type":"application/json", ...(token() ? {Authorization:"Bearer "+token()} : {})},
+      headers: {"Content-Type":"application/json", ...(token() ? {Authorization:"Bearer "+token()} : {}), ...resourceVersionHeaders(resource,method,"marketing")},
       credentials:"include",
       cache:"no-store",
       body: body === null ? undefined : JSON.stringify(body)
     });
+    captureResourceVersions(resource,response,method,"marketing");
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Greška " + response.status);
     return data;
