@@ -201,7 +201,12 @@ function draw(){
   const segmenter=await ormbgPromise;
   const progress=$("studioProgressBar");if(progress)progress.style.width="76%";
   setModel("Drugi AI model analizira buket i odvaja sitne listove i latice…");
-  const blob=await makeOriginalBlob(),url=URL.createObjectURL(blob);
+  const fallbackCanvas=document.createElement("canvas");
+  const fallbackScale=Math.min(1,1024/Math.max(original.naturalWidth||original.width,original.naturalHeight||original.height));
+  fallbackCanvas.width=Math.max(1,Math.round((original.naturalWidth||original.width)*fallbackScale));
+  fallbackCanvas.height=Math.max(1,Math.round((original.naturalHeight||original.height)*fallbackScale));
+  fallbackCanvas.getContext("2d",{alpha:false}).drawImage(original,0,0,fallbackCanvas.width,fallbackCanvas.height);
+  const blob=await new Promise((resolve,reject)=>fallbackCanvas.toBlob(b=>b?resolve(b):reject(new Error("Ne mogu pripremiti fotografiju za rezervni AI model.")),"image/jpeg",.9)),url=URL.createObjectURL(blob);
   let result;
   try{result=await segmenter([url]);}finally{URL.revokeObjectURL(url);}
   const item=result?.[0];if(!item)throw new Error("Drugi AI model nije vratio rezultat.");
@@ -241,15 +246,17 @@ function draw(){
   try{
    const engine=await getBirefnet();
    if(bar)bar.style.width="18%";
-   const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height;
-   const inferenceMax=1600,ratio=Math.min(1,inferenceMax/Math.max(sourceWidth,sourceHeight));
+   const originalWidth=original.naturalWidth||original.width,originalHeight=original.naturalHeight||original.height;
+   // Bound AI buffers for Android WebView devices with limited memory.
+   const inferenceMax=1024,ratio=Math.min(1,inferenceMax/Math.max(originalWidth,originalHeight));
    const inferenceCanvas=document.createElement("canvas");
-   inferenceCanvas.width=Math.max(1,Math.round(sourceWidth*ratio));
-   inferenceCanvas.height=Math.max(1,Math.round(sourceHeight*ratio));
+   inferenceCanvas.width=Math.max(1,Math.round(originalWidth*ratio));
+   inferenceCanvas.height=Math.max(1,Math.round(originalHeight*ratio));
    const inferenceCtx=inferenceCanvas.getContext("2d",{alpha:false});
    if(!inferenceCtx)throw new Error("Ne mogu pripremiti fotografiju za AI model.");
    inferenceCtx.imageSmoothingEnabled=true;inferenceCtx.imageSmoothingQuality="high";
    inferenceCtx.drawImage(original,0,0,inferenceCanvas.width,inferenceCanvas.height);
+   const sourceWidth=inferenceCanvas.width,sourceHeight=inferenceCanvas.height;
    const inferenceUrl=await new Promise((resolve,reject)=>inferenceCanvas.toBlob(blob=>{
     if(!blob){reject(new Error("Ne mogu pripremiti fotografiju za AI model."));return;}
     const url=URL.createObjectURL(blob);resolve(url);
@@ -292,7 +299,7 @@ function draw(){
    subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=cut.width;subjectEditCanvas.height=cut.height;
    subjectEditCanvas.getContext("2d").drawImage(cut,0,0);
    subjectSourceCanvas=document.createElement("canvas");subjectSourceCanvas.width=cut.width;subjectSourceCanvas.height=cut.height;
-   subjectSourceCanvas.getContext("2d").drawImage(original,minX,minY,cut.width,cut.height,0,0,cut.width,cut.height);
+   subjectSourceCanvas.getContext("2d").drawImage(original,minX*originalWidth/sourceWidth,minY*originalHeight/sourceHeight,cut.width*originalWidth/sourceWidth,cut.height*originalHeight/sourceHeight,0,0,cut.width,cut.height);
    shadowSilhouette=document.createElement("canvas");shadowSilhouette.width=cut.width;shadowSilhouette.height=cut.height;
    const shadowCtx=shadowSilhouette.getContext("2d");shadowCtx.drawImage(cut,0,0);
    shadowCtx.globalCompositeOperation="source-in";shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,cut.width,cut.height);
