@@ -4,6 +4,7 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let campaigns = [];
   let currentUrl = "";
+  let loadedOnce = false;
   async function api(method = "GET", body = null) {
     const response = await fetch("/api/admin?resource=utmCampaigns", {
       method,
@@ -35,10 +36,12 @@
     ).join("");
   }
   async function load() {
+    if (loadedOnce) return;
     try {
       const rows = await api();
       campaigns = Array.isArray(rows) ? rows : [];
       render();
+      loadedOnce = true;
     } catch (error) {
       const target = $("utmCampaignList");
       if (target) target.innerHTML = '<div class="empty">Kampanje nije moguće učitati: '+esc(error.message)+'</div>';
@@ -108,5 +111,4 @@
     try { await save([]); } catch {}
   });
   document.querySelector('[data-tab="marketing-center"]')?.addEventListener("click",load);
-  load();
 })();
