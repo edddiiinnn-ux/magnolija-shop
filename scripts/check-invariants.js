@@ -33,6 +33,8 @@ assert.match(worker,/Narudžba je u međuvremenu promijenjena/,"Stale order stat
 assert.match(worker,/function validRasterImage\(base64,contentType,maxBytes\)/,"Uploaded images must be checked against their actual file signatures.");
 assert.match(worker,/validRasterImage\(body\.base64,body\.contentType,512000\)/,"Admin media uploads must enforce real 500 KB raster-image validation.");
 assert.match(worker,/validRasterImage\(photo\.base64,photo\.contentType,480000\)/,"Customer review images must enforce real 480 KB raster-image validation.");
+assert.match(worker,/new TextEncoder\(\)\.encode\(raw\)\.byteLength>1000000/,"Admin JSON updates must enforce a byte-accurate payload limit.");
+assert.match(worker,/declaredLength>1100000/,"Admin JSON updates must reject oversized declared request bodies before reading them.");
 assert.match(worker,/image\/jpeg[\s\S]{0,350}0xff,0xd8,0xff/,"JPEG uploads must have a matching JPEG signature.");
 assert.match(worker,/image\/png[\s\S]{0,350}0x89,0x50,0x4e,0x47/,"PNG uploads must have a matching PNG signature.");
 assert.match(worker,/image\/webp[\s\S]{0,500}0x52,0x49,0x46,0x46/,"WebP uploads must have a matching RIFF signature.");
