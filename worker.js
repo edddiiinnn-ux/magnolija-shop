@@ -4,7 +4,7 @@ const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno"
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
-const isDateKey=value=>{if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value||"")))return false;const date=new Date(String(value)+"T00:00:00.000Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;};
+const isDateKey=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||"")))return false;const date=new Date(String(value)+"T00:00:00.000Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;};
 const isBouquetProduct = product => { const category=String(product?.category||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs"); const name=String(product?.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs"); return category==="buketi"||category==="ruze"||category.includes("buket za")||category.includes("vjencani buket")||name.includes("buket"); };
 const htmlSafe=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 async function sendTransactionalEmail(env,{to,subject,text,html}){
@@ -127,7 +127,7 @@ async function api(request,env,url,ctx){
   return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public,max-age=86400","x-content-type-options":"nosniff"}});
  }
  if(url.pathname==="/api/delivery/availability"&&request.method==="GET"){
-  const date=clean(url.searchParams.get("date"),10),valid=/^\d{4}-\d{2}-\d{2}$/.test(date);
+  const date=clean(url.searchParams.get("date"),10),valid=isDateKey(date);
   if(!valid)return json({error:"Odaberite ispravan datum."},400);
   const commerce=await readResource(env,"commerce"),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"}),maxDays=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45)),latest=new Date(Date.now()+maxDays*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
   if(date<today||date>latest)return json({error:"Datum nije u dozvoljenom periodu."},400);
@@ -200,7 +200,7 @@ async function api(request,env,url,ctx){
    if(coupon.endsAt&&now>coupon.endsAt)return json({error:"Promotivni kod je istekao."},400);
    if(Number(coupon.usageLimit)>0&&Number(coupon.usedCount||0)>=Number(coupon.usageLimit))return json({error:"Promotivni kod je dostigao maksimalan broj korištenja."},400);
    const discountBase=coupon.type==="bouquet_percent"?eligibleSubtotal:subtotal;
-   if(coupon.type==="bouquet_percent"&&eligibleSubtotal<=0)return json({error:"Kod MAGNOLIJA10 važi samo za bukete."},400);
+   if(coupon.type==="bouquet_percent"&&eligibleSubtotal<=0)return json({error:"Promotivni kod važi samo za bukete."},400);
    if(discountBase<Number(coupon.minSubtotal||0))return json({error:"Minimalni iznos za ovaj kod je "+Number(coupon.minSubtotal||0)+" KM."},400);
    discount=coupon.type==="fixed"?Math.min(discountBase,Math.max(0,Number(coupon.value)||0)):Math.min(discountBase,discountBase*Math.min(100,Math.max(0,Number(coupon.value)||0))/100);
    discount=Math.round(discount*100)/100;
@@ -209,7 +209,7 @@ async function api(request,env,url,ctx){
   const deliveryDate=clean(body.deliveryDate,10),slotId=clean(body.deliverySlot,40);
   let delivery={date:deliveryDate,slotId,label:""};
   if(commerce.deliveryEnabled!==false){
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate))return json({error:"Odaberite datum dostave."},400);
+   if(!isDateKey(deliveryDate))return json({error:"Odaberite ispravan datum dostave."},400);
    const today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
    const maxDays=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45));
    const latest=new Date(Date.now()+maxDays*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
@@ -254,7 +254,7 @@ async function api(request,env,url,ctx){
   if(!lead.consent)return json({error:"Potrebna je saglasnost za obradu podataka radi odgovora na upit."},400);
   if(kind==="reminder"){
    const date=clean(body.date,10),eventType=clean(body.eventType,40);
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"})||!eventType||!email)return json({error:"Za podsjetnik unesite e-mail, datum i vrstu prilike."},400);
+   if(!isDateKey(date)||date<new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"})||!eventType||!email)return json({error:"Za podsjetnik unesite e-mail, datum i vrstu prilike."},400);
    lead.date=date;lead.eventType=eventType;lead.recurring=body.recurring===true;lead.reminderSentYear=0;
   }else if(kind==="subscription"){
    const frequency=clean(body.frequency,30),budget=Number(body.budget)||0;
@@ -263,7 +263,7 @@ async function api(request,env,url,ctx){
   }else{
    const eventDate=clean(body.date,10),eventType=clean(body.eventType,60),guests=Math.max(0,Math.min(5000,Math.floor(Number(body.guests)||0)));
    if(!eventType)return json({error:"Odaberite vrstu događaja."},400);
-   if(eventDate&&!/^\d{4}-\d{2}-\d{2}$/.test(eventDate))return json({error:"Unesite ispravan datum događaja."},400);
+   if(eventDate&&!isDateKey(eventDate))return json({error:"Unesite ispravan datum događaja."},400);
    lead.date=eventDate;lead.eventType=eventType;lead.guests=guests;lead.note=clean(body.note,700);
   }
   const leads=await readResource(env,"marketingLeads");
