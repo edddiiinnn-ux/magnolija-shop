@@ -1,4 +1,4 @@
-import { resourceVersionHeaders, captureResourceVersions } from "./resource-versions.js";
+import { resourceVersionHeaders, captureResourceVersions } from "./resource-versions.js?v=20261206-resource-cas-40";
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString("bs-BA",{minimumFractionDigits:2,maximumFractionDigits:2})+" KM";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
