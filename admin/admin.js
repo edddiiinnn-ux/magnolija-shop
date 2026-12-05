@@ -174,6 +174,8 @@ function switchTab(tab){
  if(tab==="business") renderBusinessCenter();
  if(tab==="preview") loadVisualPreview().catch(e=>{visualMessage("Greška pri učitavanju web-shopa: "+e.message);});
 }
+// Expose one stable navigation entry point for the Android WebView click bridge.
+window.MagnoliaSwitchAdminTab = switchTab;
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
 $("businessRefresh")?.addEventListener("click",()=>loadOrders().then(renderBusinessCenter).catch(e=>showStatus(e.message,true)));
 
