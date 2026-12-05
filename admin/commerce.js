@@ -14,10 +14,10 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
   };
   async function api(resource, method="GET", body=null) {
     const response=await fetch("/api/admin?resource="+encodeURIComponent(resource),{
-      method,headers:{"Content-Type":"application/json",...(token()?{Authorization:"Bearer "+token()}:{ }),...resourceVersionHeaders(resource,method)},
+      method,headers:{"Content-Type":"application/json",...(token()?{Authorization:"Bearer "+token()}:{ }),...resourceVersionHeaders(resource,method,"commerce")},
       body:body===null?undefined:JSON.stringify(body),credentials:"include",cache:"no-store"
     });
-    captureResourceVersions(resource,response,method);
+    captureResourceVersions(resource,response,method,"commerce",["coupons","collections","reviews","marketingLeads","commerce"]);
     const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
     if(!response.ok)throw new Error(data.error||"Greška "+response.status);
     return data;
