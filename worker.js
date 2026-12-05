@@ -86,6 +86,16 @@ async function readResource(env,resource){
  if(!response.ok)return ["gallery","pages","content","categories"].includes(resource)?[]:{};
  return response.json();
 }
+async function readPageOverrides(env){
+ const {results=[]}=await env.DB.prepare("SELECT key,value FROM content WHERE key IN (?,?)").bind("seo","pageContent").all();
+ const saved=new Map(results.map(row=>[row.key,row.value]));
+ const read=(key)=>{
+  const raw=saved.get(key);
+  if(raw){try{return JSON.parse(raw)}catch{}}
+  return structuredClone(DEFAULT_RESOURCES[key]??{});
+ };
+ return {seo:read("seo"),pageContent:read("pageContent")};
+}
 async function writeResource(env,resource,value){
  await env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(resource,JSON.stringify(value),new Date().toISOString()).run();
 }
@@ -477,7 +487,8 @@ async function staticFile(path,request,env){
  if(ext==="html"&&!cleanPath.startsWith("/admin/")&&cleanPath!=="/admin.html"){
   let html=await upstream.text();
   html=html.replace('<div class="footer-brand"><span id="footerShopName">Cvjećara Magnolija</span></div><p id="footerTagline">Cvijeće koje govori umjesto vas.</p><div class="footer-contact"><span id="footerAddress">Tuzla, Bosna i Hercegovina</span><span id="footerHours">Po dogovoru</span></div>',"");
-  const seoSettings=await readResource(env,"seo").catch(()=>({}));
+  const pageData=await readPageOverrides(env).catch(()=>({seo:{},pageContent:{}}));
+  const seoSettings=pageData.seo;
   const seoEntry=seoSettings?.[cleanPath]||seoSettings?.[cleanPath==="/index.html"?"/":cleanPath];
   if(seoEntry&&typeof seoEntry==="object"){
    const seoTitle=String(seoEntry.title||"").trim().slice(0,120);
@@ -496,8 +507,7 @@ async function staticFile(path,request,env){
     html=html.replace(/(<meta\s+name=["']twitter:title["']\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoTitle)+"$2");
    }
   }
-  const pageContent=await readResource(env,"pageContent").catch(()=>({}));
-  const pageOverrides=pageContent?.[cleanPath]||{};
+  const pageOverrides=pageData.pageContent?.[cleanPath]||{};
   if(pageOverrides&&typeof pageOverrides==="object"){
    const escapeHtml=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
    html=html.replace(/(<([a-z0-9]+)\b[^>]*data-magnolia-content="([^"]+)"[^>]*>)[\s\S]*?(<\/\2>)/gi,(match,opening,tag,key,closing)=>{
