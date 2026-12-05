@@ -24,4 +24,8 @@ assert.match(worker,/const SECURITY_HEADERS = \{/,"Responses must define shared 
 assert.match(worker,/\.\.\.SECURITY_HEADERS/,"API JSON responses must include security headers.");
 assert.match(worker,/for\(const \[name,value\] of Object\.entries\(SECURITY_HEADERS\)\)headers\.set\(name,value\)/,"Static storefront and admin responses must include security headers.");
 assert.doesNotMatch(worker,/detail:String\(error\?\.name\|\|"Error"\)/,"Setup errors must not expose internal exception details to visitors.");
+assert.match(worker,/CREATE TABLE IF NOT EXISTS admin_login_attempts/,"Admin login must persist failed-attempt counters.");
+assert.match(worker,/total\}\s*FROM admin_login_attempts[\s\S]{0,220}15 minutes/,"Admin login must enforce a rolling failure window.");
+assert.match(worker,/recentAttempts\?\.total\|\|0\)\)>=10/,"Admin login must block repeated failed attempts.");
+assert.match(worker,/DELETE FROM admin_login_attempts WHERE ip_hash=\?/,"Successful admin login must clear the IP failure counter.");
 console.log("Magnolija checkout and security invariants passed.");
