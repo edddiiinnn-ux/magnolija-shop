@@ -7,6 +7,8 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.media.AudioAttributes
+import android.provider.Settings
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -30,7 +32,7 @@ import android.widget.TextView
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var progress: ProgressBar
-    private val notificationChannelId = "magnolija_orders"
+    private val notificationChannelId = "magnolija_orders_sound_v2"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -101,6 +103,7 @@ class MainActivity : Activity() {
             val channel = NotificationChannel(notificationChannelId, "Nove narudžbe", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Obavijesti o novim narudžbama Cvjećare Magnolija"
                 enableVibration(true)
+                setSound(Settings.System.DEFAULT_NOTIFICATION_URI, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
@@ -128,6 +131,7 @@ class MainActivity : Activity() {
                     .setContentIntent(pending)
                     .setAutoCancel(true)
                     .setPriority(Notification.PRIORITY_HIGH)
+                    .setDefaults(Notification.DEFAULT_SOUND or Notification.DEFAULT_VIBRATE)
                     .build()
                 val notificationId = orderKey.hashCode().let { if (it == 0) 4102 else it }
                 (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(notificationId, notification)
