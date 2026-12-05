@@ -149,7 +149,8 @@ async function loadAll(){
  renderedAdminSections=new Set(["products"]);
  updateStats(); renderDashboard();
  startOrderPolling();
- switchTab("dashboard");
+ const photoApk=!!window.MagnoliaNative&&Number(new URLSearchParams(location.search).get("app")||0)>=51;
+ switchTab(photoApk?"studio":"dashboard");
  window.MagnoliaAdminDataReady = true;
  window.dispatchEvent(new Event("magnolia-admin-data-ready"));
 }
