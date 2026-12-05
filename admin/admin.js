@@ -161,6 +161,9 @@ function renderAdminSection(tab){
  else if(tab==="pages")renderJsonForm("pages");
  else if(tab==="gallery")window.renderGallery();
  else if(tab==="orders")renderOrders();
+ else if(tab==="dashboard")renderDashboard();
+ else if(tab==="business")renderBusinessCenter();
+ else if(tab==="analytics")loadAnalytics();
  renderedAdminSections.add(tab);
 }
 let studioModulePromise=null;
@@ -248,6 +251,33 @@ function renderBusinessCenter(){
  if(deliveries)deliveries.innerHTML=todayDeliveries.length?todayDeliveries.map(o=>'<div class="business-list-row"><div><strong>'+esc(o.customer?.delivery?.label||"Termin po dogovoru")+' · '+esc(o.customer?.name||"Kupac")+'</strong><small>'+esc(o.customer?.city||"")+' · '+esc(o.customer?.address||"Adresa nije navedena")+'</small></div><span class="business-status">'+esc(o.status||"")+'</span></div>').join(""):'<p class="dashboard-empty">Nema evidentiranih dostava za danas.</p>';
  const stock=$("businessStock");
  if(stock)stock.innerHTML=low.length?low.slice(0,8).map(p=>'<div class="business-list-row"><div><strong>'+esc(p.name||"Proizvod")+'</strong><small>Prag: '+esc(p.lowStockThreshold??2)+' kom.</small></div><span class="business-status">'+esc(Number(p.stockQty)||0)+' kom.</span></div>').join(""):'<p class="dashboard-empty">Nema proizvoda ispod zadanog praga zalihe.</p>';
+}
+async function loadAnalytics(){
+ const status=$("analyticsStatus"),button=$("refreshAnalytics"),days=Number($("analyticsDays")?.value||30);
+ if(button)button.disabled=true;
+ if(status)status.textContent="Učitavam podatke…";
+ try{
+  const response=await fetch("/api/admin/analytics?days="+([7,30,90].includes(days)?days:30),{headers:authHeaders(),credentials:"same-origin",cache:"no-store"});
+  const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
+  if(!response.ok)throw new Error(data.error||"Analitika trenutno nije dostupna.");
+  const totals=data.totals||{},orders=data.orders||{};
+  const fmt=n=>Number(n||0).toLocaleString("bs-BA");
+  const kpis=$("analyticsKpis");
+  if(kpis)kpis.innerHTML=[["Posjete",fmt(totals.views),"pregledi stranica"],["Posjetioci",fmt(totals.visitors),"različiti preglednici / sesije"],["Pregledi proizvoda",fmt(totals.product_views),"otvoreni detalji proizvoda"],["Dodavanja u korpu",fmt(totals.cart_adds),"zabilježene aktivnosti"],["Početak narudžbe",fmt(totals.checkout_starts),"zabilježeni checkout događaji"],["Narudžbe",fmt(orders.orders),"evidentirane narudžbe"]].map(([a,b,c])=>'<article class="dashboard-kpi"><span>'+esc(a)+'</span><strong>'+esc(b)+'</strong><small>'+esc(c)+'</small></article>').join("");
+  const rows=(items,render,empty)=>items?.length?items.map(render).join(""):'<p class="dashboard-empty">'+empty+'</p>';
+  const daily=[...(data.daily||[])].slice(-14),maxViews=Math.max(1,...daily.map(x=>Number(x.views)||0));
+  const dailyBox=$("analyticsDaily");
+  if(dailyBox)dailyBox.innerHTML=rows(daily,x=>'<div class="analytics-row"><span>'+esc(x.day)+'</span><div class="analytics-bar"><i style="width:'+Math.max(2,Math.round((Number(x.views)||0)/maxViews*100))+'%"></i></div><strong>'+fmt(x.views)+'</strong></div>',"Nema zabilježenih posjeta u ovom periodu.");
+  const pageBox=$("analyticsPages");
+  if(pageBox)pageBox.innerHTML=rows(data.pages,x=>'<div class="analytics-list-row"><span>'+esc(x.path)+'</span><strong>'+fmt(x.views)+'</strong></div>',"Nema podataka o stranicama.");
+  const productNames=new Map((state.data.products||[]).map(p=>[String(p.id),p.name]));
+  const productBox=$("analyticsProducts");
+  if(productBox)productBox.innerHTML=rows(data.products,x=>'<div class="analytics-list-row"><span>'+esc(productNames.get(String(x.product_id))||x.product_id||"Proizvod")+'<small>'+fmt(x.cart_adds)+' dodavanja u korpu</small></span><strong>'+fmt(x.views)+'</strong></div>',"Nema podataka o proizvodima.");
+  const sourceBox=$("analyticsSources");
+  if(sourceBox)sourceBox.innerHTML=rows(data.referrers,x=>'<div class="analytics-list-row"><span>'+esc(x.source)+'</span><strong>'+fmt(x.visits)+'</strong></div>',"Nema podataka o izvorima posjeta.");
+  if(status)status.textContent="Podaci za posljednjih "+days+" dana. Vrijednosti zavise od događaja koje postojeća analitika može zabilježiti; nisu procjena ukupnog tržišnog prometa.";
+ }catch(error){if(status)status.textContent="Analitika nije učitana: "+(error.message||error);}
+ finally{if(button)button.disabled=false;}
 }
 function updateStats(){
  $("statProducts").textContent=state.data.products?.length||0;
@@ -655,6 +685,8 @@ function renderOrders(){
  });
 }
 
+$("refreshAnalytics")?.addEventListener("click",loadAnalytics);
+$("analyticsDays")?.addEventListener("change",loadAnalytics);
 $("refreshOrders").onclick=()=>loadOrders().then(()=>showStatus("Narudžbe su osvježene.")).catch(e=>showStatus(e.message,true));
 $("orderSearch")?.addEventListener("input",()=>{clearTimeout(orderSearchTimer);orderSearchTimer=setTimeout(renderOrders,160);});
 $("orderStatusFilter")?.addEventListener("change",renderOrders);
