@@ -24,6 +24,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.webkit.ValueCallback
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import android.widget.ImageView
@@ -34,6 +35,8 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var progress: ProgressBar
     private val notificationChannelId = "magnolija_orders_sound_v2"
+    private var uploadMessage: ValueCallback<Array<Uri>>? = null
+    private val fileChooserRequestCode = 4102
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,7 +107,7 @@ class MainActivity : Activity() {
             settings.loadsImagesAutomatically = true
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.allowFileAccess = false
-            settings.allowContentAccess = false
+            settings.allowContentAccess = true
             settings.setSupportMultipleWindows(false)
             if (BuildConfig.IS_ADMIN) addJavascriptInterface(MagnoliaBridge(), "MagnoliaNative")
             webViewClient = object : WebViewClient() {
@@ -122,11 +125,53 @@ class MainActivity : Activity() {
                     this@MainActivity.progress.progress = newProgress
                     this@MainActivity.progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
                 }
+
+                override fun onShowFileChooser(
+                    webView: WebView?,
+                    filePathCallback: ValueCallback<Array<Uri>>?,
+                    fileChooserParams: FileChooserParams?
+                ): Boolean {
+                    uploadMessage?.onReceiveValue(null)
+                    uploadMessage = filePathCallback
+                    return try {
+                        val pickIntent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "image/*"
+                            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivityForResult(pickIntent, fileChooserRequestCode)
+                        true
+                    } catch (error: Exception) {
+                        uploadMessage?.onReceiveValue(null)
+                        uploadMessage = null
+                        false
+                    }
+                }
             }
         }
         shell.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(shell)
         web.loadUrl(BuildConfig.START_URL)
+    }
+
+    @Deprecated("Deprecated in Android, retained for WebView file chooser compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != fileChooserRequestCode) return
+
+        val callback = uploadMessage ?: return
+        uploadMessage = null
+        if (resultCode != Activity.RESULT_OK || data == null) {
+            callback.onReceiveValue(null)
+            return
+        }
+
+        val results = data.clipData?.let { clip ->
+            Array(clip.itemCount) { index -> clip.getItemAt(index).uri }
+        } ?: data.data?.let { arrayOf(it) }
+
+        callback.onReceiveValue(results)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -181,6 +226,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        uploadMessage?.onReceiveValue(null)
+        uploadMessage = null
         if (::web.isInitialized) {
             web.stopLoading()
             web.destroy()
