@@ -20,8 +20,9 @@ async function sign(value,secret){
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
  return b64url(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value)));
 }
-async function tokenFor(secret){
- const payload=b64url(new TextEncoder().encode(JSON.stringify({exp:Date.now()+30*24*60*60*1000,scope:"admin"})));
+async function tokenFor(secret,remember=false){
+ const lifetime=remember?30*24*60*60*1000:12*60*60*1000;
+ const payload=b64url(new TextEncoder().encode(JSON.stringify({exp:Date.now()+lifetime,scope:"admin"})));
  return payload+"."+await sign(payload,secret);
 }
 async function sha256(value){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");}
@@ -325,7 +326,7 @@ async function api(request,env,url,ctx){
   if(supplied.length<12||supplied.length>128)return json({error:"Neispravna lozinka."},401);
   const passwordHash=await derivePassword(supplied,auth.salt);
   if(passwordHash!==auth.password_hash)return json({error:"Neispravna lozinka."},401);
-  return json({ok:true,token:await tokenFor(auth.password_hash)});
+  return json({ok:true,token:await tokenFor(auth.password_hash,body.rememberMe===true)});
  }
  if(url.pathname==="/api/admin/account"&&request.method==="GET"){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
