@@ -42,9 +42,9 @@ function applyLanguage(){
   setText(id,lang()==="en"?english:bosnian);
  });
  setText("bouquetPromoEyebrow",txt("bouquetPromoEyebrow",lang()==="en"?"SPECIAL OFFER":"POSEBNA PONUDA"));
- setText("bouquetPromoTitle",txt("bouquetPromoTitle",lang()==="en"?"10% off every bouquet":"10% popusta na svaki buket"));
+ setText("bouquetPromoTitle",txt("bouquetPromoTitle",lang()==="en"?"5% off every bouquet":"5% popusta na svaki buket"));
  const promoText=document.getElementById("bouquetPromoText");
- if(promoText)promoText.textContent=txt("bouquetPromoText",lang()==="en"?"Enter code MAGNOLIJA10 in your cart to get 10% off bouquets.":"U korpi unesite kod MAGNOLIJA10 i ostvarite popust na bukete.");
+ if(promoText)promoText.textContent=txt("bouquetPromoText",lang()==="en"?"Enter code MAGNOLIJA5 in your cart to get 5% off bouquets.":"U korpi unesite kod MAGNOLIJA5 i ostvarite 5% popusta na bukete.");
 
  const cartButton=document.getElementById("openCart");if(cartButton){const label=cartButton.querySelector(".cart-label");if(label)label.textContent=tr("cartButton","Korpa");}
  const wishButton=document.getElementById("showWishlist");if(wishButton){const label=wishButton.querySelector(".wishlist-label");if(label)label.textContent=tr("wishlistButton","Sačuvani");}
@@ -495,12 +495,12 @@ function validateCoupon(){
  const totals=currentSubtotal();
  if(!code){appliedCoupon=null;status.textContent="Unesite promotivni kod.";updateCart();return;}
  if(totals.unknown){status.textContent="Kod se može aktivirati nakon potvrde svih cijena.";return;}
- if(code==="MAGNOLIJA10"){
-  if(totals.eligibleSubtotal<=0){appliedCoupon=null;updateCart();status.textContent="Kod MAGNOLIJA10 važi samo za bukete.";return;}
-  const discount=Math.round(totals.eligibleSubtotal*0.10*100)/100;
-  appliedCoupon={code:"MAGNOLIJA10",type:"bouquet_percent",value:10,discount};
+ if(code==="MAGNOLIJA5"){
+  if(totals.eligibleSubtotal<=0){appliedCoupon=null;updateCart();status.textContent="Kod MAGNOLIJA5 važi samo za bukete.";return;}
+  const discount=Math.round(totals.eligibleSubtotal*0.05*100)/100;
+  appliedCoupon={code:"MAGNOLIJA5",type:"bouquet_percent",value:5,discount};
   updateCart();
-  status.textContent="Kod MAGNOLIJA10 je aktiviran. Uštedjeli ste: "+money(discount);
+  status.textContent="Kod MAGNOLIJA5 je aktiviran. Uštedjeli ste: "+money(discount);
   return;
  }
  appliedCoupon=null;updateCart();status.textContent="Promotivni kod nije važeći.";
