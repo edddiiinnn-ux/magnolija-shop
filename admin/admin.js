@@ -858,6 +858,44 @@ function renderOrders(){
  });
 }
 
+
+function exportFilteredOrdersCsv(){
+ const query=($("orderSearch")?.value||"").trim().toLocaleLowerCase("bs");
+ const statusFilter=$("orderStatusFilter")?.value||"all",cityFilter=$("orderCityFilter")?.value||"all";
+ const dateFrom=$("orderDateFrom")?.value||"",dateTo=$("orderDateTo")?.value||"",sort=$("orderSort")?.value||"newest";
+ const filtered=(state.orders||[]).filter(o=>{
+  const c=o.customer||{},d=c.delivery||{},g=c.gift||{},created=String(o.createdAt||"").slice(0,10);
+  if(statusFilter!=="all"&&o.status!==statusFilter)return false;
+  if(cityFilter!=="all"&&String(c.city||"").trim()!==cityFilter)return false;
+  if(dateFrom&&created<dateFrom)return false;
+  if(dateTo&&created>dateTo)return false;
+  if(!query)return true;
+  const haystack=[o.id,o.createdAt,o.status,c.name,c.phone,c.email,c.address,c.city,d.date,d.label,g.recipientName,g.recipientPhone,g.message,o.dedication,...(o.items||[]).flatMap(i=>[i.name,i.variantName,...(i.extras||[]).map(x=>x.name)])].join(" ").toLocaleLowerCase("bs");
+  return haystack.includes(query);
+ });
+ filtered.sort((a,b)=>{if(sort==="oldest")return new Date(a.createdAt)-new Date(b.createdAt);if(sort==="delivery")return String(a.customer?.delivery?.date||"9999-99-99").localeCompare(String(b.customer?.delivery?.date||"9999-99-99"))||new Date(b.createdAt)-new Date(a.createdAt);if(sort==="amount")return Number(b.total||0)-Number(a.total||0);return new Date(b.createdAt)-new Date(a.createdAt);});
+ if(!filtered.length){showStatus("Nema narudžbi za izvoz prema odabranim filterima.",true);return;}
+ const columns=["Broj narudžbe","Datum prijema","Status","Kupac","Telefon","E-mail","Adresa","Grad","Datum dostave","Termin dostave","Stavke","Dostava KM","Popust KM","Ukupno KM","Način plaćanja","Primalac","Telefon primaoca","Poruka","Napomena"];
+ const cell=value=>{
+  let text=String(value??"");
+  if(/^[=+@\-\\t\\r]/.test(text))text="'"+text;
+  return '"'+text.replace(/"/g,'""')+'"';
+ };
+ const rows=filtered.map(o=>{
+  const c=o.customer||{},d=c.delivery||{},g=c.gift||{};
+  const items=(o.items||[]).map(i=>[i.name,i.variantName,i.qty?"x"+i.qty:"",...(i.extras||[]).map(x=>"Dodatak: "+x.name)].filter(Boolean).join(" ")).join(" | ");
+  return [o.id,o.createdAt,o.status,c.name,c.phone,c.email,c.address,c.city,d.date,d.label,items,o.shipping,c.discount,o.total===null?"Na upit":o.total,o.paymentMethod||"Pouzećem",c.recipientName||g.recipientName,c.recipientPhone||g.recipientPhone,g.message||"",o.dedication||""];
+ });
+ const csv="\uFEFF"+[columns,...rows].map(row=>row.map(cell).join(";")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="magnolija-narudzbe-"+new Date().toISOString().slice(0,10)+".csv";
+ document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ showStatus("Izvezeno "+filtered.length+" narudžbi u CSV datoteku. Izvoz poštuje trenutno odabrane filtere.");
+}
+
+$("exportOrdersCsv")?.addEventListener("click",exportFilteredOrdersCsv);
+
 $("refreshAnalytics")?.addEventListener("click",loadAnalytics);
 $("analyticsDays")?.addEventListener("change",loadAnalytics);
 $("refreshOrders").onclick=()=>loadOrders().then(()=>showStatus("Narudžbe su osvježene.")).catch(e=>showStatus(e.message,true));
