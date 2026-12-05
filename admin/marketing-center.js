@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const token = () => sessionStorage.getItem("magnolija-admin-token") || "";
+  const token = () => (window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token") || "";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let campaigns = [];
   let currentUrl = "";
