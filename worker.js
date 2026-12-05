@@ -410,16 +410,35 @@ async function api(request,env,url,ctx){
     const body=await request.json().catch(()=>({}));
     const label=clean(body.label||"Ručna sigurnosna kopija",100)||"Ručna sigurnosna kopija";
     const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+    // Capture a coherent snapshot: reject the backup if any editable resource changes while it is read.
+    const readRawRows=()=>env.DB.prepare("SELECT key,value FROM content WHERE key IN ("+backupResources.map(()=>"?").join(",")+")").bind(...backupResources).all();
+    const rawBefore=await readRawRows();
     const values=await Promise.all(backupResources.map(async resource=>({resource,value:await readResource(env,resource)})));
     const prepared=values.map(item=>({resource:item.resource,value:JSON.stringify(item.value)}));
+    const rawAfter=await readRawRows();
+    const beforeByKey=new Map((rawBefore.results||[]).map(row=>[row.key,row.value]));
+    const afterByKey=new Map((rawAfter.results||[]).map(row=>[row.key,row.value]));
+    if(backupResources.some(key=>beforeByKey.has(key)!==afterByKey.has(key)||beforeByKey.get(key)!==afterByKey.get(key)))return json({error:"Podaci su se promijenili tokom pripreme sigurnosne kopije. Kopija nije napravljena; osvježite administraciju i pokušajte ponovo."},409);
     const sizeBytes=prepared.reduce((sum,item)=>sum+new TextEncoder().encode(item.value).byteLength,0);
     if(prepared.some(item=>new TextEncoder().encode(item.value).byteLength>1500000)||sizeBytes>12000000)return json({error:"Sigurnosna kopija je prevelika. Provjerite veličinu sadržaja i pokušajte ponovo."},413);
-    const statements=[
-     env.DB.prepare("INSERT INTO admin_backups(id,created_at,label,resource_count,size_bytes) VALUES(?,?,?,?,?)").bind(id,createdAt,label,prepared.length,sizeBytes),
-     ...prepared.map(item=>env.DB.prepare("INSERT INTO admin_backup_items(backup_id,resource,value) VALUES(?,?,?)").bind(id,item.resource,item.value)),
-     env.DB.prepare("DELETE FROM admin_backups WHERE id NOT IN (SELECT id FROM admin_backups ORDER BY created_at DESC LIMIT 20)")
-    ];
-    await env.DB.batch(statements);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_restore_guard (id TEXT PRIMARY KEY, ok INTEGER NOT NULL, created_at TEXT NOT NULL)").run();
+    const guardId=crypto.randomUUID(),predicates=[],guardBindings=[guardId];
+    for(const key of backupResources){
+     if(afterByKey.has(key)){predicates.push("EXISTS(SELECT 1 FROM content WHERE key=? AND value=?)");guardBindings.push(key,afterByKey.get(key));}
+     else{predicates.push("NOT EXISTS(SELECT 1 FROM content WHERE key=?)");guardBindings.push(key);}
+    }
+    const guardStatement=env.DB.prepare("INSERT INTO admin_restore_guard(id,ok,created_at) VALUES(?,CASE WHEN "+predicates.join(" AND ")+" THEN 1 ELSE 0 END,?)").bind(...guardBindings,createdAt);
+    const guardExists="EXISTS(SELECT 1 FROM admin_restore_guard WHERE id=? AND ok=1)";
+    const batchResults=await env.DB.batch([
+     guardStatement,
+     env.DB.prepare("INSERT INTO admin_backups(id,created_at,label,resource_count,size_bytes) SELECT ?,?,?,?,? WHERE "+guardExists).bind(id,createdAt,label,prepared.length,sizeBytes,guardId),
+     ...prepared.map(item=>env.DB.prepare("INSERT INTO admin_backup_items(backup_id,resource,value) SELECT ?,?,? WHERE "+guardExists).bind(id,item.resource,item.value,guardId)),
+     env.DB.prepare("SELECT ok FROM admin_restore_guard WHERE id=?").bind(guardId)
+    ]);
+    const guardResult=batchResults[batchResults.length-1]?.results?.[0];
+    await env.DB.prepare("DELETE FROM admin_restore_guard WHERE id=?").bind(guardId).run();
+    if(Number(guardResult?.ok)!==1)return json({error:"Podaci su se promijenili tokom pravljenja kopije. Kopija nije sačuvana; osvježite i pokušajte ponovo."},409);
+    await env.DB.prepare("DELETE FROM admin_backups WHERE id NOT IN (SELECT id FROM admin_backups ORDER BY created_at DESC LIMIT 20)").run();
     await env.DB.prepare("DELETE FROM admin_backup_items WHERE backup_id NOT IN (SELECT id FROM admin_backups)").run();
     return json({ok:true,id,createdAt,label,resourceCount:prepared.length,sizeBytes});
    }
