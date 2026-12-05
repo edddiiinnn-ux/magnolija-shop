@@ -1,7 +1,6 @@
 (()=> {
   "use strict";
   const mount=()=>{
-    if(document.getElementById("magnolija-bouquet-builder"))return;
     const section=document.getElementById("magnolija-bouquet-builder");
     if(!section)return;
     section.classList.add("bouquet-builder");
