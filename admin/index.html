@@ -6,7 +6,7 @@
 <title>Administracija | Cvjećara Magnolija</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/admin.css?v=20261206-control-center-32">
+<link rel="stylesheet" href="/admin/admin.css?v=20261206-category-coupon-33">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/"><span class="mark">M</span><span><b>Cvjećara Magnolija</b><small>ADMINISTRACIJA</small></span></a><div class="top-actions"><a href="/" target="_blank">Pogledaj web shop ↗</a><button id="logout" class="ghost hidden">Odjava</button></div></header>
@@ -21,7 +21,7 @@
  <div class="admin-nav-tools"><label for="adminNavSearch">BRZI PRISTUP ADMINISTRACIJI</label><div class="admin-nav-search-wrap"><span>⌕</span><input id="adminNavSearch" type="search" placeholder="Pronađi alat: proizvodi, narudžbe, analitika…" autocomplete="off"><kbd>Ctrl K</kbd></div><small>Pretraži module ili odaberi jednu od grupa ispod.</small></div>
  <nav class="tabs" id="tabs">
   <div class="tab-group"><p class="tab-group-label">PREGLED POSLOVANJA</p><button class="tab active" data-tab="dashboard" data-search="početna pregled statistika promet">Kontrolna ploča</button><button class="tab" data-tab="business" data-search="dnevni rad dostave prioriteti zalihe">Dnevni pregled</button><button class="tab" data-tab="analytics" data-search="analitika posjete konverzije proizvodi">Analitika</button></div>
-  <div class="tab-group"><p class="tab-group-label">PRODAJA I KATALOG</p><button class="tab" data-tab="products" data-search="artikli buketi cijene zalihe kategorije">Proizvodi i kategorije</button><button class="tab" data-tab="orders" data-search="narudžbe kupci status dostava">Narudžbe</button></div>
+  <div class="tab-group"><p class="tab-group-label">PRODAJA I KATALOG</p><button class="tab" data-tab="products" data-search="artikli buketi cijene zalihe">Proizvodi</button><button class="tab" data-tab="categories" data-search="kategorije podkategorije meni katalog">Kategorije i meni</button><button class="tab" data-tab="coupons" data-search="kuponi popusti akcije promotivni kodovi">Kuponi i akcije</button><button class="tab" data-tab="orders" data-search="narudžbe kupci status dostava">Narudžbe</button></div>
   <div class="tab-group"><p class="tab-group-label">SADRŽAJ I IZGLED</p><button class="tab" data-tab="content" data-search="naslovna početna tekstovi">Naslovna i tekstovi</button><button class="tab" data-tab="pages" data-search="stranice o nama dostava uslovi">Informativne stranice</button><button class="tab" data-tab="gallery" data-search="galerija fotografije">Galerija</button><button class="tab" data-tab="studio" data-search="foto studio obrada buketa">Foto Studio</button></div>
   <div class="tab-group"><p class="tab-group-label">POSTAVKE</p><button class="tab" data-tab="settings" data-search="trgovina dostava kontakt integracije">Trgovina i dostava</button></div>
  </nav>
@@ -47,7 +47,17 @@
  <div id="catalogFeaturedList" class="catalog-featured-list"><p class="catalog-featured-empty">Učitavanje proizvoda…</p></div>
 </div>
 <div id="productList" class="product-list"></div></section>
- <section id="panel-orders" class="panel"><div class="panel-head"><div><p class="eyebrow">PRODAJA</p><h2>Primljene narudžbe</h2><p>Pregled narudžbi, kontakt podaci i praćenje statusa.</p></div><button id="refreshOrders" class="secondary">Osvježi</button></div><div class="order-toolbar"><input id="orderSearch" type="search" placeholder="Pretraži kupca, telefon, proizvod ili broj narudžbe…"><select id="orderStatusFilter"><option value="all">Svi statusi</option><option>Novo</option><option>Potvrđeno</option><option>U pripremi</option><option>Poslano</option><option>Završeno</option><option>Otkazano</option></select><select id="orderCityFilter"><option value="all">Svi gradovi</option></select><label>Od <input id="orderDateFrom" type="date"></label><label>Do <input id="orderDateTo" type="date"></label><select id="orderSort"><option value="newest">Najnovije prvo</option><option value="oldest">Najstarije prvo</option><option value="delivery">Datum dostave</option><option value="amount">Najveći iznos</option></select></div><div id="orderSummary" class="order-summary"></div><div id="orderList" class="order-list"></div></section>
+ <section id="panel-categories" class="panel">
+ <div class="panel-head"><div><p class="eyebrow">KATALOG I NAVIGACIJA</p><h2>Kategorije i podkategorije</h2><p>Uredi strukturu ponude, nazive, redoslijed i vidljivost kategorija. Postojeći proizvodi ostaju sačuvani.</p></div><button type="button" class="primary" id="newCategory">+ Nova kategorija</button></div>
+ <div class="manager-note">Prije uklanjanja kategorije provjerava se da li je koriste proizvodi ili podkategorije. Sigurnije je prvo je sakriti.</div>
+ <div id="categoryEditor" class="manager-editor" hidden></div><div id="categoryList" class="manager-list"></div>
+</section>
+<section id="panel-coupons" class="panel">
+ <div class="panel-head"><div><p class="eyebrow">PRODAJNE AKCIJE</p><h2>Kuponi i promotivni kodovi</h2><p>Kreiraj popuste, odredi trajanje, minimalnu narudžbu i broj korištenja.</p></div><button type="button" class="primary" id="newCoupon">+ Novi kupon</button></div>
+ <div class="manager-note">Popusti se validiraju i na serveru. Broj korištenja prikazuje evidenciju iz narudžbi; postojeći kuponi se ne mijenjaju dok ih ne sačuvaš.</div>
+ <div id="couponEditor" class="manager-editor" hidden></div><div id="couponList" class="manager-list"></div>
+</section>
+<section id="panel-orders" class="panel"><div class="panel-head"><div><p class="eyebrow">PRODAJA</p><h2>Primljene narudžbe</h2><p>Pregled narudžbi, kontakt podaci i praćenje statusa.</p></div><button id="refreshOrders" class="secondary">Osvježi</button></div><div class="order-toolbar"><input id="orderSearch" type="search" placeholder="Pretraži kupca, telefon, proizvod ili broj narudžbe…"><select id="orderStatusFilter"><option value="all">Svi statusi</option><option>Novo</option><option>Potvrđeno</option><option>U pripremi</option><option>Poslano</option><option>Završeno</option><option>Otkazano</option></select><select id="orderCityFilter"><option value="all">Svi gradovi</option></select><label>Od <input id="orderDateFrom" type="date"></label><label>Do <input id="orderDateTo" type="date"></label><select id="orderSort"><option value="newest">Najnovije prvo</option><option value="oldest">Najstarije prvo</option><option value="delivery">Datum dostave</option><option value="amount">Najveći iznos</option></select></div><div id="orderSummary" class="order-summary"></div><div id="orderList" class="order-list"></div></section>
  <section id="panel-settings" class="panel"><div class="panel-head"><div><p class="eyebrow">POSTAVKE</p><h2>Trgovina i dostava</h2><p>Kontakt, radno vrijeme, dostava, logo i društvene mreže.</p></div><button class="primary save-json" data-resource="settings">Sačuvaj izmjene</button></div><div id="settingsForm" class="field-grid"></div></section>
  <section id="panel-content" class="panel"><div class="panel-head"><div><p class="eyebrow">POČETNA STRANICA</p><h2>Naslovna i tekstovi</h2><p>Promijenite naslove, opise, glavnu fotografiju i SEO podatke.</p></div><button class="primary save-json" data-resource="content">Sačuvaj izmjene</button></div><div id="contentForm" class="field-grid"></div></section>
  <section id="panel-pages" class="panel"><div class="panel-head"><div><p class="eyebrow">INFORMACIJE</p><h2>O nama, dostava i uslovi</h2><p>Uredite tekstove na informativnim stranicama.</p></div><button class="primary save-json" data-resource="pages">Sačuvaj izmjene</button></div><div id="pagesForm" class="field-grid"></div></section>
@@ -93,5 +103,5 @@
  <div class="footer-note">Izmjene se čuvaju na sigurnoj serverskoj pohrani. Narudžbe i podaci kupaca nisu javno dostupni.</div>
 </section>
 </main>
-<script type="module" src="/admin/admin.js?v=20261206-control-center-32"></script>
+<script type="module" src="/admin/admin.js?v=20261206-category-coupon-33"></script>
 </body></html>
