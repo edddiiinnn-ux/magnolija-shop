@@ -254,13 +254,24 @@ async function api(request,env,url,ctx){
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"Unesite ispravnu e-mail adresu ili ostavite polje prazno."},400);
   const customer={name,phone,address,city,shippingZone:["tuzla","kalesija"].includes(normalizedCity)?"Tuzla i Kalesija":"Ostali gradovi",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1)))};
   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
-  const insertResult=await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?")
-   .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8),deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity).run();
-  if(Number(insertResult.meta?.changes||0)!==1)return json({error:"Termin je upravo popunjen. Odaberite drugi termin dostave."},409);
+  let orderResult;
   if(appliedCoupon){
-   const next=(Array.isArray(coupons)?coupons:[]).map(item=>String(item.code||"").toUpperCase()===couponCode?{...item,usedCount:Number(item.usedCount||0)+1}:item);
-   await writeResource(env,"coupons",next);
+   const couponStorageRow=await env.DB.prepare("SELECT value FROM content WHERE key='coupons'").first();
+   if(!couponStorageRow?.value)return json({error:"Promotivni kod je upravo promijenjen. Provjerite kod i pokušajte ponovo."},409);
+   const nextCoupons=(Array.isArray(coupons)?coupons:[]).map(item=>String(item.code||"").toUpperCase()===couponCode?{...item,usedCount:Number(item.usedCount||0)+1}:item);
+   const nextCouponsJson=JSON.stringify(nextCoupons);
+   const couponUpdate=env.DB.prepare("UPDATE content SET value=?,updated_at=? WHERE key='coupons' AND value=? AND (?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?)")
+    .bind(nextCouponsJson,createdAt,couponStorageRow.value,deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity);
+   const guardedOrderInsert=env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM content WHERE key='coupons' AND value=?) AND (?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?)")
+    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8),nextCouponsJson,deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity);
+   const batchResults=await env.DB.batch([couponUpdate,guardedOrderInsert]);
+   if(Number(batchResults[0]?.meta?.changes||0)!==1||Number(batchResults[1]?.meta?.changes||0)!==1)return json({error:"Promotivni kod ili termin dostave je upravo promijenjen. Provjerite podatke i pokušajte ponovo."},409);
+   orderResult=batchResults[1];
+  }else{
+   orderResult=await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?")
+    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8),deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity).run();
   }
+  if(Number(orderResult.meta?.changes||0)!==1)return json({error:"Termin je upravo popunjen. Odaberite drugi termin dostave."},409);
   const orderLines=items.map(item=>htmlSafe(item.name)+" × "+item.qty).join("<br>");
   const adminRecipient=clean(settings.notificationEmail||env.ADMIN_EMAIL,160);
   const orderText="Nova narudžba "+id+"\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nGrad: "+city+"\nTrošak dostave: "+shipping+" KM\nDostava: "+(delivery?.date||"Po dogovoru")+" "+(delivery?.label||"")+"\nUkupno: "+(total===null?"potvrđuje se":total+" KM");
