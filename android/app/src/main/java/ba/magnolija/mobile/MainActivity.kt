@@ -192,6 +192,7 @@ class MainActivity : Activity() {
                     pageLoadFailed = false
                     if (hasNetworkConnection()) connectionBanner.visibility = View.GONE
                     hideSplash()
+                    if (BuildConfig.IS_ADMIN) injectAdminMobileStyles()
                 }
 
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -326,6 +327,18 @@ class MainActivity : Activity() {
             putExtra(Intent.EXTRA_TEXT, url)
         }
         startActivity(Intent.createChooser(share, "Podijeli Magnoliju"))
+    }
+
+
+    private fun injectAdminMobileStyles() {
+        try {
+            val css = assets.open("admin-mobile.css").bufferedReader().use { it.readText() }
+            val encoded = android.util.Base64.encodeToString(css.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
+            val script = "(function(){try{var css=atob('${encoded}');var s=document.getElementById('magnolia-admin-mobile-css');if(!s){s=document.createElement('style');s.id='magnolia-admin-mobile-css';document.head.appendChild(s);}s.textContent=css;document.documentElement.classList.add('magnolia-admin-mobile');}catch(e){console.warn('Magnolija mobile styles',e);}})();"
+            web.evaluateJavascript(script, null)
+        } catch (error: Exception) {
+            android.util.Log.e("MagnolijaAdmin", "Ne mogu učitati mobilne stilove", error)
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
