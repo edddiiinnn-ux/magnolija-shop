@@ -384,6 +384,65 @@ async function api(request,env,url,ctx){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  if(url.pathname==="/api/admin/backups"){
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_backups (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, label TEXT NOT NULL, resource_count INTEGER NOT NULL, size_bytes INTEGER NOT NULL)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_backup_items (backup_id TEXT NOT NULL, resource TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(backup_id,resource), FOREIGN KEY(backup_id) REFERENCES admin_backups(id) ON DELETE CASCADE)").run();
+   const backupResources=[...EDITABLE].filter(key=>key!=="marketingLeads");
+   if(request.method==="GET"){
+    const {results=[]}=await env.DB.prepare("SELECT id,created_at,label,resource_count,size_bytes FROM admin_backups ORDER BY created_at DESC LIMIT 20").all();
+    return json(results);
+   }
+   if(request.method==="POST"){
+    const body=await request.json().catch(()=>({}));
+    const label=clean(body.label||"Ručna sigurnosna kopija",100)||"Ručna sigurnosna kopija";
+    const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+    const values=await Promise.all(backupResources.map(async resource=>({resource,value:await readResource(env,resource)})));
+    const prepared=values.map(item=>({resource:item.resource,value:JSON.stringify(item.value)}));
+    const sizeBytes=prepared.reduce((sum,item)=>sum+new TextEncoder().encode(item.value).byteLength,0);
+    if(prepared.some(item=>new TextEncoder().encode(item.value).byteLength>1500000)||sizeBytes>12000000)return json({error:"Sigurnosna kopija je prevelika. Provjerite veličinu sadržaja i pokušajte ponovo."},413);
+    const statements=[
+     env.DB.prepare("INSERT INTO admin_backups(id,created_at,label,resource_count,size_bytes) VALUES(?,?,?,?,?)").bind(id,createdAt,label,prepared.length,sizeBytes),
+     ...prepared.map(item=>env.DB.prepare("INSERT INTO admin_backup_items(backup_id,resource,value) VALUES(?,?,?)").bind(id,item.resource,item.value)),
+     env.DB.prepare("DELETE FROM admin_backups WHERE id NOT IN (SELECT id FROM admin_backups ORDER BY created_at DESC LIMIT 20)")
+    ];
+    await env.DB.batch(statements);
+    return json({ok:true,id,createdAt,label,resourceCount:prepared.length,sizeBytes});
+   }
+   return json({error:"Metoda nije podržana."},405);
+  }
+  if(url.pathname==="/api/admin/backups/restore"&&request.method==="POST"){
+   const body=await request.json().catch(()=>({})),backupId=clean(body.backupId,80);
+   if(!/^[a-f0-9-]{36}$/i.test(backupId))return json({error:"Neispravna oznaka sigurnosne kopije."},400);
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_backups (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, label TEXT NOT NULL, resource_count INTEGER NOT NULL, size_bytes INTEGER NOT NULL)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_backup_items (backup_id TEXT NOT NULL, resource TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(backup_id,resource), FOREIGN KEY(backup_id) REFERENCES admin_backups(id) ON DELETE CASCADE)").run();
+   const backup=await env.DB.prepare("SELECT id,label,resource_count FROM admin_backups WHERE id=?").bind(backupId).first();
+   if(!backup)return json({error:"Sigurnosna kopija nije pronađena."},404);
+   const {results=[]}=await env.DB.prepare("SELECT resource,value FROM admin_backup_items WHERE backup_id=?").bind(backupId).all();
+   const allowed=[...EDITABLE].filter(key=>key!=="marketingLeads");
+   if(results.length!==allowed.length||allowed.some(key=>!results.some(row=>row.resource===key)))return json({error:"Kopija je nepotpuna. Trenutni podaci nisu promijenjeni."},409);
+   let restored=[];
+   try{
+    restored=results.map(row=>({resource:row.resource,value:JSON.parse(row.value)}));
+    for(const item of restored){
+     if(!allowed.includes(item.resource)||!item.value||typeof item.value!=="object")throw new Error("Neispravan sadržaj kopije.");
+     const arrayResources=new Set(["products","gallery","categories","coupons","collections","reviews","utmCampaigns"]);
+     if(arrayResources.has(item.resource)&&!Array.isArray(item.value))throw new Error("Neispravan format resursa.");
+     if(!arrayResources.has(item.resource)&&(Array.isArray(item.value)||typeof item.value!=="object"))throw new Error("Neispravan format resursa.");
+    }
+   }catch{return json({error:"Sigurnosna kopija sadrži neispravan sadržaj. Trenutni podaci nisu promijenjeni."},409);}
+   const current=await Promise.all(allowed.map(async resource=>({resource,value:JSON.stringify(await readResource(env,resource))})));
+   const currentSize=current.reduce((sum,item)=>sum+new TextEncoder().encode(item.value).byteLength,0);
+   if(current.some(item=>new TextEncoder().encode(item.value).byteLength>1500000)||currentSize>12000000)return json({error:"Nije moguće napraviti zaštitnu kopiju trenutnog stanja. Vraćanje je zaustavljeno."},413);
+   const safetyId=crypto.randomUUID(),now=new Date().toISOString();
+   const safetyStatements=[
+    env.DB.prepare("INSERT INTO admin_backups(id,created_at,label,resource_count,size_bytes) VALUES(?,?,?,?,?)").bind(safetyId,now,"Automatska kopija prije vraćanja",current.length,currentSize),
+    ...current.map(item=>env.DB.prepare("INSERT INTO admin_backup_items(backup_id,resource,value) VALUES(?,?,?)").bind(safetyId,item.resource,item.value))
+   ];
+   await env.DB.batch(safetyStatements);
+   await env.DB.batch(restored.map(item=>env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(item.resource,JSON.stringify(item.value),now)));
+   await env.DB.prepare("DELETE FROM admin_backups WHERE id NOT IN (SELECT id FROM admin_backups ORDER BY created_at DESC LIMIT 20)").run();
+   return json({ok:true,restoredCount:restored.length,safetyBackupId:safetyId,message:"Podaci su vraćeni. Automatska kopija prethodnog stanja je sačuvana."});
+  }
   if(url.pathname==="/api/admin/analytics"&&request.method==="GET"){
    const requested=Number(url.searchParams.get("days")||30);
    const days=[7,30,90].includes(requested)?requested:30;
