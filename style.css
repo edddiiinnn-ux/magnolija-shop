@@ -2778,3 +2778,22 @@ header.header nav a{color:#39443a!important}
 @media(max-width:760px){
  .hero::before{left:-76px;bottom:-32px;width:455px;height:455px;opacity:.52}
 }
+
+
+/* MAGNOLIA WATERMARK SIZE BALANCE V8 — keep current visibility, restore original scale */
+.hero::before{
+ left:-72px;
+ bottom:-105px;
+ width:min(43vw,510px);
+ height:min(43vw,510px);
+ opacity:.62;
+}
+@media(max-width:760px){
+ .hero::before{
+  left:-118px;
+  bottom:-75px;
+  width:390px;
+  height:390px;
+  opacity:.52;
+ }
+}
