@@ -50,7 +50,7 @@ assert.doesNotMatch(commerceAdmin,/api\("products"\),api\("orders"\),api\("comme
 assert.match(analyticsAdmin,/Promise\.all\(\[[\s\S]{0,250}fetch\("\/api\/admin\/analytics\?[\s\S]{0,250}fetch\("\/api\/storefront\?resource=products"/,"Analytics and product labels must load concurrently.");
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
-assert.match(storefrontHtml,/style\.css\?v=20261205-product-detail-cart-motion-18/,"Storefront must use the latest magnolia watermark stylesheet version.");
+assert.match(storefrontHtml,/style\.css\?v=20261205-catalog-alignment-25/,"Storefront must use the current catalog-alignment stylesheet version.");
 assert.match(storefrontCss,/MAGNOLIJA VISUAL REFINEMENT/,"Boutique visual refinement must be present in the storefront stylesheet.");
 assert.match(storefrontCss,/header\.header\{[\s\S]*?position:sticky/,"Storefront header must retain refined sticky navigation.");
 assert.ok(storefrontCss.includes("aspect-ratio:4/5"),"Mobile product cards must keep consistent image proportions.");
