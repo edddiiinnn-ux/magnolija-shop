@@ -401,7 +401,18 @@ function openProductCustomizer(id){
  modal.querySelector("#confirmCustomize").onclick=()=>addToCart(id,{variantId:modal.querySelector("#customVariant")?.value||null,extras:[...modal.querySelectorAll(".customizer-extra input:checked")].map(x=>x.value),qty:modal.querySelector("#customQty").value});
 }
 function closeProductCustomizer(){document.getElementById("productCustomizer")?.remove();}
-function saveCart(){localStorage.setItem("magnolija-cart",JSON.stringify(cart));if(appliedCoupon){appliedCoupon=null;const note=document.getElementById("couponStatus");if(note)note.textContent="Korpa je promijenjena. Ponovo provjerite promotivni kod."; }updateCart();}
+function saveCart(){
+ // Storage can be unavailable in private browsing or under device quota limits.
+ // A storage failure must never interrupt checkout after the server accepted an order.
+ try{localStorage.setItem("magnolija-cart",JSON.stringify(cart));}
+ catch(error){console.warn("Magnolija: korpu nije moguće sačuvati na ovom uređaju.",error);}
+ if(appliedCoupon){
+  appliedCoupon=null;
+  const note=document.getElementById("couponStatus");
+  if(note)note.textContent="Korpa je promijenjena. Ponovo provjerite promotivni kod.";
+ }
+ updateCart();
+}
 function updateCart(){
  const count=cart.reduce((n,x)=>n+x.qty,0),countNode=document.getElementById("cartCount");if(countNode)countNode.textContent=count;
  const valid=cart.filter(x=>products.some(p=>String(p.id)===String(x.id)));let subtotal=0,eligibleSubtotal=0,unknown=false;
