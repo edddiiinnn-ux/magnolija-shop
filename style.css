@@ -2885,3 +2885,25 @@ header.header nav a{color:#39443a!important}
   opacity:.52;
  }
 }
+
+/* HERO EYEBROW LEGIBILITY — keep “CVJEĆE ZA SVAKU PRIČU” readable over the magnolia watermark */
+.hero-copy{position:relative;z-index:3}
+.hero #heroEyebrow{
+ position:relative;z-index:4;
+ display:inline-flex;align-items:center;gap:10px;
+ max-width:100%;
+ padding:10px 15px;
+ color:#51463d!important;
+ background:rgba(251,248,244,.96);
+ border:1px solid rgba(190,174,158,.58);
+ border-radius:3px;
+ box-shadow:0 5px 18px rgba(52,43,34,.09);
+ text-shadow:none!important;
+ -webkit-backdrop-filter:blur(8px);
+ backdrop-filter:blur(8px);
+ line-height:1.35;
+}
+.hero #heroEyebrow::before{flex:0 0 25px;background:#9a766e}
+@media(max-width:600px){
+ .hero #heroEyebrow{padding:9px 12px;font-size:10px;letter-spacing:.16em}
+}
