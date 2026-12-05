@@ -82,6 +82,12 @@
       const full=matches.length>=capacity;
       return '<article class="calendar-slot"><div class="calendar-slot-head"><div><h3>'+esc(slot.label)+'</h3><span>'+matches.length+' / '+capacity+' narudžbi</span></div><strong class="'+(full?"slot-full":"slot-open")+'">'+(full?"POPUNJENO":"RASPOLOŽIVO")+'</strong></div><div class="slot-capacity"><i style="width:'+Math.min(100,matches.length/capacity*100)+'%"></i></div>'+(matches.length?matches.map(o=>'<div class="calendar-order"><div><strong>#'+esc(o.id.slice(0,8).toUpperCase())+' · '+esc(o.customer?.name||"Kupac")+'</strong><small>'+esc(o.customer?.phone||"")+" · "+esc(o.customer?.address||"")+'</small><small>'+esc((o.items||[]).map(i=>i.name+" × "+i.qty).join(", "))+'</small><small>Status: '+esc(o.status)+(o.customer?.gift?.anonymous?" · Anonimni pošiljalac":"")+'</small></div><div>'+((orderWhatsapp(o))?'<a class="small-btn" href="'+esc(orderWhatsapp(o))+'" target="_blank" rel="noopener">WhatsApp kupcu</a>':"")+'</div></div>').join(""):'<p class="calendar-empty">Nema narudžbi za ovaj termin.</p>')+'</article>';
     }).join("");
+    const knownSlotIds=new Set(slots.map(slot=>slot.id));
+    const unassigned=scheduled.filter(order=>!knownSlotIds.has(order.customer?.delivery?.slotId));
+    if(unassigned.length){
+      const rows=unassigned.map(order=>'<div class="calendar-order"><div><strong>#'+esc(String(order.id||"").slice(0,8).toUpperCase())+' · '+esc(order.customer?.name||"Kupac")+'</strong><small>'+esc(order.customer?.phone||"")+' · '+esc(order.customer?.address||"")+'</small><small>Status: '+esc(order.status)+' · Termin: '+esc(order.customer?.delivery?.slotId||"nije odabran")+'</small></div></div>').join("");
+      target.insertAdjacentHTML("beforeend",'<article class="calendar-slot"><div class="calendar-slot-head"><div><h3>Neraspoređene dostave</h3><span>'+unassigned.length+' narudžbi bez prepoznatog termina</span></div><strong class="slot-full">PROVJERITI</strong></div>'+rows+'</article>');
+    }
   }
   async function loadCustomers(){await loadCommon();renderCustomers();}
   function customerRows(){
