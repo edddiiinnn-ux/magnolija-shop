@@ -137,7 +137,7 @@ function draw(){
    say("Uređuješ fotografiju artikla „"+editingProduct.name+"”. Original je netaknut dok ne potvrdiš novu sliku.");
   }catch(error){say("Nisam uspio učitati postojeću fotografiju: "+(error.message||error),true);}
  }
- window.addEventListener("magnolia:studio-load-product",event=>loadExistingProduct(event.detail));
+ window.addEventListener("magnolia:studio-load-product",event=>{sessionStorage.removeItem("magnolija-studio-edit-product");loadExistingProduct(event.detail);});
  const pendingProduct=sessionStorage.getItem("magnolija-studio-edit-product");
  if(pendingProduct){
   try{const detail=JSON.parse(pendingProduct);sessionStorage.removeItem("magnolija-studio-edit-product");loadExistingProduct(detail);}
