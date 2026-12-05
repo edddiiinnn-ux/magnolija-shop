@@ -445,16 +445,35 @@ async function api(request,env,url,ctx){
      if(!arrayResources.has(item.resource)&&(Array.isArray(item.value)||typeof item.value!=="object"))throw new Error("Neispravan format resursa.");
     }
    }catch{return json({error:"Sigurnosna kopija sadrži neispravan sadržaj. Trenutni podaci nisu promijenjeni."},409);}
+   // Read raw versions on both sides of the safety snapshot so it cannot miss an edit made during capture.
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_restore_guard (id TEXT PRIMARY KEY, ok INTEGER NOT NULL, created_at TEXT NOT NULL)").run();
+   const readRawRows=()=>env.DB.prepare("SELECT key,value FROM content WHERE key IN ("+allowed.map(()=>"?").join(",")+")").bind(...allowed).all();
+   const rawBefore=await readRawRows();
    const current=await Promise.all(allowed.map(async resource=>({resource,value:JSON.stringify(await readResource(env,resource))})));
+   const rawRows=await readRawRows();
+   const rawByKey=new Map((rawRows.results||[]).map(row=>[row.key,row.value]));
+   const beforeByKey=new Map((rawBefore.results||[]).map(row=>[row.key,row.value]));
+   if(allowed.some(key=>beforeByKey.has(key)!==rawByKey.has(key)||beforeByKey.get(key)!==rawByKey.get(key)))return json({error:"Podaci su se promijenili tokom pripreme sigurnosne kopije. Vraćanje je zaustavljeno; osvježite i pokušajte ponovo."},409);
    const currentSize=current.reduce((sum,item)=>sum+new TextEncoder().encode(item.value).byteLength,0);
    if(current.some(item=>new TextEncoder().encode(item.value).byteLength>1500000)||currentSize>12000000)return json({error:"Nije moguće napraviti zaštitnu kopiju trenutnog stanja. Vraćanje je zaustavljeno."},413);
-   const safetyId=crypto.randomUUID(),now=new Date().toISOString();
-   const safetyStatements=[
-    env.DB.prepare("INSERT INTO admin_backups(id,created_at,label,resource_count,size_bytes) VALUES(?,?,?,?,?)").bind(safetyId,now,"Automatska kopija prije vraćanja",current.length,currentSize),
-    ...current.map(item=>env.DB.prepare("INSERT INTO admin_backup_items(backup_id,resource,value) VALUES(?,?,?)").bind(safetyId,item.resource,item.value))
+   // The batch below checks these exact raw versions again before writing anything.
+   const guardId=crypto.randomUUID(),safetyId=crypto.randomUUID(),now=new Date().toISOString();
+   const predicates=[],guardBindings=[guardId];
+   for(const key of allowed){
+    if(rawByKey.has(key)){predicates.push("EXISTS(SELECT 1 FROM content WHERE key=? AND value=?)");guardBindings.push(key,rawByKey.get(key));}
+    else{predicates.push("NOT EXISTS(SELECT 1 FROM content WHERE key=?)");guardBindings.push(key);}
+   }
+   const guardStatement=env.DB.prepare("INSERT INTO admin_restore_guard(id,ok,created_at) VALUES(?,CASE WHEN "+predicates.join(" AND ")+" THEN 1 ELSE 0 END,?)").bind(...guardBindings,now);
+   const guardExists="EXISTS(SELECT 1 FROM admin_restore_guard WHERE id=? AND ok=1)";
+   const guardedBackup=[
+    env.DB.prepare("INSERT INTO admin_backups(id,created_at,label,resource_count,size_bytes) SELECT ?,?,?,?,? WHERE "+guardExists).bind(safetyId,now,"Automatska kopija prije vraćanja",current.length,currentSize,guardId),
+    ...current.map(item=>env.DB.prepare("INSERT INTO admin_backup_items(backup_id,resource,value) SELECT ?,?,? WHERE "+guardExists).bind(safetyId,item.resource,item.value,guardId))
    ];
-   await env.DB.batch(safetyStatements);
-   await env.DB.batch(restored.map(item=>env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(item.resource,JSON.stringify(item.value),now)));
+   const guardedRestore=restored.map(item=>env.DB.prepare("INSERT INTO content(key,value,updated_at) SELECT ?,?,? WHERE "+guardExists+" ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(item.resource,JSON.stringify(item.value),now,guardId));
+   const batchResults=await env.DB.batch([guardStatement,...guardedBackup,...guardedRestore,env.DB.prepare("SELECT ok FROM admin_restore_guard WHERE id=?").bind(guardId)]);
+   const guardResult=batchResults[batchResults.length-1]?.results?.[0];
+   await env.DB.prepare("DELETE FROM admin_restore_guard WHERE id=?").bind(guardId).run();
+   if(Number(guardResult?.ok)!==1)return json({error:"Podaci su u međuvremenu promijenjeni. Vraćanje je zaustavljeno i nijedna izmjena nije prepisana. Osvježite administraciju i pokušajte ponovo."},409);
    await env.DB.prepare("DELETE FROM admin_backups WHERE id NOT IN (SELECT id FROM admin_backups ORDER BY created_at DESC LIMIT 20)").run();
    await env.DB.prepare("DELETE FROM admin_backup_items WHERE backup_id NOT IN (SELECT id FROM admin_backups)").run();
    return json({ok:true,restoredCount:restored.length,safetyBackupId:safetyId,message:"Podaci su vraćeni. Automatska kopija prethodnog stanja je sačuvana."});
