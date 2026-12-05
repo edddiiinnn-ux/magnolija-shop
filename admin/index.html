@@ -22,7 +22,7 @@
  <nav class="tabs" id="tabs">
   <div class="tab-group"><p class="tab-group-label">PREGLED POSLOVANJA</p><button class="tab active" data-tab="dashboard" data-search="početna pregled statistika promet">Kontrolna ploča</button><button class="tab" data-tab="business" data-search="dnevni rad dostave prioriteti zalihe">Dnevni pregled</button><button class="tab" data-tab="analytics" data-search="analitika posjete konverzije proizvodi">Analitika</button></div>
   <div class="tab-group"><p class="tab-group-label">PRODAJA I KATALOG</p><button class="tab" data-tab="products" data-search="artikli buketi cijene zalihe">Proizvodi</button><button class="tab" data-tab="categories" data-search="kategorije podkategorije meni katalog">Kategorije i meni</button><button class="tab" data-tab="coupons" data-search="kuponi popusti akcije promotivni kodovi">Kuponi i akcije</button><button class="tab" data-tab="orders" data-search="narudžbe kupci status dostava">Narudžbe</button><button class="tab" data-tab="finance" data-search="finansije finansije troškovi rashodi profit marža prihodi">Finansije</button></div>
-  <div class="tab-group"><p class="tab-group-label">SADRŽAJ I IZGLED</p><button class="tab" data-tab="content" data-search="naslovna početna tekstovi">Naslovna i tekstovi</button><button class="tab" data-tab="pages" data-search="stranice o nama dostava uslovi">Informativne stranice</button><button class="tab" data-tab="gallery" data-search="galerija fotografije">Galerija</button><button class="tab" data-tab="site-editor" data-search="vizuelni editor pregled web stranice uređivanje">Uređivanje web-stranice</button><button class="tab" data-tab="seo" data-search="seo google naslov opis indeksiranje pretraga">SEO centar</button><button class="tab" data-tab="studio" data-search="foto studio obrada buketa">Foto Studio</button></div>
+  <div class="tab-group"><p class="tab-group-label">SADRŽAJ I IZGLED</p><button class="tab" data-tab="content" data-search="naslovna početna tekstovi">Naslovna i tekstovi</button><button class="tab" data-tab="pages" data-search="stranice o nama dostava uslovi">Informativne stranice</button><button class="tab" data-tab="gallery" data-search="galerija fotografije">Galerija</button><button class="tab" data-tab="site-editor" data-search="vizuelni editor pregled web stranice uređivanje">Uređivanje web-stranice</button><button class="tab" data-tab="seo" data-search="seo google naslov opis indeksiranje pretraga">SEO centar</button><button class="tab" data-tab="backups" data-search="sigurnosna kopija backup vraćanje historija verzija">Sigurnosne kopije</button><button class="tab" data-tab="studio" data-search="foto studio obrada buketa">Foto Studio</button></div>
   <div class="tab-group"><p class="tab-group-label">POSTAVKE</p><button class="tab" data-tab="settings" data-search="trgovina dostava kontakt integracije">Trgovina i dostava</button></div>
  </nav>
  <div id="status" class="status" role="status"></div>
@@ -79,6 +79,13 @@
  <div class="panel-head"><div><p class="eyebrow">GOOGLE I ORGANSKA PRETRAGA</p><h2>SEO centar</h2><p>Uredi naslov i opis svake važne stranice i pregledaj kako mogu izgledati u rezultatima pretrage.</p></div><button type="button" class="primary" id="seoSave">Sačuvaj SEO izmjene</button></div>
  <p id="seoStatus" class="manager-note" role="status">SEO podaci se učitavaju…</p><div id="seoEditor" class="seo-editor-grid"></div>
 </section>
+<section id="panel-backups" class="panel">
+ <div class="panel-head"><div><p class="eyebrow">ZAŠTITA PODATAKA</p><h2>Sigurnosne kopije</h2><p>Sačuvaj stanje web-shopa i vrati prethodnu verziju kada je potrebno.</p></div><button type="button" class="primary" id="createBackup">+ Napravi sigurnosnu kopiju</button></div>
+ <div class="backup-notice"><strong>Šta se čuva?</strong><p>Proizvodi, kategorije, sadržaj, stranice, SEO, postavke, kuponi, kolekcije, recenzije, finansijske evidencije i kampanje.</p><p>Narudžbe i podaci kupaca ne mijenjaju se vraćanjem kopije. Fotografije ostaju u postojećoj pohrani.</p></div>
+ <div class="backup-toolbar"><span id="backupStatus" role="status">Učitavanje sigurnosnih kopija…</span><button type="button" class="secondary" id="refreshBackups">Osvježi listu</button></div>
+ <div id="backupList" class="backup-list"></div>
+ <p class="manager-note">Čuva se najviše 20 posljednjih kopija. Prije vraćanja automatski se pravi nova kopija trenutnog stanja, kako bi se promjena mogla poništiti.</p>
+</section>
 <section id="panel-gallery" class="panel"><div class="panel-head"><div><p class="eyebrow">FOTOGRAFIJE</p><h2>Galerija Magnolije</h2><p>Dodajte i uklanjajte fotografije koje želite prikazati.</p></div><button id="newGallery" class="primary">+ Dodaj fotografiju</button></div><div id="galleryList" class="gallery-list"></div></section>
  <section id="panel-studio" class="panel">
  <div class="photo-studio-hero"><div class="photo-studio-brand"><div class="photo-studio-mark">✿</div><div><p class="eyebrow">MAGNOLIJA PHOTO STUDIO</p><h2>Uredi fotografiju <em>buketa.</em></h2><p>Učitaj fotografiju, automatski izdvoji stvarni buket i postavi ga na stalnu Magnolija pozadinu. Originalni cvjetovi se ne generišu niti mijenjaju.</p></div></div><div class="photo-studio-flower">✿</div></div>
@@ -121,6 +128,6 @@
  <div class="footer-note">Izmjene se čuvaju na sigurnoj serverskoj pohrani. Narudžbe i podaci kupaca nisu javno dostupni.</div>
 </section>
 </main>
-<script type="module" src="/admin/admin.js?v=20261206-site-editor-35"></script>
+<script type="module" src="/admin/admin.js?v=20261206-backups-36"></script>
 <script type="module" src="/admin/seo.js?v=20261206-seo-center-35"></script>
 </body></html>
