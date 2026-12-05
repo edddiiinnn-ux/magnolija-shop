@@ -63,8 +63,7 @@ function drawBackground(){
  }
  if(sceneImage&&sceneImage.complete&&sceneImage.naturalWidth){
   const sw=sceneImage.naturalWidth,sh=sceneImage.naturalHeight;
-  const scale=Math.max(1200/sw,1500/sh),cw=1200/scale,ch=1500/scale,sx=(sw-cw)/2,sy=(sh-ch)/2;
-  ctx.drawImage(sceneImage,sx,sy,cw,ch,0,0,1200,1500);
+  ctx.drawImage(sceneImage,0,0,1200,1500);
  }else{ctx.fillStyle="#eee7de";ctx.fillRect(0,0,1200,1500);ctx.fillStyle="#5c5148";ctx.font="28px sans-serif";ctx.textAlign="center";ctx.fillText("Učitavam Magnolija posteljinu…",600,750);}
 }
 function drawBrand(){
@@ -158,7 +157,7 @@ function draw(){
  cameraInput?.addEventListener("change",e=>acceptFile(e.target.files?.[0]));
  restoreBtn?.addEventListener("click",()=>{subject=null;subjectBase=null;subjectEditCanvas=null;subjectRect=null;draw();say("Vraćen je original. Možeš ponovo izdvojiti buket.");});
  async function getRemovalModule(){
-  if(!modelPromise)modelPromise=import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm");
+  if(!modelPromise)modelPromise=import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.8/+esm");
   return modelPromise;
  }
  async function getBirefnet(){
@@ -250,93 +249,94 @@ function draw(){
  }
  async function applyBirefnetCutout(){
   const progress=$("studioProgress"),bar=$("studioProgressBar");
-  busy=true;removeBtn.disabled=true;if(fallbackBtn)fallbackBtn.disabled=true;if(restoreBtn)restoreBtn.disabled=true;
-  if(progress)progress.hidden=false;if(bar)bar.style.width="8%";
-  setModel("Pripremam BiRefNet Lite 512. Prvo preuzimanje je približno 100–200 MB…");
-  say("Pokrećem precizno izdvajanje buketa. Fotografija se obrađuje u tvom pregledniku.");
-  let imageUrl=null;
+  busy=true;
+  if(removeBtn)removeBtn.disabled=true;
+  if(fallbackBtn)fallbackBtn.disabled=true;
+  if(restoreBtn)restoreBtn.disabled=true;
+  if(progress)progress.hidden=false;
+  if(bar)bar.style.width="3%";
+  setModel("Učitavam AI alat za izdvajanje buketa. Prvo pokretanje preuzima model od približno 40 MB…");
+  say("AI izdvaja buket iz cijele fotografije. Ne zatvaraj ovaj ekran dok se obrada ne završi.");
+  let objectUrl=null;
   try{
-   const {model,processor,RawImage,backend}=await getBirefnet();if(bar)bar.style.width="48%";
-   setModel("BiRefNet je učitan. Analiziram latice, listove i rubove buketa…");
-   const blob=await makeOriginalBlob();imageUrl=URL.createObjectURL(blob);
-   const input=await RawImage.fromURL(imageUrl);URL.revokeObjectURL(imageUrl);imageUrl=null;
-   const {pixel_values}=await processor(input);
-   if(bar)bar.style.width="62%";
-   const output=await model({input_image:pixel_values});
-   if(!output?.output_image?.[0])throw new Error("BiRefNet nije vratio masku fotografije.");
-   setModel("Dorađujem masku u punoj rezoluciji…");
-   const width=original.naturalWidth||original.width,height=original.naturalHeight||original.height;
-   const mask=await RawImage.fromTensor(output.output_image[0].sigmoid().mul(255).to("uint8")).resize(width,height);
-   const maskCanvas=document.createElement("canvas");maskCanvas.width=width;maskCanvas.height=height;
-   const maskCtx=maskCanvas.getContext("2d",{willReadFrequently:true}),maskPixels=maskCtx.createImageData(width,height);
-   const channels=mask.channels||1,source=mask.data;
-   for(let i=0,p=0;i<width*height;i++,p+=4){
-    const alpha=channels===1?source[i]:(source[i*channels]*.299+source[i*channels+1]*.587+source[i*channels+2]*.114);
-    maskPixels.data[p]=255;maskPixels.data[p+1]=255;maskPixels.data[p+2]=255;maskPixels.data[p+3]=Math.max(0,Math.min(255,Math.round(alpha)));
-   }
-   maskCtx.putImageData(maskPixels,0,0);
+   const mod=await getRemovalModule();
+   const removeBackground=mod.default||mod.removeBackground;
+   if(typeof removeBackground!=="function")throw new Error("AI alat nije pravilno učitan.");
+   if(bar)bar.style.width="12%";
+   const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height;
+   const maxDimension=1600,ratio=Math.min(1,maxDimension/Math.max(sourceWidth,sourceHeight));
+   const inputCanvas=document.createElement("canvas");
+   inputCanvas.width=Math.max(1,Math.round(sourceWidth*ratio));
+   inputCanvas.height=Math.max(1,Math.round(sourceHeight*ratio));
+   const inputContext=inputCanvas.getContext("2d");
+   if(!inputContext)throw new Error("Ne mogu pripremiti fotografiju za AI obradu.");
+   inputContext.drawImage(original,0,0,inputCanvas.width,inputCanvas.height);
+   const inputBlob=await new Promise((resolve,reject)=>inputCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Ne mogu pripremiti fotografiju za AI obradu.")),"image/png"));
+   setModel("AI analizira cijeli buket i odvaja pozadinu. Prvo pokretanje može potrajati zbog preuzimanja modela…");
+   const result=await removeBackground(inputBlob,{
+    model:"isnet_quint8",
+    device:"cpu",
+    output:{format:"image/png",quality:1,type:"foreground"},
+    progress:(key,current,total)=>{
+     if(Number.isFinite(current)&&Number.isFinite(total)&&total>0){
+      const pct=Math.max(0,Math.min(100,Math.round(current/total*100)));
+      if(bar)bar.style.width=Math.max(12,Math.min(88,12+pct*.76))+"%";
+      setModel((String(key||"Preuzimanje AI modela").split("/").pop())+": "+pct+"%");
+     }
+    }
+   });
+   if(!(result instanceof Blob)||result.size<100)throw new Error("AI nije vratio ispravnu izrezanu PNG fotografiju.");
+   objectUrl=URL.createObjectURL(result);
+   const cut=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error("AI rezultat se ne može otvoriti."));im.src=objectUrl;});
+   const width=cut.naturalWidth,height=cut.naturalHeight;
+   if(!width||!height)throw new Error("AI rezultat nema ispravne dimenzije.");
+   if(bar)bar.style.width="92%";
+   setModel("AI je završio izdvajanje. Uklanjam samo prazne rubove i čuvam cijeli buket…");
    const cutCanvas=document.createElement("canvas");cutCanvas.width=width;cutCanvas.height=height;
-   const cutCtx=cutCanvas.getContext("2d",{willReadFrequently:true});cutCtx.drawImage(original,0,0,width,height);cutCtx.globalCompositeOperation="destination-in";cutCtx.drawImage(maskCanvas,0,0);cutCtx.globalCompositeOperation="source-over";
-   const pixels=cutCtx.getImageData(0,0,width,height).data;
+   const cutContext=cutCanvas.getContext("2d",{willReadFrequently:true});
+   cutContext.drawImage(cut,0,0);
+   const pixels=cutContext.getImageData(0,0,width,height).data;
    let minX=width,minY=height,maxX=-1,maxY=-1;
-   for(let y=0;y<height;y++){for(let x=0;x<width;x++){if(pixels[(y*width+x)*4+3]>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}}}
-   if(maxX<minX||maxY<minY)throw new Error("Model nije prepoznao buket. Pokušaj rezervni alat ili drugu fotografiju.");
-   const pad=Math.max(14,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
-   minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
+   for(let y=0;y<height;y++){
+    for(let x=0;x<width;x++){
+     if(pixels[(y*width+x)*4+3]>8){
+      if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
+     }
+    }
+   }
+   if(maxX<minX||maxY<minY)throw new Error("AI nije prepoznao buket na fotografiji.");
+   const pad=Math.max(12,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.035));
+   minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);
+   maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
    const out=document.createElement("canvas");out.width=maxX-minX+1;out.height=maxY-minY+1;
    out.getContext("2d").drawImage(cutCanvas,minX,minY,out.width,out.height,0,0,out.width,out.height);
-   subjectBase=out;subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=out.width;subjectEditCanvas.height=out.height;
+   subjectBase=out;
+   subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=out.width;subjectEditCanvas.height=out.height;
    subjectEditCanvas.getContext("2d").drawImage(out,0,0);
    subjectSourceCanvas=document.createElement("canvas");subjectSourceCanvas.width=out.width;subjectSourceCanvas.height=out.height;
-   subjectSourceCanvas.getContext("2d").drawImage(original,minX,minY,out.width,out.height,0,0,out.width,out.height);
+   const sx=sourceWidth/width,sy=sourceHeight/height;
+   subjectSourceCanvas.getContext("2d").drawImage(original,minX*sx,minY*sy,out.width*sx,out.height*sy,0,0,out.width,out.height);
    subject=subjectEditCanvas;subjectRect=null;
    if(bar)bar.style.width="100%";
-   setModel("BiRefNet završio obradu ("+(backend==="webgpu"?"GPU":"WASM / procesor")+"). Četkica ostaje dostupna za ručnu doradu.");
-   say("Buket je izdvojen BiRefNet modelom. Pregledaj sitne latice i listove; četkicom možeš vratiti sve što nedostaje.");
+   setModel("Gotovo. AI je izdvojio buket i sačuvao providnu pozadinu.");
+   say("Buket je uspješno izrezan. Sada ga možeš pomjerati, rotirati i povećavati na posteljini.");
    draw();
   }catch(error){
-   console.error("Magnolija BiRefNet:",error);
-   try{await applyOrmbgCutout();say("Buket je automatski obrađen drugim AI modelom i postavljen na Magnolija posteljinu.");}
-   catch(secondError){console.error("Magnolija ORMBG:",secondError);setModel("Automatska AI obrada nije uspjela. Original je sačuvan.");say("Oba AI modela nisu uspjela obraditi ovu fotografiju. Pokušaj s jasnijom fotografijom cijelog buketa.",true);}
+   console.error("Magnolija AI izdvajanje:",error);
+   setModel("AI obrada nije završena. Pokušaj ponovo; originalna fotografija je sačuvana.");
+   say("Izdvajanje nije uspjelo: "+(error?.message||"nepoznata greška")+". Original nije promijenjen.",true);
   }finally{
-   if(imageUrl)URL.revokeObjectURL(imageUrl);
-   busy=false;removeBtn.disabled=!original;if(fallbackBtn)fallbackBtn.disabled=!original;
-   if(restoreBtn)restoreBtn.disabled=!original;if(progress)progress.hidden=true;
+   if(objectUrl)URL.revokeObjectURL(objectUrl);
+   busy=false;
+   if(removeBtn)removeBtn.disabled=!original;
+   if(fallbackBtn)fallbackBtn.disabled=!original;
+   if(restoreBtn)restoreBtn.disabled=!original;
+   if(progress)progress.hidden=true;
+   draw();
   }
  }
  removeBtn?.addEventListener("click",()=>{if(original&&!busy)applyBirefnetCutout();});
- fallbackBtn?.addEventListener("click",async()=>{
-  if(!original||busy)return;busy=true;fallbackBtn.disabled=true;if(restoreBtn)restoreBtn.disabled=true;
-  const progress=$("studioProgress"),bar=$("studioProgressBar");if(progress)progress.hidden=false;if(bar)bar.style.width="12%";
-  setModel("Učitavam alat za izdvajanje…");say("Pripremam automatsko izdvajanje cijelog buketa, bez prethodnog kropovanja…");
-  try{
-   const mod=await getRemovalModule();if(bar)bar.style.width="35%";
-   setModel("Pokrećem model najveće preciznosti. Prva obrada može duže trajati…");
-   // Obradi CIJELU originalnu fotografiju. Kropovanje prije AI izdvajanja je ranije odsijecalo latice i rubove buketa.
-   const inputBlob=await new Promise((resolve,reject)=>{
-    const full=document.createElement("canvas");full.width=original.naturalWidth||original.width;full.height=original.naturalHeight||original.height;
-    const fullCtx=full.getContext("2d");if(!fullCtx){reject(new Error("Ne mogu pripremiti originalnu fotografiju."));return;}
-    fullCtx.drawImage(original,0,0,full.width,full.height);full.toBlob(blob=>blob?resolve(blob):reject(new Error("Ne mogu pripremiti originalnu fotografiju.")),"image/png");
-   });
-   const result=await mod.removeBackground(inputBlob,{model:"large",output:{format:"image/png",quality:1}});
-   const url=URL.createObjectURL(result);const cut=new Image();await new Promise((res,rej)=>{cut.onload=res;cut.onerror=rej;cut.src=url;});URL.revokeObjectURL(url);
-   // Ukloni samo praznu transparentnu marginu, uz sigurnu rezervu oko cijelog buketa.
-   const trimCanvas=document.createElement("canvas");trimCanvas.width=cut.naturalWidth;trimCanvas.height=cut.naturalHeight;
-   const trimCtx=trimCanvas.getContext("2d",{willReadFrequently:true});trimCtx.drawImage(cut,0,0);
-   const pixels=trimCtx.getImageData(0,0,trimCanvas.width,trimCanvas.height).data;let minX=trimCanvas.width,minY=trimCanvas.height,maxX=-1,maxY=-1,sourceCropX=0,sourceCropY=0;
-   for(let py=0;py<trimCanvas.height;py++){for(let px=0;px<trimCanvas.width;px++){if(pixels[(py*trimCanvas.width+px)*4+3]>8){if(px<minX)minX=px;if(px>maxX)maxX=px;if(py<minY)minY=py;if(py>maxY)maxY=py;}}}
-   if(maxX>=minX&&maxY>=minY){
-    const pad=Math.max(12,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
-    minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(trimCanvas.width-1,maxX+pad);maxY=Math.min(trimCanvas.height-1,maxY+pad);sourceCropX=minX;sourceCropY=minY;
-    const trimmed=document.createElement("canvas");trimmed.width=maxX-minX+1;trimmed.height=maxY-minY+1;
-    trimmed.getContext("2d").drawImage(trimCanvas,minX,minY,trimmed.width,trimmed.height,0,0,trimmed.width,trimmed.height);
-    const trimmedBlob=await new Promise(resolve=>trimmed.toBlob(resolve,"image/png"));
-    if(trimmedBlob){const trimmedUrl=URL.createObjectURL(trimmedBlob);const finalCut=new Image();await new Promise((res,rej)=>{finalCut.onload=res;finalCut.onerror=rej;finalCut.src=trimmedUrl;});URL.revokeObjectURL(trimmedUrl);subject=finalCut;}else subject=cut;
-   }else subject=cut;
-   if(bar)bar.style.width="100%";subjectBase=subject;subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=subjectBase.naturalWidth||subjectBase.width;subjectEditCanvas.height=subjectBase.naturalHeight||subjectBase.height;subjectEditCanvas.getContext("2d").drawImage(subjectBase,0,0);subjectSourceCanvas=document.createElement("canvas");subjectSourceCanvas.width=subjectEditCanvas.width;subjectSourceCanvas.height=subjectEditCanvas.height;subjectSourceCanvas.getContext("2d").drawImage(original,sourceCropX,sourceCropY,subjectSourceCanvas.width,subjectSourceCanvas.height,0,0,subjectSourceCanvas.width,subjectSourceCanvas.height);subject=subjectEditCanvas;setModel("Izdvajanje završeno. Ako AI ukloni dio latice ili lista, vrati ga četkicom direktno iz originala.");say("Buket je izdvojen. Četkica sada može vratiti i dijelove koje je AI pogrešno uklonio.");draw();
-  }catch(e){console.error("Magnolija studio background removal:",e);setModel("Automatsko izdvajanje trenutno nije dostupno.");say("Nije uspjelo automatsko izdvajanje. Fotografija je sačuvana u editoru; možeš je kropovati i pokušati ponovo.",true);}
-  finally{busy=false;fallbackBtn.disabled=!original;if(restoreBtn)restoreBtn.disabled=!original;if(progress)progress.hidden=true;}
- });
+ fallbackBtn?.addEventListener("click",()=>{if(original&&!busy)applyBirefnetCutout();});
  function canvasToBlob(image,callback){const c=document.createElement("canvas");c.width=image.width;c.height=image.height;c.getContext("2d").drawImage(image,0,0);c.toBlob(callback,"image/png");}
  // Move the bouquet or refine the AI mask with a brush.
  const brushMode=$("studioBrushMode"),brushSize=$("studioBrushSize"),brushValue=$("studioBrushSizeValue");
