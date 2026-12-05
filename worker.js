@@ -531,8 +531,8 @@ export default {async fetch(request,env,ctx){
   return new Response(body,{headers:{"content-type":"text/plain; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
  if(url.pathname==="/sitemap.xml"){
-  const paths=["/","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/about.html","/delivery.html","/gallery.html","/services.html","/terms.html"];
-  const lastModified={"/":"2026-12-05","/cvjecara-tuzla.html":"2026-12-03","/buketi-tuzla.html":"2026-12-03","/ruze-tuzla.html":"2026-12-03","/delivery.html":"2026-12-03","/terms.html":"2026-12-03"};
+  const paths=["/","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/kreiraj-buket.html","/about.html","/delivery.html","/gallery.html","/services.html","/terms.html"];
+  const lastModified={"/":"2026-12-05","/cvjecara-tuzla.html":"2026-12-03","/buketi-tuzla.html":"2026-12-03","/ruze-tuzla.html":"2026-12-03","/kreiraj-buket.html":"2026-12-05","/delivery.html":"2026-12-03","/terms.html":"2026-12-03"};
   const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map((path,index)=>'<url><loc>https://cvjecaramagnolija.com'+path+'</loc>'+(lastModified[path]?'<lastmod>'+lastModified[path]+'</lastmod>':'')+'<changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority></url>').join("")+'</urlset>';
   return new Response(body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
