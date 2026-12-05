@@ -384,7 +384,19 @@ class MainActivity : Activity() {
 
     private fun loadMagnoliaLogo(): android.graphics.Bitmap? {
         return try {
-            assets.open("magnolija-logo.jpg").use { BitmapFactory.decodeStream(it) }
+            // The logo is displayed at 38dp. Read its dimensions first and decode
+            // a suitably sampled bitmap instead of loading the full source image.
+            val targetPixels = (dp(38) * 2).coerceAtLeast(96)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            assets.open("magnolija-logo.jpg").use { BitmapFactory.decodeStream(it, null, bounds) }
+            val largestSide = maxOf(bounds.outWidth, bounds.outHeight)
+            var sampleSize = 1
+            while (largestSide / (sampleSize * 2) >= targetPixels) sampleSize *= 2
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+            }
+            assets.open("magnolija-logo.jpg").use { BitmapFactory.decodeStream(it, null, options) }
         } catch (error: Exception) {
             android.util.Log.e("Magnolija", "Ne mogu učitati originalni logo", error)
             null
