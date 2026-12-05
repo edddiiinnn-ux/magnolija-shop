@@ -9,3 +9,8 @@ database_id = "6bfc97c2-58d3-4362-8f87-1884a359a6dc"
 
 [triggers]
 crons = ["0 8 * * *"]
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "magnolija-preview"
+database_id = "b2f574ef-9c7c-410d-98af-f0764baefd67"
