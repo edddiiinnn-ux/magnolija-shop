@@ -3,6 +3,7 @@
   const selected = new Set();
   let observer = null;
   let inventoryReadyListenerBound = false;
+  let tabsAttached = false;
   const token = () => (window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token") || "";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -315,7 +316,12 @@
         .map(c=>'<option value="'+esc(c.id)+'">'+(c.parentId?'— ':'')+esc(c.name)+'</option>').join("");
   }
   async function loadCategories() {
-    const [categories, products] = await Promise.all([api("categories"), api("products")]);
+    const snapshot = window.MagnoliaAdminGetSnapshot?.();
+    const cachedCategories = snapshot?.resources?.categories;
+    const cachedProducts = snapshot?.resources?.products;
+    const [categories, products] = Array.isArray(cachedCategories) && Array.isArray(cachedProducts)
+      ? [cachedCategories, cachedProducts]
+      : await Promise.all([api("categories"), api("products")]);
     const target = $("categoryManagerList");
     if (!target) return;
     const sorted = categories.slice().sort((a, b) => Number(a.sortOrder || 999) - Number(b.sortOrder || 999));
@@ -430,10 +436,11 @@
     if (!target) return;
     target.innerHTML = '<div class="empty">Učitavanje fotografija…</div>';
     try {
-      const [media, products, settings, content, pages, gallery] = await Promise.all([
-        api("media"), api("products"), api("settings"), api("content"), api("pages"), api("gallery")
-      ]);
-      const references = [products, settings, content, pages, gallery];
+      const media = await api("media");
+      const snapshot = window.MagnoliaAdminGetSnapshot?.();
+      const references = snapshot?.resources
+        ? Object.values(snapshot.resources)
+        : await Promise.all(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent"].map(api));
       const totalBytes = media.reduce((sum, item) => sum + Number(item.bytes || 0), 0);
       if (summary) summary.textContent = media.length + " fotografija · približno " + (totalBytes / 1024 / 1024).toFixed(2) + " MB";
       if (!media.length) {
@@ -481,7 +488,7 @@
 
   function installOrderFilters() {
     const orders = $("orderList");
-    if (!orders || $("orderFilters")) return;
+    if (!orders || $("orderFilters") || ($("orderSearch") && $("orderStatusFilter"))) return;
     const wrapper = document.createElement("div");
     wrapper.id = "orderFilters";
     wrapper.className = "order-filters";
@@ -513,6 +520,8 @@
   }
 
   function attachTabs() {
+    if (tabsAttached) return;
+    tabsAttached = true;
     document.querySelector('[data-tab="categories"]')?.addEventListener("click", () => loadCategories().catch(error => status(error.message, true)));
     document.querySelector('[data-tab="media"]')?.addEventListener("click", () => loadMedia());
     document.querySelector('[data-tab="products"]')?.addEventListener("click", () => loadInventory().catch(error => status(error.message, true)));
