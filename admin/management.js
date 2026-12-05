@@ -3,7 +3,7 @@
   const selected = new Set();
   let observer = null;
   let inventoryReadyListenerBound = false;
-  const token = () => sessionStorage.getItem("magnolija-admin-token") || "";
+  const token = () => (window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token") || "";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[ch]);
