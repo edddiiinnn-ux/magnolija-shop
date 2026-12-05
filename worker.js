@@ -433,10 +433,10 @@ async function api(request,env,url,ctx){
      guardStatement,
      env.DB.prepare("INSERT INTO admin_backups(id,created_at,label,resource_count,size_bytes) SELECT ?,?,?,?,? WHERE "+guardExists).bind(id,createdAt,label,prepared.length,sizeBytes,guardId),
      ...prepared.map(item=>env.DB.prepare("INSERT INTO admin_backup_items(backup_id,resource,value) SELECT ?,?,? WHERE "+guardExists).bind(id,item.resource,item.value,guardId)),
-     env.DB.prepare("SELECT ok FROM admin_restore_guard WHERE id=?").bind(guardId)
+     env.DB.prepare("SELECT ok FROM admin_restore_guard WHERE id=?").bind(guardId),
+     env.DB.prepare("DELETE FROM admin_restore_guard WHERE id=?").bind(guardId)
     ]);
-    const guardResult=batchResults[batchResults.length-1]?.results?.[0];
-    await env.DB.prepare("DELETE FROM admin_restore_guard WHERE id=?").bind(guardId).run();
+    const guardResult=batchResults[batchResults.length-2]?.results?.[0];
     if(Number(guardResult?.ok)!==1)return json({error:"Podaci su se promijenili tokom pravljenja kopije. Kopija nije sačuvana; osvježite i pokušajte ponovo."},409);
     await env.DB.prepare("DELETE FROM admin_backups WHERE id NOT IN (SELECT id FROM admin_backups ORDER BY created_at DESC LIMIT 20)").run();
     await env.DB.prepare("DELETE FROM admin_backup_items WHERE backup_id NOT IN (SELECT id FROM admin_backups)").run();
@@ -489,9 +489,8 @@ async function api(request,env,url,ctx){
     ...current.map(item=>env.DB.prepare("INSERT INTO admin_backup_items(backup_id,resource,value) SELECT ?,?,? WHERE "+guardExists).bind(safetyId,item.resource,item.value,guardId))
    ];
    const guardedRestore=restored.map(item=>env.DB.prepare("INSERT INTO content(key,value,updated_at) SELECT ?,?,? WHERE "+guardExists+" ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(item.resource,JSON.stringify(item.value),now,guardId));
-   const batchResults=await env.DB.batch([guardStatement,...guardedBackup,...guardedRestore,env.DB.prepare("SELECT ok FROM admin_restore_guard WHERE id=?").bind(guardId)]);
-   const guardResult=batchResults[batchResults.length-1]?.results?.[0];
-   await env.DB.prepare("DELETE FROM admin_restore_guard WHERE id=?").bind(guardId).run();
+   const batchResults=await env.DB.batch([guardStatement,...guardedBackup,...guardedRestore,env.DB.prepare("SELECT ok FROM admin_restore_guard WHERE id=?").bind(guardId),env.DB.prepare("DELETE FROM admin_restore_guard WHERE id=?").bind(guardId)]);
+   const guardResult=batchResults[batchResults.length-2]?.results?.[0];
    if(Number(guardResult?.ok)!==1)return json({error:"Podaci su u međuvremenu promijenjeni. Vraćanje je zaustavljeno i nijedna izmjena nije prepisana. Osvježite administraciju i pokušajte ponovo."},409);
    await env.DB.prepare("DELETE FROM admin_backups WHERE id NOT IN (SELECT id FROM admin_backups ORDER BY created_at DESC LIMIT 20)").run();
    await env.DB.prepare("DELETE FROM admin_backup_items WHERE backup_id NOT IN (SELECT id FROM admin_backups)").run();
