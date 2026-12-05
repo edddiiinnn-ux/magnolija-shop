@@ -2,11 +2,9 @@
   "use strict";
   const mount=()=>{
     if(document.getElementById("magnolija-bouquet-builder"))return;
-    const products=document.getElementById("ponuda");
-    if(!products)return;
-    const section=document.createElement("section");
-    section.id="magnolija-bouquet-builder";
-    section.className="bouquet-builder";
+    const section=document.getElementById("magnolija-bouquet-builder");
+    if(!section)return;
+    section.classList.add("bouquet-builder");
     section.setAttribute("aria-labelledby","bouquetBuilderTitle");
     section.innerHTML=`
       <div class="bouquet-builder-inner">
@@ -60,7 +58,6 @@
           <p class="bouquet-builder-status" id="bouquetBuilderStatus" role="status" aria-live="polite"></p>
         </form>
       </div>`;
-    products.insertAdjacentElement("afterend",section);
     const form=section.querySelector("form");
     form.addEventListener("submit",event=>{
       event.preventDefault();
