@@ -82,6 +82,6 @@
       const card = addButton.closest("[data-product-id]");
       if (card?.dataset.productId) send("add_to_cart", card.dataset.productId);
     }
-    if (event.target.closest?.("#sendOrder")) send("checkout_start");
+    if (event.target.closest?.("#goToCheckout")) send("checkout_start");
   }, true);
 })();
