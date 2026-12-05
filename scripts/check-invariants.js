@@ -37,6 +37,10 @@ assert.match(worker,/new TextEncoder\(\)\.encode\(raw\)\.byteLength>1000000/,"Ad
 assert.match(worker,/declaredLength>1100000/,"Admin JSON updates must reject oversized declared request bodies before reading them.");
 assert.match(worker,/resource==="bootstrap"[\s\S]{0,500}Promise\.all\([\s\S]{0,300}readResource\(env,key\)/,"Admin bootstrap must load editable resources concurrently.");
 assert.match(worker,/return json\(\{resources:data,orders\}\)/,"Admin bootstrap must return the existing resource data and orders together.");
+assert.match(worker,/resource==="recentOrders"[\s\S]{0,300}LIMIT 50/,"Background admin polling must fetch only the newest 50 orders.");
+assert.match(worker,/SELECT id,created_at,status,customer_json,items_json,dedication,subtotal,shipping,total,currency,payment_method FROM orders ORDER BY created_at DESC LIMIT 500/,"Order queries must select only the columns used by the admin.");
+assert.match(admin,/api\("recentOrders"\)/,"Admin polling must use the lightweight recent-orders endpoint.");
+assert.match(admin,/new Map\(\(state\.orders\|\|\[\]\)\.map\(order=>\[order\.id,order\]\)\)/,"Recent polling must merge updates without discarding older orders.");
 assert.match(worker,/image\/jpeg[\s\S]{0,350}0xff,0xd8,0xff/,"JPEG uploads must have a matching JPEG signature.");
 assert.match(worker,/image\/png[\s\S]{0,350}0x89,0x50,0x4e,0x47/,"PNG uploads must have a matching PNG signature.");
 assert.match(worker,/image\/webp[\s\S]{0,500}0x52,0x49,0x46,0x46/,"WebP uploads must have a matching RIFF signature.");
