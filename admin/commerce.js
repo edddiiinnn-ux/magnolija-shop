@@ -25,16 +25,17 @@
   let products=[],orders=[],commerce={},coupons=[],collections=[],reviews=[],marketingLeads=[],editingCouponId=null,editingCollectionId=null;
 
   async function loadCommon(){
-    [products,orders,commerce,coupons,collections,reviews,marketingLeads]=await Promise.all([
-      api("products"),api("orders"),api("commerce"),api("coupons"),api("collections"),api("reviews"),api("marketingLeads")
-    ]);
-    products=Array.isArray(products)?products:[];
-    orders=Array.isArray(orders)?orders:[];
-    coupons=Array.isArray(coupons)?coupons:[];
-    collections=Array.isArray(collections)?collections:[];
-    reviews=Array.isArray(reviews)?reviews:[];
-    marketingLeads=Array.isArray(marketingLeads)?marketingLeads:[];
-    commerce=commerce||{};
+    // Reuse the authenticated bootstrap endpoint so the commerce workspace
+    // loads all shared datasets in one round-trip instead of seven.
+    const bootstrap=await api("bootstrap");
+    const data=bootstrap.resources||{};
+    products=Array.isArray(data.products)?data.products:[];
+    orders=Array.isArray(bootstrap.orders)?bootstrap.orders:[];
+    commerce=data.commerce||{};
+    coupons=Array.isArray(data.coupons)?data.coupons:[];
+    collections=Array.isArray(data.collections)?data.collections:[];
+    reviews=Array.isArray(data.reviews)?data.reviews:[];
+    marketingLeads=Array.isArray(data.marketingLeads)?data.marketingLeads:[];
   }
   function attachTabs(){
     ["calendar","customers","marketing","reviews","commerce"].forEach(tab=>{
