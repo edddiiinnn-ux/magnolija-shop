@@ -5,6 +5,17 @@ const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno"
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
+function validRasterImage(base64,contentType,maxBytes){
+ if(typeof base64!=="string"||!base64.length||base64.length>Math.ceil(maxBytes/3)*4+8||base64.length%4!==0||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64))return false;
+ let bytes;try{bytes=Uint8Array.from(atob(base64),char=>char.charCodeAt(0));}catch{return false;}
+ if(!bytes.length||bytes.length>maxBytes)return false;
+ const starts=(signature)=>signature.every((value,index)=>bytes[index]===value);
+ if(contentType==="image/jpeg")return starts([0xff,0xd8,0xff]);
+ if(contentType==="image/png")return starts([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);
+ if(contentType==="image/gif")return starts([0x47,0x49,0x46,0x38])&&(bytes[4]===0x37||bytes[4]===0x39)&&bytes[5]===0x61;
+ if(contentType==="image/webp")return starts([0x52,0x49,0x46,0x46])&&bytes[8]===0x57&&bytes[9]===0x45&&bytes[10]===0x42&&bytes[11]===0x50;
+ return false;
+}
 const isDateKey=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||"")))return false;const date=new Date(String(value)+"T00:00:00.000Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;};
 const isBouquetProduct = product => { const category=String(product?.category||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs"); const name=String(product?.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs"); return category==="buketi"||category==="ruze"||category.includes("buket za")||category.includes("vjencani buket")||name.includes("buket"); };
 const htmlSafe=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -282,7 +293,7 @@ async function api(request,env,url,ctx){
   let photoUrl="";
   if(body.photo){
    const photo=body.photo;
-   if(!["image/jpeg","image/png","image/webp"].includes(photo.contentType)||typeof photo.base64!=="string"||photo.base64.length>680000)return json({error:"Fotografija recenzije mora biti JPG, PNG ili WEBP do 480 KB."},400);
+   if(!["image/jpeg","image/png","image/webp"].includes(photo.contentType)||!validRasterImage(photo.base64,photo.contentType,480000))return json({error:"Fotografija recenzije mora biti ispravan JPG, PNG ili WEBP do 480 KB."},400);
    const imageId=crypto.randomUUID();
    await env.DB.prepare("INSERT INTO media(id,content_type,data_base64,created_at) VALUES(?,?,?,?)").bind(imageId,photo.contentType,photo.base64,new Date().toISOString()).run();
    photoUrl="/api/media?id="+imageId;
@@ -411,7 +422,7 @@ async function api(request,env,url,ctx){
   }
   if(request.method==="POST"&&resource==="image"){
    const body=await request.json();
-   if(!["image/jpeg","image/png","image/webp","image/gif"].includes(body.contentType)||typeof body.base64!=="string"||body.base64.length>700000)return json({error:"Fotografija mora biti JPG, PNG, WEBP ili GIF do 500 KB."},400);
+   if(!["image/jpeg","image/png","image/webp","image/gif"].includes(body.contentType)||!validRasterImage(body.base64,body.contentType,512000))return json({error:"Fotografija mora biti ispravan JPG, PNG, WEBP ili GIF do 500 KB."},400);
    const id=crypto.randomUUID();
    await env.DB.prepare("INSERT INTO media(id,content_type,data_base64,created_at) VALUES(?,?,?,?)").bind(id,body.contentType,body.base64,new Date().toISOString()).run();
    return json({ok:true,url:"/api/media?id="+id});
