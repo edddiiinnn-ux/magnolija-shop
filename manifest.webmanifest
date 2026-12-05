@@ -1,0 +1,36 @@
+{
+  "id": "/",
+  "name": "Cvjećara Magnolija",
+  "short_name": "Magnolija",
+  "description": "Online cvjećara Magnolija – buketi, cvijeće i pokloni uz dostavu.",
+  "lang": "bs",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#fbf8f4",
+  "theme_color": "#28372c",
+  "categories": [
+    "shopping",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "/icons/magnolija-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/magnolija-icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
