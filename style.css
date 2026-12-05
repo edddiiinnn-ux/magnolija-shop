@@ -2841,3 +2841,22 @@ header.header nav a{color:#39443a!important}
   opacity:.52;
  }
 }
+
+
+/* MAGNOLIA WATERMARK V11 — centered flower framing with a fresh cache key */
+.hero::before{
+ left:50%;top:50%;bottom:auto;
+ transform:translate(-50%,-50%);
+ width:min(40vw,480px);height:min(40vw,480px);
+ background-position:50% 42%;
+ opacity:.62;
+}
+@media(max-width:760px){
+ .hero::before{
+  left:50%;top:46%;bottom:auto;
+  transform:translate(-50%,-50%);
+  width:380px;height:380px;
+  background-position:50% 42%;
+  opacity:.52;
+ }
+}
