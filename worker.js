@@ -519,8 +519,8 @@ async function api(request,env,url,ctx){
    const id=clean(body.id,80);
    if(!/^[a-f0-9-]{36}$/i.test(id))return json({error:"Neispravan ID fotografije."},400);
    const imageUrl="/api/media?id="+id;
-   const [products,settings,content,pages,gallery]=await Promise.all(["products","settings","content","pages","gallery"].map(key=>readResource(env,key)));
-   const used=[products,settings,content,pages,gallery].some(value=>JSON.stringify(value).includes(imageUrl));
+   const references=await Promise.all([...EDITABLE].map(key=>readResource(env,key)));
+   const used=references.some(value=>JSON.stringify(value).includes(imageUrl));
    if(used)return json({error:"Ova fotografija se koristi na web-shopu. Prvo je zamijenite ili uklonite iz proizvoda, logotipa, naslovnice ili galerije."},409);
    await env.DB.prepare("DELETE FROM media WHERE id=?").bind(id).run();
    return json({ok:true});
@@ -541,7 +541,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261205-seo-17":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261206-admin-audit-37":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",ext==="html"?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
@@ -608,6 +608,7 @@ export default {async fetch(request,env,ctx){
   const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map((path,index)=>'<url><loc>https://cvjecaramagnolija.com'+path+'</loc>'+(lastModified[path]?'<lastmod>'+lastModified[path]+'</lastmod>':'')+'<changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority></url>').join("")+'</urlset>';
   return new Response(body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
+ if(url.pathname==="/admin/index.html")return Response.redirect(new URL("/admin",url),301);
  if(url.pathname==="/admin"||url.pathname==="/admin/"){
   return staticFile("/admin.html",request,env);
  }
