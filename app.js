@@ -123,11 +123,18 @@ async function init(){
   const keys=["products","settings","content","categories","layout","commerce","collections","reviews"];
   const fallback={products:[],settings:{},content:{},categories:[],layout:{},commerce:{},collections:[],reviews:[]};
   const values=await Promise.all(keys.map(async k=>{
-   try{
-    const response=await fetch("/api/storefront?resource="+k,{cache:"no-store"});
-    if(!response.ok)throw Error("Učitavanje nije uspjelo: "+k+" ("+response.status+")");
-    return await response.json();
-   }catch(error){console.warn("Magnolija: resurs nije učitan:",k,error);return fallback[k];}
+   const load=async()=>{const response=await fetch("/api/storefront?resource="+k,{cache:"no-store"});if(!response.ok)throw Error("Učitavanje nije uspjelo: "+k+" ("+response.status+")");return response.json();};
+   try{return await load();}
+   catch(firstError){
+    console.warn("Magnolija: prvi pokušaj učitavanja nije uspio:",k,firstError);
+    if(k==="products"){
+     await new Promise(resolve=>setTimeout(resolve,700));
+     try{return await load();}
+     catch(retryError){retryError.message="Katalog proizvoda trenutno nije dostupan. "+retryError.message;throw retryError;}
+    }
+    console.warn("Magnolija: koristi se rezervna vrijednost za resurs:",k);
+    return fallback[k];
+   }
   }));
   [products,settings,content,categories,layout,commerce,collections,reviews]=values;
   products=Array.isArray(products)?products:[];
@@ -183,7 +190,14 @@ async function init(){
   byId("applyCoupon")?.addEventListener("click",validateCoupon);
   byId("reviewForm")?.addEventListener("submit",submitReview);
   byId("customerCity")?.addEventListener("input",updateCart);
- }catch(e){console.error(e);const target=document.getElementById("products");if(target&&!target.querySelector(".product-card"))target.innerHTML="<p>Ponuda trenutno nije dostupna. Pokušajte ponovo kasnije.</p>";}
+ }catch(e){
+  console.error("Magnolija: inicijalizacija web shopa nije uspjela:",e);
+  const target=document.getElementById("products");
+  if(target&&!target.querySelector(".product-card")){
+   target.innerHTML='<div class="empty" role="alert"><p>Ponudu trenutno ne možemo učitati. Vaše narudžbe i podaci nisu pogođeni. Provjerite internet vezu i pokušajte ponovo.</p><button type="button" id="retryStorefrontLoad" class="secondary">Pokušaj ponovo</button></div>';
+   document.getElementById("retryStorefrontLoad")?.addEventListener("click",event=>{const button=event.currentTarget;button.disabled=true;button.textContent="Učitavam…";init();});
+  }
+ }
 }
 function applyHomepageLayout(config){
  const selectors={hero:".hero",intro:".intro",localSeoCopy:".local-seo-copy",products:".products-section",giftHighlights:".gift-highlights-section",banner:".banner",collections:".collections-section",reviews:".reviews-section"};
