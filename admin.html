@@ -6,7 +6,7 @@
 <title>Administracija | Cvjećara Magnolija</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/admin.css?v=20261204-pro-cutout-1">
+<link rel="stylesheet" href="/admin/admin.css?v=20261205-studio-entry-49">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/"><span class="mark">M</span><span><b>Cvjećara Magnolija</b><small>ADMINISTRACIJA</small></span></a><div class="top-actions"><a href="https://github.com/edddiiinnn-ux/magnolija-shop/releases/latest/download/Magnolija-Admin.apk">Preuzmi Admin aplikaciju ↓</a><a href="/" target="_blank">Pogledaj web shop ↗</a><button id="logout" class="ghost hidden">Odjava</button></div></header>
@@ -18,6 +18,7 @@
 </section>
 <section id="appView" class="hidden">
  <div class="welcome"><div><p class="eyebrow">KONTROLNA PLOČA</p><h1>Dobro došli u <em>Magnoliju.</em></h1><p class="lead">Upravljajte ponudom i narudžbama bez uređivanja koda.</p></div><div class="welcome-flower">✿</div></div>
+ <div class="studio-quick-entry"><button type="button" class="primary" data-go-tab="studio">✿ Otvori Foto Studio – uredi fotografiju buketa</button><span>Nova Magnolija pozadina, AI izdvajanje i uređivanje fotografija proizvoda.</span></div>
  <div id="stats" class="stats"><div><b id="statProducts">—</b><span>Proizvoda</span></div><div><b id="statOrders">—</b><span>Narudžbi</span></div><div><b id="statNew">—</b><span>Novih narudžbi</span></div><div><b id="statLowStock">—</b><span>Niska zaliha</span></div><div><b id="statCategories">—</b><span>Aktivnih kategorija</span></div></div>
  <div class="admin-nav-tools"><label for="adminNavSearch">BRZI PRISTUP</label><div class="admin-nav-search-wrap"><span aria-hidden="true">⌕</span><input id="adminNavSearch" type="search" placeholder="Pronađi opciju: SEO, dostava, kupci, fotografije…" autocomplete="off"><kbd>Ctrl K</kbd></div><small>Pretraži administraciju ili odaberi jednu od grupa ispod.</small></div>
 <nav class="tabs" id="tabs">
@@ -296,7 +297,7 @@
  observer.observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
-<script type="module" src="/admin/admin.js?v=20261205-admin-navigation-29"></script>
+<script type="module" src="/admin/admin.js?v=20261205-studio-entry-49"></script>
 <script type="module" src="/admin/analytics.js?v=1"></script>
 <script type="module" src="/admin/storefront.js?v=20261203-1"></script>
 <script type="module" src="/admin/seo.js?v=20261203-1"></script>
@@ -304,7 +305,7 @@
 <script type="module" src="/admin/management.js?v=20261205-admin-navigation-29"></script>
 <script type="module" src="/admin/commerce.js?v=20261205-admin-navigation-29"></script>
 <script type="module" src="/admin/finance.js?v=20261202-finance-ledger-1"></script>
- <script type="module" src="/admin/studio.js?v=20261205-bed-scene-auto-2"></script>
+ <script type="module" src="/admin/studio.js?v=20261205-studio-entry-49"></script>
 <script>
 /* Android/WebView navigation safety net: delegate taps at document level. */
 (()=>{
