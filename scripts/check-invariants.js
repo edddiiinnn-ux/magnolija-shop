@@ -22,10 +22,10 @@ function countTopLevelArguments(source){
 }
 const bindArgs=countTopLevelArguments(orderInsert[2]);
 assert.equal(placeholders,bindArgs,"Checkout SQL placeholders must match bound values.");
-assert.match(worker,/env\.DB\.batch\(\[couponUpdate,guardedOrderInsert\]\)/,"Coupon redemption and order creation must commit in one D1 transaction.");
-assert.match(worker,/UPDATE content SET value=\?,updated_at=\? WHERE key='coupons' AND value=\?/,"Coupon counter updates must compare the previously read coupon JSON.");
-assert.match(worker,/WHERE EXISTS\(SELECT 1 FROM content WHERE key='coupons' AND value=\?\)/,"Coupon order insertion must require the atomic counter update to succeed.");
-assert.doesNotMatch(worker,/writeResource\(env,"coupons",next\)/,"Order checkout must not overwrite coupon counters with a stale full-resource write.");
+assert.ok(worker.includes("env.DB.batch([couponUpdate,guardedOrderInsert])"),"Coupon redemption and order creation must commit in one D1 transaction.");
+assert.ok(worker.includes("UPDATE content SET value=?,updated_at=? WHERE key='coupons' AND value=?"),"Coupon counter updates must compare the previously read coupon JSON.");
+assert.ok(worker.includes("WHERE EXISTS(SELECT 1 FROM content WHERE key='coupons' AND value=?)"),"Coupon order insertion must require the atomic counter update to succeed.");
+assert.ok(!worker.includes('writeResource(env,"coupons",next)'),"Order checkout must not overwrite coupon counters with a stale full-resource write.");
 assert.match(worker,/env\\.DB\\.batch\\(\\[couponUpdate,guardedOrderInsert\\]\\)/,"Coupon redemption and order creation must commit in one D1 transaction.");
 assert.match(worker,/UPDATE content SET value=\\?,updated_at=\\? WHERE key='coupons' AND value=\\?/,"Coupon counter updates must compare the previously read coupon JSON.");
 assert.match(worker,/WHERE EXISTS\\(SELECT 1 FROM content WHERE key='coupons' AND value=\\?\\)/,"Coupon order insertion must require the atomic counter update to succeed.");
