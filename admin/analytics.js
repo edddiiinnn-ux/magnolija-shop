@@ -17,16 +17,21 @@
     const status = byId("analyticsStatus");
     if (status) status.textContent = "Učitavam statistiku…";
     try {
-      const response = await fetch("/api/admin/analytics?days=" + encodeURIComponent(days), {
-        headers: { Authorization: "Bearer " + token() },
-        cache: "no-store"
-      });
-      const data = await response.json().catch(() => ({}));
+      // Fetch analytics and product labels together; neither request depends on the other.
+      const [response, productsResponse] = await Promise.all([
+        fetch("/api/admin/analytics?days=" + encodeURIComponent(days), {
+          headers: { Authorization: "Bearer " + token() },
+          cache: "no-store"
+        }),
+        fetch("/api/storefront?resource=products", { cache: "no-store" })
+      ]);
+      const [data, productsPayload] = await Promise.all([
+        response.json().catch(() => ({})),
+        productsResponse.ok ? productsResponse.json().catch(() => []) : Promise.resolve([])
+      ]);
       if (!response.ok) throw new Error(data.error || "Statistika trenutno nije dostupna.");
       currentData = data;
-      const productsResponse = await fetch("/api/storefront?resource=products", { cache: "no-store" });
-      const products = productsResponse.ok ? await productsResponse.json() : [];
-      render(data, Array.isArray(products) ? products : []);
+      render(data, Array.isArray(productsPayload) ? productsPayload : []);
       loadedOnce = true;
       if (status) status.textContent = "Ažurirano: " + new Date().toLocaleTimeString("bs-BA");
     } catch (error) {
