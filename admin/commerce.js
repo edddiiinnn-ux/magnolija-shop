@@ -1,6 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const token = () => localStorage.getItem("magnolija-admin-token") || "";
+  const tokenStore = window.MagnoliaNative ? localStorage : sessionStorage;
+  const token = () => tokenStore.getItem("magnolija-admin-token") || "";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   const money = value => Number(value || 0).toLocaleString("bs-BA",{maximumFractionDigits:2}) + " KM";
   const today = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
