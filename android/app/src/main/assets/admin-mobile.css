@@ -99,3 +99,33 @@
 }
 /* Avoid accidental horizontal scroll while preserving deliberate data-table scrolling. */
 .magnolia-admin-mobile body { overscroll-behavior-y:contain; }
+
+/* Touch, keyboard and motion accessibility refinements for the native Admin app. */
+@media (max-width: 900px) {
+  .magnolia-admin-mobile button,
+  .magnolia-admin-mobile a,
+  .magnolia-admin-mobile input,
+  .magnolia-admin-mobile select,
+  .magnolia-admin-mobile textarea {
+    touch-action: manipulation;
+  }
+  .magnolia-admin-mobile :focus-visible {
+    outline: 2px solid #71836e;
+    outline-offset: 3px;
+  }
+  .magnolia-admin-mobile .gallery-card img,
+  .magnolia-admin-mobile .media-image {
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .magnolia-admin-mobile *,
+  .magnolia-admin-mobile *::before,
+  .magnolia-admin-mobile *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
