@@ -180,3 +180,16 @@
     touch-action: pan-y pan-x;
   }
 }
+
+/* Admin APK: one-step automatic bouquet photo workflow only. */
+.magnolia-apk-photo-only #panel-studio .studio-tools article { display:none !important; }
+.magnolia-apk-photo-only #panel-studio .studio-tools article:first-child,
+.magnolia-apk-photo-only #panel-studio .studio-tools article.photo-studio-save { display:block !important; }
+.magnolia-apk-photo-only #panel-studio .photo-studio-save #studioSaveOriginal,
+.magnolia-apk-photo-only #panel-studio .photo-studio-save #studioCreateProduct { display:none !important; }
+.magnolia-apk-photo-only #panel-studio .photo-studio-save #studioSaveMedia,
+.magnolia-apk-photo-only #panel-studio .photo-studio-save #studioUpdateProduct { width:100%; min-height:50px; }
+.magnolia-apk-photo-only #panel-studio .studio-tools article:first-child .photo-studio-upload { width:100%; min-height:58px; font-size:17px; }
+.magnolia-apk-photo-only #panel-studio .studio-tools article:first-child h3 { font-size:21px; }
+.magnolia-apk-photo-only #panel-studio .studio-tools article:first-child .photo-studio-status { display:block; margin-top:12px; }
+.magnolia-apk-photo-only #panel-studio .photo-studio-hero p:not(.eyebrow) { max-width:560px; }
