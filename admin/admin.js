@@ -20,7 +20,7 @@ window.MagnoliaStudioUpdateProductImage = async (productId,imageUrl) => {
  return true;
 };
 
-let knownOrderIds=null,orderNotificationCount=0,orderPollTimer=null,visibilityPollBound=false,renderedAdminSections=new Set(),orderLoadPromise=null;
+let knownOrderIds=null,orderNotificationCount=0,orderPollTimer=null,visibilityPollBound=false,renderedAdminSections=new Set(),orderLoadPromise=null,orderSearchTimer=null;
 const DEFAULT_SETTINGS={googleAnalyticsId:"",googleSiteVerification:"",email:"cvjecaramagnolija2026@gmail.com",notificationEmail:"cvjecaramagnolija2026@gmail.com",registeredBusinessName:"Trgovinska radnja Cvjećara \"Magnolija\"",businessOwner:"Imamović Sedina",businessAddress:"Ismeta Mujezinovića 39, Tuzla",businessJib:"4312136900001",companyProfileUrl:"https://www.companywall.ba/firma/trgovinska-radnja-cvjecara-magnolija-vl-imamovic-sedina-tuzla/MMx6Nj05q",mapsUrl:"https://www.google.com/maps/place/Cvjecara+Magnolija/@44.5325081,18.7043986,17z/",deliveryPriceTuzla:7,deliveryPriceOther:15};
 
 const labels = {
@@ -656,7 +656,7 @@ function renderOrders(){
 }
 
 $("refreshOrders").onclick=()=>loadOrders().then(()=>showStatus("Narudžbe su osvježene.")).catch(e=>showStatus(e.message,true));
-$("orderSearch")?.addEventListener("input",renderOrders);
+$("orderSearch")?.addEventListener("input",()=>{clearTimeout(orderSearchTimer);orderSearchTimer=setTimeout(renderOrders,160);});
 $("orderStatusFilter")?.addEventListener("change",renderOrders);
 $("orderCityFilter")?.addEventListener("change",renderOrders);
 $("orderSort")?.addEventListener("change",renderOrders);
