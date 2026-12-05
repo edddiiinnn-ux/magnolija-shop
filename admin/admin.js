@@ -279,10 +279,10 @@ function renderAdminSection(tab){
  else if(tab==="orders")renderOrders();
  else if(tab==="dashboard")renderDashboard();
  else if(tab==="business")renderBusinessCenter();
- else if(tab==="analytics")loadAnalytics();
+ else if(tab==="analytics"&&$("analyticsKpis"))loadAnalytics();
  else if(tab==="categories")renderCategories();
  else if(tab==="coupons")renderCoupons();
- else if(tab==="finance")renderFinance();
+ else if(tab==="finance"&&$("financeMonth"))renderFinance();
  else if(tab==="site-editor")loadSitePreview();
  else if(tab==="seo")window.MagnoliaLoadSeo?.();
  else if(tab==="backups")loadBackups().catch(error=>backupStatus(error.message,true));
@@ -878,7 +878,7 @@ function exportFilteredOrdersCsv(){
  const columns=["Broj narudžbe","Datum prijema","Status","Kupac","Telefon","E-mail","Adresa","Grad","Datum dostave","Termin dostave","Stavke","Dostava KM","Popust KM","Ukupno KM","Način plaćanja","Primalac","Telefon primaoca","Poruka","Napomena"];
  const cell=value=>{
   let text=String(value??"");
-  if(["=","+","@","-","\t","\r"].includes(text[0]))text="'"+text;
+  if(/^[\s\u0000-\u001f]*[=+\-@]/.test(text))text="'"+text;
   return '"'+text.replace(/"/g,'""')+'"';
  };
  const rows=filtered.map(o=>{
