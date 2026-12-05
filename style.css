@@ -2885,17 +2885,3 @@ header.header nav a{color:#39443a!important}
   opacity:.52;
  }
 }
-
-
-/* MAGNOLIA WATERMARK V12 — restore upper-left placement; center the flower inside its frame */
-.hero::before{
- left:-92px;top:-112px;bottom:auto;transform:none;
- width:min(35vw,420px);height:min(35vw,420px);
- background-position:50% 42%;opacity:.62;
-}
-@media(max-width:760px){
- .hero::before{
-  left:-105px;top:-78px;bottom:auto;transform:none;
-  width:330px;height:330px;background-position:50% 42%;opacity:.52;
- }
-}
