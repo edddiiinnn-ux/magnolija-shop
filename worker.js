@@ -445,13 +445,18 @@ async function api(request,env,url,ctx){
      if(!arrayResources.has(item.resource)&&(Array.isArray(item.value)||typeof item.value!=="object"))throw new Error("Neispravan format resursa.");
     }
    }catch{return json({error:"Sigurnosna kopija sadrži neispravan sadržaj. Trenutni podaci nisu promijenjeni."},409);}
+   // Read raw versions on both sides of the safety snapshot so it cannot miss an edit made during capture.
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_restore_guard (id TEXT PRIMARY KEY, ok INTEGER NOT NULL, created_at TEXT NOT NULL)").run();
+   const readRawRows=()=>env.DB.prepare("SELECT key,value FROM content WHERE key IN ("+allowed.map(()=>"?").join(",")+")").bind(...allowed).all();
+   const rawBefore=await readRawRows();
    const current=await Promise.all(allowed.map(async resource=>({resource,value:JSON.stringify(await readResource(env,resource))})));
+   const rawRows=await readRawRows();
+   const rawByKey=new Map((rawRows.results||[]).map(row=>[row.key,row.value]));
+   const beforeByKey=new Map((rawBefore.results||[]).map(row=>[row.key,row.value]));
+   if(allowed.some(key=>beforeByKey.has(key)!==rawByKey.has(key)||beforeByKey.get(key)!==rawByKey.get(key)))return json({error:"Podaci su se promijenili tokom pripreme sigurnosne kopije. Vraćanje je zaustavljeno; osvježite i pokušajte ponovo."},409);
    const currentSize=current.reduce((sum,item)=>sum+new TextEncoder().encode(item.value).byteLength,0);
    if(current.some(item=>new TextEncoder().encode(item.value).byteLength>1500000)||currentSize>12000000)return json({error:"Nije moguće napraviti zaštitnu kopiju trenutnog stanja. Vraćanje je zaustavljeno."},413);
-   // Restore only if every database row still matches the state captured for the safety backup.
-   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_restore_guard (id TEXT PRIMARY KEY, ok INTEGER NOT NULL, created_at TEXT NOT NULL)").run();
-   const rawRows=await env.DB.prepare("SELECT key,value FROM content WHERE key IN ("+allowed.map(()=>"?").join(",")+")").bind(...allowed).all();
-   const rawByKey=new Map((rawRows.results||[]).map(row=>[row.key,row.value]));
+   // The batch below checks these exact raw versions again before writing anything.
    const guardId=crypto.randomUUID(),safetyId=crypto.randomUUID(),now=new Date().toISOString();
    const predicates=[],guardBindings=[guardId];
    for(const key of allowed){
