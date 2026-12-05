@@ -598,3 +598,10 @@
 #studioCreateProduct{width:100%;margin-top:8px}
 .studio-select{min-height:42px}
 @media(max-width:600px){.photo-studio-save button{min-height:44px}}
+
+
+/* Existing product image editing inside Magnolija Studio */
+#studioUpdateProduct{width:100%;margin-top:8px;background:#29392e;color:#fff;border-color:#29392e}
+#studioUpdateProduct[hidden]{display:none}
+.product-row [data-studio-image]{border-color:#c9b8a4;color:#344437}
+.product-row [data-studio-image]:disabled{opacity:.45;cursor:not-allowed}
