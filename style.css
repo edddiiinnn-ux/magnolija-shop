@@ -2687,3 +2687,33 @@ header.header nav a{color:#39443a!important}
  .products-section .product-grid .product-card,.products-section .product-grid .product-card .product-image img{transition:none!important}
  .products-section .product-grid .product-card:hover{transform:none}
 }
+
+
+/* MAGNOLIJA SOFT MAGNOLIA WATERMARK — V4 */
+.hero{isolation:isolate}
+.hero::before{
+ content:"";
+ position:absolute;
+ z-index:0;
+ left:-112px;
+ bottom:-142px;
+ width:min(43vw,510px);
+ height:min(43vw,510px);
+ background-image:url("https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Magnolia_%28Unsplash%29.jpg/1280px-Magnolia_%28Unsplash%29.jpg");
+ background-size:cover;
+ background-position:center;
+ border-radius:50%;
+ opacity:.15;
+ mix-blend-mode:multiply;
+ filter:sepia(.22) saturate(.58) contrast(.88);
+ -webkit-mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.78) 0%,rgba(0,0,0,.42) 55%,transparent 76%);
+ mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.78) 0%,rgba(0,0,0,.42) 55%,transparent 76%);
+ pointer-events:none;
+}
+.hero-copy,.hero-photo,.hero-stamp{z-index:1}
+@media(max-width:760px){
+ .hero::before{left:-145px;bottom:-100px;width:330px;height:330px;opacity:.11}
+}
+@media(prefers-reduced-motion:reduce){
+ .hero::before{transition:none}
+}
