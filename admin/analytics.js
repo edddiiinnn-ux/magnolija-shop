@@ -5,7 +5,7 @@
   })[char]);
   const number = value => Number(value || 0).toLocaleString("bs-BA");
   const money = value => Number(value || 0).toLocaleString("bs-BA", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " KM";
-  const token = () => sessionStorage.getItem("magnolija-admin-token") || "";
+  const token = () => (window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token") || "";
   let loading = false;
   let loadedOnce = false;
   let currentData = null;
