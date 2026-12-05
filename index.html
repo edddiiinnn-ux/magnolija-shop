@@ -3,7 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f8f3ee">
+<meta name="theme-color" content="#28372c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Magnolija">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/magnolija-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/uploads/magnolija-logo.jpg">
+<style id="magnolija-pwa-ui">
+#magnolijaInstallButton{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;align-items:center;gap:9px;border:1px solid #d9c9bd;border-radius:999px;padding:13px 18px;background:#28372c;color:#fff;font:600 13px 'DM Sans',sans-serif;box-shadow:0 8px 28px #1c2a2040;cursor:pointer}
+#magnolijaInstallButton[hidden]{display:none}
+#magnolijaInstallButton svg{width:18px;height:18px;flex:none}
+#magnolijaInstallHelp{max-width:min(420px,calc(100vw - 32px));border:1px solid #e4d8ce;border-radius:18px;padding:28px;background:#fbf8f4;color:#292622;box-shadow:0 20px 70px #0003}
+#magnolijaInstallHelp::backdrop{background:#171b18a8}
+#magnolijaInstallHelp h2{font:500 27px 'Playfair Display',serif;margin:0 0 12px}
+#magnolijaInstallHelp p{font-size:14px;line-height:1.7;color:#70675f}
+#magnolijaInstallHelp button{border:1px solid #b9a79a;background:#28372c;color:#fff;border-radius:30px;padding:11px 18px;font:600 13px 'DM Sans',sans-serif}
+@media(max-width:600px){#magnolijaInstallButton{right:12px;bottom:12px;padding:12px 15px;font-size:12px}}
+@media(prefers-reduced-motion:no-preference){#magnolijaInstallButton{transition:transform .2s,box-shadow .2s}#magnolijaInstallButton:active{transform:scale(.97)}}
+</style>
 <meta name="description" id="seoDescription" content="Cvjećara Magnolija u Tuzli – naručite ruže, bukete i cvjetne aranžmane online. Pogledajte ponudu i dogovorite dostavu u Tuzli, Kalesiji i širom BiH.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website">
@@ -69,6 +88,7 @@ header.header .brand img{width:96px!important;height:96px!important;min-width:96
 </script>
 </head>
 <body>
+<button id="magnolijaInstallButton" type="button" aria-label="Instaliraj Magnolija aplikaciju" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 7v7m-3-3 3 3 3-3M10 18h4"/></svg><span>Instaliraj aplikaciju</span></button><dialog id="magnolijaInstallHelp"><h2>Instaliraj Magnoliju</h2><p>Za dodavanje Magnolije na početni ekran iPhonea, otvori ovu stranicu u Safariju, dodirni dugme Dijeli, zatim izaberi <strong>Dodaj na početni ekran</strong> i potvrdi.</p><button type="button" id="magnolijaInstallHelpClose">U redu</button></dialog>
 <div class="topline" id="announcement">Pažljivo odabrano cvijeće · Dostava širom Bosne i Hercegovine</div>
 <header class="header">
   <a class="brand" href="#"><img src="/uploads/magnolija-logo.jpg" alt="Cvjećara Magnolija logo"><span><b id="shopName">Cvjećara Magnolija</b><small id="brandTagline">CVIJEĆE ZA POSEBNE TRENUTKE</small></span></a>
@@ -155,6 +175,44 @@ header.header .brand img{width:96px!important;height:96px!important;min-width:96
 </div>
 <dialog class="order-confirmation" id="orderConfirmation" aria-labelledby="orderConfirmationTitle"><div class="order-confirmation-inner"><span class="confirmation-mark" aria-hidden="true">✓</span><p class="eyebrow">CVJEĆARA MAGNOLIJA</p><h2 id="orderConfirmationTitle">Hvala na narudžbi!</h2><p id="orderConfirmationText">Vaša narudžba je evidentirana.</p><strong id="orderConfirmationNumber"></strong><p id="orderConfirmationTotal"></p><p class="confirmation-next-step">Narudžba je evidentirana u našem sistemu. Naš tim će vas kontaktirati radi potvrde i dogovora oko dostave.</p><button class="checkout-back confirmation-close" id="orderConfirmationClose" type="button">Zatvori</button></div></dialog>
 <form name="narudzbe" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="hidden" name="form-name" value="narudzbe"><input name="bot-field"><input name="ime"><input name="telefon"><input name="adresa"><input name="proizvodi"><input name="iznos-proizvoda"><input name="dostava"><input name="ukupno"><input name="nacin-placanja"><input name="posveta"></form>
+<script>
+(function(){
+  var installButton=document.getElementById('magnolijaInstallButton');
+  var installHelp=document.getElementById('magnolijaInstallHelp');
+  var closeHelp=document.getElementById('magnolijaInstallHelpClose');
+  var deferredPrompt=null;
+  var isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(error){
+        console.warn('Magnolija offline podrška nije aktivirana:',error);
+      });
+    });
+  }
+  if(!isStandalone&&isIOS){installButton.hidden=false;}
+  window.addEventListener('beforeinstallprompt',function(event){
+    event.preventDefault();
+    deferredPrompt=event;
+    if(!isStandalone) installButton.hidden=false;
+  });
+  window.addEventListener('appinstalled',function(){
+    deferredPrompt=null;
+    installButton.hidden=true;
+  });
+  installButton.addEventListener('click',async function(){
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      try{await deferredPrompt.userChoice;}catch(error){}
+      deferredPrompt=null;
+      installButton.hidden=true;
+      return;
+    }
+    if(isIOS&&installHelp&&!installHelp.open) installHelp.showModal();
+  });
+  closeHelp.addEventListener('click',function(){installHelp.close();});
+})();
+</script>
 <script src="/preferences.js?v=1"></script>
 <script src="/app.js?v=20261205-cart-legacy-product-26"></script>
 </body></html>
