@@ -84,6 +84,11 @@ for(const file of ["management.js","finance.js","analytics.js","marketing-center
 }
 assert.ok(worker.includes("const references=await Promise.all([...EDITABLE].map(key=>readResource(env,key)));"),"Media deletion must check all editable resources before removing a stored image.");
 assert.ok(worker.includes('if(url.pathname==="/admin/index.html")return Response.redirect(new URL("/admin",url),301);'),"The duplicate admin entry must redirect to the canonical admin page.");
+const managementAdmin=fs.readFileSync("admin/management.js","utf8");
+assert.ok(managementAdmin.includes('if (!orders || $("orderFilters") || ($("orderSearch") && $("orderStatusFilter"))) return;'),"Legacy management must not insert duplicate order search controls.");
+assert.ok(managementAdmin.includes("if (tabsAttached) return;"),"Legacy management tab handlers must only be attached once across logins.");
+assert.ok(managementAdmin.includes("const references = snapshot?.resources"),"Media library must check the complete admin snapshot before offering image deletion.");
+
 assert.ok(fs.readFileSync("wrangler.toml","utf8").includes('crons = ["0 8 * * *"]'),"Wrangler configuration must preserve the existing daily reminder schedule.");
 const androidGradle=fs.readFileSync("android/app/build.gradle","utf8");
 assert.ok(androidGradle.includes('"https://cvjecaramagnolija.com/admin?app=51"'),"Admin APK must open the simplified automatic bouquet editor mode.");
