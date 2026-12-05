@@ -4,6 +4,7 @@ const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno"
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
+const isDateKey=value=>{if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value||"")))return false;const date=new Date(String(value)+"T00:00:00.000Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;};
 const isBouquetProduct = product => { const category=String(product?.category||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs"); const name=String(product?.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs"); return category==="buketi"||category==="ruze"||category.includes("buket za")||category.includes("vjencani buket")||name.includes("buket"); };
 const htmlSafe=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 async function sendTransactionalEmail(env,{to,subject,text,html}){
@@ -148,7 +149,7 @@ async function api(request,env,url,ctx){
   if(coupon.endsAt&&now>coupon.endsAt)return json({error:"Promotivni kod je istekao."},400);
   if(Number(coupon.usageLimit)>0&&Number(coupon.usedCount||0)>=Number(coupon.usageLimit))return json({error:"Promotivni kod je dostigao maksimalan broj korištenja."},400);
   const discountBase=coupon.type==="bouquet_percent"?eligibleSubtotal:subtotal;
-  if(coupon.type==="bouquet_percent"&&eligibleSubtotal<=0)return json({error:"Kod MAGNOLIJA10 važi samo za bukete."},400);
+  if(coupon.type==="bouquet_percent"&&eligibleSubtotal<=0)return json({error:"Promotivni kod važi samo za bukete."},400);
   if(discountBase<Number(coupon.minSubtotal||0))return json({error:"Minimalni iznos za ovaj kod je "+Number(coupon.minSubtotal||0)+" KM."},400);
   const discount=coupon.type==="fixed"?Math.min(discountBase,Math.max(0,Number(coupon.value)||0)):Math.min(discountBase,discountBase*Math.min(100,Math.max(0,Number(coupon.value)||0))/100);
     return json({ok:true,code,type:coupon.type,value:Number(coupon.value)||0,discount:Math.round(discount*100)/100});
