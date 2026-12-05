@@ -6,7 +6,7 @@
 <title>Administracija | Cvjećara Magnolija</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/admin.css?v=20261205-catalog-render-29">
+<link rel="stylesheet" href="/admin/admin.css?v=20261206-control-center-32">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/"><span class="mark">M</span><span><b>Cvjećara Magnolija</b><small>ADMINISTRACIJA</small></span></a><div class="top-actions"><a href="/" target="_blank">Pogledaj web shop ↗</a><button id="logout" class="ghost hidden">Odjava</button></div></header>
@@ -18,15 +18,36 @@
 <section id="appView" class="hidden">
  <div class="welcome"><div><p class="eyebrow">KONTROLNA PLOČA</p><h1>Dobro došli u <em>Magnoliju.</em></h1><p class="lead">Upravljajte ponudom i narudžbama bez uređivanja koda.</p></div><div class="welcome-flower">✿</div></div>
  <div id="stats" class="stats"><div><b id="statProducts">—</b><span>Proizvoda</span></div><div><b id="statOrders">—</b><span>Narudžbi</span></div><div><b id="statNew">—</b><span>Novih narudžbi</span></div></div>
- <nav class="tabs" id="tabs"><button class="tab active" data-tab="products">Proizvodi</button><button class="tab" data-tab="orders">Narudžbe</button><button class="tab" data-tab="settings">Trgovina i dostava</button><button class="tab" data-tab="content">Naslovna i tekstovi</button><button class="tab" data-tab="pages">Informativne stranice</button><button class="tab" data-tab="gallery">Galerija</button><button class="tab" data-tab="studio">Foto Studio</button></nav>
+ <div class="admin-nav-tools"><label for="adminNavSearch">BRZI PRISTUP ADMINISTRACIJI</label><div class="admin-nav-search-wrap"><span>⌕</span><input id="adminNavSearch" type="search" placeholder="Pronađi alat: proizvodi, narudžbe, analitika…" autocomplete="off"><kbd>Ctrl K</kbd></div><small>Pretraži module ili odaberi jednu od grupa ispod.</small></div>
+ <nav class="tabs" id="tabs">
+  <div class="tab-group"><p class="tab-group-label">PREGLED POSLOVANJA</p><button class="tab active" data-tab="dashboard" data-search="početna pregled statistika promet">Kontrolna ploča</button><button class="tab" data-tab="business" data-search="dnevni rad dostave prioriteti zalihe">Dnevni pregled</button><button class="tab" data-tab="analytics" data-search="analitika posjete konverzije proizvodi">Analitika</button></div>
+  <div class="tab-group"><p class="tab-group-label">PRODAJA I KATALOG</p><button class="tab" data-tab="products" data-search="artikli buketi cijene zalihe kategorije">Proizvodi i kategorije</button><button class="tab" data-tab="orders" data-search="narudžbe kupci status dostava">Narudžbe</button></div>
+  <div class="tab-group"><p class="tab-group-label">SADRŽAJ I IZGLED</p><button class="tab" data-tab="content" data-search="naslovna početna tekstovi">Naslovna i tekstovi</button><button class="tab" data-tab="pages" data-search="stranice o nama dostava uslovi">Informativne stranice</button><button class="tab" data-tab="gallery" data-search="galerija fotografije">Galerija</button><button class="tab" data-tab="studio" data-search="foto studio obrada buketa">Foto Studio</button></div>
+  <div class="tab-group"><p class="tab-group-label">POSTAVKE</p><button class="tab" data-tab="settings" data-search="trgovina dostava kontakt integracije">Trgovina i dostava</button></div>
+ </nav>
  <div id="status" class="status" role="status"></div>
+ <section id="panel-dashboard" class="panel active">
+  <div class="panel-head"><div><p class="eyebrow">PREGLED POSLOVANJA</p><h2>Kontrolna ploča</h2><p>Najvažnije informacije o prodaji, narudžbama i zalihama na jednom mjestu.</p></div><button type="button" class="secondary" data-tab="business" onclick="window.MagnoliaSwitchAdminTab('business')">Otvori dnevni pregled →</button></div>
+  <div id="dashboardKpis" class="dashboard-kpis"></div>
+  <div class="dashboard-columns"><section class="dashboard-card"><h3>Posljednje narudžbe</h3><div id="dashboardRecentOrders"></div></section><section class="dashboard-card"><h3>Proizvodi za provjeru zalihe</h3><div id="dashboardLowStock"></div></section></div>
+ </section>
+ <section id="panel-business" class="panel">
+  <div class="panel-head"><div><p class="eyebrow">DNEVNI RAD</p><h2>Operativni pregled</h2><p>Prioriteti za obradu, današnje dostave i proizvodi kojima treba provjeriti zalihu.</p></div><button type="button" class="secondary" id="businessRefresh">Osvježi podatke</button></div>
+  <div id="businessKpis" class="business-kpis"></div>
+  <div class="dashboard-columns"><section class="dashboard-card"><h3>Narudžbe za obradu</h3><div id="businessPriorities"></div></section><section class="dashboard-card"><h3>Današnje dostave</h3><div id="businessDeliveries"></div></section><section class="dashboard-card"><h3>Zalihe za provjeru</h3><div id="businessStock"></div></section></div>
+ </section>
+ <section id="panel-analytics" class="panel">
+  <div class="panel-head"><div><p class="eyebrow">PODACI I REZULTATI</p><h2>Analitika web-shopa</h2><p>Pregled posjeta i aktivnosti zabilježenih postojećim sistemom analitike.</p></div><div class="analytics-toolbar"><label for="analyticsDays">Period</label><select id="analyticsDays"><option value="7">Posljednjih 7 dana</option><option value="30" selected>Posljednjih 30 dana</option><option value="90">Posljednjih 90 dana</option></select><button type="button" class="secondary" id="refreshAnalytics">Osvježi</button></div></div>
+  <p id="analyticsStatus" class="analytics-status" role="status">Učitavanje analitike…</p><div id="analyticsKpis" class="dashboard-kpis"></div>
+  <div class="analytics-grid"><section class="dashboard-card"><h3>Dnevna aktivnost</h3><div id="analyticsDaily"></div></section><section class="dashboard-card"><h3>Najposjećenije stranice</h3><div id="analyticsPages"></div></section><section class="dashboard-card"><h3>Najgledaniji proizvodi</h3><div id="analyticsProducts"></div></section><section class="dashboard-card"><h3>Izvori posjeta</h3><div id="analyticsSources"></div></section></div>
+ </section>
  <section id="panel-products" class="panel active"><div class="panel-head"><div><p class="eyebrow">KATALOG</p><h2>Proizvodi i cijene</h2><p>Dodajte bukete i aranžmane, promijenite fotografije, cijene ili vidljivost.</p></div><button id="newProduct" class="primary">+ Novi proizvod</button></div><div class="catalog-featured-manager">
  <div class="catalog-featured-head"><div><p class="eyebrow">UREĐIVANJE KATALOGA</p><h3>Izdvojeni proizvodi po kategoriji</h3><p>Odaberite kategoriju, označite proizvode koje želite prikazati prve i složite njihov redoslijed strelicama. Promjene na web-shopu stupaju na snagu nakon čuvanja.</p></div><button type="button" class="primary" id="saveCatalogFeatured">Sačuvaj raspored</button></div>
  <div class="catalog-featured-toolbar"><label for="catalogFeaturedCategory">Kategorija</label><select id="catalogFeaturedCategory"></select><span>Označeni proizvodi prikazuju se prvi u svojoj kategoriji.</span></div>
  <div id="catalogFeaturedList" class="catalog-featured-list"><p class="catalog-featured-empty">Učitavanje proizvoda…</p></div>
 </div>
 <div id="productList" class="product-list"></div></section>
- <section id="panel-orders" class="panel"><div class="panel-head"><div><p class="eyebrow">PRODAJA</p><h2>Primljene narudžbe</h2><p>Pregled narudžbi, kontakt podaci i praćenje statusa.</p></div><button id="refreshOrders" class="secondary">Osvježi</button></div><div id="orderList" class="order-list"></div></section>
+ <section id="panel-orders" class="panel"><div class="panel-head"><div><p class="eyebrow">PRODAJA</p><h2>Primljene narudžbe</h2><p>Pregled narudžbi, kontakt podaci i praćenje statusa.</p></div><button id="refreshOrders" class="secondary">Osvježi</button></div><div class="order-toolbar"><input id="orderSearch" type="search" placeholder="Pretraži kupca, telefon, proizvod ili broj narudžbe…"><select id="orderStatusFilter"><option value="all">Svi statusi</option><option>Novo</option><option>Potvrđeno</option><option>U pripremi</option><option>Poslano</option><option>Završeno</option><option>Otkazano</option></select><select id="orderCityFilter"><option value="all">Svi gradovi</option></select><label>Od <input id="orderDateFrom" type="date"></label><label>Do <input id="orderDateTo" type="date"></label><select id="orderSort"><option value="newest">Najnovije prvo</option><option value="oldest">Najstarije prvo</option><option value="delivery">Datum dostave</option><option value="amount">Najveći iznos</option></select></div><div id="orderSummary" class="order-summary"></div><div id="orderList" class="order-list"></div></section>
  <section id="panel-settings" class="panel"><div class="panel-head"><div><p class="eyebrow">POSTAVKE</p><h2>Trgovina i dostava</h2><p>Kontakt, radno vrijeme, dostava, logo i društvene mreže.</p></div><button class="primary save-json" data-resource="settings">Sačuvaj izmjene</button></div><div id="settingsForm" class="field-grid"></div></section>
  <section id="panel-content" class="panel"><div class="panel-head"><div><p class="eyebrow">POČETNA STRANICA</p><h2>Naslovna i tekstovi</h2><p>Promijenite naslove, opise, glavnu fotografiju i SEO podatke.</p></div><button class="primary save-json" data-resource="content">Sačuvaj izmjene</button></div><div id="contentForm" class="field-grid"></div></section>
  <section id="panel-pages" class="panel"><div class="panel-head"><div><p class="eyebrow">INFORMACIJE</p><h2>O nama, dostava i uslovi</h2><p>Uredite tekstove na informativnim stranicama.</p></div><button class="primary save-json" data-resource="pages">Sačuvaj izmjene</button></div><div id="pagesForm" class="field-grid"></div></section>
@@ -72,5 +93,5 @@
  <div class="footer-note">Izmjene se čuvaju na sigurnoj serverskoj pohrani. Narudžbe i podaci kupaca nisu javno dostupni.</div>
 </section>
 </main>
-<script type="module" src="/admin/admin.js?v=20261205-orders-search-31"></script>
+<script type="module" src="/admin/admin.js?v=20261206-control-center-32"></script>
 </body></html>
