@@ -306,7 +306,7 @@ class MainActivity : Activity() {
             arrayOf(cameraCaptureUri!!)
         } else data?.clipData?.let { clip ->
             Array(clip.itemCount) { index -> clip.getItemAt(index).uri }
-        } ?: data.data?.let { arrayOf(it) }
+        } ?: data?.data?.let { arrayOf(it) }
 
         cameraCaptureUri = null
         callback.onReceiveValue(results)
