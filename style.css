@@ -3254,23 +3254,3 @@ header.header nav a{color:#39443a!important}
 @media(prefers-reduced-motion:reduce){
  .product-details-overlay,.product-details-dialog,#cartPanel.cart-panel,#cartPanel.cart-panel .cart-row,#cartCount,.product-details-photo img,.product-details-cta,.checkout-next{animation:none!important;transition:none!important}
 }
-
-
-/* PILOT: original product photo + subtle ivory ceramic vase overlay */
-.product-image.vase-demo-image{isolation:isolate;background:#eee7df}
-.product-image.vase-demo-image img{object-position:center 43%;transform:none!important}
-.product-image.vase-demo-image::after{
- content:"";position:absolute;z-index:2;left:34%;bottom:-2%;width:32%;height:35%;
- border-radius:15% 15% 22% 22% / 7% 7% 12% 12%;
- background:
-  linear-gradient(90deg,rgba(123,94,66,.16),transparent 13%,rgba(255,255,255,.55) 25%,transparent 39%,rgba(130,98,70,.12) 54%,rgba(255,255,255,.45) 70%,rgba(116,83,58,.18)),
-  repeating-linear-gradient(90deg,rgba(143,111,79,.13) 0 2px,rgba(255,255,255,.12) 2px 7px),
-  linear-gradient(100deg,#d8c4a9,#f4e9d8 42%,#e6d5bd);
- border:1px solid rgba(154,126,96,.48);
- box-shadow:inset 7px 0 12px rgba(255,255,255,.35),inset -8px 0 12px rgba(107,78,53,.12),0 8px 14px rgba(64,48,35,.2);
-}
-.product-image.vase-demo-image::before{
- content:"";position:absolute;z-index:3;left:33%;bottom:31%;width:34%;height:5%;
- border-radius:50%;background:linear-gradient(180deg,#f8efdf,#cdb797);
- border:1px solid rgba(139,108,77,.42);box-shadow:0 2px 4px rgba(50,35,20,.16)
-}
