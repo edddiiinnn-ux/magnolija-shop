@@ -267,10 +267,22 @@ function renderFilters(){
  box.innerHTML=html;
  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;collectionProductFilter=null;renderFilters();renderProducts();});
 }
+let ratingCacheSource=null,ratingCache=new Map();
 function productRatingSummary(productId){
- const rows=(reviews||[]).filter(review=>review.approved===true&&review.productId===productId);
- if(!rows.length)return null;
- return {count:rows.length,average:rows.reduce((sum,row)=>sum+Math.max(1,Math.min(5,Number(row.rating)||5)),0)/rows.length};
+ // Build the approved-review summary once per loaded review dataset instead
+ // of scanning every review for every product card during each catalog render.
+ if(ratingCacheSource!==reviews){
+  ratingCacheSource=reviews;
+  ratingCache=new Map();
+  for(const review of reviews||[]){
+   if(review.approved!==true||!review.productId)continue;
+   const rating=Math.max(1,Math.min(5,Number(review.rating)||5));
+   const summary=ratingCache.get(review.productId)||{count:0,total:0};
+   summary.count++;summary.total+=rating;ratingCache.set(review.productId,summary);
+  }
+ }
+ const summary=ratingCache.get(productId);
+ return summary?{count:summary.count,average:summary.total/summary.count}:null;
 }
 function renderProducts(){
  let list=products.filter(p=>p.available!==false&&(activeCategory==="__wishlist__"?wishlist.includes(p.id):(activeCategory==="Svi proizvodi"||categoryMatches(p.category,activeCategory)))&&(!collectionProductFilter||collectionProductFilter.includes(p.id)));
