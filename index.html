@@ -26,31 +26,33 @@
 <style id="magnolija-header-preferences-override">
 header.header .store-preferences{gap:7px;align-items:center}
 header.header .store-preferences .preference-control select{min-width:40px;padding:6px 17px 6px 8px;font-size:9px;line-height:1.2}
-header.header .magnolija-app-actions{display:inline-flex;align-items:center;gap:5px;padding:4px;border:1px solid #e8ddd3;border-radius:999px;background:#f7f2ed;box-shadow:0 2px 8px #3b30200a}
+header.header .magnolija-app-actions{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 header.header #magnolijaInstallButton,
-header.header #magnolijaAndroidDownload{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;margin:0;padding:7px 12px;border:1px solid transparent;border-radius:999px;white-space:nowrap;text-decoration:none;font:600 10px 'DM Sans',sans-serif;letter-spacing:.015em;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
-header.header #magnolijaInstallButton{background:#28372c;color:#fff;box-shadow:0 2px 6px #28372c20;cursor:pointer}
-header.header #magnolijaAndroidDownload{background:#fffdfa;color:#46503f;border-color:#e5d9ce}
+header.header #magnolijaAndroidDownload{display:inline-flex;align-items:center;justify-content:center;width:31px;height:31px;min-width:31px;min-height:31px;margin:0;padding:0;border:1px solid #e5d9ce;border-radius:50%;background:#f7f2ed;color:#46503f;text-decoration:none;box-shadow:none;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+header.header #magnolijaInstallButton span,
+header.header #magnolijaAndroidDownload span{display:none}
 header.header #magnolijaInstallButton svg,
-header.header #magnolijaAndroidDownload svg{width:14px;height:14px;flex:none}
-header.header #magnolijaInstallButton:hover{background:#3a4a3c;box-shadow:0 4px 12px #28372c25}
-header.header #magnolijaAndroidDownload:hover{background:#f1e9e1;border-color:#d4c3b5}
+header.header #magnolijaAndroidDownload svg{display:block;width:15px;height:15px;flex:none}
+header.header #magnolijaInstallButton:hover,
+header.header #magnolijaAndroidDownload:hover{background:#ebe2d9;border-color:#cdbbad}
 header.header #magnolijaInstallButton:active,
-header.header #magnolijaAndroidDownload:active{transform:translateY(1px)}
+header.header #magnolijaAndroidDownload:active{transform:scale(.94)}
 header.header #magnolijaInstallButton[hidden]{display:none!important}
 @media(max-width:760px){
  header.header .store-preferences{gap:4px}
  header.header .store-preferences .preference-control select{min-width:36px;padding:6px 14px 6px 7px;font-size:9px}
- header.header .magnolija-app-actions{gap:3px;padding:3px}
+ header.header .magnolija-app-actions{gap:4px}
  header.header #magnolijaInstallButton,
- header.header #magnolijaAndroidDownload{min-height:30px;padding:6px 9px;gap:5px;font-size:9px}
+ header.header #magnolijaAndroidDownload{width:28px;height:28px;min-width:28px;min-height:28px}
  header.header #magnolijaInstallButton svg,
- header.header #magnolijaAndroidDownload svg{width:13px;height:13px}
+ header.header #magnolijaAndroidDownload svg{width:14px;height:14px}
 }
 @media(max-width:390px){
- header.header .magnolija-app-actions{gap:2px;padding:2px}
+ header.header .magnolija-app-actions{gap:3px}
  header.header #magnolijaInstallButton,
- header.header #magnolijaAndroidDownload{min-height:28px;padding:5px 7px;gap:4px;font-size:8px}
+ header.header #magnolijaAndroidDownload{width:26px;height:26px;min-width:26px;min-height:26px}
+ header.header #magnolijaInstallButton svg,
+ header.header #magnolijaAndroidDownload svg{width:13px;height:13px}
 }
 </style>
 <meta name="description" id="seoDescription" content="Cvjećara Magnolija u Tuzli – naručite ruže, bukete i cvjetne aranžmane online. Pogledajte ponudu i dogovorite dostavu u Tuzli, Kalesiji i širom BiH.">
