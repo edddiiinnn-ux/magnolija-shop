@@ -2797,3 +2797,22 @@ header.header nav a{color:#39443a!important}
   opacity:.52;
  }
 }
+
+
+/* MAGNOLIA WATERMARK SIZE REFINEMENT V9 */
+.hero::before{
+ left:-92px;
+ bottom:-112px;
+ width:min(35vw,420px);
+ height:min(35vw,420px);
+ opacity:.62;
+}
+@media(max-width:760px){
+ .hero::before{
+  left:-105px;
+  bottom:-78px;
+  width:330px;
+  height:330px;
+  opacity:.52;
+ }
+}
