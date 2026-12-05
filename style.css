@@ -3294,3 +3294,68 @@ header.header nav a{color:#39443a!important}
 .hero-photo .hero-stamp{position:absolute!important;right:-34px!important;bottom:24px!important;top:auto!important;left:auto!important;z-index:8!important;display:grid!important;place-content:center!important;width:104px!important;height:104px!important;margin:0!important;border-radius:50%!important;transform:rotate(12deg)!important;background:rgba(251,248,244,.94)!important;border:1px solid #d9cfc4!important;box-shadow:0 12px 30px rgba(45,36,28,.13)!important;}
 @media(max-width:760px){.hero-photo .hero-stamp{right:-10px!important;bottom:18px!important;width:88px!important;height:88px!important;}}
 @media(max-width:600px){.hero-photo .hero-stamp{right:10px!important;bottom:16px!important;width:82px!important;height:82px!important;font-size:7px!important;}}
+
+
+/* MAGNOLIJA CATALOGUE ALIGNMENT V24
+   Presentation-only: keep original product photos and all commerce handlers/data. */
+.products-section .product-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:clamp(16px,2vw,26px)!important;
+}
+.products-section .product-grid .product-card{
+  min-width:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+}
+.products-section .product-grid .product-image{
+  aspect-ratio:4/4.8!important;
+  height:auto!important;
+  display:grid!important;
+  place-items:center!important;
+  padding:0!important;
+  background:linear-gradient(145deg,#f5f0e9 0%,#eee6dc 100%)!important;
+}
+.products-section .product-grid .product-image img{
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:100%!important;
+  padding:10px!important;
+  object-fit:contain!important;
+  object-position:center bottom!important;
+  border-radius:0!important;
+}
+.products-section .product-grid .product-info{
+  min-width:0!important;
+  flex:1 1 auto!important;
+}
+.products-section .product-grid .product-info h3{
+  min-height:2.6em!important;
+  display:flex!important;
+  align-items:flex-start!important;
+}
+.products-section .product-grid .product-info>p{
+  min-height:3.4em!important;
+}
+.products-section .product-grid .product-rating{
+  min-height:16px!important;
+  display:flex!important;
+  align-items:center!important;
+}
+.products-section .product-grid .product-rating-empty{
+  visibility:hidden!important;
+  min-height:16px!important;
+}
+@media(max-width:1050px){
+  .products-section .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:760px){
+  .products-section .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:13px!important}
+  .products-section .product-grid .product-image{aspect-ratio:4/4.8!important}
+  .products-section .product-grid .product-image img{padding:7px!important}
+  .products-section .product-grid .product-info h3{min-height:2.55em!important}
+  .products-section .product-grid .product-info>p{min-height:4.2em!important}
+}
+@media(max-width:360px){
+  .products-section .product-grid{grid-template-columns:1fr!important}
+}
