@@ -25,9 +25,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build both APKs
+      - name: Build both APKs with increasing Android version
         working-directory: android
-        run: gradle assembleShopDebug assembleAdminDebug
+        run: gradle -PmagnoliaVersionCode="$GITHUB_RUN_NUMBER" -PmagnoliaVersionName="1.4.$GITHUB_RUN_NUMBER" assembleShopDebug assembleAdminDebug
       - name: Prepare downloadable APK files
         run: |
           mkdir -p dist
@@ -47,7 +47,8 @@ jobs:
           name: Magnolija Android aplikacije (build ${{ github.run_number }})
           body: |
             Android instalacijski paketi za Magnolija Shop i Magnolija Admin.
-            Ovo su APK testne verzije iz trenutnog Android projekta.
+            Verzija aplikacije automatski se povećava pri svakom uspješnom build-u.
+            Linkovi za preuzimanje uvijek vode na posljednje objavljene APK datoteke.
           files: |
             dist/Magnolija-Shop.apk
             dist/Magnolija-Admin.apk
