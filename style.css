@@ -3359,3 +3359,23 @@ header.header nav a{color:#39443a!important}
 @media(max-width:360px){
   .products-section .product-grid{grid-template-columns:1fr!important}
 }
+
+
+/* PRODUCT DETAIL PHOTOGRAPHY — preserve the complete original arrangement */
+.product-details-photo{
+  background:linear-gradient(145deg,#f5f0e9 0%,#eee6dc 100%)!important;
+}
+.product-details-photo img.product-details-zoom-image{
+  box-sizing:border-box!important;
+  padding:12px!important;
+  object-fit:contain!important;
+  object-position:center bottom!important;
+}
+.product-image-zoom{background:rgba(28,32,27,.96)!important}
+.product-image-zoom .product-zoom-image{
+  object-fit:contain!important;
+  object-position:center!important;
+}
+@media(max-width:700px){
+  .product-details-photo img.product-details-zoom-image{padding:7px!important}
+}
