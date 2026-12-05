@@ -3,8 +3,8 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
-def magnoliaVersionCode = providers.gradleProperty('magnoliaVersionCode').orElse('6').get().toInteger()
-def magnoliaVersionName = providers.gradleProperty('magnoliaVersionName').orElse('1.4.0').get()
+def magnoliaVersionCode = providers.gradleProperty('magnoliaVersionCode').orElse('7').get().toInteger()
+def magnoliaVersionName = providers.gradleProperty('magnoliaVersionName').orElse('1.5.0').get()
 
 android {
     namespace 'ba.magnolija.mobile'
@@ -44,6 +44,10 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = '17' }
+}
+
+dependencies {
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
 }
 
 
