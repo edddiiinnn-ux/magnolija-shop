@@ -321,15 +321,27 @@ async function api(request,env,url,ctx){
  if(url.pathname==="/api/admin/login"&&request.method==="POST"){
   const auth=await env.DB.prepare("SELECT password_hash,salt FROM admin_auth WHERE id=1").first();
   if(!auth?.password_hash)return json({error:"Prvo postavite administratorsku lozinku na /admin."},503);
-  const body=await request.json();
+  const contentLength=Number(request.headers.get("content-length")||0);
+  if(contentLength>8192)return json({error:"Zahtjev je prevelik."},413);
+  let body;try{body=await request.json();}catch{return json({error:"Neispravan zahtjev za prijavu."},400);}
+  if(!body||typeof body!=="object"||Array.isArray(body))return json({error:"Neispravan zahtjev za prijavu."},400);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_attempts (ip_hash TEXT NOT NULL, attempted_at TEXT NOT NULL)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_admin_login_attempts_ip_time ON admin_login_attempts(ip_hash,attempted_at)").run();
+  const clientIp=request.headers.get("CF-Connecting-IP")||"unknown";
+  const ipHash=await sha256(clientIp+"|"+auth.salt);
+  await env.DB.prepare("DELETE FROM admin_login_attempts WHERE julianday(attempted_at)<julianday('now','-1 day')").run();
+  const recentAttempts=await env.DB.prepare("SELECT COUNT(*) AS total FROM admin_login_attempts WHERE ip_hash=? AND julianday(attempted_at)>=julianday('now','-15 minutes')").bind(ipHash).first();
+  if(Number(recentAttempts?.total||0)>=10)return json({error:"Previše neuspješnih pokušaja. Pokušajte ponovo za 15 minuta."},429);
+  const failedLogin=async()=>env.DB.prepare("INSERT INTO admin_login_attempts(ip_hash,attempted_at) VALUES(?,?)").bind(ipHash,new Date().toISOString()).run();
   const supplied=String(body.password||"");
   const savedEmail=await env.DB.prepare("SELECT value FROM content WHERE key='adminAccount'").first();
   let configuredEmail="";try{configuredEmail=JSON.parse(savedEmail?.value||"{}").email||"";}catch{}
   const expectedEmail=clean(configuredEmail||env.ADMIN_EMAIL||"",200).toLowerCase();
-  if(expectedEmail&&clean(body.email,200).toLowerCase()!==expectedEmail)return json({error:"Neispravna e-mail adresa ili lozinka."},401);
-  if(supplied.length<12||supplied.length>128)return json({error:"Neispravna lozinka."},401);
+  if(expectedEmail&&clean(body.email,200).toLowerCase()!==expectedEmail){await failedLogin();return json({error:"Neispravna e-mail adresa ili lozinka."},401);}
+  if(supplied.length<12||supplied.length>128){await failedLogin();return json({error:"Neispravna e-mail adresa ili lozinka."},401);}
   const passwordHash=await derivePassword(supplied,auth.salt);
-  if(passwordHash!==auth.password_hash)return json({error:"Neispravna lozinka."},401);
+  if(passwordHash!==auth.password_hash){await failedLogin();return json({error:"Neispravna e-mail adresa ili lozinka."},401);}
+  await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).run();
   return json({ok:true,token:await tokenFor(auth.password_hash,body.rememberMe===true)});
  }
  if(url.pathname==="/api/admin/account"&&request.method==="GET"){
