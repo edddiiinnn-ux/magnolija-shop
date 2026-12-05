@@ -15,6 +15,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.net.Uri
 import android.net.ConnectivityManager
@@ -83,7 +84,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(250, 247, 245))
         }
         val brandMark = ImageView(this).apply {
-            setImageResource(R.drawable.ic_magnolia_mark)
+            setImageBitmap(loadMagnoliaLogo())
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Magnolija"
         }
@@ -259,7 +260,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setBackgroundColor(Color.rgb(247, 242, 239))
             val logo = ImageView(this@MainActivity).apply {
-                setImageResource(R.drawable.ic_magnolia_mark)
+                setImageBitmap(loadMagnoliaLogo())
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }
             addView(logo, LinearLayout.LayoutParams(dp(104), dp(104)))
@@ -338,6 +339,15 @@ class MainActivity : Activity() {
             web.evaluateJavascript(script, null)
         } catch (error: Exception) {
             android.util.Log.e("MagnolijaAdmin", "Ne mogu učitati mobilne stilove", error)
+        }
+    }
+
+    private fun loadMagnoliaLogo(): android.graphics.Bitmap? {
+        return try {
+            assets.open("magnolija-logo.jpg").use { BitmapFactory.decodeStream(it) }
+        } catch (error: Exception) {
+            android.util.Log.e("Magnolija", "Ne mogu učitati originalni logo", error)
+            null
         }
     }
 
