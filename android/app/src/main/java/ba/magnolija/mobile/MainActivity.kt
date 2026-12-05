@@ -341,8 +341,17 @@ class MainActivity : Activity() {
                 }
             }
         }
-        swipeRefresh.addView(web, ViewGroup.LayoutParams(-1, -1))
-        shell.addView(swipeRefresh, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (BuildConfig.IS_ADMIN) {
+            // The SwipeRefreshLayout can intercept vertical gestures from Android WebView.
+            // Keep the admin WebView as the direct scrollable child; refresh remains available
+            // through the native refresh button in the app header.
+            web.isVerticalScrollBarEnabled = true
+            web.overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            shell.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        } else {
+            swipeRefresh.addView(web, ViewGroup.LayoutParams(-1, -1))
+            shell.addView(swipeRefresh, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
         rootContainer = FrameLayout(this)
         rootContainer.addView(shell, FrameLayout.LayoutParams(-1, -1))
         val splash = LinearLayout(this).apply {
