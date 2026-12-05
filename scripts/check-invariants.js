@@ -59,4 +59,10 @@ assert.match(worker,/image\/jpeg[\s\S]{0,350}0xff,0xd8,0xff/,"JPEG uploads must 
 assert.match(worker,/image\/png[\s\S]{0,350}0x89,0x50,0x4e,0x47/,"PNG uploads must have a matching PNG signature.");
 assert.match(worker,/image\/webp[\s\S]{0,500}0x52,0x49,0x46,0x46/,"WebP uploads must have a matching RIFF signature.");
 
+assert.doesNotMatch(fs.readFileSync("app.js","utf8"),/setupDeliveryFields\(\)\.catch/, "Synchronous delivery setup must not call .catch on undefined.");
+assert.match(fs.readFileSync("app.js","utf8"),/setupDeliveryFields\(\);byId\("deliveryDate"\)\?\.addEventListener\("change",refreshDeliveryAvailability\);refreshDeliveryAvailability\(\);/, "Checkout must initialize delivery dates and refresh available slots.");
+const storefrontAnalytics=fs.readFileSync("analytics.js","utf8");
+assert.match(storefrontAnalytics,/event\.target\.closest\?\.\("#goToCheckout"\)\) send\("checkout_start"\)/, "Checkout-start analytics must fire when the customer enters checkout.");
+assert.doesNotMatch(storefrontAnalytics,/event\.target\.closest\?\.\("#sendOrder"\)\) send\("checkout_start"\)/, "Submitting an order must not be mislabeled as checkout start.");
+
 console.log("Magnolija checkout and security invariants passed.");
