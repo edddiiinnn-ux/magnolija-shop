@@ -30,6 +30,11 @@ android {
             buildConfigField 'boolean', 'IS_ADMIN', 'true'
         }
     }
+    sourceSets {
+        main {
+            res.srcDir "$buildDir/generated/res/magnoliaIcons"
+        }
+    }
     buildFeatures { buildConfig true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -37,3 +42,56 @@ android {
     }
     kotlinOptions { jvmTarget = '17' }
 }
+
+
+// Generate launcher artwork from the original Magnolija logo committed in assets.
+tasks.register('prepareMagnoliaLauncherIcons') {
+    def logoFile = file('src/main/assets/magnolija-logo.jpg.b64')
+    def generatedRes = file("$buildDir/generated/res/magnoliaIcons")
+    inputs.file(logoFile)
+    outputs.dir(generatedRes)
+    doLast {
+        def encoded = logoFile.getText('UTF-8').replaceAll('\\s', '')
+        def bytes = java.util.Base64.getDecoder().decode(encoded)
+        def source = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes))
+        if (source == null) throw new GradleException('Original Magnolija logo could not be decoded')
+        int cropSize = Math.min(780, Math.min(source.width, source.height))
+        int cropX = Math.max(0, (source.width - cropSize) / 2)
+        int cropY = Math.max(0, Math.min(source.height - cropSize, 250))
+        def crop = source.getSubimage(cropX, cropY, cropSize, cropSize)
+        def foreground = new java.awt.image.BufferedImage(512, 512, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        def fgGraphics = foreground.createGraphics()
+        fgGraphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+        fgGraphics.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+        fgGraphics.drawImage(crop, 61, 61, 390, 390, null)
+        fgGraphics.dispose()
+        for (int y = 0; y < foreground.height; y++) {
+            for (int x = 0; x < foreground.width; x++) {
+                int pixel = foreground.getRGB(x, y)
+                int red = (pixel >> 16) & 255
+                int green = (pixel >> 8) & 255
+                int blue = pixel & 255
+                if (red > 246 && green > 246 && blue > 246) foreground.setRGB(x, y, 0x00FFFFFF)
+            }
+        }
+        def foregroundDir = new File(generatedRes, 'drawable-nodpi')
+        foregroundDir.mkdirs()
+        javax.imageio.ImageIO.write(foreground, 'png', new File(foregroundDir, 'magnolia_launcher_foreground.png'))
+
+        def sizes = [mdpi:48, hdpi:72, xhdpi:96, xxhdpi:144, xxxhdpi:192]
+        sizes.each { density, size ->
+            def dir = new File(generatedRes, "mipmap-" + density)
+            dir.mkdirs()
+            def icon = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def graphics = icon.createGraphics()
+            graphics.setColor(new java.awt.Color(247, 241, 233))
+            graphics.fillRect(0, 0, size, size)
+            graphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            graphics.drawImage(foreground, 0, 0, size, size, null)
+            graphics.dispose()
+            javax.imageio.ImageIO.write(icon, 'png', new File(dir, 'ic_launcher.png'))
+            javax.imageio.ImageIO.write(icon, 'png', new File(dir, 'ic_launcher_round.png'))
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn('prepareMagnoliaLauncherIcons') }
