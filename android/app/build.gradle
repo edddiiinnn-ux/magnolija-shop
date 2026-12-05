@@ -56,7 +56,7 @@ tasks.register('prepareMagnoliaLauncherIcons') {
         def source = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes))
         if (source == null) throw new GradleException('Original Magnolija logo could not be decoded')
         int cropSize = Math.min(780, Math.min(source.width, source.height))
-        int cropX = Math.max(0, (source.width - cropSize) / 2)
+        int cropX = Math.max(0, Math.floorDiv(source.width - cropSize, 2))
         int cropY = Math.max(0, Math.min(source.height - cropSize, 250))
         def crop = source.getSubimage(cropX, cropY, cropSize, cropSize)
         def foreground = new java.awt.image.BufferedImage(512, 512, java.awt.image.BufferedImage.TYPE_INT_ARGB)
