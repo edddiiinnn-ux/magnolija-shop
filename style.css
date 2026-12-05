@@ -2914,3 +2914,40 @@ header.header nav a{color:#39443a!important}
  .hero #heroEyebrow{margin-left:9px;font-size:10px;letter-spacing:.17em}
  .hero #heroEyebrow::before{flex-basis:20px;width:20px}
 }
+
+
+/* FINAL OVERRIDE — eyebrow is plain text only; absolutely no badge, border or pseudo-frame */
+.hero .hero-copy p#heroEyebrow,
+.hero p#heroEyebrow.eyebrow,
+#heroEyebrow{
+ all:unset!important;
+ display:block!important;
+ position:relative!important;
+ z-index:5!important;
+ width:max-content!important;
+ max-width:100%!important;
+ margin:0 0 0 22px!important;
+ padding:0!important;
+ color:#69564b!important;
+ background:none!important;
+ border:0!important;
+ border-radius:0!important;
+ outline:0!important;
+ box-shadow:none!important;
+ text-shadow:0 1px 12px rgba(251,248,244,.95)!important;
+ font-family:"DM Sans",sans-serif!important;
+ font-size:10px!important;
+ font-weight:700!important;
+ letter-spacing:.22em!important;
+ line-height:1.5!important;
+}
+#heroEyebrow::before,#heroEyebrow::after{
+ content:none!important;
+ display:none!important;
+ border:0!important;
+ background:none!important;
+ box-shadow:none!important;
+}
+@media(max-width:600px){
+ .hero .hero-copy p#heroEyebrow,#heroEyebrow{margin-left:10px!important;font-size:9px!important;letter-spacing:.17em!important}
+}
