@@ -129,6 +129,9 @@ assert.match(worker,/UPDATE content SET value=\?,updated_at=\? WHERE key=\? AND 
 assert.match(worker,/INSERT INTO content\(key,value,updated_at\) SELECT \?,\?,\? WHERE NOT EXISTS/,"First-time resource writes must atomically require the resource to remain absent.");
 assert.match(worker,/return json\(\{ok:true\},200,\{ETag:/,"Successful resource writes must return the next resource version.");
 assert.doesNotMatch(worker,/await writeResource\(env,resource,data\)/,"Generic editable resource writes must not bypass concurrency checks.");
+assert.match(worker,/function markMarketingReminderStatement\(env,id,year,sentAt\)/,"Scheduled reminders must update one lead atomically instead of rewriting the full lead list.");
+assert.match(worker,/reminderUpdates\.slice\(offset,offset\+100\)\.map\(item=>markMarketingReminderStatement/,"Scheduled reminder updates must be batched in bounded chunks.");
+assert.doesNotMatch(worker,/if\(changed\)await writeResource\(env,"marketingLeads",items\)/,"Scheduled reminders must not overwrite concurrently submitted marketing leads.");
 for(const [file,scope] of [["admin.js","admin"],["commerce.js","commerce"],["management.js","management"],["finance.js","finance"],["marketing-center.js","marketing"],["storefront.js","storefront"]]){
  const source=fs.readFileSync("admin/"+file,"utf8");
  assert.ok(source.includes("resourceVersionHeaders(resource,method,\""+scope+"\")"),file+" must send its own resource version.");
