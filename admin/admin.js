@@ -79,17 +79,35 @@ window.renderGallery = function(){
 }
 // renderGallery je već izložen kao window.renderGallery iznad.
 $("newGallery")?.addEventListener("click",()=>{
+ const button=$("newGallery");
+ if(button?.disabled)return;
  const input=document.createElement("input");
  input.type="file";input.accept="image/jpeg,image/png,image/webp";
  input.onchange=async()=>{
   const file=input.files?.[0];if(!file)return;
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+   showStatus("Odaberite fotografiju u JPG, PNG ili WebP formatu.",true);return;
+  }
+  if(file.size>25*1024*1024){
+   showStatus("Odabrana fotografija je veća od 25 MB. Odaberite manju fotografiju.",true);return;
+  }
   const title=prompt("Unesite kratak naziv ili opis fotografije:","Naša cvjetna kreacija");
   if(title===null)return;
+  if(button) {button.disabled=true;button.textContent="Obrada fotografije…";}
+  let uploadedImage=null;
   try{
-   const image=await uploadImage(file);
-   const next=[...(state.data.gallery||[]),{id:"gallery-"+Date.now(),image,alt:title.trim()||"Cvjetni aranžman",title:title.trim()||"Cvjetni aranžman",active:true,sortOrder:(state.data.gallery||[]).length+1}];
-   await api("gallery","PUT",next);state.data.gallery=next;window.renderGallery();showStatus("Fotografija je dodana u galeriju.");
-  }catch(error){showStatus(error.message,true);}
+   showStatus("Optimiziram i učitavam fotografiju. Molimo sačekajte…");
+   uploadedImage=await uploadImage(file);
+   const current=Array.isArray(state.data.gallery)?state.data.gallery:[];
+   const caption=title.trim()||"Cvjetni aranžman";
+   const next=[...current,{id:"gallery-"+Date.now(),image:uploadedImage,alt:caption,title:caption,active:true,sortOrder:current.length+1}];
+   await api("gallery","PUT",next);
+   state.data.gallery=next;window.renderGallery();showStatus("Fotografija je uspješno dodana u galeriju.");
+  }catch(error){
+   showStatus((uploadedImage?"Fotografija je prenesena u biblioteku, ali nije dodana u galeriju. ":"")+ (error.message||"Fotografija nije sačuvana."),true);
+  }finally{
+   if(button){button.disabled=false;button.textContent="+ Dodaj fotografiju";}
+  }
  };
  input.click();
 });
