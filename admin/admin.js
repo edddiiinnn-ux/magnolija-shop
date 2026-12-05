@@ -113,13 +113,13 @@ $("newGallery")?.addEventListener("click",()=>{
 });
  
 async function loadAll(){
- // Fetch independent admin datasets together instead of waiting for 15 sequential
- // network round-trips. This is especially important inside the Android WebView.
- const [loadedResources,freshOrders]=await Promise.all([
-  Promise.all(resources.map(resource=>api(resource))),
-  api("orders")
- ]);
- resources.forEach((resource,index)=>{state.data[resource]=loadedResources[index];});
+ // One authenticated bootstrap request replaces 16 separate API round-trips.
+ // The Worker reads the independent D1 resources concurrently and returns the
+ // same data shape used by the existing admin modules.
+ const bootstrap=await api("bootstrap");
+ const loadedResources=bootstrap.resources||{};
+ const freshOrders=bootstrap.orders||[];
+ resources.forEach(resource=>{state.data[resource]=loadedResources[resource];});
  state.data.settings={...DEFAULT_SETTINGS,taglineEn:"",...(state.data.settings||{})};
  if(!state.data.settings.email)state.data.settings.email=DEFAULT_SETTINGS.email;
  if(!state.data.settings.notificationEmail)state.data.settings.notificationEmail=DEFAULT_SETTINGS.notificationEmail;
