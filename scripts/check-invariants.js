@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 const worker=fs.readFileSync("worker.js","utf8");
 const admin=fs.readFileSync("admin/admin.js","utf8");
 const commerceAdmin=fs.readFileSync("admin/commerce.js","utf8");
+const analyticsAdmin=fs.readFileSync("admin/analytics.js","utf8");
 const orderInsert=worker.match(/const insertResult=await env\.DB\.prepare\("([^"]*INSERT INTO orders[^"]*)"\)\s*\.bind\(([^;]+)\)\.run\(\);/);
 assert.ok(orderInsert,"Checkout must use the guarded atomic order insert.");
 const placeholders=(orderInsert[1].match(/\?/g)||[]).length;
@@ -44,6 +45,7 @@ assert.match(worker,/SELECT id,created_at,status,customer_json,items_json,dedica
 assert.match(admin,/api\("recentOrders"\)/,"Admin polling must use the lightweight recent-orders endpoint.");
 assert.match(commerceAdmin,/const bootstrap=await api\("bootstrap"\)/,"Commerce admin must load shared datasets through one bootstrap request.");
 assert.doesNotMatch(commerceAdmin,/api\("products"\),api\("orders"\),api\("commerce"\)/,"Commerce admin must not issue separate requests for shared bootstrap datasets.");
+assert.match(analyticsAdmin,/Promise\.all\(\[[\s\S]{0,250}fetch\("\/api\/admin\/analytics\?[\s\S]{0,250}fetch\("\/api\/storefront\?resource=products"/,"Analytics and product labels must load concurrently.");
 assert.match(admin,/new Map\(\(state\.orders\|\|\[\]\)\.map\(order=>\[order\.id,order\]\)\)/,"Recent polling must merge updates without discarding older orders.");
 assert.match(worker,/image\/jpeg[\s\S]{0,350}0xff,0xd8,0xff/,"JPEG uploads must have a matching JPEG signature.");
 assert.match(worker,/image\/png[\s\S]{0,350}0x89,0x50,0x4e,0x47/,"PNG uploads must have a matching PNG signature.");
