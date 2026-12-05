@@ -65,4 +65,26 @@ const storefrontAnalytics=fs.readFileSync("analytics.js","utf8");
 assert.match(storefrontAnalytics,/event\.target\.closest\?\.\("#goToCheckout"\)\) send\("checkout_start"\)/, "Checkout-start analytics must fire when the customer enters checkout.");
 assert.doesNotMatch(storefrontAnalytics,/event\.target\.closest\?\.\("#sendOrder"\)\) send\("checkout_start"\)/, "Submitting an order must not be mislabeled as checkout start.");
 
-console.log("Magnolija checkout and security invariants passed.");
+
+const adminHtml=fs.readFileSync("admin.html","utf8");
+const adminTabs=[...adminHtml.matchAll(/data-tab="([^"]+)"/g)].map(match=>match[1]);
+const adminPanels=[...adminHtml.matchAll(/id="panel-([^"]+)"/g)].map(match=>match[1]);
+assert.ok(adminTabs.every(tab=>adminPanels.includes(tab)),"Every primary admin navigation tab must have a matching panel.");
+assert.ok(adminPanels.every(panel=>adminTabs.includes(panel)),"Every primary admin panel must be reachable from navigation.");
+const adminIds=[...adminHtml.matchAll(/\\bid="([^"]+)"/g)].map(match=>match[1]);
+assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not contain duplicate element IDs.");
+assert.match(adminHtml,/id="panel-backups"/,"The canonical admin page must expose the backup panel.");
+assert.match(adminHtml,/id="exportOrdersCsv"/,"The canonical admin page must expose filtered order CSV export.");
+assert.doesNotMatch(adminHtml,/\\/admin\\/studio\\.js\\?v=/,"Photo Studio must be loaded only once through the lazy module import.");
+assert.match(admin,/else if\\(tab==="analytics"&&\\$\\("analyticsKpis"\\)\\)/,"Legacy analytics module must not duplicate the new admin analytics request.");
+assert.match(admin,/else if\\(tab==="finance"&&\\$\\("financeMonth"\\)\\)/,"Legacy finance module must not duplicate the new admin finance renderer.");
+assert.match(admin,/if\\(/,"Admin JavaScript must remain parseable by the syntax check.");
+for(const file of ["management.js","finance.js","analytics.js","marketing-center.js","storefront.js"]){
+ const source=fs.readFileSync("admin/"+file,"utf8");
+ assert.ok(source.includes('(window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token")'),file+" must read the persistent Android admin token.");
+}
+assert.match(worker,/const references=await Promise\\.all\\(\\[\\.\\.\\.EDITABLE\\]\\.map\\(key=>readResource\\(env,key\\)\\)\\)/,"Media deletion must check all editable resources before removing a stored image.");
+assert.match(worker,/if\\(url\\.pathname==="\\/admin\\/index\\.html"\\)return Response\\.redirect\\(new URL\\("\\/admin",url\\),301\\)/,"The duplicate admin entry must redirect to the canonical admin page.");
+assert.match(wrangler,/crons = \\[\\"0 8 \\* \\* \*\\"\\]/,"Wrangler configuration must preserve the existing daily reminder schedule.");
+
+console.log("Magnolija checkout, admin integration and security invariants passed.");
