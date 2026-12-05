@@ -87,7 +87,7 @@
   function customerRows(){
     const rate=Math.max(0,Number(commerce.loyaltyPointsPer10)||1),groups=new Map();
     for(const order of orders){
-      const phone=String(order.customer?.phone||"").replace(/\\D/g,""),email=String(order.customer?.email||"").trim().toLocaleLowerCase("bs");
+      const phone=String(order.customer?.phone||"").replace(/\D/g,""),email=String(order.customer?.email||"").trim().toLocaleLowerCase("bs");
       const key=phone||email||("order:"+order.id);
       if(!groups.has(key))groups.set(key,{name:order.customer?.name||"Kupac",phone:order.customer?.phone||"",email:order.customer?.email||"",city:order.customer?.city||"",orders:[],spent:0,points:0,lastOrder:""});
       const customer=groups.get(key);customer.orders.push(order);
