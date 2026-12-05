@@ -4,6 +4,20 @@ const $ = (id) => document.getElementById(id);
 const adminTokenStorage = window.MagnoliaNative ? localStorage : sessionStorage;
 const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","utmCampaigns","seo","pageContent"];
 const state = { data:{}, orders:[], tab:"products", search:"", filter:"all" };
+window.MagnoliaStudioUpdateProductImage = async (productId,imageUrl) => {
+ const current=Array.isArray(state.data.products)?state.data.products:[];
+ const index=current.findIndex(item=>String(item.id)===String(productId));
+ if(index<0)throw new Error("Artikal više nije pronađen u katalogu. Osvježi administraciju i pokušaj ponovo.");
+ if(!imageUrl||typeof imageUrl!=="string")throw new Error("Nova fotografija nije ispravno sačuvana.");
+ const next=current.map((item,i)=>i===index?{...item,image:imageUrl}:item);
+ await api("products","PUT",next);
+ state.data.products=next;
+ renderProducts();
+ updateStats();
+ showStatus("Fotografija artikla „"+(next[index].name||productId)+"” uspješno je zamijenjena. Ostali podaci artikla su sačuvani.");
+ return true;
+};
+
 let knownOrderIds=null,orderNotificationCount=0,orderPollTimer=null,visibilityPollBound=false,renderedAdminSections=new Set();
 const DEFAULT_SETTINGS={googleAnalyticsId:"",googleSiteVerification:"",email:"cvjecaramagnolija2026@gmail.com",notificationEmail:"cvjecaramagnolija2026@gmail.com",registeredBusinessName:"Trgovinska radnja Cvjećara \"Magnolija\"",businessOwner:"Imamović Sedina",businessAddress:"Ismeta Mujezinovića 39, Tuzla",businessJib:"4312136900001",companyProfileUrl:"https://www.companywall.ba/firma/trgovinska-radnja-cvjecara-magnolija-vl-imamovic-sedina-tuzla/MMx6Nj05q",mapsUrl:"https://www.google.com/maps/place/Cvjecara+Magnolija/@44.5325081,18.7043986,17z/",deliveryPriceTuzla:7,deliveryPriceOther:15};
 
@@ -239,9 +253,18 @@ function renderProducts(){
  if(!products.length){list.innerHTML='<div class="empty">Još nema proizvoda. Dodajte prvi proizvod.</div>';return;}
  list.innerHTML=products.map(p=>{
   const stock=p.stockQty===null||p.stockQty===undefined?"Zaliha nije praćena":Number(p.stockQty)===0?"Nema na zalihi":Number(p.stockQty)<=Number(p.lowStockThreshold??2)?"Niska zaliha: "+p.stockQty:"Zaliha: "+p.stockQty;
-  return `<article class="product-row"><img src="${esc(p.image||"")}" alt="" loading="lazy" decoding="async"><div><h3>${esc(p.name)}</h3><p>${esc(p.category||"Bez kategorije")} · ${Number(p.price)>0?money(p.price):"Cijena na upit"} · ${p.available===false?"Skriven":"Aktivan"} ${p.featured?" · Izdvojeno":""}</p><small class="product-meta">${p.sku?"Šifra: "+esc(p.sku)+" · ":""}${esc(stock)}</small></div><div class="row-actions"><button class="small-btn" data-preview="${esc(p.id)}">Pregled</button><button class="small-btn" data-duplicate="${esc(p.id)}">Kopiraj</button><button class="small-btn" data-edit="${esc(p.id)}">Uredi</button><button class="small-btn danger" data-delete="${esc(p.id)}">Obriši</button></div></article>`;
+  return `<article class="product-row"><img src="${esc(p.image||"")}" alt="" loading="lazy" decoding="async"><div><h3>${esc(p.name)}</h3><p>${esc(p.category||"Bez kategorije")} · ${Number(p.price)>0?money(p.price):"Cijena na upit"} · ${p.available===false?"Skriven":"Aktivan"} ${p.featured?" · Izdvojeno":""}</p><small class="product-meta">${p.sku?"Šifra: "+esc(p.sku)+" · ":""}${esc(stock)}</small></div><div class="row-actions"><button class="small-btn" data-preview="${esc(p.id)}">Pregled</button><button class="small-btn" data-studio-image="${esc(p.id)}" ${p.image?"":"disabled"}>Uredi sliku u Studiju</button><button class="small-btn" data-duplicate="${esc(p.id)}">Kopiraj</button><button class="small-btn" data-edit="${esc(p.id)}">Uredi</button><button class="small-btn danger" data-delete="${esc(p.id)}">Obriši</button></div></article>`;
  }).join("");
  list.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{try{productForm(b.dataset.edit);}catch(error){console.error("Greška pri otvaranju uređivača proizvoda:",error);showStatus("Uređivač artikla nije mogao biti otvoren: "+(error.message||error),true);}});
+ list.querySelectorAll("[data-studio-image]").forEach(button=>button.onclick=()=>{
+  const product=(state.data.products||[]).find(item=>String(item.id)===String(button.dataset.studioImage));
+  if(!product||!product.image){showStatus("Ovaj artikal nema fotografiju za uređivanje.",true);return;}
+  const detail={id:product.id,name:product.name||"Artikal",image:product.image};
+  sessionStorage.setItem("magnolija-studio-edit-product",JSON.stringify(detail));
+  document.querySelector('[data-tab="studio"]')?.click();
+  window.dispatchEvent(new CustomEvent("magnolia:studio-load-product",{detail}));
+ });
+
  list.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteProduct(b.dataset.delete));
  list.querySelectorAll("[data-duplicate]").forEach(b=>b.onclick=()=>duplicateProduct(b.dataset.duplicate));
  list.querySelectorAll("[data-preview]").forEach(b=>b.onclick=()=>previewProduct(b.dataset.preview));
