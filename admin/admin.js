@@ -262,11 +262,11 @@ function renderCatalogFeaturedManager(){
   return (Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||String(a.name||"").localeCompare(String(b.name||""),"bs");
  });
  if(!products.length){list.innerHTML='<p class="catalog-featured-empty">U ovoj kategoriji još nema proizvoda.</p>';return;}
+ const total=products.filter(item=>catalogFeaturedOrderFor(item,category)>0).length;
  list.innerHTML=products.map(product=>{
   const order=catalogFeaturedOrderFor(product,category);
   const featured=order>0;
-  const total=products.filter(item=>catalogFeaturedOrderFor(item,category)>0).length;
-  return '<article class="catalog-featured-row" data-featured-product="'+esc(product.id)+'"><img src="'+esc(product.image||"")+'" alt=""><div class="catalog-featured-info"><strong>'+esc(product.name||"Proizvod")+'</strong><small>'+esc(product.category||"")+' · '+(Number(product.price)>0?money(product.price):"Cijena na upit")+'</small></div><label class="catalog-featured-check"><input type="checkbox" data-featured-toggle="'+esc(product.id)+'" '+(featured?"checked":"")+'> Izdvoji</label><span class="catalog-featured-position">'+(featured?"Pozicija "+order:"Redovni prikaz")+'</span><div class="catalog-featured-actions"><button type="button" class="small-btn" data-featured-up="'+esc(product.id)+'" '+(!featured||order<=1?"disabled":"")+'>↑</button><button type="button" class="small-btn" data-featured-down="'+esc(product.id)+'" '+(!featured||order>=total?"disabled":"")+'>↓</button></div></article>';
+  return '<article class="catalog-featured-row" data-featured-product="'+esc(product.id)+'"><img src="'+esc(product.image||"")+'" alt="" loading="lazy" decoding="async"><div class="catalog-featured-info"><strong>'+esc(product.name||"Proizvod")+'</strong><small>'+esc(product.category||"")+' · '+(Number(product.price)>0?money(product.price):"Cijena na upit")+'</small></div><label class="catalog-featured-check"><input type="checkbox" data-featured-toggle="'+esc(product.id)+'" '+(featured?"checked":"")+'> Izdvoji</label><span class="catalog-featured-position">'+(featured?"Pozicija "+order:"Redovni prikaz")+'</span><div class="catalog-featured-actions"><button type="button" class="small-btn" data-featured-up="'+esc(product.id)+'" '+(!featured||order<=1?"disabled":"")+'>↑</button><button type="button" class="small-btn" data-featured-down="'+esc(product.id)+'" '+(!featured||order>=total?"disabled":"")+'>↓</button></div></article>';
  }).join("");
 }
 async function saveCatalogFeatured(){
