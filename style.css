@@ -3381,28 +3381,31 @@ header.header nav a{color:#39443a!important}
 }
 
 
-/* Main navigation: keep the bouquet builder entry visible */
-.header nav{
+
+
+/* MAIN NAVIGATION FIX 7 — keep the bouquet builder as the first visible menu item */
+header.header{display:flex!important;align-items:center!important}
+header.header nav{
   display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
   flex:1 1 auto!important;
   min-width:0!important;
-  max-width:100%!important;
+  max-width:none!important;
   flex-wrap:nowrap!important;
-  overflow-x:auto!important;
-  overflow-y:visible!important;
-  scrollbar-width:none;
+  overflow:visible!important;
+  gap:clamp(8px,1.5vw,20px)!important;
 }
-.header nav::-webkit-scrollbar{display:none!important}
-.header nav a[href="/kreiraj-buket.html"]{
+header.header nav a{
   display:inline-flex!important;
   flex:0 0 auto!important;
   align-items:center!important;
   white-space:nowrap!important;
   visibility:visible!important;
   opacity:1!important;
-  position:relative!important;
-  z-index:2!important;
-  padding:10px 13px!important;
+}
+header.header nav a.bouquet-nav-link{
+  padding:9px 12px!important;
   border:1px solid #d8c8b9!important;
   border-radius:999px!important;
   color:#29392e!important;
@@ -3410,6 +3413,19 @@ header.header nav a{color:#39443a!important}
   font-weight:700!important;
 }
 @media(max-width:760px){
-  .header nav{order:3!important;width:100%!important;flex:0 0 100%!important}
-  .header nav a[href="/kreiraj-buket.html"]{margin:0 2px!important}
+  header.header{flex-wrap:wrap!important;gap:10px!important}
+  header.header nav{
+    order:3!important;
+    display:flex!important;
+    width:100%!important;
+    max-width:100%!important;
+    flex:0 0 100%!important;
+    justify-content:space-between!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    gap:clamp(7px,2.5vw,15px)!important;
+    padding:8px 0 3px!important;
+  }
+  header.header nav a{font-size:clamp(9px,2.6vw,11px)!important}
+  header.header nav a.bouquet-nav-link{padding:8px 10px!important}
 }
