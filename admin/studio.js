@@ -164,41 +164,19 @@ function draw(){
  async function getBirefnet(){
   if(!birefnetPromise)birefnetPromise=(async()=>{
    const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
-   // Retry temporary network interruptions during the large first download.
-   const nativeFetch=globalThis.fetch.bind(globalThis);
-   lib.env.fetch=async(url,options={})=>{
-    let lastError;
-    for(let attempt=1;attempt<=3;attempt++){
-     try{return await nativeFetch(url,options);}
-     catch(error){
-      lastError=error;
-      if(options.signal?.aborted||attempt===3)throw error;
-      setModel("Veza s modelom je prekinuta. Ponovni pokušaj "+(attempt+1)+"/3…");
-      await new Promise(resolve=>setTimeout(resolve,1000*attempt));
-     }
-    }
-    throw lastError;
-   };
    lib.env.useBrowserCache=true;
-   const modelId="studioludens/birefnet-lite-512";
-   const onProgress=info=>{
+   const modelId="onnx-community/BiRefNet_lite-ONNX";
+   const opts={progress_callback:info=>{
     if(info?.status==="progress"&&Number.isFinite(info.progress)){
      const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
-     setModel("Preuzimanje AI modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():"")+" — ostavi prozor otvoren.");
-    }else if(info?.status==="initiate"){
-     setModel("Povezujem se s AI modelom i pripremam preuzimanje…");
-    }else if(info?.status==="done"){
-     setModel("Dio AI modela je preuzet i sačuvan u pregledniku…");
-    }
-   };
-   let model=null,backend="wasm";
+     setModel("Preuzimanje BiRefNet AI modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():"")+" — ostavi prozor otvoren.");
+    }else if(info?.status==="initiate")setModel("Povezujem se s BiRefNet modelom…");
+   }};
    if(navigator.gpu){
-    try{model=await lib.AutoModel.from_pretrained(modelId,{device:"webgpu",dtype:"fp16",progress_callback:onProgress});backend="webgpu";}
-    catch(gpuError){console.warn("BiRefNet WebGPU nije dostupan; prelazim na WASM.",gpuError);}
+    try{return await lib.pipeline("image-segmentation",modelId,{...opts,device:"webgpu",dtype:"fp16"});}
+    catch(e){console.warn("BiRefNet WebGPU nije dostupan; prelazim na WASM.",e);}
    }
-   if(!model)model=await lib.AutoModel.from_pretrained(modelId,{device:"wasm",dtype:"fp32",progress_callback:onProgress});
-   const processor=await lib.AutoProcessor.from_pretrained(modelId,{progress_callback:onProgress});
-   return {model,processor,RawImage:lib.RawImage,backend};
+   return await lib.pipeline("image-segmentation",modelId,{...opts,device:"wasm",dtype:"fp32"});
   })().catch(error=>{birefnetPromise=null;throw error;});
   return birefnetPromise;
  }
@@ -279,13 +257,9 @@ function draw(){
    let maskImage;
    try{
     setModel("BiRefNet Lite analizira fotografiju i izrađuje finu masku buketa…");
-    const image=await engine.RawImage.read(inferenceUrl);
-    const {pixel_values}=await engine.processor(image);
-    const prediction=await engine.model({input_image:pixel_values});
-    const logits=prediction.logits||prediction.output;
-    if(!logits?.[0])throw new Error("BiRefNet nije vratio masku objekta.");
-    const maskTensor=logits[0].sigmoid().mul(255).to("uint8");
-    maskImage=await engine.RawImage.fromTensor(maskTensor).resize(inferenceCanvas.width,inferenceCanvas.height);
+    const results=await engine([inferenceUrl]);
+    maskImage=results?.[0]?.mask||results?.[0]?.segmentation;
+    if(!maskImage||typeof maskImage.toCanvas!=="function")throw new Error("BiRefNet nije vratio masku buketa.");
    }finally{URL.revokeObjectURL(inferenceUrl);}
    if(bar)bar.style.width="72%";
    setModel("AI maska je gotova. Vraćam je na izvornu rezoluciju i čuvam meke rubove latica…");
