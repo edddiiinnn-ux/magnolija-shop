@@ -25,8 +25,18 @@
   let products=[],orders=[],commerce={},coupons=[],collections=[],reviews=[],marketingLeads=[],editingCouponId=null,editingCollectionId=null;
 
   async function loadCommon(){
-    // Reuse the authenticated bootstrap endpoint so the commerce workspace
-    // loads all shared datasets in one round-trip instead of seven.
+    const snapshot=window.MagnoliaAdminGetSnapshot?.();
+    const shared=snapshot?.resources;
+    if(shared&&Array.isArray(shared.products)){
+      products=shared.products;
+      orders=Array.isArray(snapshot.orders)?snapshot.orders:[];
+      commerce=shared.commerce||{};
+      coupons=Array.isArray(shared.coupons)?shared.coupons:[];
+      collections=Array.isArray(shared.collections)?shared.collections:[];
+      reviews=Array.isArray(shared.reviews)?shared.reviews:[];
+      marketingLeads=Array.isArray(shared.marketingLeads)?shared.marketingLeads:[];
+      return;
+    }
     const bootstrap=await api("bootstrap");
     const data=bootstrap.resources||{};
     products=Array.isArray(data.products)?data.products:[];
@@ -37,7 +47,14 @@
     reviews=Array.isArray(data.reviews)?data.reviews:[];
     marketingLeads=Array.isArray(data.marketingLeads)?data.marketingLeads:[];
   }
+  async function ensureCommon(){
+    if(commonLoaded)return;
+    if(commonPromise)return commonPromise;
+    commonPromise=loadCommon().then(()=>{commonLoaded=true;}).finally(()=>{commonPromise=null;});
+    return commonPromise;
+  }
   function attachTabs(){
+    document.querySelector('[data-tab="orders"]')?.addEventListener("click",installOrderMessageObserver);
     ["calendar","customers","marketing","reviews","commerce"].forEach(tab=>{
       document.querySelector('[data-tab="'+tab+'"]')?.addEventListener("click",()=>loadPanel(tab).catch(error=>status(error.message,true)));
     });
@@ -54,7 +71,7 @@
     $("commerceSettingsForm")?.addEventListener("submit",saveCommerceSettings);
   }
   async function loadPanel(tab){
-    await loadCommon();
+    await ensureCommon();
     if(tab==="calendar")renderCalendar();
     if(tab==="customers")renderCustomers();
     if(tab==="marketing"){populateCollectionProducts();renderCoupons();renderCollections();renderMarketingLeads();}
@@ -62,7 +79,7 @@
     if(tab==="commerce")renderCommerceSettings();
   }
   async function loadCalendar(){
-    await loadCommon();
+    await ensureCommon();
     if($("calendarDate")&&!$("calendarDate").value)$("calendarDate").value=today();
     renderCalendar();
   }
@@ -268,29 +285,9 @@
     addOrderMessageLinks();
   }
   let initialLoadDone=false;
-  async function loadInitialData(){
-    const app=$("appView");
-    if(initialLoadDone||!token()||app?.classList.contains("hidden"))return;
-    initialLoadDone=true;
-    try{
-      await loadCommon();populateCollectionProducts();renderCoupons();renderCollections();renderMarketingLeads();
-      renderCalendar();renderCustomers();renderReviews();renderCommerceSettings();installOrderMessageObserver();
-    }catch(error){initialLoadDone=false;status(error.message,true);}
-  }
   function start(){
     attachTabs();
     if($("calendarDate"))$("calendarDate").value=today();
-    const app=$("appView");
-    if(app){
-      const observer=new MutationObserver(()=>{
-        if(!app.classList.contains("hidden")){
-          loadInitialData();
-          installOrderMessageObserver();
-        }
-      });
-      observer.observe(app,{attributes:true,attributeFilter:["class"]});
-    }
-    loadInitialData();
   }
   start();
 })();
