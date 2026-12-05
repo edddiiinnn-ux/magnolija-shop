@@ -676,3 +676,9 @@
 .manager-form .form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
 .coupon-code{letter-spacing:.08em}
 @media(max-width:760px){.manager-row{align-items:flex-start;flex-wrap:wrap}.manager-main{flex-basis:calc(100% - 90px)}.manager-actions{width:100%;justify-content:flex-start}.manager-form{grid-template-columns:1fr}}
+
+.finance-line{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+.finance-line strong{color:var(--green);white-space:nowrap}
+.finance-total{font-weight:700;color:var(--green);border-bottom:0;border-top:1px solid var(--line);margin-top:8px;padding-top:18px}
+.finance-total strong{font-size:18px}
+#financeMonth{min-height:40px;padding:8px 11px;border:1px solid var(--line);background:#fff;font:11px "DM Sans",sans-serif;color:var(--ink)}
