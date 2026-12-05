@@ -197,7 +197,7 @@
   }
   async function updateMarketingLead(id){
     try{const data=await api("marketingLeads","PATCH",{action:"toggleStatus",id});marketingLeads=data.resource;renderMarketingLeads();status("Status upita je ažuriran.");}
-    catch(error){await loadMarketingLeads().catch(()=>{});status(error.message,true);}
+    catch(error){await loadCommon().then(renderMarketingLeads).catch(()=>{});status(error.message,true);}
   }
   async function deleteMarketingLead(id){
     if(!confirm("Obrisati ovaj upit?"))return;
