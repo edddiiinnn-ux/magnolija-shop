@@ -264,35 +264,78 @@ class MainActivity : Activity() {
                 ): Boolean {
                     uploadMessage?.onReceiveValue(null)
                     uploadMessage = filePathCallback
+                    cameraCaptureUri = null
                     return try {
-                        val galleryIntent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        // Respect the exact accept types requested by the web admin:
+                        // images, GIFs, CSV catalog imports and JSON backup restores.
+                        val acceptedTypes = fileChooserParams?.acceptTypes
+                            ?.map { it.trim().lowercase() }
+                            ?.filter { it.isNotBlank() }
+                            ?: emptyList()
+                        val mimeTypes = acceptedTypes.mapNotNull { type ->
+                            when {
+                                type.startsWith(".") -> {
+                                    val extension = type.removePrefix(".")
+                                    when (extension) {
+                                        "csv" -> "text/csv"
+                                        "json" -> "application/json"
+                                        else -> android.webkit.MimeTypeMap.getSingleton()
+                                            .getMimeTypeFromExtension(extension)
+                                    }
+                                }
+                                type.contains("/") -> type
+                                else -> null
+                            }
+                        }.distinct()
+                        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "image/*"
-                            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                            type = when {
+                                mimeTypes.isEmpty() -> "*/*"
+                                mimeTypes.size == 1 -> mimeTypes.first()
+                                else -> "*/*"
+                            }
+                            if (mimeTypes.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
+                            putExtra(
+                                Intent.EXTRA_ALLOW_MULTIPLE,
+                                fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
+                            )
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
+
+                        val imageSelection = mimeTypes.isEmpty() ||
+                            mimeTypes.any { it == "*/*" || it.startsWith("image/") }
                         val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-                        cameraCaptureUri = try {
-                            val values = ContentValues().apply {
-                                put(MediaStore.Images.Media.DISPLAY_NAME, "magnolija-image.jpg")
-                                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                            }
-                            contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                        } catch (_: Exception) { null }
-                        if (cameraCaptureUri != null && cameraIntent.resolveActivity(packageManager) != null) {
+                        val canCapture = BuildConfig.IS_ADMIN &&
+                            imageSelection &&
+                            fileChooserParams?.mode != FileChooserParams.MODE_OPEN_MULTIPLE &&
+                            cameraIntent.resolveActivity(packageManager) != null
+
+                        if (canCapture) {
+                            cameraCaptureUri = try {
+                                val values = ContentValues().apply {
+                                    put(MediaStore.Images.Media.DISPLAY_NAME, "magnolija-image.jpg")
+                                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                                }
+                                contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                            } catch (_: Exception) { null }
+                        }
+
+                        if (cameraCaptureUri != null) {
                             cameraIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraCaptureUri)
                             cameraIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            val chooser = Intent.createChooser(galleryIntent, "Izaberi fotografiju ili snimi novu")
+                            val chooser = Intent.createChooser(picker, "Izaberi datoteku ili snimi fotografiju")
                             chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cameraIntent))
                             startActivityForResult(chooser, fileChooserRequestCode)
                         } else {
-                            cameraCaptureUri = null
-                            startActivityForResult(galleryIntent, fileChooserRequestCode)
+                            startActivityForResult(picker, fileChooserRequestCode)
                         }
                         true
                     } catch (error: Exception) {
+                        cameraCaptureUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) { } }
+                        cameraCaptureUri = null
                         uploadMessage?.onReceiveValue(null)
                         uploadMessage = null
+                        android.util.Log.e("MagnolijaAdmin", "File chooser failed", error)
                         false
                     }
                 }
@@ -351,12 +394,16 @@ class MainActivity : Activity() {
             return
         }
 
-        val results = if (cameraCaptureUri != null && data?.data == null && data?.clipData == null) {
-            arrayOf(cameraCaptureUri!!)
+        val capturedUri = cameraCaptureUri
+        val results = if (capturedUri != null && data?.data == null && data?.clipData == null) {
+            arrayOf(capturedUri)
         } else data?.clipData?.let { clip ->
             Array(clip.itemCount) { index -> clip.getItemAt(index).uri }
         } ?: data?.data?.let { arrayOf(it) }
 
+        if (capturedUri != null && (results == null || results.none { it == capturedUri })) {
+            try { contentResolver.delete(capturedUri, null, null) } catch (_: Exception) { }
+        }
         cameraCaptureUri = null
         callback.onReceiveValue(results)
     }
