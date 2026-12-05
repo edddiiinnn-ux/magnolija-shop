@@ -137,3 +137,46 @@
   .magnolia-admin-mobile .tab-group .tab { cursor:pointer; }
   .magnolia-admin-mobile .tab-group .tab[hidden] { display:none!important; }
 }
+
+/* Android WebView: keep the document itself vertically scrollable.
+   Do not lock the page to the viewport; the admin contains long forms and lists. */
+@media (max-width: 900px) {
+  html, html.magnolia-admin-mobile {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  body, .magnolia-admin-mobile body {
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+    touch-action: pan-y pan-x;
+    overscroll-behavior-y: auto !important;
+  }
+  .magnolia-admin-mobile .wrap {
+    height: auto !important;
+    min-height: 100%;
+    overflow: visible !important;
+    padding-bottom: calc(56px + env(safe-area-inset-bottom)) !important;
+  }
+  .magnolia-admin-mobile .panel,
+  .magnolia-admin-mobile .panel.active {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    touch-action: pan-y pan-x;
+  }
+  .magnolia-admin-mobile .tabs,
+  .magnolia-admin-mobile .tab-group {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .magnolia-admin-mobile input,
+  .magnolia-admin-mobile textarea,
+  .magnolia-admin-mobile select {
+    touch-action: pan-y pan-x;
+  }
+}
