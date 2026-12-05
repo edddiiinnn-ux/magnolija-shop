@@ -26,6 +26,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 
@@ -52,20 +53,50 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(250, 247, 245))
         }
-        val header = TextView(this).apply {
-            text = "❀  " + getString(R.string.app_name)
-            textSize = 18f
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            setBackgroundColor(Color.rgb(250, 247, 245))
+        }
+        val brandMark = ImageView(this).apply {
+            setImageResource(R.drawable.ic_magnolia_mark)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Magnolija"
+        }
+        header.addView(brandMark, LinearLayout.LayoutParams(dp(38), dp(38)))
+        val brandText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(11), 0, 0, 0)
+        }
+        val brandTitle = TextView(this).apply {
+            text = getString(R.string.app_name)
+            textSize = 16f
+            letterSpacing = 0.015f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(Color.rgb(65, 73, 59))
-            setPadding(20, 15, 20, 15)
-            gravity = Gravity.CENTER_VERTICAL
         }
-        shell.addView(header, LinearLayout.LayoutParams(-1, -2))
+        val brandSubtitle = TextView(this).apply {
+            text = if (BuildConfig.IS_ADMIN) "ADMINISTRACIJA • MAGNOLIJA" else "CVJEĆARA MAGNOLIJA • TUZLA"
+            textSize = 9f
+            letterSpacing = 0.10f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(Color.rgb(151, 126, 119))
+            setPadding(0, dp(2), 0, 0)
+        }
+        brandText.addView(brandTitle)
+        brandText.addView(brandSubtitle)
+        header.addView(brandText, LinearLayout.LayoutParams(0, -2, 1f))
+        shell.addView(header, LinearLayout.LayoutParams(-1, dp(62)))
+        val divider = View(this).apply { setBackgroundColor(Color.rgb(232, 223, 217)) }
+        shell.addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(166, 105, 119))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(241, 232, 228))
         }
-        shell.addView(progress, LinearLayout.LayoutParams(-1, 3))
+        shell.addView(progress, LinearLayout.LayoutParams(-1, dp(2)))
         web = WebView(this).apply {
             setBackgroundColor(Color.WHITE)
             settings.javaScriptEnabled = true
@@ -98,7 +129,7 @@ class MainActivity : Activity() {
         web.loadUrl(BuildConfig.START_URL)
     }
 
-    private fun createNotificationChannel() {
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()\n\n    private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(notificationChannelId, "Nove narudžbe", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Obavijesti o novim narudžbama Cvjećare Magnolija"
@@ -124,7 +155,7 @@ class MainActivity : Activity() {
                     Notification.Builder(this@MainActivity)
                 }
                 val notification = builder
-                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setSmallIcon(R.drawable.ic_notification_magnolia)
                     .setContentTitle(title.take(90))
                     .setContentText(body.take(180))
                     .setStyle(Notification.BigTextStyle().bigText(body.take(700)))
