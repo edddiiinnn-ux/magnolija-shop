@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,drawQueued=false,editingProduct=null;
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,drawQueued=false,editingProduct=null,bouquetRotation=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
@@ -65,7 +65,7 @@ function drawBackground(){
   const sw=sceneImage.naturalWidth,sh=sceneImage.naturalHeight;
   const scale=Math.max(1200/sw,1500/sh),cw=1200/scale,ch=1500/scale,sx=(sw-cw)/2,sy=(sh-ch)/2;
   ctx.drawImage(sceneImage,sx,sy,cw,ch,0,0,1200,1500);
- }else{ctx.clearRect(0,0,1200,1500);}
+ }else{ctx.fillStyle="#eee7de";ctx.fillRect(0,0,1200,1500);ctx.fillStyle="#5c5148";ctx.font="28px sans-serif";ctx.textAlign="center";ctx.fillText("Učitavam Magnolija posteljinu…",600,750);}
 }
 function drawBrand(){
  if(!logo)return;
@@ -82,9 +82,9 @@ function draw(){
    const fit=Math.min(1,1080/requestedW,1120/(requestedW*ratio));
    const w=requestedW*fit,h=w*ratio;
    const x=(600-w/2)+((val("x",0)+val("cropX",0))*7.2),y=(1190-h)+((val("y",0)+val("cropY",0))*7.2);subjectRect={x,y,w,h};
-   const shadow=val("shadow",55)/100;
-   if(shadow){ctx.save();ctx.globalAlpha=shadow*.25;ctx.filter="blur(30px)";ctx.fillStyle="#38291f";ctx.beginPath();ctx.ellipse(600+val("x",0)*7,1270,260,35,0,0,Math.PI*2);ctx.fill();ctx.restore();}
-   ctx.save();ctx.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;ctx.drawImage(subject,x,y,w,h);ctx.restore();
+   const shadow=val("shadow",55)/100,cx=x+w/2,cy=y+h/2;
+   if(shadow){ctx.save();ctx.globalAlpha=shadow*.22;ctx.filter="blur(30px)";ctx.fillStyle="#38291f";ctx.beginPath();ctx.ellipse(cx,Math.min(1450,cy+h*.43),Math.max(90,w*.34),Math.max(18,w*.045),0,0,Math.PI*2);ctx.fill();ctx.restore();}
+   ctx.save();ctx.translate(cx,cy);ctx.rotate(bouquetRotation*Math.PI/180);ctx.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;ctx.drawImage(subject,-w/2,-h/2,w,h);ctx.restore();
   }else if(original){
    // Before background removal, preview the original image cropped into the catalogue frame.
    const src=previewImage||original;
@@ -113,7 +113,8 @@ function draw(){
   if(!/^image\/(jpeg|png|webp)$/i.test(file.type)){say("Koristi JPG, PNG ili WEBP fotografiju.",true);return;}
   if(file.size>15*1024*1024){say("Fotografija je prevelika. Maksimalna ulazna veličina je 15 MB.",true);return;}
   try{
-   original=await imgFromFile(file);subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;
+   if(apkSimpleMode){const ready=await sceneReady;if(!ready||!sceneImage?.naturalWidth)throw new Error("Magnolija posteljina nije učitana. Provjeri internet i pokušaj ponovo.");}
+   original=await imgFromFile(file);subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;bouquetRotation=0;activePointers.clear();gesture=null;
    previewImage=await new Promise(resolve=>{const max=1400,ratio=Math.min(1,max/Math.max(original.width,original.height));if(ratio===1){resolve(original);return;}const p=document.createElement("canvas");p.width=Math.max(1,Math.round(original.width*ratio));p.height=Math.max(1,Math.round(original.height*ratio));p.getContext("2d",{alpha:false}).drawImage(original,0,0,p.width,p.height);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(p);im.src=p.toDataURL("image/jpeg",.82);});
    if(removeBtn)removeBtn.disabled=false;if(fallbackBtn)fallbackBtn.disabled=false;if(restoreBtn)restoreBtn.disabled=false;
    if(empty)empty.hidden=true;
@@ -339,6 +340,22 @@ function draw(){
  function canvasToBlob(image,callback){const c=document.createElement("canvas");c.width=image.width;c.height=image.height;c.getContext("2d").drawImage(image,0,0);c.toBlob(callback,"image/png");}
  // Move the bouquet or refine the AI mask with a brush.
  const brushMode=$("studioBrushMode"),brushSize=$("studioBrushSize"),brushValue=$("studioBrushSizeValue");
+ function updateGestureBase(){
+  const pts=[...activePointers.values()];
+  if(pts.length===1)gesture={kind:"move",x:pts[0].x,y:pts[0].y,startX:val("x",0),startY:val("y",0)};
+  else if(pts.length>=2){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y;gesture={kind:"transform",angle:Math.atan2(dy,dx),distance:Math.max(1,Math.hypot(dx,dy)),rotation:bouquetRotation,scale:val("scale",100)};}
+  else gesture=null;
+ }
+ function setRotation(value){bouquetRotation=((Number(value)%360)+360)%360;if(bouquetRotation>180)bouquetRotation-=360;const slider=$("apkBouquetRotation");if(slider)slider.value=String(Math.round(bouquetRotation));const output=$("apkBouquetRotationValue");if(output)output.textContent=Math.round(bouquetRotation)+"°";draw();}
+ function addApkPositionControls(){
+  if(!apkSimpleMode||$("apkBouquetControls"))return;
+  const frame=canvas.closest(".photo-studio-canvas-frame");if(!frame)return;
+  const controlsBox=document.createElement("section");controlsBox.id="apkBouquetControls";controlsBox.className="apk-bouquet-controls";
+  controlsBox.innerHTML='<div class="apk-bouquet-instructions">Prevuci buket jednim prstom. Sa dva prsta ga slobodno rotiraj i mijenjaj veličinu.</div><label for="apkBouquetRotation">Rotacija buketa <output id="apkBouquetRotationValue">0°</output></label><input id="apkBouquetRotation" type="range" min="-180" max="180" step="1" value="0"><button type="button" id="apkBouquetReset">Vrati početni položaj</button>';
+  frame.insertAdjacentElement("afterend",controlsBox);
+  $("apkBouquetRotation").addEventListener("input",e=>setRotation(e.target.value));
+  $("apkBouquetReset").addEventListener("click",()=>{bouquetRotation=0;for(const [key,value] of Object.entries({scale:100,x:0,y:0,cropZoom:100,cropX:0,cropY:0}))if(controls[key])controls[key].value=value;updateControls();setRotation(0);say("Vraćen je početni položaj buketa.");});
+ }
  function paintMask(e){
   if(!subjectEditCanvas||!subjectBase||!subjectRect)return;
   const r=canvas.getBoundingClientRect(),cx=(e.clientX-r.left)/r.width*canvas.width,cy=(e.clientY-r.top)/r.height*canvas.height,q=subjectRect;
@@ -360,13 +377,21 @@ function draw(){
  canvas.addEventListener("pointerdown",e=>{
   if(!subject)return;
   if(subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
+  if(apkSimpleMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);updateGestureBase();return;}
   drag={x:e.clientX,y:e.clientY,startX:val("x",0),startY:val("y",0)};canvas.setPointerCapture(e.pointerId);
  });
  canvas.addEventListener("pointermove",e=>{
   if(brushActive){paintMask(e);return;}
+  if(apkSimpleMode&&activePointers.has(e.pointerId)){
+   activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const pts=[...activePointers.values()];
+   if(pts.length===1&&gesture?.kind==="move"){const r=canvas.getBoundingClientRect();controls.x.value=clamp(gesture.startX+(pts[0].x-gesture.x)/r.width*100,-25,25);controls.y.value=clamp(gesture.startY+(pts[0].y-gesture.y)/r.height*100,-20,20);updateControls();}
+   else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));setRotation(gesture.rotation+(angle-gesture.angle)*180/Math.PI);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,45,125);updateControls();}
+   return;
+  }
   if(!drag)return;const r=canvas.getBoundingClientRect();controls.x.value=clamp(drag.startX+(e.clientX-drag.x)/r.width*100,-25,25);controls.y.value=clamp(drag.startY+(e.clientY-drag.y)/r.height*100,-20,20);updateControls();
  });
- canvas.addEventListener("pointerup",()=>{drag=null;brushActive=false;});canvas.addEventListener("pointercancel",()=>{drag=null;brushActive=false;});
+ function endPointer(e){if(apkSimpleMode&&activePointers.has(e.pointerId)){activePointers.delete(e.pointerId);updateGestureBase();}drag=null;brushActive=false;}
+ canvas.addEventListener("pointerup",endPointer);canvas.addEventListener("pointercancel",endPointer);
  $("studioMaskReset")?.addEventListener("click",()=>{if(!subjectBase||!subjectEditCanvas)return;const c=subjectEditCanvas.getContext("2d");c.clearRect(0,0,subjectEditCanvas.width,subjectEditCanvas.height);c.drawImage(subjectBase,0,0);subject=subjectEditCanvas;draw();say("Vraćena je originalna AI maska.");});
  $("studioReset")?.addEventListener("click",()=>{for(const [key,el] of Object.entries(controls))if(el)el.value=({scale:100,x:0,y:0,shadow:55,cropZoom:100,cropX:0,cropY:0,brightness:100,contrast:100,saturation:100,warmth:0,sharpness:0})[key];updateControls();say("Sve postavke su vraćene na početne vrijednosti.");});
  async function saveOriginalCopy(){
@@ -418,6 +443,7 @@ function draw(){
 
  productBtn?.addEventListener("click",async()=>{const url=await save();if(url){sessionStorage.setItem("magnolija-studio-product-image",url);document.querySelector('[data-tab="products"]')?.click();$("newProduct")?.click();}});
  if(apkSimpleMode){
+  addApkPositionControls();
   const firstCard=document.querySelector("#panel-studio .studio-tools article");
   const picker=firstCard?.querySelector(".photo-studio-pick");
   const progressCard=document.querySelector("#panel-studio #studioModelStatus")?.closest("article");
@@ -435,9 +461,11 @@ function draw(){
   const hero=document.querySelector("#panel-studio .photo-studio-hero p:not(.eyebrow)");if(hero)hero.textContent="Jedna fotografija buketa. AI automatski završava cijelu obradu i postavlja ga na stalnu Magnolija posteljinu.";
  }
   loadLogo().then(im=>{logo=im;draw();});
- sceneImage=new Image();
-  sceneImage.onload=()=>{draw();say("Stalna fotografija posteljine je učitana. Odaberi samo buket — Studio automatski koristi ovu pozadinu.");};
-  sceneImage.onerror=()=>{say("Stalna Magnolija pozadina nije dostupna. Provjeri vezu i osvježi Studio.",true);};
-  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261205-fixed-bedding-1";
+ sceneReady=new Promise(resolve=>{
+  sceneImage=new Image();sceneImage.decoding="async";
+  sceneImage.onload=()=>{draw();setModel("Posteljina je učitana. Odaberi buket — automatski će biti postavljen na ovu fotografiju.");say("Magnolija posteljina je učitana i spremna.");resolve(true);};
+  sceneImage.onerror=()=>{draw();setModel("Greška pri učitavanju fotografije posteljine.");say("Ne mogu učitati obaveznu fotografiju posteljine. Provjeri internet i osvježi Studio.",true);resolve(false);};
+  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261205-bedding-required-52";
+ });
   draw();setModel("Spremno. Nakon odabira fotografije AI automatski izdvaja buket; prvi put je potrebno preuzeti model.");
 }
