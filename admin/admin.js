@@ -4,6 +4,8 @@ const $ = (id) => document.getElementById(id);
 const adminTokenStorage = window.MagnoliaNative ? localStorage : sessionStorage;
 const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","utmCampaigns","seo","pageContent"];
 const state = { data:{}, orders:[], tab:"products", search:"", filter:"all" };
+window.MagnoliaAdminGetSnapshot = () => ({ resources: state.data, orders: state.orders });
+window.MagnoliaAdminDataReady = false;
 window.MagnoliaStudioUpdateProductImage = async (productId,imageUrl) => {
  const current=Array.isArray(state.data.products)?state.data.products:[];
  const index=current.findIndex(item=>String(item.id)===String(productId));
@@ -147,6 +149,8 @@ async function loadAll(){
  renderedAdminSections=new Set(["products"]);
  updateStats(); renderDashboard();
  startOrderPolling();
+ window.MagnoliaAdminDataReady = true;
+ window.dispatchEvent(new Event("magnolia-admin-data-ready"));
 }
 function renderAdminSection(tab){
  if(renderedAdminSections.has(tab))return;
