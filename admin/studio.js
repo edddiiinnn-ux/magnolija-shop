@@ -1,12 +1,12 @@
 const $ = id => document.getElementById(id);
-const apkSimpleMode=new URLSearchParams(location.search).get("app")==="51";
+const apkSimpleMode=Number(new URLSearchParams(location.search).get("app")||0)>=51;
 if(apkSimpleMode){document.documentElement.classList.add("magnolia-apk-photo-only");document.body.classList.add("magnolia-apk-photo-only");}
 const canvas=$("studioCanvas"),ctx=canvas?.getContext("2d");
 if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,drawQueued=false,editingProduct=null,bouquetRotation=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,drawQueued=false,editingProduct=null,bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
@@ -81,7 +81,7 @@ function draw(){
    const requestedW=790*(val("scale",100)/100)*(val("cropZoom",100)/100),ratio=subject.height/subject.width;
    const fit=Math.min(1,1080/requestedW,1120/(requestedW*ratio));
    const w=requestedW*fit,h=w*ratio;
-   const x=(600-w/2)+((val("x",0)+val("cropX",0))*7.2),y=(1190-h)+((val("y",0)+val("cropY",0))*7.2);subjectRect={x,y,w,h};
+   const x=600-w/2+bouquetOffsetX+val("x",0)*7.2+val("cropX",0)*7.2,y=750-h/2+bouquetOffsetY+val("y",0)*7.2+val("cropY",0)*7.2;subjectRect={x,y,w,h};
    const shadow=val("shadow",55)/100,cx=x+w/2,cy=y+h/2;
    if(shadow){ctx.save();ctx.globalAlpha=shadow*.22;ctx.filter="blur(30px)";ctx.fillStyle="#38291f";ctx.beginPath();ctx.ellipse(cx,Math.min(1450,cy+h*.43),Math.max(90,w*.34),Math.max(18,w*.045),0,0,Math.PI*2);ctx.fill();ctx.restore();}
    ctx.save();ctx.translate(cx,cy);ctx.rotate(bouquetRotation*Math.PI/180);ctx.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;ctx.drawImage(subject,-w/2,-h/2,w,h);ctx.restore();
@@ -342,8 +342,8 @@ function draw(){
  const brushMode=$("studioBrushMode"),brushSize=$("studioBrushSize"),brushValue=$("studioBrushSizeValue");
  function updateGestureBase(){
   const pts=[...activePointers.values()];
-  if(pts.length===1)gesture={kind:"move",x:pts[0].x,y:pts[0].y,startX:val("x",0),startY:val("y",0)};
-  else if(pts.length>=2){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y;gesture={kind:"transform",angle:Math.atan2(dy,dx),distance:Math.max(1,Math.hypot(dx,dy)),rotation:bouquetRotation,scale:val("scale",100)};}
+  if(pts.length===1)gesture={kind:"move",x:pts[0].x,y:pts[0].y,startX:bouquetOffsetX,startY:bouquetOffsetY};
+  else if(pts.length>=2){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y;gesture={kind:"transform",angle:Math.atan2(dy,dx),distance:Math.max(1,Math.hypot(dx,dy)),rotation:bouquetRotation,scale:val("scale",100),offsetX:bouquetOffsetX,offsetY:bouquetOffsetY,startCenterX:(a.x+b.x)/2,startCenterY:(a.y+b.y)/2};}
   else gesture=null;
  }
  function setRotation(value){bouquetRotation=((Number(value)%360)+360)%360;if(bouquetRotation>180)bouquetRotation-=360;const slider=$("apkBouquetRotation");if(slider)slider.value=String(Math.round(bouquetRotation));const output=$("apkBouquetRotationValue");if(output)output.textContent=Math.round(bouquetRotation)+"°";draw();}
@@ -354,7 +354,7 @@ function draw(){
   controlsBox.innerHTML='<div class="apk-bouquet-instructions">Prevuci buket jednim prstom. Sa dva prsta ga slobodno rotiraj i mijenjaj veličinu.</div><label for="apkBouquetRotation">Rotacija buketa <output id="apkBouquetRotationValue">0°</output></label><input id="apkBouquetRotation" type="range" min="-180" max="180" step="1" value="0"><button type="button" id="apkBouquetReset">Vrati početni položaj</button>';
   frame.insertAdjacentElement("afterend",controlsBox);
   $("apkBouquetRotation").addEventListener("input",e=>setRotation(e.target.value));
-  $("apkBouquetReset").addEventListener("click",()=>{bouquetRotation=0;for(const [key,value] of Object.entries({scale:100,x:0,y:0,cropZoom:100,cropX:0,cropY:0}))if(controls[key])controls[key].value=value;updateControls();setRotation(0);say("Vraćen je početni položaj buketa.");});
+  $("apkBouquetReset").addEventListener("click",()=>{bouquetRotation=0;bouquetOffsetX=0;bouquetOffsetY=0;for(const [key,value] of Object.entries({scale:100,x:0,y:0,cropZoom:100,cropX:0,cropY:0}))if(controls[key])controls[key].value=value;updateControls();setRotation(0);say("Vraćen je početni položaj buketa.");});
  }
  function paintMask(e){
   if(!subjectEditCanvas||!subjectBase||!subjectRect)return;
@@ -384,8 +384,8 @@ function draw(){
   if(brushActive){paintMask(e);return;}
   if(apkSimpleMode&&activePointers.has(e.pointerId)){
    activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const pts=[...activePointers.values()];
-   if(pts.length===1&&gesture?.kind==="move"){const r=canvas.getBoundingClientRect();controls.x.value=clamp(gesture.startX+(pts[0].x-gesture.x)/r.width*100,-25,25);controls.y.value=clamp(gesture.startY+(pts[0].y-gesture.y)/r.height*100,-20,20);updateControls();}
-   else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));let delta=(angle-gesture.angle)*180/Math.PI;delta=((delta+540)%360)-180;setRotation(gesture.rotation+delta);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,45,125);updateControls();}
+   if(pts.length===1&&gesture?.kind==="move"){const r=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.startX+(pts[0].x-gesture.x)/r.width*1200,-900,900);bouquetOffsetY=clamp(gesture.startY+(pts[0].y-gesture.y)/r.height*1500,-1100,1100);draw();}
+   else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));let delta=(angle-gesture.angle)*180/Math.PI;delta=((delta+540)%360)-180;setRotation(gesture.rotation+delta);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,25,180);updateControls();const rect=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.offsetX+(((a.x+b.x)/2)-gesture.startCenterX)/rect.width*1200,-900,900);bouquetOffsetY=clamp(gesture.offsetY+(((a.y+b.y)/2)-gesture.startCenterY)/rect.height*1500,-1100,1100);draw();}
    return;
   }
   if(!drag)return;const r=canvas.getBoundingClientRect();controls.x.value=clamp(drag.startX+(e.clientX-drag.x)/r.width*100,-25,25);controls.y.value=clamp(drag.startY+(e.clientY-drag.y)/r.height*100,-20,20);updateControls();
@@ -465,7 +465,7 @@ function draw(){
   sceneImage=new Image();sceneImage.decoding="async";
   sceneImage.onload=()=>{draw();setModel("Posteljina je učitana. Odaberi buket — automatski će biti postavljen na ovu fotografiju.");say("Magnolija posteljina je učitana i spremna.");resolve(true);};
   sceneImage.onerror=()=>{draw();setModel("Greška pri učitavanju fotografije posteljine.");say("Ne mogu učitati obaveznu fotografiju posteljine. Provjeri internet i osvježi Studio.",true);resolve(false);};
-  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261205-bedding-required-52";
+  sceneImage.src="/data/bedding-600.jpg?v=20261205-real-quilted-bedding";
  });
   draw();setModel("Spremno. Nakon odabira fotografije AI automatski izdvaja buket; prvi put je potrebno preuzeti model.");
 }
