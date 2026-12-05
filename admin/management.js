@@ -18,11 +18,11 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
   async function api(resource, method = "GET", body = null) {
     const response = await fetch("/api/admin?resource=" + encodeURIComponent(resource), {
       method,
-      headers: { "Content-Type": "application/json", ...(token() ? { Authorization: "Bearer " + token() } : {}), ...resourceVersionHeaders(resource,method) },
+      headers: { "Content-Type": "application/json", ...(token() ? { Authorization: "Bearer " + token() } : {}), ...resourceVersionHeaders(resource,method,"management") },
       body: body === null ? undefined : JSON.stringify(body),
       cache: "no-store"
     });
-    captureResourceVersions(resource,response,method);
+    captureResourceVersions(resource,response,method,"management");
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Greška " + response.status);
     return data;
