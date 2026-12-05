@@ -57,7 +57,7 @@ if(canvas&&ctx){
  return c;
 }
 function drawBackground(){
- if(scenePreset!=="signature"){
+ if(!apkSimpleMode&&scenePreset!=="signature"){
   if(!generatedScene)generatedScene=buildStudioScene(scenePreset);
   ctx.drawImage(generatedScene,0,0,1200,1500);return;
  }
@@ -83,7 +83,7 @@ function draw(){
    const w=requestedW*fit,h=w*ratio;
    const x=600-w/2+bouquetOffsetX+val("x",0)*7.2+val("cropX",0)*7.2,y=750-h/2+bouquetOffsetY+val("y",0)*7.2+val("cropY",0)*7.2;subjectRect={x,y,w,h};
    const shadow=val("shadow",55)/100,cx=x+w/2,cy=y+h/2;
-   if(shadow){ctx.save();ctx.globalAlpha=shadow*.22;ctx.filter="blur(30px)";ctx.fillStyle="#38291f";ctx.beginPath();ctx.ellipse(cx,Math.min(1450,cy+h*.43),Math.max(90,w*.34),Math.max(18,w*.045),0,0,Math.PI*2);ctx.fill();ctx.restore();}
+   if(shadow){const sw=Math.max(1,Math.round(subject.width)),sh=Math.max(1,Math.round(subject.height)),sil=document.createElement("canvas");sil.width=sw;sil.height=sh;const sc=sil.getContext("2d");sc.drawImage(subject,0,0,sw,sh);sc.globalCompositeOperation="source-in";sc.fillStyle="#33271f";sc.fillRect(0,0,sw,sh);ctx.save();ctx.translate(cx,cy);ctx.rotate(bouquetRotation*Math.PI/180);ctx.globalAlpha=shadow*.32;ctx.filter="blur("+Math.max(10,Math.min(34,w*.035))+"px)";ctx.drawImage(sil,-w/2+2,-h/2+Math.max(8,h*.025),w,h);ctx.restore();ctx.save();ctx.globalAlpha=shadow*.12;ctx.filter="blur(22px)";ctx.fillStyle="#54473c";ctx.beginPath();ctx.ellipse(cx,Math.min(1490,cy+h*.42),Math.max(60,w*.29),Math.max(12,w*.035),0,0,Math.PI*2);ctx.fill();ctx.restore();}
    ctx.save();ctx.translate(cx,cy);ctx.rotate(bouquetRotation*Math.PI/180);ctx.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;ctx.drawImage(subject,-w/2,-h/2,w,h);ctx.restore();
   }else if(original){
    // Before background removal, preview the original image cropped into the catalogue frame.
@@ -94,7 +94,7 @@ function draw(){
    const sy=clamp((src.height-sh)/2+(val("cropY",0)/100)*src.height*.35,0,Math.max(0,src.height-sh));
    ctx.save();ctx.globalAlpha=.96;ctx.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;ctx.drawImage(src,sx,sy,sw,sh,110,240,980,1120);ctx.restore();
   }
-  drawBrand();
+  if(!apkSimpleMode)drawBrand();
   const sharp=val("sharpness",0);
   if(sharp>0){try{const w=canvas.width,h=canvas.height,im=ctx.getImageData(0,0,w,h),src=im.data,out=new Uint8ClampedArray(src),a=sharp/100*0.9,center=1+4*a;for(let y=1;y<h-1;y++){for(let x=1;x<w-1;x++){const i=(y*w+x)*4;for(let c=0;c<3;c++)out[i+c]=Math.max(0,Math.min(255,src[i+c]*center-a*(src[i-4+c]+src[i+4+c]+src[i-w*4+c]+src[i+w*4+c])));}}im.data.set(out);ctx.putImageData(im,0,0);}catch(e){console.warn("Magnolija sharpen skipped",e);}}
     if(empty)empty.hidden=!!original;
