@@ -8,6 +8,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.DownloadManager
+import android.content.ContentValues
 import android.media.AudioAttributes
 import android.provider.Settings
 import android.content.Context
@@ -23,6 +24,9 @@ import android.net.NetworkRequest
 import android.os.Environment
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -45,6 +49,10 @@ class MainActivity : Activity() {
     private val notificationChannelId = "magnolija_orders_sound_v2"
     private var uploadMessage: ValueCallback<Array<Uri>>? = null
     private val fileChooserRequestCode = 4102
+    private var cameraCaptureUri: Uri? = null
+    private var lastBackPress = 0L
+    private lateinit var rootContainer: FrameLayout
+    private var splashOverlay: View? = null
     private lateinit var connectionBanner: TextView
     private var pageLoadFailed = false
     private var connectivityManager: ConnectivityManager? = null
@@ -103,6 +111,26 @@ class MainActivity : Activity() {
         brandText.addView(brandTitle)
         brandText.addView(brandSubtitle)
         header.addView(brandText, LinearLayout.LayoutParams(0, -2, 1f))
+        val refreshButton = TextView(this).apply {
+            text = "↻"
+            textSize = 27f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(105, 111, 91))
+            contentDescription = "Osvježi"
+            setPadding(dp(10), 0, dp(10), 0)
+            setOnClickListener { if (hasNetworkConnection()) web.reload() else Toast.makeText(this@MainActivity, "Provjeri internet vezu", Toast.LENGTH_SHORT).show() }
+        }
+        header.addView(refreshButton, LinearLayout.LayoutParams(dp(44), dp(44)))
+        val shareButton = TextView(this).apply {
+            text = "↗"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(105, 111, 91))
+            contentDescription = "Podijeli aplikaciju"
+            setPadding(dp(8), 0, 0, 0)
+            setOnClickListener { shareCurrentPage() }
+        }
+        header.addView(shareButton, LinearLayout.LayoutParams(dp(38), dp(44)))
         shell.addView(header, LinearLayout.LayoutParams(-1, dp(62)))
         val divider = View(this).apply { setBackgroundColor(Color.rgb(232, 223, 217)) }
         shell.addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
@@ -163,6 +191,7 @@ class MainActivity : Activity() {
                     super.onPageFinished(view, url)
                     pageLoadFailed = false
                     if (hasNetworkConnection()) connectionBanner.visibility = View.GONE
+                    hideSplash()
                 }
 
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -188,13 +217,30 @@ class MainActivity : Activity() {
                     uploadMessage?.onReceiveValue(null)
                     uploadMessage = filePathCallback
                     return try {
-                        val pickIntent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        val galleryIntent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
                             type = "image/*"
                             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        startActivityForResult(pickIntent, fileChooserRequestCode)
+                        val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                        cameraCaptureUri = try {
+                            val values = ContentValues().apply {
+                                put(MediaStore.Images.Media.DISPLAY_NAME, "magnolija-image.jpg")
+                                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                            }
+                            contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                        } catch (_: Exception) { null }
+                        if (cameraCaptureUri != null && cameraIntent.resolveActivity(packageManager) != null) {
+                            cameraIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraCaptureUri)
+                            cameraIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            val chooser = Intent.createChooser(galleryIntent, "Izaberi fotografiju ili snimi novu")
+                            chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cameraIntent))
+                            startActivityForResult(chooser, fileChooserRequestCode)
+                        } else {
+                            cameraCaptureUri = null
+                            startActivityForResult(galleryIntent, fileChooserRequestCode)
+                        }
                         true
                     } catch (error: Exception) {
                         uploadMessage?.onReceiveValue(null)
@@ -205,7 +251,39 @@ class MainActivity : Activity() {
             }
         }
         shell.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
-        setContentView(shell)
+        rootContainer = FrameLayout(this)
+        rootContainer.addView(shell, FrameLayout.LayoutParams(-1, -1))
+        val splash = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.rgb(247, 242, 239))
+            val logo = ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.ic_magnolia_mark)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            addView(logo, LinearLayout.LayoutParams(dp(104), dp(104)))
+            val title = TextView(this@MainActivity).apply {
+                text = "MAGNOLIJA"
+                textSize = 23f
+                letterSpacing = 0.18f
+                gravity = Gravity.CENTER
+                typeface = Typeface.create("serif", Typeface.NORMAL)
+                setTextColor(Color.rgb(75, 83, 66))
+                setPadding(0, dp(18), 0, dp(4))
+            }
+            addView(title)
+            val subtitle = TextView(this@MainActivity).apply {
+                text = if (BuildConfig.IS_ADMIN) "ADMINISTRACIJA" else "CVJEĆARA • TUZLA"
+                textSize = 10f
+                letterSpacing = 0.18f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(166, 107, 120))
+            }
+            addView(subtitle)
+        }
+        splashOverlay = splash
+        rootContainer.addView(splash, FrameLayout.LayoutParams(-1, -1))
+        setContentView(rootContainer)
         web.loadUrl(BuildConfig.START_URL)
         registerConnectivityMonitor()
     }
@@ -217,16 +295,37 @@ class MainActivity : Activity() {
 
         val callback = uploadMessage ?: return
         uploadMessage = null
-        if (resultCode != Activity.RESULT_OK || data == null) {
+        if (resultCode != Activity.RESULT_OK) {
+            cameraCaptureUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) { } }
+            cameraCaptureUri = null
             callback.onReceiveValue(null)
             return
         }
 
-        val results = data.clipData?.let { clip ->
+        val results = if (cameraCaptureUri != null && data?.data == null && data?.clipData == null) {
+            arrayOf(cameraCaptureUri!!)
+        } else data?.clipData?.let { clip ->
             Array(clip.itemCount) { index -> clip.getItemAt(index).uri }
         } ?: data.data?.let { arrayOf(it) }
 
+        cameraCaptureUri = null
         callback.onReceiveValue(results)
+    }
+
+    private fun hideSplash() {
+        val overlay = splashOverlay ?: return
+        splashOverlay = null
+        overlay.animate().alpha(0f).setDuration(350).setInterpolator(DecelerateInterpolator())
+            .withEndAction { rootContainer.removeView(overlay) }.start()
+    }
+
+    private fun shareCurrentPage() {
+        val url = if (::web.isInitialized) web.url ?: BuildConfig.START_URL else BuildConfig.START_URL
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, url)
+        }
+        startActivity(Intent.createChooser(share, "Podijeli Magnoliju"))
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -311,8 +410,18 @@ class MainActivity : Activity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK && ::web.isInitialized && web.canGoBack()) {
-            web.goBack()
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            if (::web.isInitialized && web.canGoBack()) {
+                web.goBack()
+                return true
+            }
+            val now = System.currentTimeMillis()
+            if (now - lastBackPress < 1800L) {
+                finish()
+            } else {
+                lastBackPress = now
+                Toast.makeText(this, "Pritisni Nazad još jednom za izlaz", Toast.LENGTH_SHORT).show()
+            }
             return true
         }
         return super.onKeyDown(keyCode, event)
