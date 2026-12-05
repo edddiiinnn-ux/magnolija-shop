@@ -2717,3 +2717,30 @@ header.header nav a{color:#39443a!important}
 @media(prefers-reduced-motion:reduce){
  .hero::before{transition:none}
 }
+
+
+/* MAGNOLIJA WATERMARK FIX V5 */
+.hero{isolation:isolate;position:relative}
+.hero::before{
+ content:"";
+ position:absolute;
+ z-index:0;
+ left:-72px;
+ bottom:-105px;
+ width:min(48vw,560px);
+ height:min(48vw,560px);
+ background-image:url("https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Magnolia_flower_%2834529928921%29.jpg/1280px-Magnolia_flower_%2834529928921%29.jpg");
+ background-size:cover;
+ background-position:center;
+ border-radius:50%;
+ opacity:.27;
+ mix-blend-mode:multiply;
+ filter:sepia(.12) saturate(.62) brightness(1.12) contrast(.9);
+ -webkit-mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.92) 0%,rgba(0,0,0,.68) 58%,transparent 82%);
+ mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.92) 0%,rgba(0,0,0,.68) 58%,transparent 82%);
+ pointer-events:none;
+}
+.hero-copy,.hero-photo,.hero-stamp{position:relative;z-index:1}
+@media(max-width:760px){
+ .hero::before{left:-118px;bottom:-75px;width:390px;height:390px;opacity:.23}
+}
