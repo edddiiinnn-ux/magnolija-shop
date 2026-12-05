@@ -84,7 +84,7 @@ for(const file of ["management.js","finance.js","analytics.js","marketing-center
 }
 assert.ok(worker.includes("const references=await Promise.all([...EDITABLE].map(key=>readResource(env,key)));"),"Media deletion must check all editable resources before removing a stored image.");
 assert.ok(worker.includes('if(url.pathname==="/admin/index.html")return Response.redirect(new URL("/admin",url),301);'),"The duplicate admin entry must redirect to the canonical admin page.");
-assert.ok(wrangler.includes('crons = ["0 8 * * *"]'),"Wrangler configuration must preserve the existing daily reminder schedule.");
+assert.ok(fs.readFileSync("wrangler.toml","utf8").includes('crons = ["0 8 * * *"]'),"Wrangler configuration must preserve the existing daily reminder schedule.");
 const androidGradle=fs.readFileSync("android/app/build.gradle","utf8");
 assert.ok(androidGradle.includes('"https://cvjecaramagnolija.com/admin?app=51"'),"Admin APK must open the simplified automatic bouquet editor mode.");
 assert.ok(admin.includes('const photoApk=!!window.MagnoliaNative&&Number(new URLSearchParams(location.search).get("app")||0)>=51;'),"Android admin login must open the photo studio directly in the simplified editor mode.");
