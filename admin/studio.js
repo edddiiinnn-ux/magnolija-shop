@@ -452,7 +452,7 @@ function draw(){
   sceneImage=new Image();sceneImage.decoding="async";
   sceneImage.onload=()=>{draw();setModel("Posteljina je učitana. Odaberi buket — automatski će biti postavljen na ovu fotografiju.");say("Magnolija posteljina je učitana i spremna.");resolve(true);};
   sceneImage.onerror=()=>{draw();setModel("Greška pri učitavanju fotografije posteljine.");say("Ne mogu učitati obaveznu fotografiju posteljine. Provjeri internet i osvježi Studio.",true);resolve(false);};
-  sceneImage.src="/data/bedding-240.jpg?v=20261205-complete-quilted-bedding";
+  sceneImage.src="/data/bedding-studio.svg?v=20261205-premium-linen";
  });
   draw();setModel("Spremno. Nakon odabira fotografije AI automatski izdvaja buket; prvi put je potrebno preuzeti model.");
 }
