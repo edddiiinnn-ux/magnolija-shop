@@ -1,3 +1,4 @@
+import { resourceVersionHeaders, captureResourceVersions } from "./resource-versions.js";
 (() => {
   const $ = id => document.getElementById(id);
   const tokenStore = window.MagnoliaNative ? localStorage : sessionStorage;
@@ -13,9 +14,10 @@
   };
   async function api(resource, method="GET", body=null) {
     const response=await fetch("/api/admin?resource="+encodeURIComponent(resource),{
-      method,headers:{"Content-Type":"application/json",...(token()?{Authorization:"Bearer "+token()}:{})},
+      method,headers:{"Content-Type":"application/json",...(token()?{Authorization:"Bearer "+token()}:{ }),...resourceVersionHeaders(resource,method)},
       body:body===null?undefined:JSON.stringify(body),credentials:"include",cache:"no-store"
     });
+    captureResourceVersions(resource,response,method);
     const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
     if(!response.ok)throw new Error(data.error||"Greška "+response.status);
     return data;
