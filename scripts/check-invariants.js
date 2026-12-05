@@ -117,6 +117,7 @@ assert.match(worker,/CREATE TABLE IF NOT EXISTS admin_restore_guard/,"Backup res
 assert.match(worker,/Capture a coherent snapshot: reject the backup if any editable resource changes while it is read/,"Backup creation must verify a consistent resource snapshot.");
 assert.match(worker,/Podaci su se promijenili tokom pripreme sigurnosne kopije/,"Backup creation must reject snapshots changed during capture.");
 assert.match(worker,/INSERT INTO admin_backup_items\(backup_id,resource,value\) SELECT \?,\?,\? WHERE /,"Backup items must be persisted only when the version guard succeeds.");
+assert.equal((worker.match(/batchResults\[batchResults\.length-2\]\?\.results\?\.\[0\]/g)||[]).length,2,"Backup and restore must read the guard result and delete its row inside the same D1 transaction.");
 assert.match(worker,/SELECT key,value FROM content WHERE key IN /,"Backup restore must capture raw database resource versions.");
 assert.match(worker,/const guardExists="EXISTS\(SELECT 1 FROM admin_restore_guard WHERE id=\? AND ok=1\)"/,"Backup restore writes must require an unchanged pre-restore snapshot.");
 assert.match(worker,/Podaci su u međuvremenu promijenjeni\. Vraćanje je zaustavljeno/,"Backup restore must reject concurrent edits.");
