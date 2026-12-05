@@ -43,9 +43,12 @@ import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.view.ViewGroup
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var progress: ProgressBar
     private val notificationChannelId = "magnolija_orders_sound_v2"
     private var uploadMessage: ValueCallback<Array<Uri>>? = null
@@ -152,6 +155,16 @@ class MainActivity : Activity() {
             setOnClickListener { web.reload() }
         }
         shell.addView(connectionBanner, LinearLayout.LayoutParams(-1, -2))
+        swipeRefresh = SwipeRefreshLayout(this).apply {
+            setColorSchemeColors(Color.rgb(166, 105, 119), Color.rgb(105, 111, 91))
+            setProgressBackgroundColorSchemeColor(Color.rgb(250, 247, 245))
+            setOnRefreshListener {
+                if (hasNetworkConnection()) web.reload() else {
+                    isRefreshing = false
+                    Toast.makeText(this@MainActivity, "Provjeri internet vezu", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
         web = WebView(this).apply {
             setBackgroundColor(Color.WHITE)
             settings.javaScriptEnabled = true
@@ -161,6 +174,7 @@ class MainActivity : Activity() {
             settings.allowFileAccess = false
             settings.allowContentAccess = true
             settings.setSupportMultipleWindows(false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.safeBrowsingEnabled = true
             if (BuildConfig.IS_ADMIN) addJavascriptInterface(MagnoliaBridge(), "MagnoliaNative")
             setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
                 try {
@@ -184,6 +198,7 @@ class MainActivity : Activity() {
                     super.onReceivedError(view, request, error)
                     if (request?.isForMainFrame == true) {
                         pageLoadFailed = true
+                        swipeRefresh.isRefreshing = false
                         connectionBanner.visibility = View.VISIBLE
                     }
                 }
@@ -191,6 +206,7 @@ class MainActivity : Activity() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     pageLoadFailed = false
+                    swipeRefresh.isRefreshing = false
                     if (hasNetworkConnection()) connectionBanner.visibility = View.GONE
                     hideSplash()
                     if (BuildConfig.IS_ADMIN) injectAdminMobileStyles()
@@ -198,9 +214,14 @@ class MainActivity : Activity() {
 
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return false
-                    if (uri.scheme == "https" && uri.host == "cvjecaramagnolija.com") return false
+                    val host = uri.host?.lowercase()
+                    if (uri.scheme == "https" && (host == "cvjecaramagnolija.com" || host == "www.cvjecaramagnolija.com")) return false
                     if (uri.scheme == "http" || uri.scheme == "https" || uri.scheme == "tel" || uri.scheme == "mailto") {
-                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        } catch (_: Exception) {
+                            Toast.makeText(this@MainActivity, "Nije moguće otvoriti ovu poveznicu", Toast.LENGTH_SHORT).show()
+                        }
                     }
                     return true
                 }
@@ -252,7 +273,8 @@ class MainActivity : Activity() {
                 }
             }
         }
-        shell.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        swipeRefresh.addView(web, ViewGroup.LayoutParams(-1, -1))
+        shell.addView(swipeRefresh, LinearLayout.LayoutParams(-1, 0, 1f))
         rootContainer = FrameLayout(this)
         rootContainer.addView(shell, FrameLayout.LayoutParams(-1, -1))
         val splash = LinearLayout(this).apply {
