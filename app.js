@@ -245,15 +245,25 @@ function applyHomepageLayout(config){
   }
  }
 }
+let categoryIndexSource=null,categoryIndexById=new Map(),categoryIndexByName=new Map();
+function getCategoryIndex(){
+ if(categoryIndexSource!==categories){
+  categoryIndexSource=categories;
+  categoryIndexById=new Map((categories||[]).map(category=>[category.id,category]));
+  categoryIndexByName=new Map((categories||[]).map(category=>[category.name,category]));
+ }
+ return {byId:categoryIndexById,byName:categoryIndexByName};
+}
 function categoryMatches(productCategory,selectedName){
  if(!selectedName||selectedName==="Svi proizvodi"||selectedName==="__wishlist__")return true;
- const selected=(categories||[]).find(c=>c.name===selectedName);
+ const {byId,byName}=getCategoryIndex();
+ const selected=byName.get(selectedName);
  if(!selected)return productCategory===selectedName;
- const byId=new Map((categories||[]).map(c=>[c.id,c]));
- const item=(categories||[]).find(c=>c.name===productCategory);
- if(!item)return productCategory===selectedName;
- let current=item,guard=0;
- while(current&&guard++<30){if(current.id===selected.id)return true;current=byId.get(current.parentId);}
+ let current=byName.get(productCategory),guard=0;
+ while(current&&guard++<30){
+  if(current.id===selected.id)return true;
+  current=byId.get(current.parentId);
+ }
  return false;
 }
 function renderFilters(){
