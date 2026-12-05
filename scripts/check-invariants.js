@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const worker=fs.readFileSync("worker.js","utf8");
+const admin=fs.readFileSync("admin/admin.js","utf8");
 const orderInsert=worker.match(/const insertResult=await env\.DB\.prepare\("([^"]*INSERT INTO orders[^"]*)"\)\s*\.bind\(([^;]+)\)\.run\(\);/);
 assert.ok(orderInsert,"Checkout must use the guarded atomic order insert.");
 const placeholders=(orderInsert[1].match(/\?/g)||[]).length;
