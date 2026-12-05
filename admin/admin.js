@@ -12,7 +12,7 @@ const labels = {
 };
 
 function showStatus(message, error=false){ $("status").textContent=message; $("status").className="status show"+(error?" error":""); window.scrollTo({top:0,behavior:"smooth"}); }
-function authHeaders(){const token=sessionStorage.getItem("magnolija-admin-token");return token?{Authorization:"Bearer "+token}:{};}
+function authHeaders(){const token=localStorage.getItem("magnolija-admin-token");return token?{Authorization:"Bearer "+token}:{};}
 async function api(resource, method="GET", body=null){
  const response=await fetch("/api/admin?resource="+encodeURIComponent(resource),{method,headers:{"Content-Type":"application/json",...authHeaders()},body:body===null?undefined:JSON.stringify(body),credentials:"include"});
  const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
@@ -625,7 +625,7 @@ function csv(rows){
     setMessage(setupMessage,"Postavite administratorsku lozinku koristeći jednokratni aktivacijski kod.");
     return;
    }
-   const token=sessionStorage.getItem("magnolija-admin-token");
+   const token=localStorage.getItem("magnolija-admin-token");
    if(token){
     const verify=await fetch("/api/admin/account",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
     if(verify.ok){
@@ -634,7 +634,7 @@ function csv(rows){
       catch(error){showStatus("Sesija je aktivna, ali podaci nisu učitani: "+(error.message||error),true);}
       return;
      }
-    sessionStorage.removeItem("magnolija-admin-token");
+    localStorage.removeItem("magnolija-admin-token");
    }
    showLogin();
   }catch(error){
@@ -654,7 +654,7 @@ function csv(rows){
    const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
    if(!response.ok)throw new Error(data.error||"Prijava nije uspjela ("+response.status+").");
    if(!data.token)throw new Error("Server nije izdao sigurnosnu sesiju.");
-   sessionStorage.setItem("magnolija-admin-token",data.token);
+   localStorage.setItem("magnolija-admin-token",data.token);
     showApp();
     setMessage(loginMessage,"Prijava je uspješna.");
     try{
@@ -665,7 +665,7 @@ function csv(rows){
      showStatus("Prijava je uspješna, ali podaci nisu potpuno učitani: "+(loadError.message||loadError),true);
     }
   }catch(error){
-   sessionStorage.removeItem("magnolija-admin-token");
+   localStorage.removeItem("magnolija-admin-token");
    showLogin();
    setMessage(loginMessage,error.message||"Prijava nije uspjela.",true);
   }finally{
@@ -695,7 +695,7 @@ function csv(rows){
   }
  });
  logout?.addEventListener("click",()=>{
-  sessionStorage.removeItem("magnolija-admin-token");
+  localStorage.removeItem("magnolija-admin-token");
   showLogin();
   if(passwordInput)passwordInput.value="";
   setMessage(loginMessage,"Uspješno ste se odjavili.");
