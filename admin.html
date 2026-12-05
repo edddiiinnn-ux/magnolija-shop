@@ -215,7 +215,7 @@
 <article class="photo-studio-card"><p class="eyebrow">02 · AUTOMATSKO IZDVAJANJE</p><h3>Ukloni pozadinu</h3><p>Model prepoznaje buket i pravi prozirni izrez. Prvo preuzimanje modela može potrajati; kasnije se koristi spremljena kopija u pregledniku.</p>
     <button id="studioRemoveBg" type="button" class="primary studio-full-button" disabled>✦ Precizno izdvoji buket · BiRefNet</button>
     <button id="studioRemoveBgFallback" type="button" class="ghost studio-full-button" disabled>Rezervno izdvajanje · postojeći AI alat</button>
-    <p id="studioModelStatus" class="photo-studio-status" role="status">AI model za izdvajanje buketa preuzima se prvi put (oko 40 MB), uz prikaz napretka. Fotografija ostaje na tvom uređaju.</p>
+    <p id="studioModelStatus" class="photo-studio-status" role="status">BiRefNet Lite izrađuje detaljniju masku latica i listova. Prvo preuzimanje je veće i može potrajati; model se zatim čuva za naredne fotografije. Obrada se radi na uređaju.</p>
     <div class="studio-progress" id="studioProgress" hidden><span id="studioProgressBar"></span></div>
     <button id="studioRestoreOriginal" type="button" class="ghost studio-full-button" disabled>Vrati originalnu fotografiju</button>
    </article>
@@ -302,7 +302,7 @@
 <script type="module" src="/admin/management.js?v=20261205-admin-navigation-29"></script>
 <script type="module" src="/admin/commerce.js?v=20261205-admin-navigation-29"></script>
 <script type="module" src="/admin/finance.js?v=20261202-finance-ledger-1"></script>
- <script type="module" src="/admin/studio.js?v=20261205-ai-cutout-57"></script>
+ <script type="module" src="/admin/studio.js?v=20261205-birefnet-pro-60"></script>
 <script>
 /* Android/WebView navigation safety net: delegate taps at document level. */
 (()=>{
