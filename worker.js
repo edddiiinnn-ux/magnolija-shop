@@ -389,6 +389,16 @@ async function api(request,env,url,ctx){
    return json({days,totals:totals||{},daily:daily.results||[],pages:pages.results||[],products:products.results||[],referrers:referrers.results||[],orders:orders||{}});
   }
   const resource=url.searchParams.get("resource");
+  if(request.method==="GET"&&resource==="bootstrap"){
+   const resourceNames=[...EDITABLE];
+   const [values,orderRows]=await Promise.all([
+    Promise.all(resourceNames.map(key=>readResource(env,key))),
+    env.DB.prepare("SELECT * FROM orders ORDER BY created_at DESC LIMIT 500").all()
+   ]);
+   const data=Object.fromEntries(resourceNames.map((key,index)=>[key,values[index]]));
+   const orders=(orderRows.results||[]).map(o=>({id:o.id,createdAt:o.created_at,status:o.status,customer:JSON.parse(o.customer_json),items:JSON.parse(o.items_json),dedication:o.dedication,subtotal:o.subtotal,shipping:o.shipping,total:o.total,currency:o.currency,paymentMethod:o.payment_method}));
+   return json({resources:data,orders});
+  }
   if(request.method==="GET"&&resource==="orders"){
    const {results=[]}=await env.DB.prepare("SELECT * FROM orders ORDER BY created_at DESC LIMIT 500").all();
    return json(results.map(o=>({id:o.id,createdAt:o.created_at,status:o.status,customer:JSON.parse(o.customer_json),items:JSON.parse(o.items_json),dedication:o.dedication,subtotal:o.subtotal,shipping:o.shipping,total:o.total,currency:o.currency,paymentMethod:o.payment_method})));
