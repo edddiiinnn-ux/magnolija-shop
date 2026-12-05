@@ -27,7 +27,7 @@ jobs:
           gradle-version: '8.9'
       - name: Build both APKs with increasing Android version
         working-directory: android
-        run: gradle -PmagnoliaVersionCode="$GITHUB_RUN_NUMBER" -PmagnoliaVersionName="1.4.$GITHUB_RUN_NUMBER" assembleShopDebug assembleAdminDebug
+        run: gradle -PmagnoliaVersionCode="$GITHUB_RUN_NUMBER" -PmagnoliaVersionName="1.6.$GITHUB_RUN_NUMBER" assembleShopDebug assembleAdminDebug
       - name: Prepare downloadable APK files
         run: |
           mkdir -p dist
