@@ -2,6 +2,7 @@
   const $ = id => document.getElementById(id);
   const selected = new Set();
   let observer = null;
+  let inventoryReadyListenerBound = false;
   const token = () => sessionStorage.getItem("magnolija-admin-token") || "";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -33,7 +34,12 @@
   }
 
   async function loadInventory() {
-    const [products, categories] = await Promise.all([api("products"), api("categories")]);
+    const snapshot = window.MagnoliaAdminGetSnapshot?.();
+    const cachedProducts = snapshot?.resources?.products;
+    const cachedCategories = snapshot?.resources?.categories;
+    const [products, categories] = Array.isArray(cachedProducts) && Array.isArray(cachedCategories)
+      ? [cachedProducts, cachedCategories]
+      : await Promise.all([api("products"), api("categories")]);
     const tracked = products.filter(p => p.stockQty !== null && p.stockQty !== undefined && Number.isFinite(Number(p.stockQty)));
     const low = tracked.filter(p => Number(p.stockQty) <= Number(p.lowStockThreshold ?? 2));
     const empty = tracked.filter(p => Number(p.stockQty) <= 0);
@@ -520,8 +526,13 @@
     const start = () => {
       if (app.classList.contains("hidden")) return;
       attachTabs();
-      loadInventory().catch(error => status(error.message, true));
       installOrderFilters();
+      if (!inventoryReadyListenerBound) {
+        inventoryReadyListenerBound = true;
+        const loadCachedInventory = () => loadInventory().catch(error => status(error.message, true));
+        if (window.MagnoliaAdminDataReady) loadCachedInventory();
+        else window.addEventListener("magnolia-admin-data-ready", loadCachedInventory, { once: true });
+      }
       if (observer) observer.disconnect();
       const list = $("productList");
       if (list) {
