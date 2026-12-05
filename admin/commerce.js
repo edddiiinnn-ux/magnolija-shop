@@ -3,6 +3,7 @@
   const tokenStore = window.MagnoliaNative ? localStorage : sessionStorage;
   const token = () => tokenStore.getItem("magnolija-admin-token") || "";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  const safeMediaUrl = value => { try { const url=new URL(String(value||""),window.location.origin); return url.protocol==="https:"||url.origin===window.location.origin?url.href:""; } catch { return ""; } };
   const money = value => Number(value || 0).toLocaleString("bs-BA",{maximumFractionDigits:2}) + " KM";
   const today = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const localDateTime = value => value ? new Date(value).toLocaleString("bs-BA") : "—";
@@ -214,7 +215,7 @@
   function renderReviews(){
     const target=$("reviewModeration");if(!target)return;
     if(!reviews.length){target.innerHTML='<div class="empty">Još nema zaprimljenih recenzija.</div>';return;}
-    target.innerHTML=reviews.map(r=>'<article class="moderation-card"><div><div class="review-stars">'+ "★".repeat(Math.max(1,Math.min(5,Number(r.rating)||1)))+'</div><h3>'+esc(r.name)+'</h3><p>'+esc(r.comment)+'</p>'+(r.photoUrl?'<a href="'+esc(r.photoUrl)+'" target="_blank" rel="noopener"><img class="moderation-review-photo" src="'+esc(r.photoUrl)+'" alt="Fotografija uz recenziju"></a>':"")+'<small>'+esc(products.find(p=>p.id===r.productId)?.name||r.productId)+' · '+esc(localDateTime(r.createdAt))+'</small></div><div class="moderation-actions"><strong class="'+(r.approved?"review-approved":"review-pending")+'">'+(r.approved?"Odobrena":"Čeka odobrenje")+'</strong><button class="small-btn" data-review-approve="'+esc(r.id)+'">'+(r.approved?"Sakrij":"Odobri")+'</button><button class="small-btn danger" data-review-delete="'+esc(r.id)+'">Obriši</button></div></article>').join("");
+    target.innerHTML=reviews.map(r=>'<article class="moderation-card"><div><div class="review-stars">'+ "★".repeat(Math.max(1,Math.min(5,Number(r.rating)||1)))+'</div><h3>'+esc(r.name)+'</h3><p>'+esc(r.comment)+'</p>'+(safeMediaUrl(r.photoUrl)?'<a href="'+esc(safeMediaUrl(r.photoUrl))+'" target="_blank" rel="noopener"><img class="moderation-review-photo" src="'+esc(safeMediaUrl(r.photoUrl))+'" alt="Fotografija uz recenziju"></a>':"")+'<small>'+esc(products.find(p=>p.id===r.productId)?.name||r.productId)+' · '+esc(localDateTime(r.createdAt))+'</small></div><div class="moderation-actions"><strong class="'+(r.approved?"review-approved":"review-pending")+'">'+(r.approved?"Odobrena":"Čeka odobrenje")+'</strong><button class="small-btn" data-review-approve="'+esc(r.id)+'">'+(r.approved?"Sakrij":"Odobri")+'</button><button class="small-btn danger" data-review-delete="'+esc(r.id)+'">Obriši</button></div></article>').join("");
     target.querySelectorAll("[data-review-approve]").forEach(button=>button.onclick=()=>moderateReview(button.dataset.reviewApprove));
     target.querySelectorAll("[data-review-delete]").forEach(button=>button.onclick=()=>deleteReview(button.dataset.reviewDelete));
   }
