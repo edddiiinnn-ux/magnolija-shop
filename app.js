@@ -185,7 +185,7 @@ async function init(){
   if(byId("customerPhone"))byId("customerPhone").placeholder=txt("phonePlaceholder","Broj telefona");
   if(byId("dedication"))byId("dedication").placeholder=txt("dedicationPlaceholder","Napomena za cvjećaru…");
   if(byId("year"))byId("year").textContent=new Date().getFullYear();
-  setupDeliveryFields().catch(error=>console.warn("Magnolija: dostavni termini nisu učitani:",error));setupReviews();renderGiftHighlights();renderCollections();renderReviews();updateCart();updateWishlistCount();
+  setupDeliveryFields();byId("deliveryDate")?.addEventListener("change",refreshDeliveryAvailability);refreshDeliveryAvailability();setupReviews();renderGiftHighlights();renderCollections();renderReviews();updateCart();updateWishlistCount();
   byId("showWishlist")?.addEventListener("click",()=>{activeCategory=activeCategory==="__wishlist__"?"Svi proizvodi":"__wishlist__";collectionProductFilter=null;renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
   byId("applyCoupon")?.addEventListener("click",validateCoupon);
   byId("reviewForm")?.addEventListener("submit",submitReview);
