@@ -29,28 +29,31 @@ header.header .store-preferences .preference-control select{min-width:40px;paddi
 header.header .magnolija-app-actions{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 header.header #magnolijaInstallButton,
 header.header #magnolijaAndroidDownload{display:inline-flex;align-items:center;justify-content:center;width:31px;height:31px;min-width:31px;min-height:31px;margin:0;padding:0;border:1px solid #e5d9ce;border-radius:50%;background:#f7f2ed;color:#46503f;text-decoration:none;box-shadow:none;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
-header.header #magnolijaInstallButton span,
-header.header #magnolijaAndroidDownload span{display:none}
-header.header #magnolijaInstallButton svg,
+header.header #magnolijaInstallButton span{display:none}
+header.header #magnolijaAndroidDownload{width:auto;height:34px;min-width:0;min-height:34px;padding:0 11px;gap:6px;border-radius:18px}
+header.header #magnolijaAndroidDownload span{display:inline;font:600 11px 'DM Sans',sans-serif;letter-spacing:.02em}
+header.header #magnolijaInstallButton svg{display:block;width:15px;height:15px;flex:none}
 header.header #magnolijaAndroidDownload svg{display:block;width:15px;height:15px;flex:none}
 header.header #magnolijaInstallButton:hover,
 header.header #magnolijaAndroidDownload:hover{background:#ebe2d9;border-color:#cdbbad}
 header.header #magnolijaInstallButton:active,
-header.header #magnolijaAndroidDownload:active{transform:scale(.94)}
+header.header #magnolijaAndroidDownload:active{transform:scale(.96)}
 header.header #magnolijaInstallButton[hidden]{display:none!important}
 @media(max-width:760px){
  header.header .store-preferences{gap:4px}
  header.header .store-preferences .preference-control select{min-width:36px;padding:6px 14px 6px 7px;font-size:9px}
- header.header .magnolija-app-actions{gap:4px}
- header.header #magnolijaInstallButton,
- header.header #magnolijaAndroidDownload{width:28px;height:28px;min-width:28px;min-height:28px}
+ header.header .magnolija-app-actions{gap:5px}
+ header.header #magnolijaInstallButton{width:28px;height:28px;min-width:28px;min-height:28px}
+ header.header #magnolijaAndroidDownload{height:31px;min-height:31px;padding:0 9px;gap:5px}
+ header.header #magnolijaAndroidDownload span{font-size:10px}
  header.header #magnolijaInstallButton svg,
  header.header #magnolijaAndroidDownload svg{width:14px;height:14px}
 }
 @media(max-width:390px){
- header.header .magnolija-app-actions{gap:3px}
- header.header #magnolijaInstallButton,
- header.header #magnolijaAndroidDownload{width:26px;height:26px;min-width:26px;min-height:26px}
+ header.header .magnolija-app-actions{gap:4px}
+ header.header #magnolijaInstallButton{width:26px;height:26px;min-width:26px;min-height:26px}
+ header.header #magnolijaAndroidDownload{height:29px;min-height:29px;padding:0 8px;gap:4px}
+ header.header #magnolijaAndroidDownload span{font-size:9px}
  header.header #magnolijaInstallButton svg,
  header.header #magnolijaAndroidDownload svg{width:13px;height:13px}
 }
