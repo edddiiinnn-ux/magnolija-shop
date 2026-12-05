@@ -63,7 +63,8 @@ function drawBackground(){
  }
  if(sceneImage&&sceneImage.complete&&sceneImage.naturalWidth){
   const sw=sceneImage.naturalWidth,sh=sceneImage.naturalHeight;
-  ctx.drawImage(sceneImage,0,0,1200,1500);
+  const scale=Math.max(1200/sw,1500/sh),cropW=1200/scale,cropH=1500/scale,sx=(sw-cropW)/2,sy=(sh-cropH)/2;
+  ctx.drawImage(sceneImage,sx,sy,cropW,cropH,0,0,1200,1500);
  }else{ctx.fillStyle="#eee7de";ctx.fillRect(0,0,1200,1500);ctx.fillStyle="#5c5148";ctx.font="28px sans-serif";ctx.textAlign="center";ctx.fillText("Učitavam Magnolija posteljinu…",600,750);}
 }
 function drawBrand(){
@@ -465,7 +466,7 @@ function draw(){
   sceneImage=new Image();sceneImage.decoding="async";
   sceneImage.onload=()=>{draw();setModel("Posteljina je učitana. Odaberi buket — automatski će biti postavljen na ovu fotografiju.");say("Magnolija posteljina je učitana i spremna.");resolve(true);};
   sceneImage.onerror=()=>{draw();setModel("Greška pri učitavanju fotografije posteljine.");say("Ne mogu učitati obaveznu fotografiju posteljine. Provjeri internet i osvježi Studio.",true);resolve(false);};
-  sceneImage.src="/data/bedding-600.jpg?v=20261205-real-quilted-bedding";
+  sceneImage.src="/data/bedding-240.jpg?v=20261205-complete-quilted-bedding";
  });
   draw();setModel("Spremno. Nakon odabira fotografije AI automatski izdvaja buket; prvi put je potrebno preuzeti model.");
 }
