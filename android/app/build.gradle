@@ -3,6 +3,7 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+// Shop and admin editions load the live delivery rules from the website and Worker API.
 def magnoliaVersionCode = providers.gradleProperty('magnoliaVersionCode').orElse('7').get().toInteger()
 def magnoliaVersionName = providers.gradleProperty('magnoliaVersionName').orElse('1.5.0').get()
 
