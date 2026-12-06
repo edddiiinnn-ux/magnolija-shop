@@ -122,6 +122,7 @@ function draw(){
   if(file.size>15*1024*1024){say("Fotografija je prevelika. Maksimalna ulazna veličina je 15 MB.",true);return;}
   try{
    const ready=await sceneReady;if(!ready||!sceneImage?.naturalWidth)throw new Error("Postojeća pozadina artikala nije učitana. Osvježi Foto studio i pokušaj ponovo.");
+   editingProduct=null;editingProductImageMode=false;if(updateProductBtn)updateProductBtn.hidden=true;
    original=await imgFromFile(file);subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;activePointers.clear();gesture=null;
    previewImage=await new Promise(resolve=>{const max=1400,ratio=Math.min(1,max/Math.max(original.width,original.height));if(ratio===1){resolve(original);return;}const p=document.createElement("canvas");p.width=Math.max(1,Math.round(original.width*ratio));p.height=Math.max(1,Math.round(original.height*ratio));p.getContext("2d",{alpha:false}).drawImage(original,0,0,p.width,p.height);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(p);im.src=p.toDataURL("image/jpeg",.82);});
    if(removeBtn)removeBtn.disabled=false;if(fallbackBtn)fallbackBtn.disabled=false;if(restoreBtn)restoreBtn.disabled=false;
@@ -135,6 +136,7 @@ function draw(){
  async function loadExistingProduct(detail){
   if(!detail||!detail.id||!detail.image){say("Nije moguće pronaći artikal ili njegovu fotografiju.",true);return;}
   editingProduct={id:String(detail.id),name:String(detail.name||"Artikal"),image:String(detail.image)};
+  editingProductImageMode=true;original=null;previewImage=null;subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;draw();
   if(updateProductBtn){updateProductBtn.hidden=false;updateProductBtn.textContent="Sačuvaj novu sliku na artiklu „"+editingProduct.name+"”";}
   say("Učitavam postojeću fotografiju artikla „"+editingProduct.name+"”…");
   try{
@@ -151,6 +153,7 @@ function draw(){
    say("Uređuješ postojeću gotovu fotografiju artikla „"+editingProduct.name+"”. Zadržana je njena originalna pozadina — Studio neće dodavati drugu pozadinu niti ponovo izdvajati buket.");
   }catch(error){say("Nisam uspio učitati postojeću fotografiju: "+(error.message||error),true);}
  }
+ window.MagnoliaStudioLoadProduct=loadExistingProduct;
  window.addEventListener("magnolia:studio-load-product",event=>{sessionStorage.removeItem("magnolija-studio-edit-product");loadExistingProduct(event.detail);});
  const pendingProduct=sessionStorage.getItem("magnolija-studio-edit-product");
  if(pendingProduct){
