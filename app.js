@@ -310,7 +310,7 @@ function productRatingSummary(productId){
  return summary?{count:summary.count,average:summary.total/summary.count}:null;
 }
 function renderProducts(){
- const normalizeProductSearch=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("bs").trim();
+ const normalizeProductSearch=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs").trim();
  const searchTerm=normalizeProductSearch(productSearchQuery);
  let list=products.filter(p=>p.available!==false&&(activeCategory==="__wishlist__"?wishlist.includes(p.id):(activeCategory==="Svi proizvodi"||categoryMatches(p.category,activeCategory)))&&(!collectionProductFilter||collectionProductFilter.includes(p.id))&&(!searchTerm||normalizeProductSearch([productName(p),productDescription(p),p.category,p.categoryEn,p.nameEn,p.descriptionEn].filter(Boolean).join(" ")).includes(searchTerm)));
  if(sortMode==="price-asc")list.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
