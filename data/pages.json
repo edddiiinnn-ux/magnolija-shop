@@ -14,7 +14,7 @@
   "deliveryAreaText": "Dostavu trenutno vršimo isključivo na području Tuzle i Kalesije. Dostava u druge gradove i općine Bosne i Hercegovine za sada nije dostupna.",
   "deliveryStepsTitle": "Kako naručiti",
   "deliveryStepsText": "1. Odaberite željeni buket ili aranžman. 2. Dodajte ga u korpu i unesite podatke primaoca. 3. Napišite posvetu ako želite. 4. Pošaljite narudžbu putem WhatsAppa i sačekajte našu potvrdu.",
-  "deliveryNote": "Dostava se organizuje nakon potvrde narudžbe. Za hitne narudžbe i posebne termine prvo nas kontaktirajte.",
+  "deliveryNote": "Dostavu organizujemo samo na području Tuzle i Kalesije, nakon potvrde narudžbe. Za hitne narudžbe i posebne termine prvo nas kontaktirajte.",
   "termsTitle": "Uslovi kupovine",
   "termsLead": "Važne informacije prije slanja narudžbe.",
   "termsOrdersTitle": "Narudžbe i potvrda",
@@ -28,5 +28,6 @@
   "termsContactTitle": "Kontakt",
   "termsContactText": "Za pitanja o narudžbi, dostavi ili posebnim željama kontaktirajte nas na 062 149 150 ili putem WhatsAppa.",
   "galleryTitle": "Galerija",
-  "galleryLead": "Pogledajte izbor buketa, ruža i cvjetnih aranžmana koje priprema Cvjećara Magnolija u Tuzli. U galeriji možete pronaći inspiraciju za rođendane, godišnjice, zahvalnice i druge posebne prilike. Svaki aranžman izrađujemo s pažnjom, uz prilagođavanje željenim bojama, cvijeću i povodu. Ako tražite ideju za poklon ili želite dogovoriti poseban cvjetni aranžman, kontaktirajte nas i rado ćemo pomoći. Dostupnost pojedinih vrsta cvijeća zavisi od sezone."
+  "galleryLead": "Pogledajte izbor buketa, ruža i cvjetnih aranžmana koje priprema Cvjećara Magnolija u Tuzli. U galeriji možete pronaći inspiraciju za rođendane, godišnjice, zahvalnice i druge posebne prilike. Svaki aranžman izrađujemo s pažnjom, uz prilagođavanje željenim bojama, cvijeću i povodu. Ako tražite ideju za poklon ili želite dogovoriti poseban cvjetni aranžman, kontaktirajte nas i rado ćemo pomoći. Dostupnost pojedinih vrsta cvijeća zavisi od sezone.",
+  "deliveryNoteEn": "Delivery is arranged only in Tuzla and Kalesija after the order is confirmed. For urgent orders and special time requests, please contact us first."
 }
