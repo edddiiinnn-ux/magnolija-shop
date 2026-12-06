@@ -223,7 +223,7 @@ function draw(){
   const width=cutCanvas.width,height=cutCanvas.height;
   const pixels=cutCanvas.getContext("2d",{willReadFrequently:true}).getImageData(0,0,width,height).data;
   let minX=width,minY=height,maxX=-1,maxY=-1;
-  for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(pixels[(y*width+x)*4+3]>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const alpha=pixels[(y*width+x)*4+3];if(alpha>8&&(!editingProductImageMode||(y>=height*.18&&x>=width*.055&&x<=width*.945))){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}}
   if(maxX<minX||maxY<minY)throw new Error("Drugi AI model nije prepoznao buket.");
   const pad=Math.max(14,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
   minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
@@ -291,7 +291,8 @@ function draw(){
    const px=rgba.data;
    let minX=sourceWidth,minY=sourceHeight,maxX=-1,maxY=-1;
    for(let i=0,p=0;i<px.length;i+=4,p++){
-    const alpha=maskData.length===sourceWidth*sourceHeight?maskData[p]:(maskData[p*4]??0);
+    let alpha=maskData.length===sourceWidth*sourceHeight?maskData[p]:(maskData[p*4]??0);
+    if(editingProductImageMode){const x=p%sourceWidth,y=Math.floor(p/sourceWidth);if(y<sourceHeight*.18||x<sourceWidth*.055||x>sourceWidth*.945)alpha=0;}
     px[i+3]=alpha;
     if(alpha>10){const x=p%sourceWidth,y=Math.floor(p/sourceWidth);if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
    }
