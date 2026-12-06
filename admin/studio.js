@@ -58,11 +58,18 @@ if(canvas&&ctx){
 }
 function drawBackground(){
  if(editingProductImageMode&&original){
-  const src=previewImage||original,zoom=val("cropZoom",100)/100,scale=Math.max(canvas.width/src.width,canvas.height/src.height)*zoom;
-  const sw=canvas.width/scale,sh=canvas.height/scale;
+  const src=previewImage||original,zoom=val("cropZoom",100)/100,fitScale=Math.max(canvas.width/src.width,canvas.height/src.height)*zoom;
+  const sw=canvas.width/fitScale,sh=canvas.height/fitScale;
   const sx=clamp((src.width-sw)/2+(val("cropX",0)/100)*src.width*.35,0,Math.max(0,src.width-sw));
   const sy=clamp((src.height-sh)/2+(val("cropY",0)/100)*src.height*.35,0,Math.max(0,src.height-sh));
-  ctx.save();ctx.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;ctx.drawImage(src,sx,sy,sw,sh,0,0,canvas.width,canvas.height);ctx.restore();
+  const moveX=val("x",0)*7.2,moveY=val("y",0)*7.2,scale=val("scale",100)/100;
+  ctx.save();
+  ctx.translate(canvas.width/2+moveX,canvas.height/2+moveY);
+  ctx.rotate(bouquetRotation*Math.PI/180);
+  ctx.scale(scale,scale);
+  ctx.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;
+  ctx.drawImage(src,sx,sy,sw,sh,-canvas.width/2,-canvas.height/2,canvas.width,canvas.height);
+  ctx.restore();
   return;
  }
  if(!apkSimpleMode&&scenePreset!=="signature"){
@@ -390,7 +397,7 @@ function draw(){
  brushSize?.addEventListener("input",()=>{if(brushValue)brushValue.textContent=brushSize.value+" px";});
  canvas.style.touchAction="none";
  canvas.addEventListener("pointerdown",e=>{
-  if(!subject)return;
+  if(!subject&&!(editingProductImageMode&&original))return;
   if(e.cancelable)e.preventDefault();
   if(!apkSimpleMode&&subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
   if(apkSimpleMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch(_){}updateGestureBase();return;}
