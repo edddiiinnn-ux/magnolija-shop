@@ -475,13 +475,18 @@ function renderProducts(){
   return `<article class="product-row"><img src="${esc(p.image||"")}" alt="" loading="lazy" decoding="async"><div><h3>${esc(p.name)}</h3><p>${esc(p.category||"Bez kategorije")} · ${Number(p.price)>0?money(p.price):"Cijena na upit"} · ${p.available===false?"Skriven":"Aktivan"} ${p.featured?" · Izdvojeno":""}</p><small class="product-meta">${p.sku?"Šifra: "+esc(p.sku)+" · ":""}${esc(stock)}</small></div><div class="row-actions"><button class="small-btn" data-preview="${esc(p.id)}">Pregled</button><button class="small-btn" data-studio-image="${esc(p.id)}" ${p.image?"":"disabled"}>Uredi sliku u Studiju</button><button class="small-btn" data-duplicate="${esc(p.id)}">Kopiraj</button><button class="small-btn" data-edit="${esc(p.id)}">Uredi</button><button class="small-btn danger" data-delete="${esc(p.id)}">Obriši</button></div></article>`;
  }).join("");
  list.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{try{productForm(b.dataset.edit);}catch(error){console.error("Greška pri otvaranju uređivača proizvoda:",error);showStatus("Uređivač artikla nije mogao biti otvoren: "+(error.message||error),true);}});
- list.querySelectorAll("[data-studio-image]").forEach(button=>button.onclick=()=>{
+ list.querySelectorAll("[data-studio-image]").forEach(button=>button.onclick=async()=>{
   const product=(state.data.products||[]).find(item=>String(item.id)===String(button.dataset.studioImage));
   if(!product||!product.image){showStatus("Ovaj artikal nema fotografiju za uređivanje.",true);return;}
   const detail={id:product.id,name:product.name||"Artikal",image:product.image};
-  sessionStorage.setItem("magnolija-studio-edit-product",JSON.stringify(detail));
-  document.querySelector('[data-tab="studio"]')?.click();
-  window.dispatchEvent(new CustomEvent("magnolia:studio-load-product",{detail}));
+  try{
+   sessionStorage.removeItem("magnolija-studio-edit-product");
+   switchTab("studio");
+   const moduleLoad=studioModulePromise;
+   if(moduleLoad)await moduleLoad;
+   if(typeof window.MagnoliaStudioLoadProduct!=="function")throw new Error("Foto Studio se nije potpuno učitao. Pokušaj ponovo.");
+   await window.MagnoliaStudioLoadProduct(detail);
+  }catch(error){showStatus("Postojeća fotografija nije otvorena u Foto Studiju: "+(error.message||error),true);}
  });
 
  list.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteProduct(b.dataset.delete));
