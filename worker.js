@@ -138,7 +138,7 @@ async function api(request,env,url,ctx){
   const value=await readResource(env,resource);
   if(resource==="products")return json((Array.isArray(value)?value:[]).map(({costPrice,internalNote,stockQty,lowStockThreshold,...publicProduct})=>publicProduct));
    if(resource==="settings"){
-    const publicKeys=["shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery","deliveryPriceTuzla","deliveryPriceOther","facebook","instagram","tiktok","mapsUrl","registeredBusinessName","businessAddress","companyProfileUrl","googleAnalyticsId","googleSiteVerification"];
+    const publicKeys=["shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery","deliveryPriceTuzla","facebook","instagram","tiktok","mapsUrl","registeredBusinessName","businessAddress","companyProfileUrl","googleAnalyticsId","googleSiteVerification"];
     return json(Object.fromEntries(publicKeys.filter(key=>Object.prototype.hasOwnProperty.call(value||{},key)).map(key=>[key,value[key]])));
    }
   if(resource==="reviews")return json((Array.isArray(value)?value:[]).filter(review=>review.approved===true));
