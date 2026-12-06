@@ -40,29 +40,29 @@ async function api(resource, method="GET", body=null){
 }
 
 const DEFAULT_CONTENT_EN={
- announcementEn:"Carefully selected flowers · Delivery across Bosnia and Herzegovina",navProductsEn:"Shop",navAboutEn:"Our story",navDeliveryEn:"Delivery",
+ announcementEn:"Carefully selected flowers · Delivery in Tuzla and Kalesija",navProductsEn:"Shop",navAboutEn:"Our story",navDeliveryEn:"Delivery",
  heroEyebrowEn:"FLOWERS FOR EVERY STORY",heroTitleFirstEn:"Small gestures.",heroTitleSecondEn:"Big emotions.",heroDescriptionEn:"A bouquet that brings a smile, an arrangement to remember, and details that make every moment special.",
  heroButtonEn:"Explore our collection",heroNoteEn:"Every arrangement is prepared with special care.",heroPhotoTagEn:"With love, Magnolija",
  introEyebrowEn:"WELCOME TO MAGNOLIJA",introTitleFirstEn:"Beauty is in",introTitleSecondEn:"the little details.",introTextEn:"From everyday gestures to life's most important moments — find a floral gift that says exactly what you want.",
  productsEyebrowEn:"SELECTED FOR YOU",productsTitleEn:"Our collection",productsSideTextEn:"Find your inspiration. We'll take care of the rest.",
  deliveryEyebrowEn:"A SMALL GESTURE, A BIG JOY",deliveryTitleFirstEn:"Send flowers",deliveryTitleSecondEn:"wherever love may be.",
- deliveryTextEn:"Delivery throughout Bosnia and Herzegovina. The delivery price is shown before the order is submitted.",deliveryButtonEn:"Contact us",
- footerTaglineEn:"Flowers that speak for you.",seoTitleEn:"Cvjećara Magnolija | Flowers for special moments",seoDescriptionEn:"Carefully prepared bouquets, flower boxes and arrangements. Delivery throughout Bosnia and Herzegovina."
+ deliveryTextEn:"We currently deliver only in Tuzla and Kalesija. The delivery fee is 7 KM.",deliveryButtonEn:"Contact us",
+ footerTaglineEn:"Flowers that speak for you.",seoTitleEn:"Cvjećara Magnolija | Flowers for special moments",seoDescriptionEn:"Carefully prepared bouquets, flower boxes and arrangements, with local delivery in Tuzla and Kalesija only."
 };
 const DEFAULT_PAGES_EN={
  aboutTitleEn:"The Magnolija Story",aboutLeadEn:"Flowers are our way of turning care, love and warm wishes into something beautiful you can give.",
  aboutStoryEn:"At Cvjećara Magnolija, we believe every flower carries a story. That is why we prepare every bouquet and arrangement with care, attention to detail and the wish to make your gift bring a genuine smile.",
  aboutPromiseTitleEn:"Our promise",aboutPromiseEn:"We carefully select our flowers, pay attention to every detail and strive to make each arrangement special. Have something particular in mind? Get in touch and we will be happy to create a gift together.",
  aboutValuesTitleEn:"What guides us",aboutValuesEn:"Attention to detail · Friendly service · Flowers for every meaningful moment",
- deliveryTitleEn:"Flower delivery",deliveryLeadEn:"Surprise someone special, even when you are not in the same city.",
- deliveryPriceTitleEn:"Delivery price",deliveryPriceTextEn:"Standard delivery costs 10 KM. Any special conditions or different prices for a particular location are confirmed before the order is finalised.",
- deliveryAreaTitleEn:"Delivery area",deliveryAreaTextEn:"Delivery throughout Bosnia and Herzegovina, subject to confirmation of availability and the preferred delivery time.",
+ deliveryTitleEn:"Flower delivery",deliveryLeadEn:"Send flowers to someone special in Tuzla or Kalesija. Our delivery service is currently limited to these two areas.",
+ deliveryPriceTitleEn:"Delivery price",deliveryPriceTextEn:"Delivery is currently available only in Tuzla and Kalesija. The delivery fee is 7 KM. We confirm the address and delivery time before fulfilment.",
+ deliveryAreaTitleEn:"Delivery area",deliveryAreaTextEn:"We currently deliver only within Tuzla and Kalesija. Delivery to other cities and municipalities in Bosnia and Herzegovina is not available at this time.",
  deliveryStepsTitleEn:"How to order",deliveryStepsTextEn:"1. Choose your bouquet or arrangement. 2. Add it to your bag and enter the recipient's details. 3. Add a personal message if you wish. 4. Send your order via WhatsApp and wait for our confirmation.",
- deliveryNoteEn:"Delivery is arranged after the order is confirmed. For urgent orders and special time requests, please contact us first.",
+ deliveryNoteEn:"Delivery is arranged only within Tuzla and Kalesija after the order is confirmed. For urgent orders and special time requests, please contact us first.",
  termsTitleEn:"Terms of purchase",termsLeadEn:"Important information before placing your order.",
  termsOrdersTitleEn:"Orders and confirmation",termsOrdersTextEn:"An order submitted through the website is prepared as a WhatsApp message. It is considered accepted only after Cvjećara Magnolija confirms product availability, price and delivery time.",
  termsPaymentTitleEn:"Payment",termsPaymentTextEn:"Payment is cash on delivery. Online card payments are not currently available.",
- termsDeliveryTitleEn:"Delivery and prices",termsDeliveryTextEn:"Standard delivery costs 10 KM. The final amount and delivery time are confirmed before fulfilment. Photos are illustrative; due to seasonal flower availability, colours and some details may vary while we aim to maintain the overall look and value of each arrangement.",
+ termsDeliveryTitleEn:"Delivery and prices",termsDeliveryTextEn:"Delivery is currently available only in Tuzla and Kalesija and costs 7 KM. Delivery to other cities and municipalities is not available at this time. The delivery time is confirmed before fulfilment.",
  termsChangesTitleEn:"Changes and special requests",termsChangesTextEn:"To change or cancel an order, please contact us by phone or WhatsApp as soon as possible. Changes depend on whether preparation or delivery has already begun.",
  termsContactTitleEn:"Contact",termsContactTextEn:"For questions about orders, delivery or special requests, contact us on 062 149 150 or via WhatsApp.",
  galleryTitleEn:"Gallery",galleryLeadEn:"A little inspiration from our floral world."
