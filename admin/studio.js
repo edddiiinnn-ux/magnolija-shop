@@ -399,14 +399,14 @@ function draw(){
  canvas.addEventListener("pointerdown",e=>{
   if(!subject)return;
   if(e.cancelable)e.preventDefault();
-  if(!apkSimpleMode&&subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
-  if(apkSimpleMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch(_){}updateGestureBase();return;}
+  if(!editingProductImageMode&&!apkSimpleMode&&subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
+  if(apkSimpleMode||editingProductImageMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch(_){}updateGestureBase();return;}
   drag={x:e.clientX,y:e.clientY,startX:val("x",0),startY:val("y",0)};canvas.setPointerCapture(e.pointerId);
  });
  canvas.addEventListener("pointermove",e=>{
-  if(apkSimpleMode&&e.cancelable)e.preventDefault();
+  if((apkSimpleMode||editingProductImageMode)&&e.cancelable)e.preventDefault();
   if(brushActive){paintMask(e);return;}
-  if(apkSimpleMode&&activePointers.has(e.pointerId)){
+  if((apkSimpleMode||editingProductImageMode)&&activePointers.has(e.pointerId)){
    activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const pts=[...activePointers.values()];
    if(pts.length===1&&gesture?.kind==="move"){const r=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.startX+(pts[0].x-gesture.x)/r.width*1200,-900,900);bouquetOffsetY=clamp(gesture.startY+(pts[0].y-gesture.y)/r.height*1500,-1100,1100);window.magnoliaStudioSyncPosition?.();draw();}
    else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));let delta=(angle-gesture.angle)*180/Math.PI;delta=((delta+540)%360)-180;setRotation(gesture.rotation+delta);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,25,180);updateControls();const rect=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.offsetX+(((a.x+b.x)/2)-gesture.startCenterX)/rect.width*1200,-900,900);bouquetOffsetY=clamp(gesture.offsetY+(((a.y+b.y)/2)-gesture.startCenterY)/rect.height*1500,-1100,1100);window.magnoliaStudioSyncPosition?.();draw();}
@@ -414,7 +414,7 @@ function draw(){
   }
   if(!drag)return;const r=canvas.getBoundingClientRect();controls.x.value=clamp(drag.startX+(e.clientX-drag.x)/r.width*100,-25,25);controls.y.value=clamp(drag.startY+(e.clientY-drag.y)/r.height*100,-20,20);updateControls();
  });
- function endPointer(e){if(apkSimpleMode&&activePointers.has(e.pointerId)){activePointers.delete(e.pointerId);updateGestureBase();}drag=null;brushActive=false;}
+ function endPointer(e){if((apkSimpleMode||editingProductImageMode)&&activePointers.has(e.pointerId)){activePointers.delete(e.pointerId);updateGestureBase();}drag=null;brushActive=false;}
  canvas.addEventListener("pointerup",endPointer);canvas.addEventListener("pointercancel",endPointer);
  $("studioMaskReset")?.addEventListener("click",()=>{if(!subjectBase||!subjectEditCanvas)return;const c=subjectEditCanvas.getContext("2d");c.clearRect(0,0,subjectEditCanvas.width,subjectEditCanvas.height);c.drawImage(subjectBase,0,0);subject=subjectEditCanvas;draw();say("Vraćena je originalna AI maska.");});
  $("studioReset")?.addEventListener("click",()=>{for(const [key,el] of Object.entries(controls))if(el)el.value=({scale:100,x:0,y:0,shadow:55,cropZoom:100,cropX:0,cropY:0,brightness:100,contrast:100,saturation:100,warmth:0,sharpness:0})[key];bouquetOffsetX=0;bouquetOffsetY=0;setRotation(0);updateControls();say("Sve postavke su vraćene na početne vrijednosti.");});
