@@ -345,10 +345,15 @@ function draw(){
   if(!apkSimpleMode||$("apkBouquetControls"))return;
   const frame=canvas.closest(".photo-studio-canvas-frame");if(!frame)return;
   const controlsBox=document.createElement("section");controlsBox.id="apkBouquetControls";controlsBox.className="apk-bouquet-controls";
-  controlsBox.innerHTML='<div class="apk-bouquet-instructions">Prevuci buket jednim prstom. Sa dva prsta ga slobodno rotiraj i mijenjaj veličinu.</div><label for="apkBouquetRotation">Rotacija buketa <output id="apkBouquetRotationValue">0°</output></label><input id="apkBouquetRotation" type="range" min="-180" max="180" step="1" value="0"><button type="button" id="apkBouquetReset">Vrati početni položaj</button>';
+  controlsBox.innerHTML='<div class="apk-bouquet-instructions">Pomjeri buket direktno prstom po fotografiji. Pomoću dva prsta ga rotiraj i povećavaj/smanjuj. Ispod su i precizni klizači.</div><label for="apkBouquetX">Pomjeranje lijevo / desno <output id="apkBouquetXValue">0</output></label><input id="apkBouquetX" type="range" min="-900" max="900" step="5" value="0"><label for="apkBouquetY">Pomjeranje gore / dolje <output id="apkBouquetYValue">0</output></label><input id="apkBouquetY" type="range" min="-1100" max="1100" step="5" value="0"><label for="apkBouquetScale">Veličina buketa <output id="apkBouquetScaleValue">100%</output></label><input id="apkBouquetScale" type="range" min="25" max="180" step="1" value="100"><label for="apkBouquetRotation">Rotacija buketa <output id="apkBouquetRotationValue">0°</output></label><input id="apkBouquetRotation" type="range" min="-180" max="180" step="1" value="0"><button type="button" id="apkBouquetReset">Vrati početni položaj</button>';
   frame.insertAdjacentElement("afterend",controlsBox);
-  $("apkBouquetRotation").addEventListener("input",e=>setRotation(e.target.value));
-  $("apkBouquetReset").addEventListener("click",()=>{bouquetRotation=0;bouquetOffsetX=0;bouquetOffsetY=0;for(const [key,value] of Object.entries({scale:100,x:0,y:0,cropZoom:100,cropX:0,cropY:0}))if(controls[key])controls[key].value=value;updateControls();setRotation(0);say("Vraćen je početni položaj buketa.");});
+  const sync=()=>{for(const [id,value] of [["X",bouquetOffsetX],["Y",bouquetOffsetY]]){const el=$("apkBouquet"+id),out=$("apkBouquet"+id+"Value");if(el)el.value=String(Math.round(value));if(out)out.textContent=String(Math.round(value));}const scale=$("apkBouquetScale"),scaleOut=$("apkBouquetScaleValue");if(scale)scale.value=String(Math.round(val("scale",100)));if(scaleOut)scaleOut.textContent=Math.round(val("scale",100))+"%";const rot=$("apkBouquetRotation"),rotOut=$("apkBouquetRotationValue");if(rot)rot.value=String(Math.round(bouquetRotation));if(rotOut)rotOut.textContent=Math.round(bouquetRotation)+"°";};
+  window.magnoliaStudioSyncPosition=sync;
+  $("apkBouquetX").addEventListener("input",e=>{bouquetOffsetX=Number(e.target.value);sync();draw();});
+  $("apkBouquetY").addEventListener("input",e=>{bouquetOffsetY=Number(e.target.value);sync();draw();});
+  $("apkBouquetScale").addEventListener("input",e=>{if(controls.scale)controls.scale.value=e.target.value;sync();updateControls();});
+  $("apkBouquetRotation").addEventListener("input",e=>{setRotation(e.target.value);sync();});
+  $("apkBouquetReset").addEventListener("click",()=>{bouquetRotation=0;bouquetOffsetX=0;bouquetOffsetY=0;for(const [key,value] of Object.entries({scale:100,x:0,y:0,cropZoom:100,cropX:0,cropY:0}))if(controls[key])controls[key].value=value;sync();updateControls();setRotation(0);say("Vraćen je početni položaj buketa.");});
  }
  function paintMask(e){
   if(!subjectEditCanvas||!subjectBase||!subjectRect)return;
@@ -368,18 +373,21 @@ function draw(){
   draw();
  }
  brushSize?.addEventListener("input",()=>{if(brushValue)brushValue.textContent=brushSize.value+" px";});
+ canvas.style.touchAction="none";
  canvas.addEventListener("pointerdown",e=>{
   if(!subject)return;
+  if(e.cancelable)e.preventDefault();
   if(!apkSimpleMode&&subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
-  if(apkSimpleMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);updateGestureBase();return;}
+  if(apkSimpleMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch(_){}updateGestureBase();return;}
   drag={x:e.clientX,y:e.clientY,startX:val("x",0),startY:val("y",0)};canvas.setPointerCapture(e.pointerId);
  });
  canvas.addEventListener("pointermove",e=>{
+  if(apkSimpleMode&&e.cancelable)e.preventDefault();
   if(brushActive){paintMask(e);return;}
   if(apkSimpleMode&&activePointers.has(e.pointerId)){
    activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const pts=[...activePointers.values()];
-   if(pts.length===1&&gesture?.kind==="move"){const r=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.startX+(pts[0].x-gesture.x)/r.width*1200,-900,900);bouquetOffsetY=clamp(gesture.startY+(pts[0].y-gesture.y)/r.height*1500,-1100,1100);draw();}
-   else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));let delta=(angle-gesture.angle)*180/Math.PI;delta=((delta+540)%360)-180;setRotation(gesture.rotation+delta);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,25,180);updateControls();const rect=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.offsetX+(((a.x+b.x)/2)-gesture.startCenterX)/rect.width*1200,-900,900);bouquetOffsetY=clamp(gesture.offsetY+(((a.y+b.y)/2)-gesture.startCenterY)/rect.height*1500,-1100,1100);draw();}
+   if(pts.length===1&&gesture?.kind==="move"){const r=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.startX+(pts[0].x-gesture.x)/r.width*1200,-900,900);bouquetOffsetY=clamp(gesture.startY+(pts[0].y-gesture.y)/r.height*1500,-1100,1100);window.magnoliaStudioSyncPosition?.();draw();}
+   else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));let delta=(angle-gesture.angle)*180/Math.PI;delta=((delta+540)%360)-180;setRotation(gesture.rotation+delta);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,25,180);updateControls();const rect=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.offsetX+(((a.x+b.x)/2)-gesture.startCenterX)/rect.width*1200,-900,900);bouquetOffsetY=clamp(gesture.offsetY+(((a.y+b.y)/2)-gesture.startCenterY)/rect.height*1500,-1100,1100);window.magnoliaStudioSyncPosition?.();draw();}
    return;
   }
   if(!drag)return;const r=canvas.getBoundingClientRect();controls.x.value=clamp(drag.startX+(e.clientX-drag.x)/r.width*100,-25,25);controls.y.value=clamp(drag.startY+(e.clientY-drag.y)/r.height*100,-20,20);updateControls();
@@ -457,9 +465,9 @@ function draw(){
   loadLogo().then(im=>{logo=im;draw();});
  sceneReady=new Promise(resolve=>{
   sceneImage=new Image();sceneImage.decoding="async";
-  sceneImage.onload=()=>{draw();setModel("Posteljina je učitana. Odaberi buket — automatski će biti postavljen na ovu fotografiju.");say("Magnolija posteljina je učitana i spremna.");resolve(true);};
-  sceneImage.onerror=()=>{draw();setModel("Greška pri učitavanju fotografije posteljine.");say("Ne mogu učitati obaveznu fotografiju posteljine. Provjeri internet i osvježi Studio.",true);resolve(false);};
-  sceneImage.src="/data/bedding-studio.svg?v=20261205-premium-linen";
+  sceneImage.onload=()=>{draw();setModel("Originalna Magnolija pozadina (HQ) je učitana. Odaberi buket — automatski će biti postavljen na ovu fotografiju.");say("Originalna Magnolija pozadina je učitana i spremna.");resolve(true);};
+  sceneImage.onerror=()=>{draw();setModel("Greška pri učitavanju originalne Magnolija pozadine.");say("Ne mogu učitati originalnu Magnolija pozadinu. Osvježi Studio i pokušaj ponovo.",true);resolve(false);};
+  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-photo-studio-43";
  });
   draw();setModel("Spremno. Nakon odabira fotografije AI automatski izdvaja buket; prvi put je potrebno preuzeti model.");
 }

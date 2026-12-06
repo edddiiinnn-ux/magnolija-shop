@@ -215,3 +215,5 @@
   background:#f7f2eb; color:#394238; font-size:13px; font-weight:600;
 }
 .magnolia-apk-photo-only #studioCanvas { touch-action:none!important; user-select:none; -webkit-user-select:none; }
+.magnolia-apk-photo-only #apkBouquetControls input[type="range"] { width:100%; min-height:34px; touch-action:pan-x; accent-color:#71836e; }
+.magnolia-apk-photo-only #apkBouquetControls button { cursor:pointer; }
