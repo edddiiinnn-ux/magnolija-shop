@@ -123,13 +123,13 @@ assert.ok(managementAdmin.includes("const references = snapshot?.resources"),"Me
 const studioSource=fs.readFileSync("admin/studio.js","utf8");
 const mobileAdminCss=fs.readFileSync("android/app/src/main/assets/admin-mobile.css","utf8");
 assert.ok(fs.existsSync("data/bedding-studio.svg"),"The fixed bedding background used by the Studio must exist in the repository.");
-assert.ok(studioSource.includes('sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-existing-preview-54"'),"Photo Studio must load the approved high-quality Magnolija shop background.");
+assert.ok(studioSource.includes('sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-fixed-backdrop-55"'),"Photo Studio must load the approved high-quality Magnolija shop background.");
 assert.ok(worker.includes('"/data/"'),"Worker must serve the data directory used by the photo background.");
 assert.ok(studioSource.includes("applyBirefnetCutout();"),"Uploading a photo must trigger automatic bouquet cutout.");
 assert.ok(studioSource.includes("apkBouquetX")&&studioSource.includes("apkBouquetY")&&studioSource.includes("apkBouquetScale")&&studioSource.includes("apkBouquetRotation"),"APK photo studio must expose precise bouquet position, scale and rotation controls.");
 assert.ok(studioSource.includes("window.magnoliaStudioSyncPosition?.()"),"Direct bouquet gestures must keep the position controls synchronized.");
 const adminModuleSource=fs.readFileSync("admin/admin.js","utf8");
-assert.ok(adminModuleSource.includes('import("./studio.js?v=20261206-existing-preview-54")'),"Photo Studio dynamic import must use an explicit cache-busting version.");
+assert.ok(adminModuleSource.includes('import("./studio.js?v=20261206-fixed-backdrop-55")'),"Photo Studio dynamic import must use an explicit cache-busting version.");
 assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
 
 
@@ -174,7 +174,7 @@ assert.match(resourceVersionModule,/versionKey = \(scope, resource\)/,"Admin res
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('"financeExpenses"'),"Admin bootstrap must include the finance resource version.");
 assert.ok(fs.readFileSync("admin/storefront.js","utf8").includes("storefrontSnapshot"),"Storefront edits must retain the version captured when the form was loaded.");
 assert.ok(!fs.readFileSync("admin/storefront.js","utf8").includes('const [content,settings]=await Promise.all([storeApi("content"),storeApi("settings")]);document.querySelectorAll'),"Storefront save must not silently fetch a fresh version over stale form data.");
-assert.ok(adminHtml.includes("20261206-existing-preview-54"),"Admin modules must use the current Photo Studio cache version.");
+assert.ok(adminHtml.includes("20261206-fixed-backdrop-55"),"Admin modules must use the current Photo Studio cache version.");
 
 
 assert.match(worker,/WHERE key=\? AND value=\?/,"Admin moderation must compare the stored list version before writing.");
