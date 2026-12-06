@@ -299,7 +299,7 @@ function switchTab(tab){
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
  renderAdminSection(tab);
  if(tab==="studio"&&!studioModulePromise){
-  studioModulePromise=import("./studio.js?v=20261206-photo-studio-45").catch(error=>{
+  studioModulePromise=import("./studio.js?v=20261206-photo-studio-46").catch(error=>{
    studioModulePromise=null;
    showStatus("Foto Studio nije moguće učitati: "+(error.message||error),true);
   });
