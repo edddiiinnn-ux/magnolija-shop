@@ -16,11 +16,11 @@
     aboutValuesTitle:"What guides us",
     aboutValues:"Attention to detail · Friendly service · Flowers for every meaningful moment",
     deliveryTitle:"Flower delivery",
-    deliveryLead:"Surprise someone special, even when you are not in the same city.",
+    deliveryLead:"Send flowers to someone special in Tuzla or Kalesija. Our local delivery service is focused on these two areas.",
     deliveryPriceTitle:"Delivery price",
-    deliveryPriceText:"Standard delivery costs 10 KM. Any special conditions or different prices for a particular location are confirmed before the order is finalised.",
+    deliveryPriceText:"Delivery is currently available only in Tuzla and Kalesija. The delivery fee is 7 KM. We confirm the address and delivery time before fulfilment.",
     deliveryAreaTitle:"Delivery area",
-    deliveryAreaText:"Delivery throughout Bosnia and Herzegovina, subject to confirmation of availability and the preferred delivery time.",
+    deliveryAreaText:"We currently deliver only within the areas of Tuzla and Kalesija. Delivery to other cities and municipalities in Bosnia and Herzegovina is not available at this time.",
     deliveryStepsTitle:"How to order",
     deliveryStepsText:"1. Choose your bouquet or arrangement. 2. Add it to your bag and enter the recipient's details. 3. Add a personal message if you wish. 4. Send your order via WhatsApp and wait for our confirmation.",
     deliveryNote:"Delivery is arranged after the order is confirmed. For urgent orders and special time requests, please contact us first.",
@@ -31,7 +31,7 @@
     termsPaymentTitle:"Payment",
     termsPaymentText:"Payment is cash on delivery. Online card payments are not currently available.",
     termsDeliveryTitle:"Delivery and prices",
-    termsDeliveryText:"Standard delivery costs 10 KM. The final amount and delivery time are confirmed before fulfilment. Photos are illustrative; due to seasonal flower availability, colours and some details may vary while we aim to maintain the overall look and value of each arrangement.",
+    termsDeliveryText:"Delivery is currently available only in Tuzla and Kalesija. The delivery fee is 7 KM. Delivery to other cities and municipalities is not available at this time. Photos are illustrative; due to seasonal flower availability, colours and some details may vary while we aim to maintain the overall look and value of each arrangement.",
     termsChangesTitle:"Changes and special requests",
     termsChangesText:"To change or cancel an order, please contact us by phone or WhatsApp as soon as possible. Changes depend on whether preparation or delivery has already begun.",
     termsContactTitle:"Contact",
@@ -53,7 +53,7 @@
   }
 
   function applyShared(settings, content) {
-    setText("announcement", isEnglish()?(content.announcementEn||t("announcement","Carefully selected flowers · Delivery across Bosnia and Herzegovina")):(content.announcement||"Pažljivo odabrano cvijeće · Dostava širom Bosne i Hercegovine"));
+    setText("announcement", isEnglish()?(content.announcementEn||t("announcement","Carefully selected flowers · Delivery in Tuzla and Kalesija")):(content.announcement||"Pažljivo odabrano cvijeće · Dostava u Tuzli i Kalesiji"));
     setText("shopName", settings.shopName || "Cvjećara Magnolija");
     setText("brandTagline", ((isEnglish()?(settings.taglineEn||settings.tagline):settings.tagline)||"").toLocaleUpperCase(isEnglish()?"en":"bs-BA"));
     setText("footerShopName", settings.shopName || "Cvjećara Magnolija");
@@ -115,10 +115,10 @@
       setText(key,replaceKM(value));
     });
     if(page==="delivery"||page==="terms"){
-      const localFee=Number(settings.deliveryPriceTuzla??7),otherFee=Number(settings.deliveryPriceOther??15);
+      const localFee=Number(settings.deliveryPriceTuzla??7);
       const feeText=isEnglish()
-        ? "Fast-post delivery with cash on delivery: "+localFee+" KM to Tuzla and Kalesija, and "+otherFee+" KM to all other cities in Bosnia and Herzegovina."
-        : "Dostava brzom poštom uz plaćanje pouzećem: Tuzla i Kalesija 7 KM, a svi ostali gradovi u Bosni i Hercegovini 15 KM.";
+        ? "Delivery is currently available only in Tuzla and Kalesija. The delivery fee is "+localFee+" KM. We confirm the address and delivery time before fulfilment."
+        : "Dostava je trenutno dostupna samo u Tuzli i Kalesiji. Cijena dostave iznosi "+localFee+" KM. Adresu i termin potvrđujemo prije realizacije.";
       if(page==="delivery")setText("deliveryPriceText",feeText);
       if(page==="terms")setText("termsDeliveryText",feeText+" Iznos dostave prikazuje se u završnom obračunu narudžbe.");
     }
@@ -137,7 +137,7 @@
     setText("galleryEyebrow",t("galleryEyebrow","INSPIRACIJA IZ NAŠEG CVJETNOG SVIJETA"));
     const titleKey=page==="about"?"aboutTitle":page==="delivery"?"deliveryTitle":page==="terms"?"termsTitle":page==="services"?"servicesTitle":"galleryTitle";
     const title=isEnglish()?(pages[titleKey+"En"]||PAGE_EN[titleKey]||pages[titleKey]||"Cvjećara Magnolija"):(pages[titleKey]||"Cvjećara Magnolija");
-    const seoTitles={about:"Cvjećara Magnolija Tuzla | O nama",delivery:"Dostava cvijeća Tuzla i BiH | Magnolija",gallery:"Galerija buketa i cvijeća | Magnolija Tuzla",services:"Cvjetne dekoracije događaja | Magnolija Tuzla",terms:"Uslovi kupovine i dostave | Magnolija"};
+    const seoTitles={about:"Cvjećara Magnolija Tuzla | O nama",delivery:"Dostava cvijeća Tuzla i Kalesija | Magnolija",gallery:"Galerija buketa i cvijeća | Magnolija Tuzla",services:"Cvjetne dekoracije događaja | Magnolija Tuzla",terms:"Uslovi kupovine i dostave | Magnolija"};
     document.title=seoTitles[page]||title+" | Cvjećara Magnolija";
   }
 
