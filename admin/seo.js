@@ -16,15 +16,15 @@ const SEO_PAGES=[
 {path:"/kako-odabrati-buket.html",label:"Kako odabrati buket"}
 ];
 const SEO_DEFAULTS={
-"/":{title:"Cvjećara Magnolija Tuzla | Buketi i dostava cvijeća",description:"Cvjećara Magnolija u Tuzli – naručite ruže, bukete i cvjetne aranžmane online. Pogledajte ponudu i dogovorite dostavu u Tuzli, Kalesiji i širom BiH."},
+"/":{title:"Cvjećara Magnolija Tuzla | Buketi i dostava cvijeća",description:"Cvjećara Magnolija u Tuzli – naručite ruže, bukete i cvjetne aranžmane online. Lokalna dostava dostupna je samo u Tuzli i Kalesiji, po cijeni od 7 KM."},
 "/cvjecara-tuzla.html":{title:"Cvjećara Tuzla – Buketi i dostava cvijeća | Magnolija",description:"Tražite cvjećaru u Tuzli? Cvjećara Magnolija priprema bukete ruža, cvjetne aranžmane i poklon-boxeve. Naručite online i dogovorite dostavu u Tuzli."},
 "/buketi-tuzla.html":{title:"Buketi Tuzla – Cvjećara Magnolija | Naručite online",description:"Tražite buket u Tuzli? Cvjećara Magnolija priprema bukete za rođendane, godišnjice i posebne prilike. Pregledajte ponudu i dogovorite dostavu."},
 "/ruze-tuzla.html":{title:"Ruže Tuzla – Buketi od ruža | Cvjećara Magnolija",description:"Naručite ruže u Tuzli iz Cvjećare Magnolija. Pronađite buket ruža za rođendan, godišnjicu ili znak pažnje i dogovorite dostavu."},
 "/about.html":{title:"Cvjećara Magnolija Tuzla | O nama",description:"Cvjećara Magnolija iz Tuzle – upoznajte našu cvjećaru, način izrade buketa i cvjetnih aranžmana za rođendane, godišnjice i posebne trenutke."},
-"/delivery.html":{title:"Dostava cvijeća Tuzla i BiH | Magnolija",description:"Naručite bukete i cvjetne aranžmane iz Cvjećare Magnolija. Dostava u Tuzli i Kalesiji 7 KM, a u ostalim gradovima BiH 15 KM."},
+"/delivery.html":{title:"Dostava cvijeća Tuzla i Kalesija | Magnolija",description:"Naručite bukete i cvjetne aranžmane iz Cvjećare Magnolija. Dostava je dostupna samo u Tuzli i Kalesiji i iznosi 7 KM."},
 "/gallery.html":{title:"Galerija buketa i cvijeća | Magnolija Tuzla",description:"Pogledajte fotografije buketa, cvjetnih aranžmana i poklon ideja Cvjećare Magnolija iz Tuzle. Inspiracija za posebne trenutke."},
 "/services.html":{title:"Cvjetne dekoracije događaja | Magnolija Tuzla",description:"Cvjećara Magnolija Tuzla izrađuje cvjetne dekoracije za vjenčanja, rođendane, porodične proslave i poslovne događaje."},
-"/terms.html":{title:"Uslovi kupovine i dostave | Magnolija",description:"Informacije o naručivanju, plaćanju pouzećem i dostavi cvijeća iz Cvjećare Magnolija: Tuzla i Kalesija 7 KM, ostali gradovi BiH 15 KM."},
+"/terms.html":{title:"Uslovi kupovine i dostave | Magnolija",description:"Informacije o naručivanju, plaćanju pouzećem i lokalnoj dostavi Cvjećare Magnolija: dostava je dostupna samo u Tuzli i Kalesiji i iznosi 7 KM."},
 "/cvijece-za-rodjendan-tuzla.html":{title:"Cvijeće za rođendan Tuzla | Rođendanski buketi – Magnolija",description:"Odaberite rođendanski buket ili cvjetni poklon iz ponude Cvjećare Magnolija u Tuzli i dogovorite dostavu."},
 "/cvijece-za-godisnjicu-tuzla.html":{title:"Cvijeće za godišnjicu Tuzla | Buketi – Magnolija",description:"Pronađite cvijeće i buket za godišnjicu u Cvjećari Magnolija Tuzla. Pregledajte ponudu i dogovorite dostavu."},
 "/cvijece-za-dan-zaljubljenih-tuzla.html":{title:"Cvijeće za Dan zaljubljenih Tuzla | Magnolija",description:"Izaberite cvijeće i buket za Dan zaljubljenih u Cvjećari Magnolija Tuzla. Naručite online i dogovorite dostavu."},
