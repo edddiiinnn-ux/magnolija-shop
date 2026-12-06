@@ -291,6 +291,11 @@ function draw(){
    mctx.imageSmoothingEnabled=true;mctx.imageSmoothingQuality="high";
    mctx.drawImage(maskCanvas,0,0,sourceWidth,sourceHeight);
    const maskData=mctx.getImageData(0,0,sourceWidth,sourceHeight).data;
+   // Pixel-aligned copy of the approved fixed Magnolija backdrop; suppress AI mask pixels that belong to the printed backdrop.
+   const backdropCanvas=document.createElement("canvas");backdropCanvas.width=sourceWidth;backdropCanvas.height=sourceHeight;
+   const backdropCtx=backdropCanvas.getContext("2d",{willReadFrequently:true});
+   if(sceneImage?.complete&&sceneImage.naturalWidth){const bw=sceneImage.naturalWidth,bh=sceneImage.naturalHeight,scale=Math.max(sourceWidth/bw,sourceHeight/bh),cw=sourceWidth/scale,ch=sourceHeight/scale;backdropCtx.drawImage(sceneImage,(bw-cw)/2,(bh-ch)/2,cw,ch,0,0,sourceWidth,sourceHeight);}
+   const backdropData=backdropCtx.getImageData(0,0,sourceWidth,sourceHeight).data;
    const out=document.createElement("canvas");out.width=sourceWidth;out.height=sourceHeight;
    const outCtx=out.getContext("2d",{willReadFrequently:true});
    outCtx.drawImage(original,0,0,sourceWidth,sourceHeight);
@@ -298,7 +303,8 @@ function draw(){
    const px=rgba.data;
    let minX=sourceWidth,minY=sourceHeight,maxX=-1,maxY=-1;
    for(let i=0,p=0;i<px.length;i+=4,p++){
-    const alpha=maskData.length===sourceWidth*sourceHeight?maskData[p]:(maskData[p*4]??0);
+    let alpha=maskData.length===sourceWidth*sourceHeight?maskData[p]:(maskData[p*4]??0);
+    if(sceneImage?.complete&&sceneImage.naturalWidth){const dr=Math.abs(px[i]-backdropData[i]),dg=Math.abs(px[i+1]-backdropData[i+1]),db=Math.abs(px[i+2]-backdropData[i+2]),distance=Math.sqrt(dr*dr+dg*dg+db*db);alpha=Math.round(alpha*Math.max(0,Math.min(1,(distance-18)/30)));}
     px[i+3]=alpha;
     if(alpha>10){const x=p%sourceWidth,y=Math.floor(p/sourceWidth);if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
    }
