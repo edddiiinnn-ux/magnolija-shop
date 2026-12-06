@@ -1,4 +1,4 @@
-let products=[],settings={},content={},categories=[],layout={},commerce={},collections=[],reviews=[],cart=(()=>{try{const value=JSON.parse(localStorage.getItem("magnolija-cart")||"[]");return Array.isArray(value)?value.map(item=>({...item,id:({"buket-crveni":"10"}[String(item.id??"")]||String(item.id??""))})):[]}catch{return[]}})(),wishlist=(()=>{try{const value=JSON.parse(localStorage.getItem("magnolija-wishlist")||"[]");return Array.isArray(value)?value:[]}catch{return[]}})(),activeCategory="Svi proizvodi",sortMode="default",collectionProductFilter=null,appliedCoupon=null,orderSending=false;
+let products=[],settings={},content={},categories=[],layout={},commerce={},collections=[],reviews=[],productSearchQuery="",cart=(()=>{try{const value=JSON.parse(localStorage.getItem("magnolija-cart")||"[]");return Array.isArray(value)?value.map(item=>({...item,id:({"buket-crveni":"10"}[String(item.id??"")]||String(item.id??""))})):[]}catch{return[]}})(),wishlist=(()=>{try{const value=JSON.parse(localStorage.getItem("magnolija-wishlist")||"[]");return Array.isArray(value)?value:[]}catch{return[]}})(),activeCategory="Svi proizvodi",sortMode="default",collectionProductFilter=null,appliedCoupon=null,orderSending=false;
 const prefs=window.MagnolijaPrefs;
 const money=n=>prefs?prefs.format(n):Number(n||0).toLocaleString("bs-BA",{maximumFractionDigits:2})+" KM";
 const moneyKM=n=>prefs?prefs.formatKM(n):Number(n||0).toLocaleString("bs-BA")+" KM";
@@ -54,6 +54,7 @@ function applyLanguage(){
   customerName:txt("namePlaceholder","Vaše ime"),customerAddress:txt("addressPlaceholder","Ulica, broj, grad"),
   customerPhone:txt("phonePlaceholder","Broj telefona"),dedication:txt("dedicationPlaceholder","Napomena za cvjećaru…"),
   recipientName:tr("recipientNamePlaceholder","Ime osobe kojoj šaljete cvijeće"),
+  productSearch:tr("searchProductsPlaceholder","Pretražite bukete, ruže, boxove..."),
   recipientPhone:tr("recipientPhonePlaceholder","Kontakt primaoca"),
   giftMessage:tr("giftMessagePlaceholder","Tekst koji želite priložiti uz poklon"),
   couponCode:tr("couponPlaceholder","Unesite kod za popust"),
@@ -172,6 +173,7 @@ async function init(){
   const hero=document.getElementById("heroImage");if(hero&&content.heroImage)hero.src=content.heroImage;if(hero&&content.heroImageAlt)hero.alt=content.heroImageAlt;
   document.title=txt("seoTitle",settings.shopName||"Cvjećara Magnolija");const desc=document.getElementById("seoDescription");if(desc)desc.content=txt("seoDescription","");updateShareMetadata();
   const sort=document.getElementById("productSort");if(sort){sort.onchange=()=>{sortMode=sort.value;renderProducts();};}
+  const productSearch=document.getElementById("productSearch");if(productSearch)productSearch.addEventListener("input",()=>{productSearchQuery=productSearch.value;renderProducts();});
   const byId=id=>document.getElementById(id);
   const giftCategory=categories.find(c=>String(c.name||"").toLocaleLowerCase("bs")==="gift box & pokloni");
   const giftNav=byId("navGiftBox");
@@ -308,7 +310,9 @@ function productRatingSummary(productId){
  return summary?{count:summary.count,average:summary.total/summary.count}:null;
 }
 function renderProducts(){
- let list=products.filter(p=>p.available!==false&&(activeCategory==="__wishlist__"?wishlist.includes(p.id):(activeCategory==="Svi proizvodi"||categoryMatches(p.category,activeCategory)))&&(!collectionProductFilter||collectionProductFilter.includes(p.id)));
+ const normalizeProductSearch=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("bs").trim();
+ const searchTerm=normalizeProductSearch(productSearchQuery);
+ let list=products.filter(p=>p.available!==false&&(activeCategory==="__wishlist__"?wishlist.includes(p.id):(activeCategory==="Svi proizvodi"||categoryMatches(p.category,activeCategory)))&&(!collectionProductFilter||collectionProductFilter.includes(p.id))&&(!searchTerm||normalizeProductSearch([productName(p),productDescription(p),p.category,p.categoryEn,p.nameEn,p.descriptionEn].filter(Boolean).join(" ")).includes(searchTerm)));
  if(sortMode==="price-asc")list.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
  if(sortMode==="price-desc")list.sort((a,b)=>(Number(b.price)||0)-(Number(a.price)||0));
  if(sortMode==="name")list.sort((a,b)=>productName(a).localeCompare(productName(b),lang()==="en"?"en":"bs"));
@@ -329,6 +333,8 @@ function renderProducts(){
   }else list.sort((a,b)=>(Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||(Number(b.featured)-Number(a.featured)));
  }
  const target=document.getElementById("products");if(!target)return;
+ const searchStatus=document.getElementById("productSearchStatus");
+ if(searchStatus)searchStatus.textContent=searchTerm?(list.length?"Pronađeno "+list.length+" proizvoda.":"Nema proizvoda koji odgovaraju pretrazi."):"";
  target.innerHTML=list.length?list.map(p=>{
   const choices=(p.variants||[]).some(x=>x.active!==false)||(p.extras||[]).some(x=>x.active!==false);
   const activeVariants=(p.variants||[]).filter(x=>x.active!==false);
