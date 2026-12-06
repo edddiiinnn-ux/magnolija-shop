@@ -31,7 +31,7 @@
   "noProductsText": "Trenutno nema proizvoda u ovoj kategoriji.",
   "deliveryEyebrow": "MALI ZNAK PAŽNJE, VELIKA RADOST",
   "deliveryTitleFirst": "Pošaljite cvijeće",
-  "deliveryTitleSecond": "gdje god da je ljubav.",
+  "deliveryTitleSecond": "u Tuzli i Kalesiji.",
   "deliveryText": "Dostavu trenutno vršimo samo na području Tuzle i Kalesije. Cijena dostave iznosi 7 KM.",
   "deliveryButton": "Kontaktirajte nas",
   "footerTagline": "Cvijeće koje govori umjesto vas.",
@@ -83,5 +83,9 @@
   "whatsappHandoffMessage": "Otvoren je WhatsApp s pripremljenom narudžbom. Pritisnite POŠALJI u WhatsAppu da biste je poslali cvjećari.",
   "orderSendingToAdmin": "Šaljemo narudžbu i otvaramo WhatsApp. Pritisnite Pošalji u WhatsAppu.",
   "orderSavedMessage": "Narudžba je zabilježena. WhatsApp je otvoren – pritisnite Pošalji da obavijestite cvjećaru.",
-  "orderFallbackMessage": "WhatsApp je otvoren s pripremljenom narudžbom. Pritisnite Pošalji."
+  "orderFallbackMessage": "WhatsApp je otvoren s pripremljenom narudžbom. Pritisnite Pošalji.",
+  "announcementEn": "Carefully selected flowers · Delivery in Tuzla and Kalesija",
+  "deliveryTitleSecondEn": "in Tuzla and Kalesija.",
+  "deliveryTextEn": "We currently deliver only in Tuzla and Kalesija. The delivery fee is 7 KM.",
+  "seoDescriptionEn": "Cvjećara Magnolija in Tuzla – order bouquets, roses and floral arrangements online. Local delivery is currently available only in Tuzla and Kalesija."
 }
