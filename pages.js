@@ -23,7 +23,7 @@
     deliveryAreaText:"We currently deliver only within the areas of Tuzla and Kalesija. Delivery to other cities and municipalities in Bosnia and Herzegovina is not available at this time.",
     deliveryStepsTitle:"How to order",
     deliveryStepsText:"1. Choose your bouquet or arrangement. 2. Add it to your bag and enter the recipient's details. 3. Add a personal message if you wish. 4. Send your order via WhatsApp and wait for our confirmation.",
-    deliveryNote:"Delivery is arranged after the order is confirmed. For urgent orders and special time requests, please contact us first.",
+    deliveryNote:"Delivery is arranged only in Tuzla and Kalesija after the order is confirmed. For urgent orders and special time requests, please contact us first.",
     termsTitle:"Terms of purchase",
     termsLead:"Important information before placing your order.",
     termsOrdersTitle:"Orders and confirmation",
