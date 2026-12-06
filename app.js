@@ -145,10 +145,9 @@ async function init(){
   renderFilters();renderProducts();
   applyHomepageLayout(layout);
   applyLanguage();
-  setText("cityLabel",lang()==="en"?"City":"Grad dostave");
-  setText("deliveryCityNote",lang()==="en"?"Tuzla and Kalesija: 7 KM · All other cities: 15 KM":"Tuzla i Kalesija: 7 KM · Ostali gradovi: 15 KM");
-  const cityInput=document.getElementById("customerCity");if(cityInput)cityInput.placeholder=lang()==="en"?"e.g. Tuzla, Kalesija, Živinice...":"Npr. Tuzla, Kalesija, Živinice...";
-  setText("deliveryRatesNote",lang()==="en"?"Fast-post cash-on-delivery: Tuzla and Kalesija 7 KM · All other cities 15 KM.":"Brza pošta uz plaćanje pouzećem: Tuzla i Kalesija 7 KM · Ostali gradovi 15 KM.");
+  setText("cityLabel",lang()==="en"?"Delivery city":"Grad dostave");
+  setText("deliveryCityNote",lang()==="en"?"Delivery is currently available only in Tuzla and Kalesija. Delivery fee: 7 KM.":"Dostava je trenutno dostupna samo u Tuzli i Kalesiji. Cijena dostave: 7 KM.");
+  setText("deliveryRatesNote",lang()==="en"?"Local delivery only: Tuzla and Kalesija · 7 KM.":"Lokalna dostava samo u Tuzli i Kalesiji · 7 KM.");
   const logo=document.querySelector(".brand img");if(logo&&settings.logo){logo.src=settings.logo;logo.alt=(settings.shopName||"Magnolija")+" logo";}
   ["shopName","footerShopName","copyrightName"].forEach(id=>setText(id,settings.shopName));
   setText("footerAddress",settings.address||"");setText("footerHours",settings.businessHours||"");
@@ -189,7 +188,7 @@ async function init(){
   byId("showWishlist")?.addEventListener("click",()=>{activeCategory=activeCategory==="__wishlist__"?"Svi proizvodi":"__wishlist__";collectionProductFilter=null;renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
   byId("applyCoupon")?.addEventListener("click",validateCoupon);
   byId("reviewForm")?.addEventListener("submit",submitReview);
-  byId("customerCity")?.addEventListener("input",updateCart);
+  byId("customerCity")?.addEventListener("change",updateCart);
  }catch(e){
   console.error("Magnolija: inicijalizacija web shopa nije uspjela:",e);
   const target=document.getElementById("products");
@@ -461,20 +460,21 @@ function updateCart(){
  const subtotalNode=document.getElementById("subtotal");if(subtotalNode)subtotalNode.textContent=unknown?txt("priceToConfirmLabel","Cijena na upit"):money(subtotal);
  const city=(document.getElementById("customerCity")?.value||"").trim();
  const normalizedCity=city.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs");
- const shipping=["tuzla","kalesija"].includes(normalizedCity)?Math.max(0,Number(settings.deliveryPriceTuzla??7)||0):Math.max(0,Number(settings.deliveryPriceOther??15)||0);
- const shippingNode=document.getElementById("shipping");if(shippingNode)shippingNode.textContent=money(shipping);
+ const supportedDeliveryCity=["tuzla","kalesija"].includes(normalizedCity);
+ const shipping=supportedDeliveryCity?Math.max(0,Number(settings.deliveryPriceTuzla??7)||0):0;
+ const shippingNode=document.getElementById("shipping");if(shippingNode)shippingNode.textContent=supportedDeliveryCity?money(shipping):"—";
  const discount=appliedCoupon?Number(appliedCoupon.discount)||0:0;
  const discountNode=document.getElementById("couponDiscountLine");if(discountNode)discountNode.textContent=discount?("-"+money(discount)):"";
  const discountRow=document.getElementById("couponDiscountRow");if(discountRow)discountRow.hidden=!discount;
  const currencyNote=document.getElementById("currencyDisplayNote");if(currencyNote){currencyNote.hidden=prefs?.getCurrency?.()!=="EUR";currencyNote.textContent=tr("currencyDisplayNote","EUR cijene služe samo za prikaz; narudžbe se evidentiraju u KM.");}
  const totalNode=document.getElementById("grandTotal");if(totalNode)totalNode.textContent=unknown?txt("priceToConfirmLabel","Cijena se potvrđuje"):money(Math.max(0,subtotal-discount)+shipping);
- const guidance=document.getElementById("checkoutGuidance");if(guidance){guidance.textContent="Dostava za "+(city||"odabrani grad")+": "+money(shipping)+". Tuzla i Kalesija 7 KM, ostali gradovi 15 KM.";}
+ const guidance=document.getElementById("checkoutGuidance");if(guidance){guidance.textContent=supportedDeliveryCity?(lang()==="en"?"Delivery to "+city+": "+money(shipping)+". We currently deliver only in Tuzla and Kalesija.":"Dostava za "+city+": "+money(shipping)+". Trenutno dostavljamo samo u Tuzli i Kalesiji."):(lang()==="en"?"Please select Tuzla or Kalesija. Delivery is currently limited to these two areas.":"Odaberite Tuzlu ili Kalesiju. Dostava je trenutno ograničena na ova dva područja.");}
  const summaryItems=document.getElementById("checkoutSummaryItems");
  if(summaryItems)summaryItems.innerHTML=valid.map(item=>{const p=products.find(product=>product.id===item.id),unit=productUnitPrice(p,item),variant=(p.variants||[]).find(v=>v.id===item.variantId);return '<div class="checkout-summary-item"><span>'+esc(productName(p))+(variant?' <small>('+esc(lang()==="en"?(variant.nameEn||variant.name):variant.name)+')</small>':'')+' <small>× '+item.qty+'</small></span><b>'+(unit===null?esc(tr("productPriceOnRequest","Cijena na upit")):money(unit*item.qty))+'</b></div>';}).join("");
  const summarySubtotal=document.getElementById("checkoutSummarySubtotal");if(summarySubtotal)summarySubtotal.textContent=unknown?txt("priceToConfirmLabel","Cijena na upit"):money(subtotal);
  const summaryDiscount=document.getElementById("checkoutSummaryDiscount");if(summaryDiscount)summaryDiscount.textContent=discount?"-"+money(discount):"";
  const summaryDiscountRow=document.getElementById("checkoutSummaryDiscountRow");if(summaryDiscountRow)summaryDiscountRow.hidden=!discount;
- const summaryShipping=document.getElementById("checkoutSummaryShipping");if(summaryShipping)summaryShipping.textContent=money(shipping);
+ const summaryShipping=document.getElementById("checkoutSummaryShipping");if(summaryShipping)summaryShipping.textContent=supportedDeliveryCity?money(shipping):"—";
  const summaryTotal=document.getElementById("checkoutSummaryTotal");if(summaryTotal)summaryTotal.textContent=unknown?txt("priceToConfirmLabel","Cijena se potvrđuje"):money(Math.max(0,subtotal-discount)+shipping);
 }
 function removeCartItem(index){cart.splice(index,1);saveCart();}
@@ -617,6 +617,8 @@ async function submitOrder(){
  const byId=id=>document.getElementById(id);
  const name=byId("customerName").value.trim(),address=byId("customerAddress").value.trim(),city=byId("customerCity").value.trim(),phone=byId("customerPhone").value.trim(),dedication=byId("dedication").value.trim();
  if(!name||!address||!city||!phone){alert(tr("requiredFieldsAlert","Molimo unesite ime i prezime, ulicu i broj, grad dostave i broj telefona."));return;}
+ const normalizedDeliveryCity=city.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs");
+ if(!["tuzla","kalesija"].includes(normalizedDeliveryCity)){alert(lang()==="en"?"We currently deliver only in Tuzla and Kalesija. Please select one of these areas.":"Trenutno dostavljamo samo u Tuzli i Kalesiji. Molimo odaberite jedno od ova dva područja.");byId("customerCity").focus();return;}
  const emailInput=byId("customerEmail");
  if(emailInput?.value.trim()&&!emailInput.checkValidity()){emailInput.focus();emailInput.reportValidity();alert("Provjerite format e-mail adrese ili ostavite polje prazno.");return;}
  if(phone.replace(/\D/g,"").length<6){byId("customerPhone").focus();alert(tr("phoneValidation","Unesite ispravan broj telefona."));return;}
