@@ -179,7 +179,7 @@ assert.match(commerceAdmin,/api\("marketingLeads","PATCH",\{action:"toggleStatus
 assert.doesNotMatch(commerceAdmin,/api\("(?:reviews|marketingLeads)","PUT"/,"Review and lead actions must not use stale full-list PUT updates.");
 
 
-const storefrontApp=fs.readFileSync("app.js","utf8");
+
 assert.ok(storefrontHtml.includes('id="productSearch"'),"The storefront must expose a searchable product catalogue.");
 assert.match(storefrontApp,/normalizeProductSearch\(productSearchQuery\)/,"Product search must filter the live catalogue without changing product data.");
 assert.ok(storefrontHtml.includes("search.google.com/local/writereview?placeid="),"The homepage must provide a verified Google review link for genuine customers.");
