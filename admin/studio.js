@@ -77,10 +77,23 @@ function drawBrand(){
 function draw(){
   if(!ctx)return;
   if(editingProductImageMode&&original&&!subject){
-   const iw=original.naturalWidth||original.width,ih=original.naturalHeight||original.height;
-   const scale=Math.max(canvas.width/iw,canvas.height/ih),sw=canvas.width/scale,sh=canvas.height/scale;
    ctx.clearRect(0,0,canvas.width,canvas.height);
-   ctx.drawImage(original,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,canvas.width,canvas.height);
+   drawBackground();
+   ctx.save();
+   ctx.fillStyle="rgba(38,34,30,.76)";
+   ctx.fillRect(90,650,1020,200);
+   ctx.fillStyle="#fff";
+   ctx.textAlign="center";
+   ctx.font="600 34px sans-serif";
+   ctx.fillText("Buket još nije izdvojen",600,730);
+   ctx.font="24px sans-serif";
+   ctx.fillText("Fotografija artikla je sigurna. Sačekaj AI obradu ili pokušaj ponovo.",600,785);
+   ctx.restore();
+   if(empty)empty.hidden=true;
+   if(saveBtn)saveBtn.disabled=true;
+   if(saveOriginalBtn)saveOriginalBtn.disabled=true;
+   if(productBtn)productBtn.disabled=true;
+   if(updateProductBtn)updateProductBtn.disabled=true;
    return;
   }
   drawBackground();
@@ -88,7 +101,7 @@ function draw(){
    const requestedW=790*(val("scale",100)/100)*(val("cropZoom",100)/100),ratio=subject.height/subject.width;
    const fit=Math.min(1,1080/requestedW,1120/(requestedW*ratio));
    const w=requestedW*fit,h=w*ratio;
-   const x=600-w/2+bouquetOffsetX+val("x",0)*7.2+val("cropX",0)*7.2,y=750-h/2+bouquetOffsetY+val("y",0)*7.2+val("cropY",0)*7.2;subjectRect={x,y,w,h};
+   const x=600-w/2+bouquetOffsetX+(editingProductImageMode?0:val("x",0)*7.2)+val("cropX",0)*7.2,y=750-h/2+bouquetOffsetY+(editingProductImageMode?0:val("y",0)*7.2)+val("cropY",0)*7.2;subjectRect={x,y,w,h};
    const shadow=val("shadow",55)/100,cx=x+w/2,cy=y+h/2;
    if(shadow){const sil=shadowSilhouette||subject;ctx.save();ctx.translate(cx,cy);ctx.rotate(bouquetRotation*Math.PI/180);ctx.globalAlpha=shadow*.20;ctx.filter="blur("+Math.max(5,Math.min(16,w*.018))+"px)";ctx.drawImage(sil,-w/2+3,-h/2+Math.max(4,h*.012),w,h);ctx.globalAlpha=shadow*.24;ctx.filter="blur("+Math.max(16,Math.min(38,w*.042))+"px)";ctx.drawImage(sil,-w/2+8,-h/2+Math.max(10,h*.028),w,h);ctx.restore();ctx.save();ctx.globalAlpha=shadow*.09;ctx.filter="blur(18px)";ctx.fillStyle="#54473c";ctx.beginPath();ctx.ellipse(cx,Math.min(1490,cy+h*.42),Math.max(50,w*.25),Math.max(10,w*.028),0,0,Math.PI*2);ctx.fill();ctx.restore();}
    ctx.save();ctx.translate(cx,cy);ctx.rotate(bouquetRotation*Math.PI/180);ctx.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;ctx.drawImage(subject,-w/2,-h/2,w,h);ctx.restore();
@@ -108,7 +121,7 @@ function draw(){
   const ready=!!original;
   if(saveBtn)saveBtn.disabled=!ready||busy;
   if(saveOriginalBtn)saveOriginalBtn.disabled=!ready||busy;
-  if(productBtn)productBtn.disabled=!ready||busy;if(updateProductBtn)updateProductBtn.disabled=!ready||busy||!editingProduct;
+  if(productBtn)productBtn.disabled=!ready||busy;if(updateProductBtn)updateProductBtn.disabled=!ready||busy||!editingProduct||(editingProductImageMode&&!subject);
  }
  function updateControls(){
   for(const key of Object.keys(controls)){const el=controls[key],out=outputs[key];if(el&&out){const fallback=({scale:100,cropZoom:100,brightness:100,contrast:100,saturation:100})[key]??0;out.value=(key==="scale"||key==="cropZoom"||key==="brightness"||key==="contrast"||key==="saturation"?Math.round(val(key,fallback))+"%":Math.round(val(key,0))+"%");}}
@@ -399,16 +412,21 @@ function draw(){
  brushSize?.addEventListener("input",()=>{if(brushValue)brushValue.textContent=brushSize.value+" px";});
  canvas.style.touchAction="none";
  canvas.addEventListener("pointerdown",e=>{
-  if(!subject)return;
+  if(!subject||busy)return;
   if(e.cancelable)e.preventDefault();
-  if(!editingProductImageMode&&!apkSimpleMode&&subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
-  if(apkSimpleMode||editingProductImageMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch(_){}updateGestureBase();return;}
+  if(editingProductImageMode){
+   drag={x:e.clientX,y:e.clientY,startOffsetX:bouquetOffsetX,startOffsetY:bouquetOffsetY};
+   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+   return;
+  }
+  if(!apkSimpleMode&&subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
+  if(apkSimpleMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch(_){}updateGestureBase();return;}
   drag={x:e.clientX,y:e.clientY,startX:val("x",0),startY:val("y",0),startOffsetX:bouquetOffsetX,startOffsetY:bouquetOffsetY};canvas.setPointerCapture(e.pointerId);
  });
  canvas.addEventListener("pointermove",e=>{
   if((apkSimpleMode||editingProductImageMode)&&e.cancelable)e.preventDefault();
   if(brushActive){paintMask(e);return;}
-  if((apkSimpleMode||editingProductImageMode)&&activePointers.has(e.pointerId)){
+  if(apkSimpleMode&&activePointers.has(e.pointerId)){
    activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const pts=[...activePointers.values()];
    if(pts.length===1&&gesture?.kind==="move"){const r=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.startX+(pts[0].x-gesture.x)/r.width*1200,-900,900);bouquetOffsetY=clamp(gesture.startY+(pts[0].y-gesture.y)/r.height*1500,-1100,1100);window.magnoliaStudioSyncPosition?.();draw();}
    else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));let delta=(angle-gesture.angle)*180/Math.PI;delta=((delta+540)%360)-180;setRotation(gesture.rotation+delta);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,25,180);updateControls();const rect=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.offsetX+(((a.x+b.x)/2)-gesture.startCenterX)/rect.width*1200,-900,900);bouquetOffsetY=clamp(gesture.offsetY+(((a.y+b.y)/2)-gesture.startCenterY)/rect.height*1500,-1100,1100);window.magnoliaStudioSyncPosition?.();draw();}
@@ -436,6 +454,7 @@ function draw(){
  }
  saveOriginalBtn?.addEventListener("click",saveOriginalCopy);
  async function save(){
+  if(editingProductImageMode&&!subject){say("Nije moguće sačuvati: AI još nije izdvojio buket. Originalni artikal nije promijenjen.",true);return null;}
   if(!original||busy)return;busy=true;saveBtn.disabled=true;if(saveOriginalBtn)saveOriginalBtn.disabled=true;if(productBtn)productBtn.disabled=true;say("Pripremam uređenu fotografiju za biblioteku…");
   try{
    let blob=null;
@@ -491,7 +510,7 @@ function draw(){
   sceneImage=new Image();sceneImage.decoding="async";
   sceneImage.onload=()=>{draw();setModel("Originalna Magnolija pozadina (HQ) je učitana. Odaberi buket — automatski će biti postavljen na ovu fotografiju.");say("Originalna Magnolija pozadina je učitana i spremna.");resolve(true);};
   sceneImage.onerror=()=>{draw();setModel("Greška pri učitavanju originalne Magnolija pozadine.");say("Ne mogu učitati originalnu Magnolija pozadinu. Osvježi Studio i pokušaj ponovo.",true);resolve(false);};
-  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-ai-mask-move-57";
+  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-studio-drag-guard-58";
  });
   draw();setModel("Spremno. Nakon odabira fotografije AI automatski izdvaja buket; prvi put je potrebno preuzeti model.");
 }
