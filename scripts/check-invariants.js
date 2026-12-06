@@ -65,6 +65,34 @@ assert.match(worker,/image\/webp[\s\S]{0,500}0x52,0x49,0x46,0x46/,"WebP uploads 
 
 assert.doesNotMatch(fs.readFileSync("app.js","utf8"),/setupDeliveryFields\(\)\.catch/, "Synchronous delivery setup must not call .catch on undefined.");
 assert.match(fs.readFileSync("app.js","utf8"),/setupDeliveryFields\(\);byId\("deliveryDate"\)\?\.addEventListener\("change",refreshDeliveryAvailability\);refreshDeliveryAvailability\(\);/, "Checkout must initialize delivery dates and refresh available slots.");
+const storefrontApp=fs.readFileSync("app.js","utf8");
+const pagesSource=fs.readFileSync("pages.js","utf8");
+const deliveryPage=fs.readFileSync("delivery.html","utf8");
+const termsPage=fs.readFileSync("terms.html","utf8");
+const deliverySettings=JSON.parse(fs.readFileSync("data/settings.json","utf8"));
+const deliveryContent=JSON.parse(fs.readFileSync("data/content.json","utf8"));
+const deliveryPages=JSON.parse(fs.readFileSync("data/pages.json","utf8"));
+assert.match(worker,/if\(!\["tuzla","kalesija"\]\.includes\(normalizedCity\)\)return json\(\{error:"Trenutno dostavljamo isključivo na području Tuzle i Kalesije/,"Server checkout must reject all delivery cities outside Tuzla and Kalesija.");
+assert.match(worker,/const shipping=Math\.max\(0,Number\(settings\.deliveryPriceTuzla\?\?7\)\|\|0\)/,"Server checkout must calculate only the local delivery fee.");
+assert.doesNotMatch(worker,/zoneShipping=.*deliveryPriceOther/,"Server checkout must not calculate a fee for unsupported cities.");
+assert.match(worker,/shippingZone:normalizedCity==="tuzla"\?"Tuzla":"Kalesija"/,"Orders must record the selected supported delivery area.");
+assert.match(storefrontHtml,/select id="customerCity"[\s\S]*?option value="Tuzla"[\s\S]*?option value="Kalesija"/,"Checkout must offer only Tuzla and Kalesija as delivery cities.");
+assert.doesNotMatch(storefrontHtml,/datalist id="deliveryCityOptions"|option value="Živinice"|option value="Sarajevo"/,"Checkout must not suggest unsupported delivery locations.");
+assert.match(storefrontApp,/if\(!\["tuzla","kalesija"\]\.includes\(normalizedDeliveryCity\)\)/,"Client checkout must validate the delivery city before submitting.");
+assert.match(storefrontApp,/supportedDeliveryCity=\["tuzla","kalesija"\]\.includes\(normalizedCity\)/,"Cart totals must only calculate delivery for supported cities.");
+assert.doesNotMatch(storefrontApp,/deliveryPriceOther|Ostali gradovi 15 KM|All other cities: 15 KM/,"Cart UI must not advertise delivery prices for unsupported cities.");
+assert.doesNotMatch(pagesSource,/Delivery throughout Bosnia and Herzegovina|all other cities in Bosnia and Herzegovina|svi ostali gradovi u Bosni i Hercegovini/,"Informational pages must not promise nationwide delivery.");
+assert.doesNotMatch(deliveryPage,/15 KM|ostalim gradovima BiH|drugim gradovima Bosne i Hercegovine/,"Delivery page must not advertise out-of-area delivery.");
+assert.doesNotMatch(termsPage,/15 KM|ostalim gradovima BiH|drugim gradovima Bosne i Hercegovine/,"Purchase terms must not advertise out-of-area delivery.");
+assert.equal(deliverySettings.deliveryPriceTuzla,7,"Local delivery price must remain 7 KM.");
+assert.ok(!Object.hasOwn(deliverySettings,"deliveryPriceOther"),"Default settings must not expose an unsupported nationwide delivery fee.");
+assert.match(deliverySettings.delivery,/isključivo na području Tuzle i Kalesije/,"Store settings must describe the local delivery area.");
+assert.match(deliveryContent.announcement,/Dostava u Tuzli i Kalesiji/,"Homepage announcement must describe the supported delivery area.");
+assert.match(deliveryContent.deliveryText,/samo na području Tuzle i Kalesije/,"Homepage delivery banner must describe the supported delivery area.");
+assert.match(deliveryPages.deliveryAreaText,/isključivo na području Tuzle i Kalesije/,"Delivery page content must describe the supported delivery area.");
+assert.match(deliveryPages.termsDeliveryText,/isključivo na području Tuzle i Kalesije/,"Terms content must describe the supported delivery area.");
+assert.ok(admin.includes('key==="deliveryPriceOther"'),"Admin settings must hide the obsolete nationwide delivery fee.");
+
 const storefrontAnalytics=fs.readFileSync("analytics.js","utf8");
 assert.match(storefrontAnalytics,/event\.target\.closest\?\.\("#goToCheckout"\)\) send\("checkout_start"\)/, "Checkout-start analytics must fire when the customer enters checkout.");
 assert.doesNotMatch(storefrontAnalytics,/event\.target\.closest\?\.\("#sendOrder"\)\) send\("checkout_start"\)/, "Submitting an order must not be mislabeled as checkout start.");
