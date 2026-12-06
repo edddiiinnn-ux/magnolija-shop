@@ -291,11 +291,6 @@ function draw(){
    mctx.imageSmoothingEnabled=true;mctx.imageSmoothingQuality="high";
    mctx.drawImage(maskCanvas,0,0,sourceWidth,sourceHeight);
    const maskData=mctx.getImageData(0,0,sourceWidth,sourceHeight).data;
-   // Pixel-aligned copy of the approved fixed Magnolija backdrop; suppress AI mask pixels that belong to the printed backdrop.
-   const backdropCanvas=document.createElement("canvas");backdropCanvas.width=sourceWidth;backdropCanvas.height=sourceHeight;
-   const backdropCtx=backdropCanvas.getContext("2d",{willReadFrequently:true});
-   if(sceneImage?.complete&&sceneImage.naturalWidth){const bw=sceneImage.naturalWidth,bh=sceneImage.naturalHeight,scale=Math.max(sourceWidth/bw,sourceHeight/bh),cw=sourceWidth/scale,ch=sourceHeight/scale;backdropCtx.drawImage(sceneImage,(bw-cw)/2,(bh-ch)/2,cw,ch,0,0,sourceWidth,sourceHeight);}
-   const backdropData=backdropCtx.getImageData(0,0,sourceWidth,sourceHeight).data;
    const out=document.createElement("canvas");out.width=sourceWidth;out.height=sourceHeight;
    const outCtx=out.getContext("2d",{willReadFrequently:true});
    outCtx.drawImage(original,0,0,sourceWidth,sourceHeight);
@@ -303,8 +298,7 @@ function draw(){
    const px=rgba.data;
    let minX=sourceWidth,minY=sourceHeight,maxX=-1,maxY=-1;
    for(let i=0,p=0;i<px.length;i+=4,p++){
-    let alpha=maskData.length===sourceWidth*sourceHeight?maskData[p]:(maskData[p*4]??0);
-    if(sceneImage?.complete&&sceneImage.naturalWidth){const dr=Math.abs(px[i]-backdropData[i]),dg=Math.abs(px[i+1]-backdropData[i+1]),db=Math.abs(px[i+2]-backdropData[i+2]),distance=Math.sqrt(dr*dr+dg*dg+db*db);alpha=Math.round(alpha*Math.max(0,Math.min(1,(distance-18)/30)));}
+    const alpha=maskData.length===sourceWidth*sourceHeight?maskData[p]:(maskData[p*4]??0);
     px[i+3]=alpha;
     if(alpha>10){const x=p%sourceWidth,y=Math.floor(p/sourceWidth);if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
    }
@@ -377,6 +371,14 @@ function draw(){
   $("apkBouquetReset").addEventListener("click",()=>{bouquetRotation=0;bouquetOffsetX=0;bouquetOffsetY=0;for(const [key,value] of Object.entries({scale:100,x:0,y:0,cropZoom:100,cropX:0,cropY:0}))if(controls[key])controls[key].value=value;sync();updateControls();setRotation(0);say("Vraćen je početni položaj buketa.");});
  }
  $("studioRotation")?.addEventListener("input",e=>setRotation(e.target.value));
+ function syncExistingBouquetPosition(){
+  if(!editingProductImageMode)return;
+  bouquetOffsetX=clamp(val("x",0)*7.2,-900,900);
+  bouquetOffsetY=clamp(val("y",0)*7.2,-1100,1100);
+  draw();
+ }
+ controls.x?.addEventListener("input",syncExistingBouquetPosition);
+ controls.y?.addEventListener("input",syncExistingBouquetPosition);
  function paintMask(e){
   if(!subjectEditCanvas||!subjectBase||!subjectRect)return;
   const r=canvas.getBoundingClientRect(),cx=(e.clientX-r.left)/r.width*canvas.width,cy=(e.clientY-r.top)/r.height*canvas.height,q=subjectRect;
@@ -401,7 +403,7 @@ function draw(){
   if(e.cancelable)e.preventDefault();
   if(!editingProductImageMode&&!apkSimpleMode&&subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
   if(apkSimpleMode||editingProductImageMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch(_){}updateGestureBase();return;}
-  drag={x:e.clientX,y:e.clientY,startX:val("x",0),startY:val("y",0)};canvas.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,startX:val("x",0),startY:val("y",0),startOffsetX:bouquetOffsetX,startOffsetY:bouquetOffsetY};canvas.setPointerCapture(e.pointerId);
  });
  canvas.addEventListener("pointermove",e=>{
   if((apkSimpleMode||editingProductImageMode)&&e.cancelable)e.preventDefault();
@@ -412,7 +414,7 @@ function draw(){
    else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));let delta=(angle-gesture.angle)*180/Math.PI;delta=((delta+540)%360)-180;setRotation(gesture.rotation+delta);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,25,180);updateControls();const rect=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.offsetX+(((a.x+b.x)/2)-gesture.startCenterX)/rect.width*1200,-900,900);bouquetOffsetY=clamp(gesture.offsetY+(((a.y+b.y)/2)-gesture.startCenterY)/rect.height*1500,-1100,1100);window.magnoliaStudioSyncPosition?.();draw();}
    return;
   }
-  if(!drag)return;const r=canvas.getBoundingClientRect();controls.x.value=clamp(drag.startX+(e.clientX-drag.x)/r.width*100,-25,25);controls.y.value=clamp(drag.startY+(e.clientY-drag.y)/r.height*100,-20,20);updateControls();
+  if(!drag)return;const r=canvas.getBoundingClientRect();if(editingProductImageMode){bouquetOffsetX=clamp(drag.startOffsetX+(e.clientX-drag.x)/r.width*1200,-900,900);bouquetOffsetY=clamp(drag.startOffsetY+(e.clientY-drag.y)/r.height*1500,-1100,1100);draw();}else{controls.x.value=clamp(drag.startX+(e.clientX-drag.x)/r.width*100,-25,25);controls.y.value=clamp(drag.startY+(e.clientY-drag.y)/r.height*100,-20,20);updateControls();}
  });
  function endPointer(e){if((apkSimpleMode||editingProductImageMode)&&activePointers.has(e.pointerId)){activePointers.delete(e.pointerId);updateGestureBase();}drag=null;brushActive=false;}
  canvas.addEventListener("pointerup",endPointer);canvas.addEventListener("pointercancel",endPointer);
