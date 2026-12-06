@@ -113,7 +113,7 @@ function draw(){
   if(!/^image\/(jpeg|png|webp)$/i.test(file.type)){say("Koristi JPG, PNG ili WEBP fotografiju.",true);return;}
   if(file.size>15*1024*1024){say("Fotografija je prevelika. Maksimalna ulazna veličina je 15 MB.",true);return;}
   try{
-   if(apkSimpleMode){const ready=await sceneReady;if(!ready||!sceneImage?.naturalWidth)throw new Error("Magnolija posteljina nije učitana. Provjeri internet i pokušaj ponovo.");}
+   const ready=await sceneReady;if(!ready||!sceneImage?.naturalWidth)throw new Error("Postojeća pozadina artikala nije učitana. Osvježi Foto studio i pokušaj ponovo.");
    original=await imgFromFile(file);subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;activePointers.clear();gesture=null;
    previewImage=await new Promise(resolve=>{const max=1400,ratio=Math.min(1,max/Math.max(original.width,original.height));if(ratio===1){resolve(original);return;}const p=document.createElement("canvas");p.width=Math.max(1,Math.round(original.width*ratio));p.height=Math.max(1,Math.round(original.height*ratio));p.getContext("2d",{alpha:false}).drawImage(original,0,0,p.width,p.height);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(p);im.src=p.toDataURL("image/jpeg",.82);});
    if(removeBtn)removeBtn.disabled=false;if(fallbackBtn)fallbackBtn.disabled=false;if(restoreBtn)restoreBtn.disabled=false;
@@ -340,7 +340,7 @@ function draw(){
   else if(pts.length>=2){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y;gesture={kind:"transform",angle:Math.atan2(dy,dx),distance:Math.max(1,Math.hypot(dx,dy)),rotation:bouquetRotation,scale:val("scale",100),offsetX:bouquetOffsetX,offsetY:bouquetOffsetY,startCenterX:(a.x+b.x)/2,startCenterY:(a.y+b.y)/2};}
   else gesture=null;
  }
- function setRotation(value){bouquetRotation=((Number(value)%360)+360)%360;if(bouquetRotation>180)bouquetRotation-=360;const slider=$("apkBouquetRotation");if(slider)slider.value=String(Math.round(bouquetRotation));const output=$("apkBouquetRotationValue");if(output)output.textContent=Math.round(bouquetRotation)+"°";draw();}
+ function setRotation(value){bouquetRotation=((Number(value)%360)+360)%360;if(bouquetRotation>180)bouquetRotation-=360;const label=Math.round(bouquetRotation)+"°";for(const id of ["apkBouquetRotation","studioRotation"]){const slider=$(id);if(slider)slider.value=String(Math.round(bouquetRotation));}for(const id of ["apkBouquetRotationValue","studioRotationValue"]){const output=$(id);if(output)output.textContent=label;}draw();}
  function addApkPositionControls(){
   if(!apkSimpleMode||$("apkBouquetControls"))return;
   const frame=canvas.closest(".photo-studio-canvas-frame");if(!frame)return;
@@ -355,6 +355,7 @@ function draw(){
   $("apkBouquetRotation").addEventListener("input",e=>{setRotation(e.target.value);sync();});
   $("apkBouquetReset").addEventListener("click",()=>{bouquetRotation=0;bouquetOffsetX=0;bouquetOffsetY=0;for(const [key,value] of Object.entries({scale:100,x:0,y:0,cropZoom:100,cropX:0,cropY:0}))if(controls[key])controls[key].value=value;sync();updateControls();setRotation(0);say("Vraćen je početni položaj buketa.");});
  }
+ $("studioRotation")?.addEventListener("input",e=>setRotation(e.target.value));
  function paintMask(e){
   if(!subjectEditCanvas||!subjectBase||!subjectRect)return;
   const r=canvas.getBoundingClientRect(),cx=(e.clientX-r.left)/r.width*canvas.width,cy=(e.clientY-r.top)/r.height*canvas.height,q=subjectRect;
@@ -395,7 +396,7 @@ function draw(){
  function endPointer(e){if(apkSimpleMode&&activePointers.has(e.pointerId)){activePointers.delete(e.pointerId);updateGestureBase();}drag=null;brushActive=false;}
  canvas.addEventListener("pointerup",endPointer);canvas.addEventListener("pointercancel",endPointer);
  $("studioMaskReset")?.addEventListener("click",()=>{if(!subjectBase||!subjectEditCanvas)return;const c=subjectEditCanvas.getContext("2d");c.clearRect(0,0,subjectEditCanvas.width,subjectEditCanvas.height);c.drawImage(subjectBase,0,0);subject=subjectEditCanvas;draw();say("Vraćena je originalna AI maska.");});
- $("studioReset")?.addEventListener("click",()=>{for(const [key,el] of Object.entries(controls))if(el)el.value=({scale:100,x:0,y:0,shadow:55,cropZoom:100,cropX:0,cropY:0,brightness:100,contrast:100,saturation:100,warmth:0,sharpness:0})[key];updateControls();say("Sve postavke su vraćene na početne vrijednosti.");});
+ $("studioReset")?.addEventListener("click",()=>{for(const [key,el] of Object.entries(controls))if(el)el.value=({scale:100,x:0,y:0,shadow:55,cropZoom:100,cropX:0,cropY:0,brightness:100,contrast:100,saturation:100,warmth:0,sharpness:0})[key];bouquetOffsetX=0;bouquetOffsetY=0;setRotation(0);updateControls();say("Sve postavke su vraćene na početne vrijednosti.");});
  async function saveOriginalCopy(){
   if(!original||busy)return;busy=true;if(saveOriginalBtn)saveOriginalBtn.disabled=true;if(saveBtn)saveBtn.disabled=true;if(productBtn)productBtn.disabled=true;say("Pripremam optimiziranu kopiju originalne fotografije…");
   try{
