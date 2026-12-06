@@ -5,7 +5,7 @@ CVJEĆARA MAGNOLIJA – BESPLATNI NETLIFY STARTER
 - Logo i 4 fotografije koje je korisnik dostavio.
 - Katalog, korpa u pregledniku i WhatsApp narudžba.
 - Polje za posvetu uz cvijeće.
-- Dostava prikazana kao 10 KM (može se promijeniti).
+- Dostava je dostupna samo u Tuzli i Kalesiji; cijena je 7 KM.
 - Pages CMS konfiguracija za uređivanje proizvoda, cijena, fotografija i podataka trgovine.
 
 VAŽNO
