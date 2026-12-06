@@ -45,7 +45,7 @@ const DEFAULT_CONTENT_EN={
  heroButtonEn:"Explore our collection",heroNoteEn:"Every arrangement is prepared with special care.",heroPhotoTagEn:"With love, Magnolija",
  introEyebrowEn:"WELCOME TO MAGNOLIJA",introTitleFirstEn:"Beauty is in",introTitleSecondEn:"the little details.",introTextEn:"From everyday gestures to life's most important moments — find a floral gift that says exactly what you want.",
  productsEyebrowEn:"SELECTED FOR YOU",productsTitleEn:"Our collection",productsSideTextEn:"Find your inspiration. We'll take care of the rest.",
- deliveryEyebrowEn:"A SMALL GESTURE, A BIG JOY",deliveryTitleFirstEn:"Send flowers",deliveryTitleSecondEn:"wherever love may be.",
+ deliveryEyebrowEn:"A SMALL GESTURE, A BIG JOY",deliveryTitleFirstEn:"Send flowers",deliveryTitleSecondEn:"in Tuzla and Kalesija.",
  deliveryTextEn:"We currently deliver only in Tuzla and Kalesija. The delivery fee is 7 KM.",deliveryButtonEn:"Contact us",
  footerTaglineEn:"Flowers that speak for you.",seoTitleEn:"Cvjećara Magnolija | Flowers for special moments",seoDescriptionEn:"Carefully prepared bouquets, flower boxes and arrangements, with local delivery in Tuzla and Kalesija only."
 };
