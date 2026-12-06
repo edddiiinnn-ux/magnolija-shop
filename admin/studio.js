@@ -498,7 +498,9 @@ function draw(){
   return data.url;
  }
  function getStudioTransform(){
-  return {rotation:bouquetRotation,offsetX:bouquetOffsetX,offsetY:bouquetOffsetY,scale:val("scale",100),x:val("x",0),y:val("y",0),shadow:val("shadow",0),brightness:val("brightness",100),contrast:val("contrast",100),saturation:val("saturation",100),warmth:val("warmth",0)};
+  const offsetX=editingProductImageMode?bouquetOffsetX+val("cropX",0)*7.2:bouquetOffsetX+(val("x",0)+val("cropX",0))*7.2;
+  const offsetY=editingProductImageMode?bouquetOffsetY+val("cropY",0)*7.2:bouquetOffsetY+(val("y",0)+val("cropY",0))*7.2;
+  return {rotation:bouquetRotation,offsetX,offsetY,scale:val("scale",100)*val("cropZoom",100)/100,x:0,y:0,shadow:val("shadow",0),brightness:val("brightness",100),contrast:val("contrast",100),saturation:val("saturation",100),warmth:val("warmth",0)};
  }
  async function save(){
   if(editingProductImageMode&&!subject){say("Nije moguće sačuvati: AI još nije izdvojio buket. Originalni artikal nije promijenjen.",true);return null;}
