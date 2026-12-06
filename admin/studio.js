@@ -76,6 +76,13 @@ function drawBrand(){
 }
 function draw(){
   if(!ctx)return;
+  if(editingProductImageMode&&original&&!subject){
+   const iw=original.naturalWidth||original.width,ih=original.naturalHeight||original.height;
+   const scale=Math.max(canvas.width/iw,canvas.height/ih),sw=canvas.width/scale,sh=canvas.height/scale;
+   ctx.clearRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(original,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,canvas.width,canvas.height);
+   return;
+  }
   drawBackground();
     if(subject){
    const requestedW=790*(val("scale",100)/100)*(val("cropZoom",100)/100),ratio=subject.height/subject.width;
