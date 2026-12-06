@@ -54,7 +54,7 @@ assert.doesNotMatch(commerceAdmin,/api\("products"\),api\("orders"\),api\("comme
 assert.match(analyticsAdmin,/Promise\.all\(\[[\s\S]{0,250}fetch\("\/api\/admin\/analytics\?[\s\S]{0,250}fetch\("\/api\/storefront\?resource=products"/,"Analytics and product labels must load concurrently.");
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
-assert.match(storefrontHtml,/style\.css\?v=20261205-catalog-alignment-25/,"Storefront must use the current catalog-alignment stylesheet version.");
+assert.match(storefrontHtml,/style\.css\?v=20261206-shop-growth-42/,"Storefront must use the current catalog-alignment stylesheet version.");
 assert.match(storefrontCss,/MAGNOLIJA VISUAL REFINEMENT/,"Boutique visual refinement must be present in the storefront stylesheet.");
 assert.match(storefrontCss,/header\.header\{[\s\S]*?position:sticky/,"Storefront header must retain refined sticky navigation.");
 assert.ok(storefrontCss.includes("aspect-ratio:4/5"),"Mobile product cards must keep consistent image proportions.");
@@ -170,10 +170,23 @@ assert.match(resourceVersionModule,/versionKey = \(scope, resource\)/,"Admin res
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('"financeExpenses"'),"Admin bootstrap must include the finance resource version.");
 assert.ok(fs.readFileSync("admin/storefront.js","utf8").includes("storefrontSnapshot"),"Storefront edits must retain the version captured when the form was loaded.");
 assert.ok(!fs.readFileSync("admin/storefront.js","utf8").includes('const [content,settings]=await Promise.all([storeApi("content"),storeApi("settings")]);document.querySelectorAll'),"Storefront save must not silently fetch a fresh version over stale form data.");
-assert.ok(adminHtml.includes("20261206-local-delivery-41"),"Admin modules must use the resource concurrency cache version.");
+assert.ok(adminHtml.includes("20261206-shop-growth-42"),"Admin modules must use the resource concurrency cache version.");
 
 
 assert.match(worker,/WHERE key=\? AND value=\?/,"Admin moderation must compare the stored list version before writing.");
 assert.match(commerceAdmin,/api\("reviews","PATCH",\{action:"approve",id\}\)/,"Review moderation must not overwrite the full review list.");
 assert.match(commerceAdmin,/api\("marketingLeads","PATCH",\{action:"toggleStatus",id\}\)/,"Lead status changes must not overwrite the full lead list.");
 assert.doesNotMatch(commerceAdmin,/api\("(?:reviews|marketingLeads)","PUT"/,"Review and lead actions must not use stale full-list PUT updates.");
+
+
+
+assert.ok(storefrontHtml.includes('id="productSearch"'),"The storefront must expose a searchable product catalogue.");
+assert.match(storefrontApp,/normalizeProductSearch\(productSearchQuery\)/,"Product search must filter the live catalogue without changing product data.");
+assert.ok(storefrontHtml.includes("search.google.com/local/writereview?placeid="),"The homepage must provide a verified Google review link for genuine customers.");
+const sitemapSource=fs.readFileSync("sitemap.xml","utf8");
+const sitemapUrls=[...sitemapSource.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);
+assert.equal(sitemapUrls.length,new Set(sitemapUrls).size,"The static sitemap must not contain duplicate URLs.");
+for(const file of ["index.html","gallery.html","cvjecara-tuzla.html","buketi-tuzla.html","ruze-tuzla.html","cvijece-za-rodjendan-tuzla.html","cvijece-za-dan-zaljubljenih-tuzla.html"]){
+ const source=fs.readFileSync(file,"utf8");
+ assert.doesNotMatch(source,/Dostavu organizujemo i u Kalesiji i drugim gradovima|organizuje dostavu u Tuzli, Kalesiji i drugim gradovima|narudžbe primamo i za Kalesiju i druge gradove|Za druge gradove Bosne i Hercegovine dostupnost|ostale gradove Bosne i Hercegovine uslove/i,file+" must not advertise delivery outside Tuzla and Kalesija.");
+}
