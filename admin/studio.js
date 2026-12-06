@@ -221,9 +221,10 @@ function draw(){
   const cutCanvas=typeof item.toCanvas==="function"?item.toCanvas():null;
   if(!cutCanvas)throw new Error("Drugi AI model nije vratio sliku za obradu.");
   const width=cutCanvas.width,height=cutCanvas.height;
-  const pixels=cutCanvas.getContext("2d",{willReadFrequently:true}).getImageData(0,0,width,height).data;
+  const cutCtx=cutCanvas.getContext("2d",{willReadFrequently:true}),cutImage=cutCtx.getImageData(0,0,width,height),pixels=cutImage.data;
   let minX=width,minY=height,maxX=-1,maxY=-1;
-  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const alpha=pixels[(y*width+x)*4+3];if(alpha>8&&(!editingProductImageMode||(y>=height*.18&&x>=width*.055&&x<=width*.945))){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}}
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=(y*width+x)*4,alpha=pixels[i+3];if(editingProductImageMode&&(y<height*.18||x<width*.055||x>width*.945))pixels[i+3]=0;else if(alpha>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}}
+  cutCtx.putImageData(cutImage,0,0);
   if(maxX<minX||maxY<minY)throw new Error("Drugi AI model nije prepoznao buket.");
   const pad=Math.max(14,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
   minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
