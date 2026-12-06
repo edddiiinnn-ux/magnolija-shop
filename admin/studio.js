@@ -57,21 +57,6 @@ if(canvas&&ctx){
  return c;
 }
 function drawBackground(){
- if(editingProductImageMode&&original){
-  const src=previewImage||original,zoom=val("cropZoom",100)/100,fitScale=Math.max(canvas.width/src.width,canvas.height/src.height)*zoom;
-  const sw=canvas.width/fitScale,sh=canvas.height/fitScale;
-  const sx=clamp((src.width-sw)/2+(val("cropX",0)/100)*src.width*.35,0,Math.max(0,src.width-sw));
-  const sy=clamp((src.height-sh)/2+(val("cropY",0)/100)*src.height*.35,0,Math.max(0,src.height-sh));
-  const moveX=val("x",0)*7.2,moveY=val("y",0)*7.2,scale=val("scale",100)/100;
-  ctx.save();
-  ctx.translate(canvas.width/2+moveX,canvas.height/2+moveY);
-  ctx.rotate(bouquetRotation*Math.PI/180);
-  ctx.scale(scale,scale);
-  ctx.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;
-  ctx.drawImage(src,sx,sy,sw,sh,-canvas.width/2,-canvas.height/2,canvas.width,canvas.height);
-  ctx.restore();
-  return;
- }
  if(!apkSimpleMode&&scenePreset!=="signature"){
   if(!generatedScene)generatedScene=buildStudioScene(scenePreset);
   ctx.drawImage(generatedScene,0,0,1200,1500);return;
@@ -156,8 +141,10 @@ function draw(){
    original=await imgFromFile(file);previewImage=await new Promise(resolve=>{const max=1400,ratio=Math.min(1,max/Math.max(original.width,original.height));if(ratio===1){resolve(original);return;}const p=document.createElement("canvas");p.width=Math.max(1,Math.round(original.width*ratio));p.height=Math.max(1,Math.round(original.height*ratio));p.getContext("2d",{alpha:false}).drawImage(original,0,0,p.width,p.height);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(p);im.src=p.toDataURL("image/jpeg",.9);});
    subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;bouquetOffsetX=0;bouquetOffsetY=0;
    for(const [key,el] of Object.entries(controls))if(el)el.value=({scale:100,x:0,y:0,shadow:0,cropZoom:100,cropX:0,cropY:0,brightness:100,contrast:100,saturation:100,warmth:0,sharpness:0})[key];
-   updateControls();if(empty)empty.hidden=true;if(fileInput)fileInput.value="";draw();
-   say("Uređuješ postojeću gotovu fotografiju artikla „"+editingProduct.name+"”. Zadržana je njena originalna pozadina — Studio neće dodavati drugu pozadinu niti ponovo izdvajati buket.");
+   updateControls();if(empty)empty.hidden=true;if(fileInput)fileInput.value="";
+   say("Izdvajam buket iz postojeće fotografije kako bi pozadina ostala nepomična…");
+   await applyBirefnetCutout();
+   if(!subject)throw new Error("AI nije uspio izdvojiti buket iz postojeće fotografije. Original artikla nije izmijenjen.");
   }catch(error){say("Nisam uspio učitati postojeću fotografiju: "+(error.message||error),true);}
  }
  window.MagnoliaStudioLoadProduct=loadExistingProduct;
@@ -397,7 +384,7 @@ function draw(){
  brushSize?.addEventListener("input",()=>{if(brushValue)brushValue.textContent=brushSize.value+" px";});
  canvas.style.touchAction="none";
  canvas.addEventListener("pointerdown",e=>{
-  if(!subject&&!(editingProductImageMode&&original))return;
+  if(!subject)return;
   if(e.cancelable)e.preventDefault();
   if(!apkSimpleMode&&subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
   if(apkSimpleMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch(_){}updateGestureBase();return;}
@@ -489,7 +476,7 @@ function draw(){
   sceneImage=new Image();sceneImage.decoding="async";
   sceneImage.onload=()=>{draw();setModel("Originalna Magnolija pozadina (HQ) je učitana. Odaberi buket — automatski će biti postavljen na ovu fotografiju.");say("Originalna Magnolija pozadina je učitana i spremna.");resolve(true);};
   sceneImage.onerror=()=>{draw();setModel("Greška pri učitavanju originalne Magnolija pozadine.");say("Ne mogu učitati originalnu Magnolija pozadinu. Osvježi Studio i pokušaj ponovo.",true);resolve(false);};
-  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-photo-studio-49";
+  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-photo-studio-50";
  });
   draw();setModel("Spremno. Nakon odabira fotografije AI automatski izdvaja buket; prvi put je potrebno preuzeti model.");
 }
