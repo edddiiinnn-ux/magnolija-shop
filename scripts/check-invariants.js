@@ -129,7 +129,7 @@ assert.ok(studioSource.includes("applyBirefnetCutout();"),"Uploading a photo mus
 assert.ok(studioSource.includes("apkBouquetX")&&studioSource.includes("apkBouquetY")&&studioSource.includes("apkBouquetScale")&&studioSource.includes("apkBouquetRotation"),"APK photo studio must expose precise bouquet position, scale and rotation controls.");
 assert.ok(studioSource.includes("window.magnoliaStudioSyncPosition?.()"),"Direct bouquet gestures must keep the position controls synchronized.");
 const adminModuleSource=fs.readFileSync("admin/admin.js","utf8");
-assert.ok(adminModuleSource.includes('import("./studio.js?v=20261206-photo-studio-45")'),"Photo Studio dynamic import must use an explicit cache-busting version.");
+assert.ok(adminModuleSource.includes('import("./studio.js?v=20261206-photo-studio-46")'),"Photo Studio dynamic import must use an explicit cache-busting version.");
 assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
 
 
