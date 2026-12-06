@@ -76,6 +76,13 @@ function drawBrand(){
 }
 function draw(){
   if(!ctx)return;
+  if(editingProductImageMode&&original&&!subject){
+   const iw=original.naturalWidth||original.width,ih=original.naturalHeight||original.height;
+   const scale=Math.max(canvas.width/iw,canvas.height/ih),sw=canvas.width/scale,sh=canvas.height/scale;
+   ctx.clearRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(original,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,canvas.width,canvas.height);
+   return;
+  }
   drawBackground();
     if(subject){
    const requestedW=790*(val("scale",100)/100)*(val("cropZoom",100)/100),ratio=subject.height/subject.width;
@@ -476,7 +483,7 @@ function draw(){
   sceneImage=new Image();sceneImage.decoding="async";
   sceneImage.onload=()=>{draw();setModel("Originalna Magnolija pozadina (HQ) je učitana. Odaberi buket — automatski će biti postavljen na ovu fotografiju.");say("Originalna Magnolija pozadina je učitana i spremna.");resolve(true);};
   sceneImage.onerror=()=>{draw();setModel("Greška pri učitavanju originalne Magnolija pozadine.");say("Ne mogu učitati originalnu Magnolija pozadinu. Osvježi Studio i pokušaj ponovo.",true);resolve(false);};
-  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-photo-studio-52";
+  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-existing-preview-54";
  });
   draw();setModel("Spremno. Nakon odabira fotografije AI automatski izdvaja buket; prvi put je potrebno preuzeti model.");
 }
