@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
@@ -159,12 +159,32 @@ function draw(){
    const file=new File([blob],(editingProduct.id||"artikal")+"-original."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[blob.type]||"webp"),{type:blob.type});
    editingProductImageMode=true;
    original=await imgFromFile(file);previewImage=await new Promise(resolve=>{const max=1400,ratio=Math.min(1,max/Math.max(original.width,original.height));if(ratio===1){resolve(original);return;}const p=document.createElement("canvas");p.width=Math.max(1,Math.round(original.width*ratio));p.height=Math.max(1,Math.round(original.height*ratio));p.getContext("2d",{alpha:false}).drawImage(original,0,0,p.width,p.height);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(p);im.src=p.toDataURL("image/jpeg",.9);});
-   subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;bouquetOffsetX=0;bouquetOffsetY=0;
+   subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;bouquetOffsetX=0;bouquetOffsetY=0;lastSavedCutoutUrl=detail.studioCutout||null;
    for(const [key,el] of Object.entries(controls))if(el)el.value=({scale:100,x:0,y:0,shadow:0,cropZoom:100,cropX:0,cropY:0,brightness:100,contrast:100,saturation:100,warmth:0,sharpness:0})[key];
    updateControls();if(empty)empty.hidden=true;if(fileInput)fileInput.value="";
-   say("Izdvajam buket iz postojeće fotografije kako bi pozadina ostala nepomična…");
-   await applyBirefnetCutout();
-   if(!subject)throw new Error("AI nije uspio izdvojiti buket iz postojeće fotografije. Original artikla nije izmijenjen.");
+   let restoredCutout=false;
+   if(detail.studioCutout){
+    const cutoutResponse=await fetch(detail.studioCutout,{credentials:"same-origin",cache:"no-store"});
+    if(!cutoutResponse.ok)throw new Error("Sačuvani izdvojeni buket nije dostupan. Original artikla nije izmijenjen.");
+    const cutoutBlob=await cutoutResponse.blob();
+    if(!/^image\/(png|webp)$/i.test(cutoutBlob.type))throw new Error("Sačuvani sloj buketa nije u ispravnom formatu.");
+    const cutoutFile=new File([cutoutBlob],(editingProduct.id||"artikal")+"-buket.webp",{type:cutoutBlob.type});
+    const cutoutImage=await imgFromFile(cutoutFile);
+    const cutCanvas=document.createElement("canvas");cutCanvas.width=cutoutImage.naturalWidth||cutoutImage.width;cutCanvas.height=cutoutImage.naturalHeight||cutoutImage.height;
+    cutCanvas.getContext("2d").drawImage(cutoutImage,0,0);
+    subjectBase=cutCanvas;subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=cutCanvas.width;subjectEditCanvas.height=cutCanvas.height;
+    subjectEditCanvas.getContext("2d").drawImage(cutCanvas,0,0);subject=subjectEditCanvas;shadowSilhouette=cutCanvas;
+    const transform=detail.studioTransform&&typeof detail.studioTransform==="object"?detail.studioTransform:{};
+    bouquetRotation=Number(transform.rotation)||0;bouquetOffsetX=Number(transform.offsetX)||0;bouquetOffsetY=Number(transform.offsetY)||0;
+    for(const [key,value] of Object.entries({scale:transform.scale??100,x:transform.x??0,y:transform.y??0,shadow:transform.shadow??0,cropZoom:100,cropX:0,cropY:0,brightness:transform.brightness??100,contrast:transform.contrast??100,saturation:transform.saturation??100,warmth:transform.warmth??0,sharpness:0}))if(controls[key])controls[key].value=value;
+    updateControls();restoredCutout=true;
+    say("Učitavam ranije izdvojeni buket. AI obrada nije potrebna — možeš ga odmah pomjerati i rotirati.");
+   }
+   if(!restoredCutout){
+    say("Ovaj artikal još nema sačuvan izdvojeni buket. AI će ga izdvojiti samo ovaj put…");
+    await applyBirefnetCutout();
+    if(!subject)throw new Error("AI nije uspio izdvojiti buket iz postojeće fotografije. Original artikla nije izmijenjen.");
+   }
   }catch(error){say("Nisam uspio učitati postojeću fotografiju: "+(error.message||error),true);}
  }
  window.MagnoliaStudioLoadProduct=loadExistingProduct;
@@ -453,6 +473,35 @@ function draw(){
   finally{busy=false;draw();}
  }
  saveOriginalBtn?.addEventListener("click",saveOriginalCopy);
+ async function uploadCutoutAsset(){
+  if(!subject)throw new Error("Nema izdvojenog buketa za čuvanje.");
+  const source=subjectEditCanvas||subject;
+  const sourceWidth=source.width||source.naturalWidth,sourceHeight=source.height||source.naturalHeight;
+  const maxDimension=1400,ratio=Math.min(1,maxDimension/Math.max(sourceWidth,sourceHeight));
+  let width=Math.max(1,Math.round(sourceWidth*ratio)),height=Math.max(1,Math.round(sourceHeight*ratio)),blob=null;
+  for(let resize=0;resize<5;resize++){
+   const exportCanvas=document.createElement("canvas");exportCanvas.width=width;exportCanvas.height=height;
+   const context=exportCanvas.getContext("2d");if(!context)throw new Error("Ne mogu pripremiti prozirni sloj buketa.");
+   context.drawImage(source,0,0,width,height);
+   for(const quality of [.9,.82,.74,.66,.58,.5]){
+    blob=await new Promise(resolve=>exportCanvas.toBlob(resolve,"image/webp",quality));
+    if(blob&&blob.size<=470*1024)break;
+   }
+   if(blob&&blob.size<=470*1024)break;
+   width=Math.max(1,Math.round(width*.82));height=Math.max(1,Math.round(height*.82));
+  }
+  if(!blob||blob.size>480*1024)throw new Error("Izdvojeni buket je prevelik za sigurno čuvanje. Pokušaj ponovo.");
+  const base64=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(",")[1]);fr.onerror=()=>reject(new Error("Ne mogu pročitati prozirni sloj buketa."));fr.readAsDataURL(blob);});
+  const token=sessionStorage.getItem("magnolija-admin-token");if(!token)throw new Error("Administratorska sesija je istekla. Prijavi se ponovo.");
+  const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({contentType:"image/webp",base64}),credentials:"same-origin"});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.url)throw new Error(data.error||"Greška pri čuvanju izdvojenog buketa.");
+  return data.url;
+ }
+ function getStudioTransform(){
+  const offsetX=editingProductImageMode?bouquetOffsetX+val("cropX",0)*7.2:bouquetOffsetX+(val("x",0)+val("cropX",0))*7.2;
+  const offsetY=editingProductImageMode?bouquetOffsetY+val("cropY",0)*7.2:bouquetOffsetY+(val("y",0)+val("cropY",0))*7.2;
+  return {rotation:bouquetRotation,offsetX,offsetY,scale:val("scale",100)*val("cropZoom",100)/100,x:0,y:0,shadow:val("shadow",0),brightness:val("brightness",100),contrast:val("contrast",100),saturation:val("saturation",100),warmth:val("warmth",0)};
+ }
  async function save(){
   if(editingProductImageMode&&!subject){say("Nije moguće sačuvati: AI još nije izdvojio buket. Originalni artikal nije promijenjen.",true);return null;}
   if(!original||busy)return;busy=true;saveBtn.disabled=true;if(saveOriginalBtn)saveOriginalBtn.disabled=true;if(productBtn)productBtn.disabled=true;say("Pripremam uređenu fotografiju za biblioteku…");
@@ -468,7 +517,8 @@ function draw(){
    const token=sessionStorage.getItem("magnolija-admin-token");if(!token)throw new Error("Administratorska sesija je istekla. Prijavi se ponovo.");
    const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({contentType:"image/webp",base64}),credentials:"same-origin"});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Greška pri spremanju fotografije.");
-   say("Fotografija je sačuvana u biblioteci. Putanja: "+data.url);
+   lastSavedCutoutUrl=await uploadCutoutAsset();
+   say("Fotografija i zasebni prozirni sloj buketa su sačuvani. Putanja: "+data.url);
    return data.url;
   }catch(e){say(e.message||"Greška pri spremanju.",true);return null;}
   finally{busy=false;draw();}
@@ -480,13 +530,13 @@ function draw(){
   if(!url)return;
   try{
    if(typeof window.MagnoliaStudioUpdateProductImage!=="function")throw new Error("Veza s katalogom nije dostupna. Osvježi administraciju i pokušaj ponovo.");
-   await window.MagnoliaStudioUpdateProductImage(editingProduct.id,url);
+   await window.MagnoliaStudioUpdateProductImage(editingProduct.id,url,lastSavedCutoutUrl,getStudioTransform());
    editingProduct.image=url;
    say("Nova fotografija je uspješno sačuvana na artiklu „"+editingProduct.name+"”. Originalna fotografija je ostala sačuvana u biblioteci.");
   }catch(error){say("Fotografija je sačuvana u biblioteci, ali artikal nije izmijenjen: "+(error.message||error),true);}
  });
 
- productBtn?.addEventListener("click",async()=>{const url=await save();if(url){sessionStorage.setItem("magnolija-studio-product-image",url);document.querySelector('[data-tab="products"]')?.click();$("newProduct")?.click();}});
+ productBtn?.addEventListener("click",async()=>{const url=await save();if(url){sessionStorage.setItem("magnolija-studio-product-image",url);if(lastSavedCutoutUrl)sessionStorage.setItem("magnolija-studio-cutout",lastSavedCutoutUrl);sessionStorage.setItem("magnolija-studio-transform",JSON.stringify(getStudioTransform()));document.querySelector('[data-tab="products"]')?.click();$("newProduct")?.click();}});
  if(apkSimpleMode){
   addApkPositionControls();
   const firstCard=document.querySelector("#panel-studio .studio-tools article");
@@ -510,7 +560,7 @@ function draw(){
   sceneImage=new Image();sceneImage.decoding="async";
   sceneImage.onload=()=>{draw();setModel("Originalna Magnolija pozadina (HQ) je učitana. Odaberi buket — automatski će biti postavljen na ovu fotografiju.");say("Originalna Magnolija pozadina je učitana i spremna.");resolve(true);};
   sceneImage.onerror=()=>{draw();setModel("Greška pri učitavanju originalne Magnolija pozadine.");say("Ne mogu učitati originalnu Magnolija pozadinu. Osvježi Studio i pokušaj ponovo.",true);resolve(false);};
-  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-studio-drag-guard-58";
+  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-persist-bouquet-layer-59";
  });
   draw();setModel("Spremno. Nakon odabira fotografije AI automatski izdvaja buket; prvi put je potrebno preuzeti model.");
 }
