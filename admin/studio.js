@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
@@ -118,7 +118,7 @@ function draw(){
   const sharp=val("sharpness",0);
   if(sharp>0){try{const w=canvas.width,h=canvas.height,im=ctx.getImageData(0,0,w,h),src=im.data,out=new Uint8ClampedArray(src),a=sharp/100*0.9,center=1+4*a;for(let y=1;y<h-1;y++){for(let x=1;x<w-1;x++){const i=(y*w+x)*4;for(let c=0;c<3;c++)out[i+c]=Math.max(0,Math.min(255,src[i+c]*center-a*(src[i-4+c]+src[i+4+c]+src[i-w*4+c]+src[i+w*4+c])));}}im.data.set(out);ctx.putImageData(im,0,0);}catch(e){console.warn("Magnolija sharpen skipped",e);}}
     if(empty)empty.hidden=!!original;
-  const ready=!!original;
+  const ready=!!original&&!loadingSource;
   if(saveBtn)saveBtn.disabled=!ready||busy;
   if(saveOriginalBtn)saveOriginalBtn.disabled=!ready||busy;
   if(productBtn)productBtn.disabled=!ready||busy;if(updateProductBtn)updateProductBtn.disabled=!ready||busy||!editingProduct||(editingProductImageMode&&!subject);
@@ -130,8 +130,10 @@ function draw(){
  Object.entries(controls).forEach(([key,el])=>el?.addEventListener("input",updateControls));
  async function acceptFile(file){
   if(!file)return;
+  if(busy||loadingSource){say("Sačekaj da se trenutna obrada fotografije završi prije učitavanja nove.",true);return;}
   if(!/^image\/(jpeg|png|webp)$/i.test(file.type)){say("Koristi JPG, PNG ili WEBP fotografiju.",true);return;}
   if(file.size>15*1024*1024){say("Fotografija je prevelika. Maksimalna ulazna veličina je 15 MB.",true);return;}
+  loadingSource=true;draw();
   try{
    const ready=await sceneReady;if(!ready||!sceneImage?.naturalWidth)throw new Error("Postojeća pozadina artikala nije učitana. Osvježi Foto studio i pokušaj ponovo.");
    editingProduct=null;editingProductImageMode=false;if(updateProductBtn)updateProductBtn.hidden=true;
@@ -141,12 +143,15 @@ function draw(){
    if(empty)empty.hidden=true;
    say("Fotografija je učitana. Automatski pokrećem izdvajanje buketa i postavljanje na Magnolija pozadinu.");
    draw();
+   loadingSource=false;
    applyBirefnetCutout();
-  }catch(e){say(e.message,true);}
+  }catch(e){loadingSource=false;draw();say(e.message,true);}
  }
 
  async function loadExistingProduct(detail){
+  if(busy||loadingSource){say("Sačekaj da se trenutna obrada fotografije završi prije otvaranja drugog artikla.",true);return;}
   if(!detail||!detail.id||!detail.image){say("Nije moguće pronaći artikal ili njegovu fotografiju.",true);return;}
+  loadingSource=true;
   editingProduct={id:String(detail.id),name:String(detail.name||"Artikal"),image:String(detail.image)};
   editingProductImageMode=true;original=null;previewImage=null;subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;draw();
   if(updateProductBtn){updateProductBtn.hidden=false;updateProductBtn.textContent="Sačuvaj novu sliku na artiklu „"+editingProduct.name+"”";}
@@ -182,10 +187,11 @@ function draw(){
    }
    if(!restoredCutout){
     say("Ovaj artikal još nema sačuvan izdvojeni buket. AI će ga izdvojiti samo ovaj put…");
+    loadingSource=false;
     await applyBirefnetCutout();
     if(!subject)throw new Error("AI nije uspio izdvojiti buket iz postojeće fotografije. Original artikla nije izmijenjen.");
-   }
-  }catch(error){say("Nisam uspio učitati postojeću fotografiju: "+(error.message||error),true);}
+   }else loadingSource=false;
+  }catch(error){loadingSource=false;draw();say("Nisam uspio učitati postojeću fotografiju: "+(error.message||error),true);}
  }
  window.MagnoliaStudioLoadProduct=loadExistingProduct;
  window.addEventListener("magnolia:studio-load-product",event=>{sessionStorage.removeItem("magnolija-studio-edit-product");loadExistingProduct(event.detail);});
