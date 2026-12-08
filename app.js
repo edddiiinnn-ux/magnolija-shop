@@ -224,8 +224,15 @@ function applyHomepageLayout(config){
  if(main){
   const saved=Array.isArray(config.order)?config.order:[];
   const managedOrder=[...saved.filter((key,index,array)=>selectors[key]&&array.indexOf(key)===index),...Object.keys(selectors).filter(key=>!saved.includes(key))];
-  managedOrder.map(key=>main.querySelector(selectors[key])).filter(Boolean).forEach(el=>main.appendChild(el));
-  // Sve upravljive sekcije slijede redoslijed iz administracije.
+  const moved=new Set();
+  managedOrder.map(key=>main.querySelector(selectors[key])).filter(Boolean).forEach(el=>{
+   // Informacije o cvjećari i recenzije su jedan vizuelni blok: CMS ih ne smije razdvojiti.
+   const movable=el.closest(".home-info-reviews")||el;
+   if(moved.has(movable))return;
+   moved.add(movable);
+   main.appendChild(movable);
+  });
+  // Sve upravljive sekcije slijede redoslijed iz administracije, uz očuvanje grupisanih sekcija.
  }
  for(const [key,selector] of Object.entries(selectors)){
   const el=document.querySelector(selector);if(!el)continue;
