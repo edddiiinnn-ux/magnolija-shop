@@ -606,7 +606,7 @@ $("newProduct").onclick=()=>{
   else productForm(null);
  };
 function productForm(id,seed=null){
- const p=seed||(state.data.products||[]).find(x=>x.id===id)||{id:"",sku:"",name:"",category:"Buketi",description:"",price:0,image:"",featured:false,available:true,sortOrder:99,stockQty:null,lowStockThreshold:2};
+ const p=seed||(state.data.products||[]).find(x=>String(x.id)===String(id))||{id:"",sku:"",name:"",category:"Buketi",description:"",price:0,image:"",featured:false,available:true,sortOrder:99,stockQty:null,lowStockThreshold:2};
  const old=$("productEditor");if(old)old.remove();
  const categories=Array.isArray(state.data.categories)?state.data.categories:[];
  const categoryOptions=categories.map(item=>'<option value="'+esc(item.name)+'"></option>').join("");
@@ -723,7 +723,7 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
   const lowStockThreshold=thresholdRaw===""?2:readNonNegative(thresholdRaw,"Prag niske zalihe",{integer:true});
   const item={...p,variants,extras,longDescription:String(fd.get("longDescription")||"").trim(),longDescriptionEn:String(fd.get("longDescriptionEn")||"").trim(),details:String(fd.get("details")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),detailsEn:String(fd.get("detailsEn")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),careInstructions:String(fd.get("careInstructions")||"").trim(),careInstructionsEn:String(fd.get("careInstructionsEn")||"").trim(),id:String(fd.get("id")).trim(),nameEn:String(fd.get("nameEn")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),sku:String(fd.get("sku")||"").trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:productPrice,image:String(fd.get("image")||"").trim(),imageAlt:String(fd.get("imageAlt")||"").trim(),badge:String(fd.get("badge")||"").trim(),occasion:String(fd.get("occasion")||"").trim(),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),stockQty,lowStockThreshold,costPrice:productCost,availabilityStatus:["available","made-to-order","unavailable"].includes(String(fd.get("availabilityStatus")||""))?String(fd.get("availabilityStatus")):"available",sortOrder:Number(fd.get("sortOrder"))||99,internalNote:String(fd.get("internalNote")||"").trim(),featured:fd.has("featured"),available:fd.has("available")};
    const file=fd.get("imageFile");if(file&&file.size){item.image=await uploadImage(file);item.studioCutout=null;item.studioTransform=null;}
-   const list=[...(state.data.products||[])];const index=list.findIndex(x=>x.id===item.id);if(index>=0&&(!id||item.id!==id))throw new Error("Ovaj interni ID već koristi drugi proizvod. Unesite jedinstvenu oznaku.");if(index>=0)list[index]=item;else list.push(item);
+   const list=[...(state.data.products||[])];const index=list.findIndex(x=>String(x.id)===String(item.id));if(index>=0&&(!id||String(item.id)!==String(id)))throw new Error("Ovaj interni ID već koristi drugi proizvod. Unesite jedinstvenu oznaku.");if(index>=0)list[index]=item;else list.push(item);
    await api("products","PUT",list);clearProductDraft();state.data.products=list;
    const categoriesNext=[...(state.data.categories||[])];
    if(item.category&&!categoriesNext.some(x=>String(x.name).toLocaleLowerCase("bs")===item.category.toLocaleLowerCase("bs"))){
@@ -738,7 +738,7 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
   }
  };
 }
-async function deleteProduct(id){const product=(state.data.products||[]).find(p=>p.id===id);if(!product)return;const name=String(product.name||"ovaj proizvod");if(!confirm("Da li sigurno želiš obrisati proizvod „"+name+"“?\n\nProizvod će biti uklonjen iz kataloga. Već zaprimljene narudžbe i njihove historijske stavke ostaju sačuvane. Ovu radnju nije moguće automatski poništiti."))return;const list=state.data.products.filter(p=>p.id!==id);try{await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod „"+name+"“ je obrisan iz kataloga. Historija narudžbi je sačuvana.");}catch(e){showStatus(e.message,true);}}
+async function deleteProduct(id){const product=(state.data.products||[]).find(p=>String(p.id)===String(id));if(!product)return;const name=String(product.name||"ovaj proizvod");if(!confirm("Da li sigurno želiš obrisati proizvod „"+name+"“?\n\nProizvod će biti uklonjen iz kataloga. Već zaprimljene narudžbe i njihove historijske stavke ostaju sačuvane. Ovu radnju nije moguće automatski poništiti."))return;const list=state.data.products.filter(p=>String(p.id)!==String(id));try{await api("products","PUT",list);state.data.products=list;renderProducts();updateStats();showStatus("Proizvod „"+name+"“ je obrisan iz kataloga. Historija narudžbi je sačuvana.");}catch(e){showStatus(e.message,true);}}
 async function optimizeImage(file){
  if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type))throw new Error("Odaberite JPG, PNG, WEBP ili animirani GIF.");
  if(file.type==="image/gif"){if(file.size>480*1024)throw new Error("Animirani GIF mora biti manji od 480 KB kako bi se sačuvala animacija.");return file;}
@@ -1003,13 +1003,13 @@ $("orderDateFrom")?.addEventListener("change",resetOrderWindow);
 $("orderDateTo")?.addEventListener("change",resetOrderWindow);
 
 function duplicateProduct(id){
- const original=(state.data.products||[]).find(p=>p.id===id);if(!original)return;
+ const original=(state.data.products||[]).find(p=>String(p.id)===String(id));if(!original)return;
  const copy={...original,id:original.id+"-kopija",name:original.name+" – kopija",available:false,featured:false};
  let n=2;while(state.data.products.some(p=>p.id===copy.id)){copy.id=original.id+"-kopija-"+n++;}
  productForm(null,copy);showStatus("Kopija je pripremljena. Uredi je i sačuvaj da bi se pojavila u katalogu.");
 }
 function previewProduct(id){
- const p=state.data.products.find(x=>x.id===id);if(!p)return;
+ const p=state.data.products.find(x=>String(x.id)===String(id));if(!p)return;
  const modal=document.createElement("div");modal.className="preview-modal";
  modal.innerHTML=`<div class="preview-dialog"><button class="modal-close" aria-label="Zatvori">×</button><img src="${esc(p.image||"")}" alt="${esc(p.name)}"><div class="preview-product-copy"><span>${esc(p.category||"Cvjetni aranžman")}</span><h2>${esc(p.name)}</h2><p>${esc(p.description||"Opis proizvoda nije unesen.")}</p><strong>${Number(p.price)>0?money(p.price):"Cijena na upit"}</strong><p class="preview-note">Ovo je brzi pregled proizvoda. Za konačan izgled pogledajte web shop.</p><button class="primary" id="modalEdit">Uredi proizvod</button></div></div>`;
  document.body.append(modal);modal.querySelector(".modal-close").onclick=()=>modal.remove();modal.onclick=e=>{if(e.target===modal)modal.remove();};modal.querySelector("#modalEdit").onclick=()=>{modal.remove();productForm(id);};
