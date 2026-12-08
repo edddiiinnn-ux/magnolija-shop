@@ -742,10 +742,3 @@
 .studio-preview-v2 .photo-studio-preview-foot i{background:#d8cbbd}
 @media(max-width:980px){.studio-workspace-v2{grid-template-columns:1fr}.studio-preview-v2{position:relative;top:auto;grid-row:1}.studio-preview-v2 .photo-studio-canvas-frame{max-width:540px}}
 @media(max-width:620px){.studio-tools-v2{grid-template-columns:1fr}.studio-tools-v2 .photo-studio-card{grid-column:1}.studio-preview-v2{padding:10px}.studio-preview-v2 .photo-studio-preview-head{align-items:flex-start;flex-direction:column}.studio-tools-v2 .photo-studio-pick{grid-template-columns:1fr 1fr}}
-
-
-/* Fix product edit hit-testing in long catalogues: avoid skipped content/placeholder layout. */
-#productList>.product-row{content-visibility:visible!important;contain:none!important;transform:none!important}
-#productList>.product-row:hover{transform:none!important}
-#productList>.product-row .row-actions,
-#productList>.product-row .row-actions button{pointer-events:auto!important}
