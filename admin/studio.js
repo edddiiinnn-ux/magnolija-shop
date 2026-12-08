@@ -326,7 +326,7 @@ function draw(){
   const lib=await getTransformersModule();
   lib.env.useBrowserCache=true;
   if(!ormbgPromise)ormbgPromise=(async()=>{
-   const modelId="Orangebot/ormbg-ONNX";
+   const modelId="onnx-community/ormbg-ONNX";
    const opts={progress_callback:info=>{
     if(info?.status==="progress"&&Number.isFinite(info.progress)){
      const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
