@@ -662,7 +662,7 @@ async function submitOrder(){
  const payload={name,phone,address,city,email:emailInput?.value.trim()||"",dedication,items,deliveryDate:byId("deliveryDate")?.value||"",deliverySlot:byId("deliverySlot")?.value||"",senderAnonymous:byId("senderAnonymous")?.checked===true,recipientName:byId("recipientName")?.value.trim()||"",recipientPhone:byId("recipientPhone")?.value.trim()||"",giftMessage:byId("giftMessage")?.value.trim()||"",couponCode:appliedCoupon?.code||byId("couponCode")?.value.trim().toUpperCase()||"",paymentMethod,displayCurrency:prefs?.getCurrency?.()||"KM",checkoutRequestId:getCheckoutRequestId()};
  try{
   const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-  const data=await response.json();if(!response.ok){clearCheckoutRequestId();throw new Error(data.error||"Narudžbu nije moguće poslati.");}
+  const data=await response.json();if(!response.ok){if(response.status<500)clearCheckoutRequestId();throw new Error(data.error||"Narudžbu nije moguće poslati.");}
   clearCheckoutRequestId();
   const totalText=data.total===null?"Potvrđuje se":money(data.total)+(prefs?.getCurrency?.()==="EUR"?" ("+moneyKM(data.total)+")":"");
   const confirmation=document.getElementById("orderConfirmation");
