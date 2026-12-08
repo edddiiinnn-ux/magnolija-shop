@@ -721,3 +721,9 @@
 .backup-card p{font-size:10px;color:var(--muted);margin:0}
 .backup-card button{flex-shrink:0}
 @media(max-width:600px){.backup-card{align-items:flex-start;flex-direction:column}.backup-toolbar{align-items:flex-start;flex-direction:column}}
+
+
+/* Notification readiness — never imply that an email was sent when delivery is not configured */
+.integration-status{margin:10px 0 18px;padding:13px 16px;border:1px solid var(--line);border-radius:10px;background:#f7f3ee;color:var(--muted);font-size:12px;line-height:1.65}
+.integration-status.is-ready{border-color:#b8d0bf;background:#f0f7f1;color:#31583a}
+.integration-status.is-warning{border-color:#e4c9a7;background:#fff8ed;color:#805a28}
