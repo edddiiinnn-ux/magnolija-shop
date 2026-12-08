@@ -219,7 +219,7 @@ assert.doesNotMatch(commerceAdmin,/api\("(?:reviews|marketingLeads)","PUT"/,"Rev
 assert.match(worker,/resource==="bootstrap"[\s\S]{0,650}SELECT key,value FROM content WHERE key IN /,"Public storefront bootstrap must read its public resources in one database query.");
 assert.match(worker,/function publicStorefrontValue\(resource,value\)/,"Public bootstrap must use a shared field-filtering function.");
 assert.match(worker,/studioCutout,studioTransform/,"Public product responses must never expose private Photo Studio cutout metadata.");
-assert.match(storefrontApp,/fetch\("\/api\/storefront\?resource=bootstrap"/,"The homepage must load public storefront data with one bootstrap request.");
+assert.match(storefrontApp,/loadStorefrontJSON\("\/api\/storefront\?resource=bootstrap"/,"The homepage must load public storefront data with one bootstrap request.");
 assert.match(storefrontApp,/AbortController\(\)/,"Storefront data requests must have a timeout so the homepage cannot remain stuck loading forever.");
 assert.match(storefrontApp,/resource=products/,"A partial bootstrap response must fall back to the direct product catalogue endpoint.");
 assert.match(storefrontApp,/rezervno pojedinačno učitavanje/,"The storefront must retain its resilient per-resource fallback.");
