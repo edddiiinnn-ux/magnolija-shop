@@ -3506,21 +3506,19 @@ header.header nav a.bouquet-nav-link{
 @media(max-width:600px){.product-more-wrap{margin-top:22px}.product-more-button{min-height:46px;padding:0 24px}}
 
 
-/* Homepage: local business information and customer reviews share one compact row */
-.home-info-reviews{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:24px;padding:54px 6%;background:#f5eee8}
-.home-info-reviews>.local-seo-copy,.home-info-reviews>.reviews-section{min-width:0;min-height:100%;padding:30px 28px;border:1px solid #e7ddd3;border-radius:18px;background:#fbf8f4;box-shadow:0 10px 30px rgba(48,38,29,.035)}
-.home-info-reviews .local-seo-copy-inner{max-width:none}
-.home-info-reviews .local-seo-copy h2{font-size:clamp(25px,2.5vw,34px)}
-.home-info-reviews .local-seo-copy p:not(.eyebrow){font-size:12px;line-height:1.75}
-.home-info-reviews .reviews-section .section-head{display:block;margin-bottom:18px}
-.home-info-reviews .reviews-section .section-head h2{font-size:clamp(25px,2.5vw,34px)}
-.home-info-reviews .reviews-section .section-head>p{margin:9px 0 0}
-.home-info-reviews .reviews-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 20px}
-.home-info-reviews .review-card{padding:15px}
-.home-info-reviews .review-card p{font-size:13px;line-height:1.55;min-height:0}
-.home-info-reviews .review-form{max-width:none;padding:18px}
-.home-info-reviews .review-form h3{font-size:20px}
-.home-info-reviews .review-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.home-info-reviews .review-form-grid label:first-child{grid-column:1/-1}
-@media(max-width:900px){.home-info-reviews{grid-template-columns:1fr;gap:18px;padding:42px 5%}.home-info-reviews>.local-seo-copy,.home-info-reviews>.reviews-section{padding:28px 24px}}
-@media(max-width:600px){.home-info-reviews{padding:30px 5%;gap:14px}.home-info-reviews>.local-seo-copy,.home-info-reviews>.reviews-section{padding:23px 18px;border-radius:14px}.home-info-reviews .reviews-grid{grid-template-columns:1fr}.home-info-reviews .review-form-grid{grid-template-columns:1fr}.home-info-reviews .review-form-grid label:first-child{grid-column:auto}}
+/* Homepage: force information and reviews side-by-side on desktop/tablet */
+main .home-info-reviews{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch!important;gap:20px!important;width:100%!important;max-width:1440px!important;margin:0 auto!important;padding:38px clamp(16px,3vw,44px)!important;background:#f5eee8!important;box-sizing:border-box!important}
+main .home-info-reviews>.local-seo-copy,main .home-info-reviews>.reviews-section{display:block!important;width:100%!important;min-width:0!important;max-width:none!important;min-height:100%!important;margin:0!important;padding:26px clamp(16px,2vw,28px)!important;border:1px solid #e7ddd3!important;border-radius:18px!important;background:#fbf8f4!important;box-shadow:0 10px 30px rgba(48,38,29,.035)!important;box-sizing:border-box!important}
+main .home-info-reviews .local-seo-copy-inner{max-width:none!important}
+main .home-info-reviews .local-seo-copy h2,main .home-info-reviews .reviews-section .section-head h2{font-size:clamp(23px,2.2vw,32px)}
+main .home-info-reviews .local-seo-copy p:not(.eyebrow){font-size:12px;line-height:1.7}
+main .home-info-reviews .reviews-section .section-head{display:block;margin-bottom:14px}
+main .home-info-reviews .reviews-section .section-head>p{margin:8px 0 0}
+main .home-info-reviews .reviews-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 16px}
+main .home-info-reviews .review-card{padding:13px}
+main .home-info-reviews .review-card p{font-size:12px;line-height:1.5;min-height:0}
+main .home-info-reviews .review-form{max-width:none;margin:0;padding:15px}
+main .home-info-reviews .review-form h3{font-size:19px}
+main .home-info-reviews .review-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+main .home-info-reviews .review-form-grid label:first-child{grid-column:1/-1}
+@media(max-width:720px){main .home-info-reviews{grid-template-columns:minmax(0,1fr)!important;gap:14px!important;padding:28px 5%!important}main .home-info-reviews>.local-seo-copy,main .home-info-reviews>.reviews-section{padding:22px 18px!important}main .home-info-reviews .reviews-grid{grid-template-columns:1fr}main .home-info-reviews .review-form-grid{grid-template-columns:1fr}main .home-info-reviews .review-form-grid label:first-child{grid-column:auto}}
