@@ -109,7 +109,7 @@ assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="inte
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
 assert.ok(adminHtml.includes("admin.css?v=20261208-notification-status-61")&&adminHtml.includes("admin.js?v=20261208-studio-source-lock-62"),"Admin notification changes must use fresh browser asset versions.");
-assert.match(worker,/assetVersion=isCodeAsset\?"20261208-notification-status-61"/,"Worker must fetch fresh admin assets after the notification update.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261208-studio-source-lock-62"/,"Worker must fetch fresh Photo Studio assets after the source-load protection update.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
 assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must have a bounded request body.");
