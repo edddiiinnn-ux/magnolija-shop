@@ -250,6 +250,9 @@ function applyHomepageLayout(config){
   if(Number.isFinite(bottom)&&bottom>=0&&bottom<=220)el.style.paddingBottom=bottom+"px";
   if(["left","center","right"].includes(section.align))el.style.textAlign=section.align;
  }
+ // Gornji hero ostaje svijetao; sekcija dostave koristi zeleni vizuelni identitet.
+ const heroSection=document.querySelector("main > .hero");
+ if(heroSection)heroSection.style.setProperty("background","linear-gradient(112deg,#f8f4ed 0%,#f3eee6 54%,#e9ede5 100%)","important");
  // Fiksne dimenzije bannera dostave primjenjuju se nakon CMS postavki.
  const deliveryBanner=document.getElementById("dostava");
  if(deliveryBanner){
@@ -260,7 +263,7 @@ function applyHomepageLayout(config){
    "padding":"38px max(8%, calc((100% - 1200px)/2))",
    "border-radius":"0","display":"flex","align-items":"center",
    "justify-content":"space-between","gap":"32px",
-   "background-image":"none","background-color":"#f3ece5","overflow":"hidden"
+   "background-image":"linear-gradient(112deg, #26372c 0%, #293d31 58%, #34483a 100%)","background-color":"#26372c","color":"#f7f3ec","overflow":"hidden"
   };
   for(const [property,value] of Object.entries(deliveryStyles))deliveryBanner.style.setProperty(property,value,"important");
   deliveryBanner.querySelector(":scope > div")?.style.setProperty("max-width","650px","important");
