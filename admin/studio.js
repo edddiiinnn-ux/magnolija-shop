@@ -294,8 +294,17 @@ function draw(){
     if(wasm){
      wasm.numThreads=1;
      wasm.proxy=false;
-     wasm.simd=false;
-     console.info("Magnolija Studio: legacy Firefox baseline WASM mode.");
+     // Transformers.js 3.8.1 uses this exact ONNX Runtime Web build.
+     // Its published browser artifacts use the SIMD WASM binary; disabling SIMD
+     // makes ORT request a binary that this build does not ship.
+     wasm.simd=true;
+     wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/dist/";
+     console.info("Magnolija Studio: Firefox-compatible ONNX Runtime WASM path configured.",{
+      firefoxVersion:Number(firefox[1]),
+      simd:wasm.simd,
+      threads:wasm.numThreads,
+      crossOriginIsolated:!!globalThis.crossOriginIsolated
+     });
     }
    }
    return lib;
