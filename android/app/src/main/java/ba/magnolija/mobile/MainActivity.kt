@@ -62,6 +62,13 @@ class MainActivity : Activity() {
     private var pageLoadFailed = false
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    // Read and encode the bundled mobile stylesheet once per Activity instead of
+    // repeating file I/O and Base64 conversion after every WebView navigation.
+    private val encodedAdminMobileCss: String by lazy(LazyThreadSafetyMode.NONE) {
+        assets.open("admin-mobile.css").bufferedReader().use { it.readText() }
+            .toByteArray(Charsets.UTF_8)
+            .let { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -436,9 +443,8 @@ class MainActivity : Activity() {
 
     private fun injectAdminMobileStyles() {
         try {
-            val css = assets.open("admin-mobile.css").bufferedReader().use { it.readText() }
-            val encoded = android.util.Base64.encodeToString(css.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
-            val script = "(function(){try{var css=atob('${encoded}');var s=document.getElementById('magnolia-admin-mobile-css');if(!s){s=document.createElement('style');s.id='magnolia-admin-mobile-css';document.head.appendChild(s);}s.textContent=css;document.documentElement.classList.add('magnolia-admin-mobile');}catch(e){console.warn('Magnolija mobile styles',e);}})();"
+            val encoded = encodedAdminMobileCss
+            val script = "(function(){try{var css=atob('${encoded}');var s=document.getElementById('magnolia-admin-mobile-css');if(!s){s=document.createElement('style');s.id='magnolia-admin-mobile-css';document.head.appendChild(s);}if(s.textContent!==css)s.textContent=css;document.documentElement.classList.add('magnolia-admin-mobile');}catch(e){console.warn('Magnolija mobile styles',e);}})();"
             web.evaluateJavascript(script, null)
         } catch (error: Exception) {
             android.util.Log.e("MagnolijaAdmin", "Ne mogu učitati mobilne stilove", error)
