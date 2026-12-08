@@ -153,7 +153,7 @@ assert.ok(studioSource.includes("applyBirefnetCutout();"),"Uploading a photo mus
 assert.ok(studioSource.includes("apkBouquetX")&&studioSource.includes("apkBouquetY")&&studioSource.includes("apkBouquetScale")&&studioSource.includes("apkBouquetRotation"),"APK photo studio must expose precise bouquet position, scale and rotation controls.");
 assert.ok(studioSource.includes("window.magnoliaStudioSyncPosition?.()"),"Direct bouquet gestures must keep the position controls synchronized.");
 const adminModuleSource=fs.readFileSync("admin/admin.js","utf8");
-assert.ok(adminModuleSource.includes('import("./studio.js?v=20261208-imgly-engine-71")'),"Photo Studio dynamic import must use the current IMG.LY AI engine version.");
+assert.ok(adminModuleSource.includes('import("./studio.js?v=20261208-explicit-composite-74")'),"Photo Studio dynamic import must use the current explicit-composite engine version.");
 assert.ok(studioSource.includes('model:"isnet_quint8"')&&studioSource.includes("removeBackground(sourceBlob"),"Photo Studio must use the IMG.LY browser background-removal API instead of the failing BiRefNet/ORMBG pipelines.");
 assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
 
