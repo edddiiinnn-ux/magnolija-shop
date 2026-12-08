@@ -411,6 +411,11 @@ async function api(request,env,url,ctx){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  if(url.pathname==="/api/admin/notification-status"&&request.method==="GET"){
+   const settings=await readResource(env,"settings");
+   const providerConfigured=Boolean(env.RESEND_API_KEY),senderConfigured=Boolean(env.EMAIL_FROM),recipientConfigured=Boolean(clean(settings.notificationEmail||env.ADMIN_EMAIL,160));
+   return json({providerConfigured,senderConfigured,recipientConfigured,ready:providerConfigured&&senderConfigured&&recipientConfigured});
+  }
   if(url.pathname==="/api/admin/backups"){
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_backups (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, label TEXT NOT NULL, resource_count INTEGER NOT NULL, size_bytes INTEGER NOT NULL)").run();
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_backup_items (backup_id TEXT NOT NULL, resource TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(backup_id,resource), FOREIGN KEY(backup_id) REFERENCES admin_backups(id) ON DELETE CASCADE)").run();

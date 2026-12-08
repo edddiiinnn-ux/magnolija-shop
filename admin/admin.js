@@ -271,10 +271,33 @@ function couponForm(code=null){
   try{await api("coupons","PUT",next);state.data.coupons=next;box.hidden=true;box.innerHTML="";renderCoupons();showStatus("Kupon je sačuvan.");}catch(e){showStatus(e.message,true);}
  };
 }
+async function loadNotificationStatus(){
+ const node=$("emailNotificationStatus");if(!node)return;
+ node.className="integration-status";node.textContent="Provjeravam podešavanja e-mail obavijesti…";
+ try{
+  const response=await fetch("/api/admin/notification-status",{headers:authHeaders(),credentials:"same-origin",cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Status e-mail obavijesti nije dostupan.");
+  if(data.ready){
+   node.classList.add("is-ready");
+   node.textContent="E-mail obavijesti su aktivne. Nove narudžbe stižu na podešenu adresu, a kupac dobija potvrdu ako je unio e-mail.";
+  }else{
+   node.classList.add("is-warning");
+   const missing=[];
+   if(!data.providerConfigured)missing.push("servis za slanje e-maila");
+   if(!data.senderConfigured)missing.push("verifikovana adresa pošiljaoca");
+   if(!data.recipientConfigured)missing.push("adresa primaoca");
+   node.textContent="E-mail obavijesti još nisu aktivne. Nedostaje: "+missing.join(", ")+". Nove narudžbe i dalje ostaju sačuvane u administraciji.";
+  }
+ }catch(error){
+  node.classList.add("is-warning");node.textContent=error.message||"Nije moguće provjeriti e-mail obavijesti.";
+ }
+}
 function renderAdminSection(tab){
  if(renderedAdminSections.has(tab))return;
  if(tab==="settings"){
   renderJsonForm("settings");
+ }else if(tab==="integrations"){
   renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]);
  }else if(tab==="content")renderJsonForm("content");
  else if(tab==="pages")renderJsonForm("pages");
@@ -298,6 +321,7 @@ function switchTab(tab){
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
  renderAdminSection(tab);
+ if(tab==="integrations")loadNotificationStatus();
  if(tab==="studio"&&!studioModulePromise){
   studioModulePromise=import("./studio.js?v=20261206-persist-bouquet-layer-59").catch(error=>{
    studioModulePromise=null;
