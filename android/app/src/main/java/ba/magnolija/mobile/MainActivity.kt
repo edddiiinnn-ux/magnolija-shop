@@ -64,6 +64,7 @@ class MainActivity : Activity() {
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     // Read and encode the bundled mobile stylesheet once per Activity instead of
     // repeating file I/O and Base64 conversion after every WebView navigation.
+    private val magnoliaLogo: android.graphics.Bitmap? by lazy(LazyThreadSafetyMode.NONE) { loadMagnoliaLogo() }
     private val encodedAdminMobileCss: String by lazy(LazyThreadSafetyMode.NONE) {
         assets.open("admin-mobile.css").bufferedReader().use { it.readText() }
             .toByteArray(Charsets.UTF_8)
@@ -95,7 +96,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(250, 247, 245))
         }
         val brandMark = ImageView(this).apply {
-            setImageBitmap(loadMagnoliaLogo())
+            setImageBitmap(magnoliaLogo)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Magnolija"
         }
@@ -444,7 +445,7 @@ class MainActivity : Activity() {
     private fun injectAdminMobileStyles() {
         try {
             val encoded = encodedAdminMobileCss
-            val script = "(function(){try{var css=atob('${encoded}');var s=document.getElementById('magnolia-admin-mobile-css');if(!s){s=document.createElement('style');s.id='magnolia-admin-mobile-css';document.head.appendChild(s);}if(s.textContent!==css)s.textContent=css;document.documentElement.classList.add('magnolia-admin-mobile');}catch(e){console.warn('Magnolija mobile styles',e);}})();"
+            val script = "(function(){try{if(document.documentElement.classList.contains('magnolia-admin-mobile'))return;var css=atob('${encoded}');var s=document.getElementById('magnolia-admin-mobile-css');if(!s){s=document.createElement('style');s.id='magnolia-admin-mobile-css';document.head.appendChild(s);}if(s.textContent!==css)s.textContent=css;document.documentElement.classList.add('magnolia-admin-mobile');}catch(e){console.warn('Magnolija mobile styles',e);}})();"
             web.evaluateJavascript(script, null)
         } catch (error: Exception) {
             android.util.Log.e("MagnolijaAdmin", "Ne mogu učitati mobilne stilove", error)
