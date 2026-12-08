@@ -322,11 +322,11 @@ function draw(){
   });
  }
  async function applyOrmbgCutout(){
-  setModel("Pokrećem rezervni ORMBG model za uklanjanje pozadine…");
+  setModel("Pokrećem ORMBG model za izdvajanje buketa…");
   const lib=await getTransformersModule();
   lib.env.useBrowserCache=true;
   if(!ormbgPromise)ormbgPromise=(async()=>{
-   const modelId="onnx-community/ormbg-ONNX";
+   const modelId="Orangebot/ormbg-ONNX";
    const opts={progress_callback:info=>{
     if(info?.status==="progress"&&Number.isFinite(info.progress)){
      const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
@@ -337,7 +337,7 @@ function draw(){
     try{return await lib.pipeline("background-removal",modelId,{...opts,device:"webgpu",dtype:"fp16"});}
     catch(e){console.warn("ORMBG WebGPU nije dostupan; prelazim na WASM.",e);}
    }
-   return await lib.pipeline("background-removal",modelId,{...opts,device:"wasm",dtype:"fp32"});
+   return await lib.pipeline("background-removal",modelId,{...opts,device:"wasm",dtype:"uint8"});
   })().catch(e=>{ormbgPromise=null;throw e;});
   const segmenter=await ormbgPromise;
   const progress=$("studioProgressBar");if(progress)progress.style.width="76%";
@@ -406,7 +406,6 @@ function draw(){
    if(!rgbaCtx)throw new Error("Preglednik ne može pripremiti prozirni rezultat BiRefNet.");
    rgbaCtx.putImageData(new ImageData(new Uint8ClampedArray(rgba.data),width,height),0,0);
    const cutoutBlob=await new Promise((resolve,reject)=>rgbaCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Ne mogu sačuvati prozirnu masku BiRefNet.")),"image/png"));
-   rgbaCanvas.width=1;rgbaCanvas.height=1;
    if(!(cutoutBlob instanceof Blob)||cutoutBlob.size<100)throw new Error("BiRefNet nije vratio ispravnu PNG fotografiju sa prozirnom pozadinom.");
    if(!width||!height)throw new Error("AI rezultat nema ispravne dimenzije.");
    let pixels=rgbaCtx.getImageData(0,0,width,height).data;
