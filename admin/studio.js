@@ -369,9 +369,9 @@ function draw(){
    if(bar)bar.style.width="18%";
    const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height;
    if(!sourceWidth||!sourceHeight)throw new Error("Izvorna fotografija nema ispravne dimenzije.");
-   const sourceBlob=await makeOriginalBlob();
+   let sourceBlob=await makeOriginalBlob();
    setModel("AI model obrađuje buket i čuva prozirnost latica i listova…");
-   const cutoutBlob=await removeBackground(sourceBlob,{
+   let cutoutBlob=await removeBackground(sourceBlob,{
     model:"isnet_quint8",
     device:"cpu",
     output:{format:"image/png",quality:1},
@@ -383,20 +383,22 @@ function draw(){
      }
     }
    });
+   sourceBlob=null;
    if(!(cutoutBlob instanceof Blob)||cutoutBlob.size<100)throw new Error("AI nije vratio ispravnu PNG fotografiju sa prozirnom pozadinom.");
-   const cutoutImage=await imgFromFile(cutoutBlob);
+   const cutoutImage=await imgFromFile(cutoutBlob);cutoutBlob=null;
    const width=cutoutImage.naturalWidth||cutoutImage.width,height=cutoutImage.naturalHeight||cutoutImage.height;
    if(!width||!height)throw new Error("AI rezultat nema ispravne dimenzije.");
    const rgbaCanvas=document.createElement("canvas");rgbaCanvas.width=width;rgbaCanvas.height=height;
    const rgbaCtx=rgbaCanvas.getContext("2d",{willReadFrequently:true});
    if(!rgbaCtx)throw new Error("Preglednik ne može pripremiti prozirni rezultat.");
    rgbaCtx.drawImage(cutoutImage,0,0,width,height);
-   const pixels=rgbaCtx.getImageData(0,0,width,height).data;
+   let pixels=rgbaCtx.getImageData(0,0,width,height).data;
    let minX=width,minY=height,maxX=-1,maxY=-1,visible=0;
    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
     const alpha=pixels[(y*width+x)*4+3];
     if(alpha>10){visible++;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
    }
+   pixels=null;
    if(maxX<minX||maxY<minY||visible<Math.max(100,width*height*.001))throw new Error("AI nije prepoznao dovoljno dijelova buketa. Originalna fotografija nije izmijenjena.");
    const pad=Math.max(18,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
    minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
@@ -404,6 +406,7 @@ function draw(){
    const cutCtx=cut.getContext("2d");if(!cutCtx)throw new Error("Ne mogu napraviti završni sloj buketa.");
    cutCtx.imageSmoothingEnabled=true;cutCtx.imageSmoothingQuality="high";
    cutCtx.drawImage(rgbaCanvas,minX,minY,cut.width,cut.height,0,0,cut.width,cut.height);
+   rgbaCanvas.width=1;rgbaCanvas.height=1;
    subjectBase=cut;
    subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=cut.width;subjectEditCanvas.height=cut.height;
    subjectEditCanvas.getContext("2d").drawImage(cut,0,0);
