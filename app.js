@@ -345,7 +345,7 @@ function renderProducts(){
  const previewMode=activeCategory==="Svi proizvodi"&&!searchTerm&&!collectionProductFilter;
  const visibleList=previewMode&&!productsExpanded?list.slice(0,4):list;
  const moreWrap=document.getElementById("productMoreWrap"),moreButton=document.getElementById("showMoreProducts"),moreText=document.getElementById("productMoreText");
- if(moreWrap&&moreButton){moreWrap.hidden=!(previewMode&&list.length>4);moreButton.textContent=productsExpanded?(lang()==="en"?"Show less":"Prikaži manje"):(lang()==="en"?"View full collection":"Pogledaj kompletnu ponudu");if(moreText)moreText.textContent=lang()==="en"?(productsExpanded?"Showing all "+list.length+" products":"Showing 4 of "+list.length+" products"):(productsExpanded?"Prikazano svih "+list.length+" artikala":"Prikazujemo 4 od "+list.length+" artikala");}
+ if(moreWrap&&moreButton){moreWrap.hidden=!(previewMode&&list.length>4);moreButton.textContent=productsExpanded?(lang()==="en"?"Show less":"Prikaži manje"):(lang()==="en"?"Explore full collection":"Pogledaj proširenu ponudu");if(moreText)moreText.textContent=lang()==="en"?(productsExpanded?"Showing all "+list.length+" products":"Showing 4 of "+list.length+" products"):(productsExpanded?"Prikazano svih "+list.length+" artikala":"Prikazujemo 4 od "+list.length+" artikala");}
  if(searchStatus)searchStatus.textContent=searchTerm?(list.length?(lang()==="en"?"Found "+list.length+" products.":"Pronađeno "+list.length+" proizvoda."):(lang()==="en"?"No products match your search.":"Nema proizvoda koji odgovaraju pretrazi.")):"";
  target.innerHTML=visibleList.length?visibleList.map(p=>{
   const choices=(p.variants||[]).some(x=>x.active!==false)||(p.extras||[]).some(x=>x.active!==false);

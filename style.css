@@ -3495,7 +3495,6 @@ header.header nav a.bouquet-nav-link{
 
 /* MAGNOLIJA HOME CATALOGUE — four-up desktop, concise homepage preview */
 .products-section .product-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-@media(max-width:1199px){.products-section .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:760px){.products-section .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:360px){.products-section .product-grid{grid-template-columns:1fr!important}}
 .product-more-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin:30px auto 4px;text-align:center}
