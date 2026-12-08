@@ -297,7 +297,7 @@ function draw(){
       const adapter=await navigator.gpu.requestAdapter();
       if(adapter){
        device="webgpu";dtype="fp16";
-       segmenter=await lib.pipeline("background-removal",modelId,{device,dtype,progress_callback});
+       segmenter=await lib.pipeline("background-removal",modelId,{device,dtype,revision:"refs/pr/1",progress_callback});
       }
      }catch(error){
       console.warn("BEN2 WebGPU nije dostupan; prelazim na WASM.",error);
