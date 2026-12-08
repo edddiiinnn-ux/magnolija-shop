@@ -360,7 +360,6 @@ function renderProducts(){
  target.querySelectorAll("[data-product-details]").forEach(button=>button.addEventListener("click",()=>openProductDetails(button.dataset.productDetails)));
  target.querySelectorAll(".product-image img").forEach(image=>{image.tabIndex=0;image.setAttribute("role","button");image.setAttribute("aria-label",lang()==="en"?"Open product photo and details":"Otvori fotografiju i detalje proizvoda");const open=()=>openProductDetails(image.closest("[data-product-id]")?.dataset.productId);image.addEventListener("click",open);image.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}});});
   updateProductStructuredData(list);
- const moreButton=document.getElementById("showMoreProducts");
  if(moreButton&&!moreButton.dataset.bound){moreButton.dataset.bound="1";moreButton.addEventListener("click",()=>{productsExpanded=!productsExpanded;renderProducts();if(!productsExpanded)document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth",block:"start"});});}
 }
 function updateProductStructuredData(items){
