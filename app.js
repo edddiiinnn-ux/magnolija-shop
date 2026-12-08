@@ -351,6 +351,7 @@ function renderProducts(){
   }else list.sort((a,b)=>(Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||(Number(b.featured)-Number(a.featured)));
  }
  const target=document.getElementById("products");if(!target)return;
+ const searchStatus=document.getElementById("productSearchStatus");
  const previewMode=activeCategory==="Svi proizvodi"&&!searchTerm&&!collectionProductFilter;
  const visibleList=previewMode&&!productsExpanded?list.slice(0,4):list;
  const moreWrap=document.getElementById("productMoreWrap"),moreButton=document.getElementById("showMoreProducts"),moreText=document.getElementById("productMoreText");
