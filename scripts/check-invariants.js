@@ -75,7 +75,7 @@ assert.match(worker,/image\/webp[\s\S]{0,500}0x52,0x49,0x46,0x46/,"WebP uploads 
 
 assert.doesNotMatch(fs.readFileSync("app.js","utf8"),/setupDeliveryFields\(\)\.catch/, "Synchronous delivery setup must not call .catch on undefined.");
 assert.match(fs.readFileSync("app.js","utf8"),/setupDeliveryFields\(\);byId\("deliveryDate"\)\?\.addEventListener\("change",refreshDeliveryAvailability\);refreshDeliveryAvailability\(\);/, "Checkout must initialize delivery dates and refresh available slots.");
-const storefrontApp=fs.readFileSync("app.js","utf8");
+
 const pagesSource=fs.readFileSync("pages.js","utf8");
 const deliveryPage=fs.readFileSync("delivery.html","utf8");
 const termsPage=fs.readFileSync("terms.html","utf8");
