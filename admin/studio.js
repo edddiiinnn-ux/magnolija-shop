@@ -525,7 +525,7 @@ function draw(){
    const base64=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(",")[1]);fr.onerror=()=>reject(new Error("Ne mogu pročitati originalnu fotografiju."));fr.readAsDataURL(blob);});
    const token=sessionStorage.getItem("magnolija-admin-token");if(!token)throw new Error("Administratorska sesija je istekla. Prijavi se ponovo.");
    const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({contentType:"image/webp",base64}),credentials:"same-origin"});
-   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Greška pri spremanju originala.");
+   const data=await response.json().catch(()=>({}));if(!response.ok||typeof data.url!=="string"||!data.url.startsWith("/api/media?id="))throw new Error(data.error||"Server nije potvrdio ispravno spremanje originalne fotografije.");
    say("Kopija originalne fotografije je sačuvana u biblioteci: "+data.url);return data.url;
   }catch(e){say(e.message||"Greška pri spremanju originala.",true);return null;}
   finally{busy=false;draw();}
@@ -552,7 +552,7 @@ function draw(){
   const base64=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(",")[1]);fr.onerror=()=>reject(new Error("Ne mogu pročitati prozirni sloj buketa."));fr.readAsDataURL(blob);});
   const token=sessionStorage.getItem("magnolija-admin-token");if(!token)throw new Error("Administratorska sesija je istekla. Prijavi se ponovo.");
   const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({contentType:"image/webp",base64}),credentials:"same-origin"});
-  const data=await response.json().catch(()=>({}));if(!response.ok||!data.url)throw new Error(data.error||"Greška pri čuvanju izdvojenog buketa.");
+  const data=await response.json().catch(()=>({}));if(!response.ok||typeof data.url!=="string"||!data.url.startsWith("/api/media?id="))throw new Error(data.error||"Server nije potvrdio ispravno spremanje prozirnog sloja buketa.");
   return data.url;
  }
  function getStudioTransform(){
@@ -615,12 +615,13 @@ function draw(){
     blob=await new Promise(resolve=>finalCanvas.toBlob(resolve,"image/webp",quality));
     if(blob&&blob.size<=470*1024)break;
    }
+   finalCanvas.width=1;finalCanvas.height=1;
    if(!blob)throw new Error("Preglednik nije uspio izvesti fotografiju.");
    if(blob.size>480*1024)throw new Error("Fotografija je prevelika i nakon automatske kompresije. Pokušaj s jednostavnijom fotografijom.");
    const base64=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(",")[1]);fr.onerror=()=>reject(new Error("Ne mogu pročitati pripremljenu fotografiju."));fr.readAsDataURL(blob);});
    const token=sessionStorage.getItem("magnolija-admin-token");if(!token)throw new Error("Administratorska sesija je istekla. Prijavi se ponovo.");
    const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({contentType:"image/webp",base64}),credentials:"same-origin"});
-   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Greška pri spremanju fotografije.");
+   const data=await response.json().catch(()=>({}));if(!response.ok||typeof data.url!=="string"||!data.url.startsWith("/api/media?id="))throw new Error(data.error||"Server nije potvrdio ispravno spremanje završne fotografije.");
    lastSavedCutoutUrl=await uploadCutoutAsset();
    say("Fotografija i zasebni prozirni sloj buketa su sačuvani. Putanja: "+data.url);
    return data.url;
