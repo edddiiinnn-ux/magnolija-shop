@@ -406,7 +406,36 @@ function draw(){
    const rgbaCtx=rgbaCanvas.getContext("2d",{willReadFrequently:true});
    if(!rgbaCtx)throw new Error("Preglednik ne može pripremiti prozirni rezultat.");
    rgbaCtx.drawImage(cutoutImage,0,0,width,height);
-   let pixels=rgbaCtx.getImageData(0,0,width,height).data;
+   // Very gentle one-pixel alpha recovery for faint petal tips and fine leaf edges.
+   // Kept conservative to avoid bringing back a visible background halo.
+   const edgeImage=rgbaCtx.getImageData(0,0,width,height);
+   const pixels=edgeImage.data;
+   const alphaSource=new Uint8Array(width*height);
+   for(let i=0,p=3;i<alphaSource.length;i++,p+=4)alphaSource[i]=pixels[p];
+   const horizontal=new Uint8Array(alphaSource.length);
+   for(let y=0;y<height;y++){
+    const row=y*width;
+    for(let x=0;x<width;x++){
+     const i=row+x;let m=alphaSource[i];
+     if(x>0&&alphaSource[i-1]>m)m=alphaSource[i-1];
+     if(x+1<width&&alphaSource[i+1]>m)m=alphaSource[i+1];
+     horizontal[i]=m;
+    }
+   }
+   for(let y=0;y<height;y++){
+    const row=y*width;
+    for(let x=0;x<width;x++){
+     const i=row+x;let nearby=horizontal[i];
+     if(y>0&&horizontal[i-width]>nearby)nearby=horizontal[i-width];
+     if(y+1<height&&horizontal[i+width]>nearby)nearby=horizontal[i+width];
+     const current=alphaSource[i];
+     if(nearby>current&&current<220){
+      const recovered=Math.round(current+(nearby-current)*.22);
+      if(recovered>current)pixels[i*4+3]=recovered;
+     }
+    }
+   }
+   rgbaCtx.putImageData(edgeImage,0,0);
    let minX=width,minY=height,maxX=-1,maxY=-1,visible=0;
    // Include soft alpha pixels in crop bounds so translucent petal tips,
    // fine leaves and thin stems are not clipped at the edge of the extracted layer.
