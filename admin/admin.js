@@ -338,6 +338,30 @@ function switchTab(tab){
 // Expose one stable navigation entry point for the Android WebView click bridge.
 window.MagnoliaSwitchAdminTab = switchTab;
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+const bulkCreamButton=$("bulkCreamPhotos");
+bulkCreamButton?.addEventListener("click",async()=>{
+ const status=$("bulkCreamStatus");
+ const products=(state.data.products||[]).filter(item=>item.image);
+ if(!products.length){if(status)status.textContent="Nema artikala sa fotografijama.";return;}
+ if(bulkCreamButton.disabled)return;
+ bulkCreamButton.disabled=true;
+ if(status)status.textContent="Pokrećem AI obradu "+products.length+" artikala. Obrada se izvodi jedan po jedan.";
+ try{
+  switchTab("studio");
+  if(studioModulePromise)await studioModulePromise;
+  if(typeof window.MagnoliaStudioBatchRebuild!=="function")throw new Error("Grupni Foto Studio nije učitan. Osvježi administraciju.");
+  const result=await window.MagnoliaStudioBatchRebuild(products,progress=>{
+   if(!status)return;
+   const label=progress.status==="success"?"— sačuvano":progress.status==="failed"?"— preskočeno":"— AI obrada";
+   status.textContent=progress.index+"/"+progress.total+" · "+progress.name+" "+label;
+  });
+  renderProducts();
+  if(status)status.textContent="Završeno: "+result.success+" od "+result.total+" fotografija ažurirano; "+result.failed.length+" preskočeno. "+(result.failed.length?"Neuspjeli artikli ostali su nepromijenjeni.":"");
+  if(result.failed.length)console.warn("Magnolija bulk photo failures",result.failed);
+ }catch(error){if(status)status.textContent="Obrada nije završena: "+(error.message||error);}
+ finally{bulkCreamButton.disabled=false;}
+});
+
 function backupStatus(message,error=false){const node=$("backupStatus");if(node){node.textContent=message;node.classList.toggle("error",error);}}
 async function backupRequest(path,method="GET",body){
  const response=await fetch(path,{method,headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:body===undefined?undefined:JSON.stringify(body)});
