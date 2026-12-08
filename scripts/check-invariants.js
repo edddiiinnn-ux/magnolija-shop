@@ -6,6 +6,7 @@ const commerceAdmin=fs.readFileSync("admin/commerce.js","utf8");
 const analyticsAdmin=fs.readFileSync("admin/analytics.js","utf8");
 const storefrontCss=fs.readFileSync("style.css","utf8");
 const storefrontHtml=fs.readFileSync("index.html","utf8");
+const storefrontApp=fs.readFileSync("app.js","utf8");
 const orderInsert=worker.match(/orderResult=await env\.DB\.prepare\("([^"]*INSERT INTO orders[^"]*)"\)\s*\.bind\(([^;]+)\)\.run\(\);/);
 assert.ok(orderInsert,"Checkout must use the guarded atomic order insert.");
 const placeholders=(orderInsert[1].match(/\?/g)||[]).length;
@@ -59,7 +60,11 @@ assert.match(analyticsAdmin,/fetch\("\/api\/admin\/analytics\?[\s\S]{0,500}Magno
 assert.doesNotMatch(analyticsAdmin,/fetch\("\/api\/storefront\?resource=products"/,"Analytics must not make a duplicate public catalogue request.");
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
-assert.match(storefrontHtml,/style\.css\?v=20261208-mobile-catalog-43/,"Storefront must use the current catalog-alignment stylesheet version.");
+assert.match(storefrontHtml,/style\.css\?v=20261208-homepage-four-44/,"Storefront must use the current homepage catalogue stylesheet version.");
+assert.match(storefrontHtml,/app\.js\?v=20261208-homepage-preview-65/,"Storefront must use the current homepage preview script version.");
+assert.match(storefrontApp,/list\.slice\(0,4\)/,"Homepage catalogue must initially render only four products.");
+assert.match(storefrontApp,/showMoreProducts/,"Homepage catalogue must provide an expandable full catalogue control.");
+assert.match(storefrontCss,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,"Wide desktop catalogue must display four products per row.");
 assert.match(storefrontCss,/MAGNOLIJA VISUAL REFINEMENT/,"Boutique visual refinement must be present in the storefront stylesheet.");
 assert.match(storefrontCss,/header\.header\{[\s\S]*?position:sticky/,"Storefront header must retain refined sticky navigation.");
 assert.ok(storefrontCss.includes("aspect-ratio:4/5"),"Mobile product cards must keep consistent image proportions.");
@@ -70,7 +75,7 @@ assert.match(worker,/image\/webp[\s\S]{0,500}0x52,0x49,0x46,0x46/,"WebP uploads 
 
 assert.doesNotMatch(fs.readFileSync("app.js","utf8"),/setupDeliveryFields\(\)\.catch/, "Synchronous delivery setup must not call .catch on undefined.");
 assert.match(fs.readFileSync("app.js","utf8"),/setupDeliveryFields\(\);byId\("deliveryDate"\)\?\.addEventListener\("change",refreshDeliveryAvailability\);refreshDeliveryAvailability\(\);/, "Checkout must initialize delivery dates and refresh available slots.");
-const storefrontApp=fs.readFileSync("app.js","utf8");
+
 const pagesSource=fs.readFileSync("pages.js","utf8");
 const deliveryPage=fs.readFileSync("delivery.html","utf8");
 const termsPage=fs.readFileSync("terms.html","utf8");
