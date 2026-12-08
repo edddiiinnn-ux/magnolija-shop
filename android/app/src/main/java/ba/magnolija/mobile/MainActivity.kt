@@ -367,7 +367,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setBackgroundColor(Color.rgb(247, 242, 239))
             val logo = ImageView(this@MainActivity).apply {
-                setImageBitmap(loadMagnoliaLogo())
+                setImageBitmap(magnoliaLogo)
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }
             addView(logo, LinearLayout.LayoutParams(dp(104), dp(104)))
