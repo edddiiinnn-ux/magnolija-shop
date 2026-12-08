@@ -112,8 +112,8 @@ assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
-assert.ok(adminHtml.includes("admin.css?v=20261208-notification-status-61")&&adminHtml.includes("admin.js?v=20261208-cream-bulk-67"),"Admin notification changes must use fresh browser asset versions.");
-assert.match(worker,/assetVersion=isCodeAsset\?"20261208-cream-bulk-67"/,"Worker must fetch fresh storefront scripts after the checkout idempotency update.");
+assert.ok(adminHtml.includes("admin.css?v=20261208-studio-refresh-68")&&adminHtml.includes("admin.js?v=20261208-studio-refresh-68"),"Admin notification changes must use fresh browser asset versions.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261208-studio-refresh-68"/,"Worker must fetch fresh storefront scripts after the checkout idempotency update.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
 assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must have a bounded request body.");
@@ -145,7 +145,7 @@ assert.ok(managementAdmin.includes("const references = snapshot?.resources"),"Me
 const studioSource=fs.readFileSync("admin/studio.js","utf8");
 const mobileAdminCss=fs.readFileSync("android/app/src/main/assets/admin-mobile.css","utf8");
 assert.ok(fs.existsSync("data/bedding-studio.svg"),"The fixed bedding background used by the Studio must exist in the repository.");
-assert.ok(studioSource.includes('sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-persist-bouquet-layer-59"'),"Photo Studio must load the approved high-quality Magnolija shop background.");
+assert.ok(studioSource.includes('generatedScene=buildStudioScene("cream")')&&studioSource.includes('if(preset==="cream")'),"Web Photo Studio must generate its cream background locally by default.");
 assert.ok(studioSource.includes('scenePreset="cream"')&&studioSource.includes('if(preset==="cream")'),"Web Photo Studio must default to a plain cream-white background without decorative objects.");
 assert.ok(worker.includes('"/data/"'),"Worker must serve the data directory used by the photo background.");
 assert.ok(studioSource.includes("applyBirefnetCutout();"),"Uploading a photo must trigger automatic bouquet cutout.");
