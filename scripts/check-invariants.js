@@ -184,6 +184,12 @@ assert.doesNotMatch(commerceAdmin,/api\("(?:reviews|marketingLeads)","PUT"/,"Rev
 
 
 
+assert.match(worker,/resource==="bootstrap"[\s\S]{0,650}SELECT key,value FROM content WHERE key IN /,"Public storefront bootstrap must read its public resources in one database query.");
+assert.match(worker,/function publicStorefrontValue\(resource,value\)/,"Public bootstrap must use a shared field-filtering function.");
+assert.match(worker,/studioCutout,studioTransform/,"Public product responses must never expose private Photo Studio cutout metadata.");
+assert.match(storefrontApp,/fetch\("\/api\/storefront\?resource=bootstrap"/,"The homepage must load public storefront data with one bootstrap request.");
+assert.match(storefrontApp,/rezervno pojedinačno učitavanje/,"The storefront must retain its resilient per-resource fallback.");
+assert.match(storefrontCss,/MOBILE CATALOG REFINEMENT/,"Mobile product cards must use the refined compact layout.");
 assert.ok(storefrontHtml.includes('id="productSearch"'),"The storefront must expose a searchable product catalogue.");
 assert.match(storefrontApp,/normalizeProductSearch\(productSearchQuery\)/,"Product search must filter the live catalogue without changing product data.");
 assert.ok(storefrontHtml.includes("search.google.com/local/writereview?placeid="),"The homepage must provide a verified Google review link for genuine customers.");
