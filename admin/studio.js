@@ -372,18 +372,28 @@ function draw(){
    if(!sourceWidth||!sourceHeight)throw new Error("Izvorna fotografija nema ispravne dimenzije.");
    let sourceBlob=await makeOriginalBlob();
    setModel("AI model obrađuje buket i čuva prozirnost latica i listova…");
-   let cutoutBlob=await removeBackground(sourceBlob,{
-    model:"isnet_quint8",
+   const runRemoval=async model=>removeBackground(sourceBlob,{
+    model,
     device:"cpu",
     output:{format:"image/png",quality:1},
     progress:(key,current,total)=>{
      if(Number.isFinite(current)&&Number.isFinite(total)&&total>0){
       const pct=Math.round(20+Math.min(1,current/total)*65);
       if(bar)bar.style.width=pct+"%";
-      setModel("AI obrada: "+String(key||"priprema")+" · "+Math.round(current/total*100)+"%");
+      setModel("AI obrada ("+(model==="isnet_fp16"?"visoki detalji":"kompatibilni rezervni model")+"): "+String(key||"priprema")+" · "+Math.round(current/total*100)+"%");
      }
     }
    });
+   let cutoutBlob;
+   try{
+    // FP16 is IMG.LY's higher-quality medium model; keep the smaller quantized model as a safe fallback.
+    cutoutBlob=await runRemoval("isnet_fp16");
+   }catch(detailModelError){
+    console.warn("Magnolija: FP16 model nije završio obradu; koristim kompatibilni rezervni model.",detailModelError);
+    setModel("Prebacujem na kompatibilni AI model. Originalna fotografija ostaje sačuvana…");
+    if(bar)bar.style.width="20%";
+    cutoutBlob=await runRemoval("isnet_quint8");
+   }
    sourceBlob=null;
    if(!(cutoutBlob instanceof Blob)||cutoutBlob.size<100)throw new Error("AI nije vratio ispravnu PNG fotografiju sa prozirnom pozadinom.");
    const cutoutImage=await imgFromFile(cutoutBlob);cutoutBlob=null;
