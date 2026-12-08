@@ -3,10 +3,10 @@ const apkSimpleMode=Number(new URLSearchParams(location.search).get("app")||0)>=
 if(apkSimpleMode){document.documentElement.classList.add("magnolia-apk-photo-only");document.body.classList.add("magnolia-apk-photo-only");}
 const canvas=$("studioCanvas"),ctx=canvas?.getContext("2d");
 if(canvas&&ctx){
- const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
+ const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),ben2Btn=$("studioRemoveBgBen2"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,ben2Promise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const describeAIError=(value)=>{
   try{
@@ -304,8 +304,8 @@ function draw(){
    full.toBlob(blob=>{full.width=1;full.height=1;blob?resolve(blob):reject(new Error("Ne mogu pripremiti fotografiju za AI obradu."));},"image/png");
   });
  }
- async function applyOrmbgCutout(){
-  setModel("Pokrećem rezervni ORMBG model za uklanjanje pozadine…");
+ async function applyOrmbgCutout(modelId="onnx-community/ormbg-ONNX",modelLabel="ORMBG"){
+  setModel("Pokrećem "+modelLabel+" za uklanjanje pozadine…");
   const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
   lib.env.useBrowserCache=true;
   if(!ormbgPromise)ormbgPromise=(async()=>{
@@ -324,7 +324,7 @@ function draw(){
   })().catch(e=>{ormbgPromise=null;throw e;});
   const segmenter=await ormbgPromise;
   const progress=$("studioProgressBar");if(progress)progress.style.width="76%";
-  setModel("Rezervni AI model odvaja buket od pozadine…");
+  setModel(modelLabel+" odvaja buket od pozadine…");
   const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height;
   const scale=Math.min(1,1024/Math.max(sourceWidth,sourceHeight));
   const input=document.createElement("canvas");input.width=Math.max(1,Math.round(sourceWidth*scale));input.height=Math.max(1,Math.round(sourceHeight*scale));
@@ -333,14 +333,14 @@ function draw(){
   const url=await new Promise((resolve,reject)=>input.toBlob(blob=>{input.width=1;input.height=1;if(!blob){reject(new Error("Ne mogu pripremiti fotografiju za rezervni AI model."));return;}resolve(URL.createObjectURL(blob));},"image/jpeg",.9));
   let result;try{result=await segmenter([url]);}finally{URL.revokeObjectURL(url);}
   const item=result?.[0],cutCanvas=typeof item?.toCanvas==="function"?item.toCanvas():null;
-  if(!cutCanvas)throw new Error("ORMBG nije vratio prozirnu sliku. Provjeri preuzimanje modela i podršku preglednika.");
+  if(!cutCanvas)throw new Error(modelLabel+" nije vratio prozirnu sliku. Provjeri preuzimanje modela i podršku preglednika.");
   const width=cutCanvas.width,height=cutCanvas.height,ctx=cutCanvas.getContext("2d",{willReadFrequently:true});
-  if(!width||!height||!ctx)throw new Error("ORMBG je vratio neispravnu sliku.");
+  if(!width||!height||!ctx)throw new Error(modelLabel+" je vratio neispravnu sliku.");
   let pixels=ctx.getImageData(0,0,width,height).data;
   let minX=width,minY=height,maxX=-1,maxY=-1;
   for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(pixels[(y*width+x)*4+3]>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
   pixels=null;
-  if(maxX<minX||maxY<minY)throw new Error("ORMBG nije prepoznao buket ili je vratio praznu masku.");
+  if(maxX<minX||maxY<minY)throw new Error(modelLabel+" nije prepoznao buket ili je vratio praznu masku.");
   const pad=Math.max(14,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
   minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
   const out=document.createElement("canvas");out.width=maxX-minX+1;out.height=maxY-minY+1;
@@ -352,9 +352,17 @@ function draw(){
   const shadowCtx=shadowSilhouette.getContext("2d");shadowCtx.drawImage(out,0,0);shadowCtx.globalCompositeOperation="source-in";shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,out.width,out.height);
   subject=subjectEditCanvas;subjectRect=null;
   if(progress)progress.style.width="100%";
-  setModel("Rezervni ORMBG model je završio izdvajanje buketa.");
-  say("Buket je izdvojen rezervnim AI modelom. Možeš ga pomjerati i rotirati; original je sačuvan.");draw();
+  setModel(modelLabel+" je završio izdvajanje buketa.");
+  say("Buket je izdvojen modelom "+modelLabel+". Možeš ga pomjerati i rotirati; original je sačuvan.");draw();
  }
+ ben2Btn?.addEventListener("click",async()=>{
+  if(!original||busy||loadingSource)return;
+  busy=true;ben2Btn.disabled=true;if(removeBtn)removeBtn.disabled=true;if(fallbackBtn)fallbackBtn.disabled=true;
+  const progress=$("studioProgress"),bar=$("studioProgressBar");if(progress)progress.hidden=false;if(bar)bar.style.width="4%";
+  try{await applyOrmbgCutout("onnx-community/BEN2-ONNX","BEN2");}
+  catch(error){console.error("Magnolija BEN2:",error);say("BEN2 nije završio obradu: "+describeAIError(error),true);setModel("BEN2 obrada nije uspjela. Postojeći AI ostaje dostupan.");}
+  finally{busy=false;ben2Btn.disabled=!original;if(removeBtn)removeBtn.disabled=!original;if(fallbackBtn)fallbackBtn.disabled=!original;if(progress)progress.hidden=true;draw();}
+ });
  async function applyImglyCutout(){
   const progress=$("studioProgress"),bar=$("studioProgressBar");
   busy=true;
