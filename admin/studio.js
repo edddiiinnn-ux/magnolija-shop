@@ -200,7 +200,7 @@ function draw(){
     say("Ovaj artikal još nema sačuvan izdvojeni buket. AI će ga izdvojiti samo ovaj put…");
     loadingSource=false;
     await applyBirefnetCutout();
-    if(!subject)throw new Error("AI nije uspio izdvojiti buket iz postojeće fotografije. Original artikla nije izmijenjen.");
+    if(!subject)throw new Error(lastOperationError||"AI nije uspio izdvojiti buket iz postojeće fotografije. Original artikla nije izmijenjen.");
    }else loadingSource=false;
   }catch(error){loadingSource=false;lastOperationError=error?.message||"Greška pri učitavanju fotografije.";draw();say("Nisam uspio učitati postojeću fotografiju: "+lastOperationError,true);return false;}
   return !!(original&&subject&&!busy&&!loadingSource);
