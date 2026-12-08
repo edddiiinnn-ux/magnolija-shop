@@ -291,12 +291,13 @@ function draw(){
   })().catch(error=>{birefnetPromise=null;throw error;});
   return birefnetPromise;
  }
- function makeOriginalBlob(){
+ function makeOriginalBlob(max=2400){
   return new Promise((resolve,reject)=>{
-   const full=document.createElement("canvas");full.width=original.naturalWidth||original.width;full.height=original.naturalHeight||original.height;
-   const fullCtx=full.getContext("2d");if(!fullCtx){reject(new Error("Ne mogu pripremiti originalnu fotografiju."));return;}
-   fullCtx.drawImage(original,0,0,full.width,full.height);
-   full.toBlob(blob=>blob?resolve(blob):reject(new Error("Ne mogu pripremiti originalnu fotografiju.")),"image/png");
+   const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height,ratio=Math.min(1,max/Math.max(sourceWidth,sourceHeight));
+   const full=document.createElement("canvas");full.width=Math.max(1,Math.round(sourceWidth*ratio));full.height=Math.max(1,Math.round(sourceHeight*ratio));
+   const fullCtx=full.getContext("2d");if(!fullCtx){reject(new Error("Ne mogu pripremiti fotografiju za AI obradu."));return;}
+   fullCtx.imageSmoothingEnabled=true;fullCtx.imageSmoothingQuality="high";fullCtx.drawImage(original,0,0,full.width,full.height);
+   full.toBlob(blob=>{full.width=1;full.height=1;blob?resolve(blob):reject(new Error("Ne mogu pripremiti fotografiju za AI obradu."));},"image/png");
   });
  }
  async function applyOrmbgCutout(){
