@@ -112,8 +112,8 @@ assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
-assert.ok(adminHtml.includes("admin.css?v=20261208-notification-status-61")&&adminHtml.includes("admin.js?v=20261208-checkout-retry-64"),"Admin notification changes must use fresh browser asset versions.");
-assert.match(worker,/assetVersion=isCodeAsset\?"20261208-checkout-retry-64"/,"Worker must fetch fresh storefront scripts after the checkout idempotency update.");
+assert.ok(adminHtml.includes("admin.css?v=20261208-notification-status-61")&&adminHtml.includes("admin.js?v=20261208-lazy-products-65"),"Admin notification changes must use fresh browser asset versions.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261208-lazy-products-65"/,"Worker must fetch fresh storefront scripts after the checkout idempotency update.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
 assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must have a bounded request body.");
@@ -222,3 +222,7 @@ for(const file of ["index.html","gallery.html","cvjecara-tuzla.html","buketi-tuz
  const source=fs.readFileSync(file,"utf8");
  assert.doesNotMatch(source,/Dostavu organizujemo i u Kalesiji i drugim gradovima|organizuje dostavu u Tuzli, Kalesiji i drugim gradovima|narudžbe primamo i za Kalesiju i druge gradove|Za druge gradove Bosne i Hercegovine dostupnost|ostale gradove Bosne i Hercegovine uslove/i,file+" must not advertise delivery outside Tuzla and Kalesija.");
 }
+
+assert.match(admin,/!\/\^\[0-9\]\{4\}-\[0-9\]\{2\}-\[0-9\]\{2\}\$\/\.test\(date\)/,"Finance expenses must accept valid YYYY-MM-DD dates.");
+assert.match(admin,/renderedAdminSections=new Set\(\)/,"Admin startup must defer rendering the full product list.");
+assert.match(admin,/if\(tab==="products"\)\{\s*renderProducts\(\);\s*renderCatalogFeaturedManager\(\);/,"The product list must render when its tab is opened.");
