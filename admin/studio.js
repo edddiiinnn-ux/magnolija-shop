@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
@@ -17,13 +17,23 @@ if(canvas&&ctx){
  const c=document.createElement("canvas");c.width=1200;c.height=1500;const g=c.getContext("2d");
  const palettes={
   marble:["#f8f5ef","#e8e0d5","#d4c8b8"],stone:["#eee5d9","#d8c8b7","#bda996"],linen:["#f5eee3","#e7dac9","#d8c8b5"],dark:["#334238","#1e2b24","#17211c"],
-  magnoliaSoft:["#f7f0e8","#eaded1","#cdb9a7"],magnoliaWindow:["#f6f0e6","#e6d8c7","#cbb69f"],magnoliaArch:["#f5eee5","#e5d7c8","#c8b39f"],magnoliaGarden:["#eee9df","#d9d7c9","#b7b7a4"],magnoliaEvening:["#e8ddd2","#bca99b","#786f65"]
+  cream:["#fbfaf7","#f7f3ec","#f2ede4"],magnoliaSoft:["#f7f0e8","#eaded1","#cdb9a7"],magnoliaWindow:["#f6f0e6","#e6d8c7","#cbb69f"],magnoliaArch:["#f5eee5","#e5d7c8","#c8b39f"],magnoliaGarden:["#eee9df","#d9d7c9","#b7b7a4"],magnoliaEvening:["#e8ddd2","#bca99b","#786f65"]
  };
  const colors=palettes[preset]||palettes.magnoliaSoft,grad=g.createLinearGradient(0,0,1200,1500);grad.addColorStop(0,colors[0]);grad.addColorStop(.58,colors[1]);grad.addColorStop(1,colors[2]);g.fillStyle=grad;g.fillRect(0,0,1200,1500);
  const randFactory=()=>{let seed=29;return()=>{seed=(seed*9301+49297)%233280;return seed/233280;};};const rand=randFactory();
  // Soft plaster texture and natural light falloff.
  const glow=g.createRadialGradient(260,260,30,330,390,1050);glow.addColorStop(0,"rgba(255,255,255,.62)");glow.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=glow;g.fillRect(0,0,1200,1200);
  g.save();g.globalAlpha=.035;for(let i=0;i<4200;i++){g.fillStyle=rand()>.5?"#fff":"#766657";g.fillRect(rand()*1200,rand()*1500,1+rand()*2,1+rand()*2);}g.restore();
+ // The catalogue default is a quiet cream-white sweep: no props, foliage, lettering or decorative objects.
+ if(preset==="cream"){
+  const floorY=1090,soft=g.createLinearGradient(0,floorY-35,0,1500);
+  soft.addColorStop(0,"rgba(255,255,255,.08)");soft.addColorStop(.18,"rgba(239,232,221,.20)");soft.addColorStop(1,"rgba(232,224,212,.24)");
+  g.fillStyle=soft;g.fillRect(0,floorY,1200,410);
+  g.save();g.globalAlpha=.025;g.strokeStyle="#b7aa98";g.lineWidth=1;
+  for(let i=0;i<24;i++){const y=floorY+18+i*18;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(360,y-3,820,y+4,1200,y);g.stroke();}
+  g.restore();
+  return c;
+ }
  // Architectural backdrop: soft rounded niche or an elegant wall panel.
  if(["magnoliaArch","magnoliaEvening","magnoliaGarden"].includes(preset)){
   g.save();g.fillStyle=preset==="magnoliaEvening"?"rgba(42,48,41,.12)":"rgba(255,255,255,.22)";
@@ -564,7 +574,7 @@ function draw(){
   loadLogo().then(im=>{logo=im;draw();});
  sceneReady=new Promise(resolve=>{
   sceneImage=new Image();sceneImage.decoding="async";
-  sceneImage.onload=()=>{draw();setModel("Originalna Magnolija pozadina (HQ) je učitana. Odaberi buket — automatski će biti postavljen na ovu fotografiju.");say("Originalna Magnolija pozadina je učitana i spremna.");resolve(true);};
+  sceneImage.onload=()=>{draw();setModel("Kremasto-bijela Magnolija podloga je aktivna. Odaberi buket — automatski će biti postavljen na neutralnu pozadinu.");say("Kremasto-bijela Magnolija podloga je spremna.");resolve(true);};
   sceneImage.onerror=()=>{draw();setModel("Greška pri učitavanju originalne Magnolija pozadine.");say("Ne mogu učitati originalnu Magnolija pozadinu. Osvježi Studio i pokušaj ponovo.",true);resolve(false);};
   sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-persist-bouquet-layer-59";
  });
