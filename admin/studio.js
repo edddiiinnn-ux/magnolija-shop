@@ -8,6 +8,16 @@ if(canvas&&ctx){
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
  let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
+ const describeAIError=(value)=>{
+  try{
+   if(value instanceof Error)return [value.name||"Error",value.message||"(prazna poruka)",value.cause?"cause="+(value.cause?.stack||value.cause?.message||String(value.cause)):"",value.stack||""].filter(Boolean).join(" | ").slice(0,1800);
+   if(typeof value==="string")return value.slice(0,1800)||"(prazan tekst)";
+   if(value===null)return "null";
+   if(value===undefined)return "undefined";
+   if(typeof value==="object"){let json;try{json=JSON.stringify(value);}catch(_){json=String(value);}return (value.name?String(value.name)+": ":"")+(value.message?String(value.message)+" | ":"")+String(json||Object.prototype.toString.call(value)).slice(0,1800);}
+   return String(value).slice(0,1800);
+  }catch(_){return "Nepoznat tip greške (nije moguće serijalizovati).";}
+ };
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
  const loadLogo=()=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src="/uploads/magnolija-logo.jpg";});
@@ -228,7 +238,7 @@ function draw(){
     results.success++;
     onProgress?.({index:index+1,total:products.length,name:product.name||String(product.id),status:"success"});
    }catch(error){
-    const message=error?.message||lastOperationError||"Greška pri obradi.";
+    const message=lastOperationError||describeAIError(error)||"Greška pri obradi.";
     results.failed.push({id:product.id,name:product.name||String(product.id),error:message});
     onProgress?.({index:index+1,total:products.length,name:product.name||String(product.id),status:"failed",error:message});
    }finally{busy=false;loadingSource=false;}
@@ -422,7 +432,7 @@ function draw(){
     say("Buket je izdvojen rezervnim AI modelom. Originalna fotografija je sačuvana.");
    }catch(fallbackError){
     console.error("Magnolija ORMBG fallback:",fallbackError);
-    lastOperationError="BiRefNet: "+(error?.message||"greška")+"; rezervni model: "+(fallbackError?.message||"greška");
+    lastOperationError="BiRefNet: "+describeAIError(error)+"; ORMBG: "+describeAIError(fallbackError);
     setModel("AI obrada nije završena. Originalna fotografija je sačuvana.");
     say(lastOperationError,true);
    }
