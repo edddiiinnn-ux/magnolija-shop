@@ -55,7 +55,8 @@ assert.match(worker,/SELECT id,created_at,status,customer_json,items_json,dedica
 assert.match(admin,/api\("recentOrders"\)/,"Admin polling must use the lightweight recent-orders endpoint.");
 assert.match(commerceAdmin,/const bootstrap=await api\("bootstrap"\)/,"Commerce admin must load shared datasets through one bootstrap request.");
 assert.doesNotMatch(commerceAdmin,/api\("products"\),api\("orders"\),api\("commerce"\)/,"Commerce admin must not issue separate requests for shared bootstrap datasets.");
-assert.match(analyticsAdmin,/Promise\.all\(\[[\s\S]{0,250}fetch\("\/api\/admin\/analytics\?[\s\S]{0,250}fetch\("\/api\/storefront\?resource=products"/,"Analytics and product labels must load concurrently.");
+assert.match(analyticsAdmin,/fetch\("\/api\/admin\/analytics\?[\s\S]{0,500}MagnoliaAdminGetSnapshot\?\.\(\)[\s\S]{0,300}snapshot\?\.resources\?\.products/,"Analytics must reuse the authenticated admin product snapshot instead of making a duplicate catalogue request.");
+assert.doesNotMatch(analyticsAdmin,/fetch\("\/api\/storefront\?resource=products"/,"Analytics must not make a duplicate public catalogue request.");
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
 assert.match(storefrontHtml,/style\.css\?v=20261208-mobile-catalog-43/,"Storefront must use the current catalog-alignment stylesheet version.");
