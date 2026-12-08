@@ -305,8 +305,10 @@ function draw(){
      }
     }
     if(!segmenter){
+     // BEN2 main branch only contains model_fp16.onnx. The verified PR revision
+     // provides model.onnx for the CPU/WASM fallback.
      device="wasm";dtype="fp32";
-     segmenter=await lib.pipeline("background-removal",modelId,{device,dtype,progress_callback});
+     segmenter=await lib.pipeline("background-removal",modelId,{device,dtype,revision:"refs/pr/1",progress_callback});
     }
     return {lib,segmenter,device,dtype};
    })().catch(error=>{ben2Promise=null;throw error;});
