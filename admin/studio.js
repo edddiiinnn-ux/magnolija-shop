@@ -20,6 +20,7 @@ if(canvas&&ctx){
  };
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
+ const makePreview=(source,max=1400)=>{const width=source.naturalWidth||source.width,height=source.naturalHeight||source.height,ratio=Math.min(1,max/Math.max(width,height));if(ratio===1)return source;const preview=document.createElement("canvas");preview.width=Math.max(1,Math.round(width*ratio));preview.height=Math.max(1,Math.round(height*ratio));const previewCtx=preview.getContext("2d",{alpha:false});if(!previewCtx)throw new Error("Ne mogu pripremiti pregled fotografije.");previewCtx.imageSmoothingEnabled=true;previewCtx.imageSmoothingQuality="high";previewCtx.drawImage(source,0,0,preview.width,preview.height);return preview;};
  const loadLogo=()=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src="/uploads/magnolija-logo.jpg";});
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  const val=(key,def)=>Number(controls[key]?.value??def);
@@ -159,7 +160,7 @@ function draw(){
    const ready=await sceneReady;if(!ready||(apkSimpleMode?!sceneImage?.naturalWidth:!generatedScene))throw new Error("Kremasto-bijela pozadina nije spremna. Osvježi Foto studio i pokušaj ponovo.");
    editingProduct=null;editingProductImageMode=false;if(updateProductBtn)updateProductBtn.hidden=true;
    original=await imgFromFile(file);subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;activePointers.clear();gesture=null;
-   previewImage=await new Promise(resolve=>{const max=1400,ratio=Math.min(1,max/Math.max(original.width,original.height));if(ratio===1){resolve(original);return;}const p=document.createElement("canvas");p.width=Math.max(1,Math.round(original.width*ratio));p.height=Math.max(1,Math.round(original.height*ratio));p.getContext("2d",{alpha:false}).drawImage(original,0,0,p.width,p.height);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(p);im.src=p.toDataURL("image/jpeg",.82);});
+   previewImage=makePreview(original);
    if(removeBtn)removeBtn.disabled=false;if(fallbackBtn)fallbackBtn.disabled=false;if(restoreBtn)restoreBtn.disabled=false;
    if(empty)empty.hidden=true;
    say("Fotografija je učitana. Automatski pokrećem izdvajanje buketa i postavljanje na Magnolija pozadinu.");
@@ -185,7 +186,7 @@ function draw(){
    if(!/^image\/(jpeg|png|webp)$/i.test(blob.type))throw new Error("Fotografija artikla nije u podržanom JPG, PNG ili WEBP formatu.");
    const file=new File([blob],(editingProduct.id||"artikal")+"-original."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[blob.type]||"webp"),{type:blob.type});
    editingProductImageMode=true;
-   original=await imgFromFile(file);previewImage=await new Promise(resolve=>{const max=1400,ratio=Math.min(1,max/Math.max(original.width,original.height));if(ratio===1){resolve(original);return;}const p=document.createElement("canvas");p.width=Math.max(1,Math.round(original.width*ratio));p.height=Math.max(1,Math.round(original.height*ratio));p.getContext("2d",{alpha:false}).drawImage(original,0,0,p.width,p.height);const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(p);im.src=p.toDataURL("image/jpeg",.9);});
+   original=await imgFromFile(file);previewImage=makePreview(original);
    subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;bouquetOffsetX=0;bouquetOffsetY=0;lastSavedCutoutUrl=detail.studioCutout||null;
    for(const [key,el] of Object.entries(controls))if(el)el.value=({scale:100,x:0,y:0,shadow:0,cropZoom:100,cropX:0,cropY:0,brightness:100,contrast:100,saturation:100,warmth:0,sharpness:0})[key];
    updateControls();if(empty)empty.hidden=true;if(fileInput)fileInput.value="";
