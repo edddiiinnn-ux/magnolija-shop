@@ -27,17 +27,17 @@ if(canvas&&ctx){
  const c=document.createElement("canvas");c.width=1200;c.height=1500;const g=c.getContext("2d");
  const palettes={
   marble:["#f8f5ef","#e8e0d5","#d4c8b8"],stone:["#eee5d9","#d8c8b7","#bda996"],linen:["#f5eee3","#e7dac9","#d8c8b5"],dark:["#334238","#1e2b24","#17211c"],
-  cream:["#fbfaf7","#f7f3ec","#f2ede4"],magnoliaSoft:["#f7f0e8","#eaded1","#cdb9a7"],magnoliaWindow:["#f6f0e6","#e6d8c7","#cbb69f"],magnoliaArch:["#f5eee5","#e5d7c8","#c8b39f"],magnoliaGarden:["#eee9df","#d9d7c9","#b7b7a4"],magnoliaEvening:["#e8ddd2","#bca99b","#786f65"]
+  cream:["#eee1d1","#e5d4c0","#d8c2aa"],magnoliaSoft:["#f7f0e8","#eaded1","#cdb9a7"],magnoliaWindow:["#f6f0e6","#e6d8c7","#cbb69f"],magnoliaArch:["#f5eee5","#e5d7c8","#c8b39f"],magnoliaGarden:["#eee9df","#d9d7c9","#b7b7a4"],magnoliaEvening:["#e8ddd2","#bca99b","#786f65"]
  };
  const colors=palettes[preset]||palettes.magnoliaSoft,grad=g.createLinearGradient(0,0,1200,1500);grad.addColorStop(0,colors[0]);grad.addColorStop(.58,colors[1]);grad.addColorStop(1,colors[2]);g.fillStyle=grad;g.fillRect(0,0,1200,1500);
  const randFactory=()=>{let seed=29;return()=>{seed=(seed*9301+49297)%233280;return seed/233280;};};const rand=randFactory();
  // Soft plaster texture and natural light falloff.
- const glow=g.createRadialGradient(260,260,30,330,390,1050);glow.addColorStop(0,"rgba(255,255,255,.62)");glow.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=glow;g.fillRect(0,0,1200,1200);
- g.save();g.globalAlpha=.035;for(let i=0;i<4200;i++){g.fillStyle=rand()>.5?"#fff":"#766657";g.fillRect(rand()*1200,rand()*1500,1+rand()*2,1+rand()*2);}g.restore();
+ const glow=g.createRadialGradient(260,260,30,330,390,1050);glow.addColorStop(0,preset==="cream"?"rgba(255,250,241,.24)":"rgba(255,255,255,.62)");glow.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=glow;g.fillRect(0,0,1200,1200);
+ g.save();g.globalAlpha=preset==="cream"?.055:.035;for(let i=0;i<5200;i++){g.fillStyle=rand()>.5?"#fff":"#766657";g.fillRect(rand()*1200,rand()*1500,1+rand()*2,1+rand()*2);}g.restore();
  // The catalogue default is a quiet cream-white sweep: no props, foliage, lettering or decorative objects.
  if(preset==="cream"){
   const floorY=1090,soft=g.createLinearGradient(0,floorY-35,0,1500);
-  soft.addColorStop(0,"rgba(255,255,255,.08)");soft.addColorStop(.18,"rgba(239,232,221,.20)");soft.addColorStop(1,"rgba(232,224,212,.24)");
+  soft.addColorStop(0,"rgba(232,215,194,.16)");soft.addColorStop(.18,"rgba(218,197,173,.30)");soft.addColorStop(1,"rgba(207,183,155,.38)");
   g.fillStyle=soft;g.fillRect(0,floorY,1200,410);
   g.save();g.globalAlpha=.025;g.strokeStyle="#b7aa98";g.lineWidth=1;
   for(let i=0;i<24;i++){const y=floorY+18+i*18;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(360,y-3,820,y+4,1200,y);g.stroke();}
