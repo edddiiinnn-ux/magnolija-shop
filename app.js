@@ -137,7 +137,7 @@ async function init(){
    values=keys.map(key=>Object.prototype.hasOwnProperty.call(payload,key)?payload[key]:fallback[key]);
    // If a partial/older bootstrap response omits products, load the catalogue
    // directly instead of silently rendering an empty homepage.
-   if(!Array.isArray(values[0]))values[0]=await loadStorefrontJSON("/api/storefront?resource=products",12000);
+   if(!Array.isArray(values[0])||values[0].length===0)values[0]=await loadStorefrontJSON("/api/storefront?resource=products",12000);
   }catch(bootstrapError){
    console.warn("Magnolija: rezervno pojedinačno učitavanje:",bootstrapError);
    values=await Promise.all(keys.map(async k=>{
