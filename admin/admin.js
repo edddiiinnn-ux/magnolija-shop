@@ -325,7 +325,7 @@ function switchTab(tab){
  renderAdminSection(tab);
  if(tab==="integrations")loadNotificationStatus();
  if(tab==="studio"&&!studioModulePromise){
-  studioModulePromise=import("./studio.js?v=20261208-warm-beige-72").catch(error=>{
+  studioModulePromise=import("./studio.js?v=20261208-render-race-73").catch(error=>{
    studioModulePromise=null;
    showStatus("Foto Studio nije moguće učitati: "+(error.message||error),true);
   });

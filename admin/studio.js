@@ -557,6 +557,12 @@ function draw(){
   if(editingProductImageMode&&!subject){say("Nije moguće sačuvati: AI još nije izdvojio buket. Originalni artikal nije promijenjen.",true);return null;}
   if(!original||busy)return;busy=true;saveBtn.disabled=true;if(saveOriginalBtn)saveOriginalBtn.disabled=true;if(productBtn)productBtn.disabled=true;say("Pripremam uređenu fotografiju za biblioteku…");
   try{
+   // A queued requestAnimationFrame may still contain the previous placeholder frame
+   // when batch processing calls save() immediately after restoring a saved cutout.
+   // Render the current bouquet + background synchronously, then wait for paint before encoding.
+   draw();
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   if(editingProductImageMode&&!subject)throw new Error("Buket nije spreman za kompoziciju. Fotografija artikla nije promijenjena.");
    let blob=null;
    for(const quality of [.88,.80,.72,.64,.56]){
     blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));
