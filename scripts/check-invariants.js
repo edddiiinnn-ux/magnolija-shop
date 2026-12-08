@@ -144,6 +144,8 @@ assert.ok(managementAdmin.includes('if (!orders || $("orderFilters") || ($("orde
 assert.ok(managementAdmin.includes("if (tabsAttached) return;"),"Legacy management tab handlers must only be attached once across logins.");
 assert.ok(managementAdmin.includes("const references = snapshot?.resources"),"Media library must check the complete admin snapshot before offering image deletion.");
 const studioSource=fs.readFileSync("admin/studio.js","utf8");
+assert.ok(studioSource.includes('typeof data.url!=="string"||!data.url.startsWith("/api/media?id=")'),"Photo Studio uploads must validate the returned media URL before treating an asset as saved.");
+assert.ok(studioSource.includes("finalCanvas.width=1;finalCanvas.height=1;"),"Photo Studio must release the final composition canvas after encoding the saved image.");
 const mobileAdminCss=fs.readFileSync("android/app/src/main/assets/admin-mobile.css","utf8");
 assert.ok(fs.existsSync("data/bedding-studio.svg"),"The fixed bedding background used by the Studio must exist in the repository.");
 assert.ok(studioSource.includes('generatedScene=buildStudioScene("cream")')&&studioSource.includes('if(preset==="cream")'),"Web Photo Studio must generate its cream background locally by default.");
