@@ -270,12 +270,25 @@ function draw(){
  cameraInput?.addEventListener("change",e=>acceptFile(e.target.files?.[0]));
  restoreBtn?.addEventListener("click",()=>{if(busy||loadingSource)return;subject=null;subjectBase=null;subjectEditCanvas=null;subjectRect=null;draw();say("Vraćen je original. Možeš ponovo izdvojiti buket.");});
  async function getRemovalModule(){
-  if(!modelPromise)modelPromise=import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.8/+esm").catch(error=>{modelPromise=null;throw error;});
+  if(!modelPromise)modelPromise=(async()=>{
+   try{return await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.8/+esm");}
+   catch(primaryError){
+    console.warn("IMG.LY jsDelivr nije dostupan; pokušavam alternativni CDN.",primaryError);
+    return await import("https://esm.sh/@imgly/background-removal@1.5.8");
+   }
+  })().catch(error=>{modelPromise=null;throw error;});
   return modelPromise;
+ }
+ async function getTransformersModule(){
+  try{return await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");}
+  catch(primaryError){
+   console.warn("Transformers.js jsDelivr nije dostupan; pokušavam alternativni CDN.",primaryError);
+   return await import("https://esm.sh/@huggingface/transformers@3.8.1");
+  }
  }
  async function getBirefnet(){
   if(!birefnetPromise)birefnetPromise=(async()=>{
-   const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
+   const lib=await getTransformersModule();
    lib.env.useBrowserCache=true;
    const modelId="onnx-community/BiRefNet_lite-ONNX";
    const opts={progress_callback:info=>{
@@ -423,7 +436,18 @@ function draw(){
    draw();
   }catch(error){
    console.error("Magnolija IMG.LY background removal:",error);
-   lastOperationError="IMG.LY AI: "+describeAIError(error);
+   if(!subject){
+    try{
+     setModel("IMG.LY nije dostupan. Automatski pokrećem rezervni AI model…");
+     await applyOrmbgCutout();
+     lastOperationError="";
+     return;
+    }catch(fallbackError){
+     console.error("Magnolija rezervni ORMBG model:",fallbackError);
+     error=new Error("IMG.LY nije uspio: "+describeAIError(error)+" | Rezervni AI nije uspio: "+describeAIError(fallbackError));
+    }
+   }
+   lastOperationError="AI izdvajanje: "+describeAIError(error);
    setModel("AI obrada nije završena. Originalna fotografija je sačuvana.");
    say(lastOperationError,true);
   }finally{
