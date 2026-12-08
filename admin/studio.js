@@ -23,6 +23,7 @@ if(canvas&&ctx){
  const loadLogo=()=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src="/uploads/magnolija-logo.jpg";});
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  const val=(key,def)=>Number(controls[key]?.value??def);
+ const scheduleDraw=()=>{if(drawQueued)return;drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;draw();});};
  function buildStudioScene(preset){
  const c=document.createElement("canvas");c.width=1200;c.height=1500;const g=c.getContext("2d");
  const palettes={
@@ -145,7 +146,7 @@ function draw(){
  }
  function updateControls(){
   for(const key of Object.keys(controls)){const el=controls[key],out=outputs[key];if(el&&out){const fallback=({scale:100,cropZoom:100,brightness:100,contrast:100,saturation:100})[key]??0;out.value=(key==="scale"||key==="cropZoom"||key==="brightness"||key==="contrast"||key==="saturation"?Math.round(val(key,fallback))+"%":Math.round(val(key,0))+"%");}}
-  if(!drawQueued){drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;draw();});}
+  scheduleDraw();
  }
  Object.entries(controls).forEach(([key,el])=>el?.addEventListener("input",updateControls));
  async function acceptFile(file){
@@ -439,7 +440,7 @@ function draw(){
   else if(pts.length>=2){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y;gesture={kind:"transform",angle:Math.atan2(dy,dx),distance:Math.max(1,Math.hypot(dx,dy)),rotation:bouquetRotation,scale:val("scale",100),offsetX:bouquetOffsetX,offsetY:bouquetOffsetY,startCenterX:(a.x+b.x)/2,startCenterY:(a.y+b.y)/2};}
   else gesture=null;
  }
- function setRotation(value){bouquetRotation=((Number(value)%360)+360)%360;if(bouquetRotation>180)bouquetRotation-=360;const label=Math.round(bouquetRotation)+"°";for(const id of ["apkBouquetRotation","studioRotation"]){const slider=$(id);if(slider)slider.value=String(Math.round(bouquetRotation));}for(const id of ["apkBouquetRotationValue","studioRotationValue"]){const output=$(id);if(output)output.textContent=label;}draw();}
+ function setRotation(value){bouquetRotation=((Number(value)%360)+360)%360;if(bouquetRotation>180)bouquetRotation-=360;const label=Math.round(bouquetRotation)+"°";for(const id of ["apkBouquetRotation","studioRotation"]){const slider=$(id);if(slider)slider.value=String(Math.round(bouquetRotation));}for(const id of ["apkBouquetRotationValue","studioRotationValue"]){const output=$(id);if(output)output.textContent=label;}scheduleDraw();}
  function addApkPositionControls(){
   if(!apkSimpleMode||$("apkBouquetControls"))return;
   const frame=canvas.closest(".photo-studio-canvas-frame");if(!frame)return;
@@ -499,11 +500,11 @@ function draw(){
   if(brushActive){paintMask(e);return;}
   if(apkSimpleMode&&activePointers.has(e.pointerId)){
    activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const pts=[...activePointers.values()];
-   if(pts.length===1&&gesture?.kind==="move"){const r=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.startX+(pts[0].x-gesture.x)/r.width*1200,-900,900);bouquetOffsetY=clamp(gesture.startY+(pts[0].y-gesture.y)/r.height*1500,-1100,1100);window.magnoliaStudioSyncPosition?.();draw();}
-   else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));let delta=(angle-gesture.angle)*180/Math.PI;delta=((delta+540)%360)-180;setRotation(gesture.rotation+delta);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,25,180);updateControls();const rect=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.offsetX+(((a.x+b.x)/2)-gesture.startCenterX)/rect.width*1200,-900,900);bouquetOffsetY=clamp(gesture.offsetY+(((a.y+b.y)/2)-gesture.startCenterY)/rect.height*1500,-1100,1100);window.magnoliaStudioSyncPosition?.();draw();}
+   if(pts.length===1&&gesture?.kind==="move"){const r=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.startX+(pts[0].x-gesture.x)/r.width*1200,-900,900);bouquetOffsetY=clamp(gesture.startY+(pts[0].y-gesture.y)/r.height*1500,-1100,1100);window.magnoliaStudioSyncPosition?.();scheduleDraw();}
+   else if(pts.length>=2&&gesture?.kind==="transform"){const a=pts[0],b=pts[1],dx=b.x-a.x,dy=b.y-a.y,angle=Math.atan2(dy,dx),distance=Math.max(1,Math.hypot(dx,dy));let delta=(angle-gesture.angle)*180/Math.PI;delta=((delta+540)%360)-180;setRotation(gesture.rotation+delta);controls.scale.value=clamp(gesture.scale*distance/gesture.distance,25,180);updateControls();const rect=canvas.getBoundingClientRect();bouquetOffsetX=clamp(gesture.offsetX+(((a.x+b.x)/2)-gesture.startCenterX)/rect.width*1200,-900,900);bouquetOffsetY=clamp(gesture.offsetY+(((a.y+b.y)/2)-gesture.startCenterY)/rect.height*1500,-1100,1100);window.magnoliaStudioSyncPosition?.();scheduleDraw();}
    return;
   }
-  if(!drag)return;const r=canvas.getBoundingClientRect();if(editingProductImageMode){bouquetOffsetX=clamp(drag.startOffsetX+(e.clientX-drag.x)/r.width*1200,-900,900);bouquetOffsetY=clamp(drag.startOffsetY+(e.clientY-drag.y)/r.height*1500,-1100,1100);draw();}else{controls.x.value=clamp(drag.startX+(e.clientX-drag.x)/r.width*100,-25,25);controls.y.value=clamp(drag.startY+(e.clientY-drag.y)/r.height*100,-20,20);updateControls();}
+  if(!drag)return;const r=canvas.getBoundingClientRect();if(editingProductImageMode){bouquetOffsetX=clamp(drag.startOffsetX+(e.clientX-drag.x)/r.width*1200,-900,900);bouquetOffsetY=clamp(drag.startOffsetY+(e.clientY-drag.y)/r.height*1500,-1100,1100);scheduleDraw();}else{controls.x.value=clamp(drag.startX+(e.clientX-drag.x)/r.width*100,-25,25);controls.y.value=clamp(drag.startY+(e.clientY-drag.y)/r.height*100,-20,20);updateControls();}
  });
  function endPointer(e){if((apkSimpleMode||editingProductImageMode)&&activePointers.has(e.pointerId)){activePointers.delete(e.pointerId);updateGestureBase();}drag=null;brushActive=false;}
  canvas.addEventListener("pointerup",endPointer);canvas.addEventListener("pointercancel",endPointer);
