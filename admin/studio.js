@@ -327,20 +327,21 @@ function draw(){
   const input=document.createElement("canvas");input.width=Math.max(1,Math.round(sourceWidth*scale));input.height=Math.max(1,Math.round(sourceHeight*scale));
   const inputCtx=input.getContext("2d",{alpha:false});if(!inputCtx)throw new Error("Ne mogu pripremiti fotografiju za rezervni AI model.");
   inputCtx.imageSmoothingEnabled=true;inputCtx.imageSmoothingQuality="high";inputCtx.drawImage(original,0,0,input.width,input.height);
-  const url=await new Promise((resolve,reject)=>input.toBlob(blob=>{if(!blob){reject(new Error("Ne mogu pripremiti fotografiju za rezervni AI model."));return;}resolve(URL.createObjectURL(blob));},"image/jpeg",.9));
+  const url=await new Promise((resolve,reject)=>input.toBlob(blob=>{input.width=1;input.height=1;if(!blob){reject(new Error("Ne mogu pripremiti fotografiju za rezervni AI model."));return;}resolve(URL.createObjectURL(blob));},"image/jpeg",.9));
   let result;try{result=await segmenter([url]);}finally{URL.revokeObjectURL(url);}
   const item=result?.[0],cutCanvas=typeof item?.toCanvas==="function"?item.toCanvas():null;
   if(!cutCanvas)throw new Error("ORMBG nije vratio prozirnu sliku. Provjeri preuzimanje modela i podršku preglednika.");
   const width=cutCanvas.width,height=cutCanvas.height,ctx=cutCanvas.getContext("2d",{willReadFrequently:true});
   if(!width||!height||!ctx)throw new Error("ORMBG je vratio neispravnu sliku.");
-  const pixels=ctx.getImageData(0,0,width,height).data;
+  let pixels=ctx.getImageData(0,0,width,height).data;
   let minX=width,minY=height,maxX=-1,maxY=-1;
   for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(pixels[(y*width+x)*4+3]>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+  pixels=null;
   if(maxX<minX||maxY<minY)throw new Error("ORMBG nije prepoznao buket ili je vratio praznu masku.");
   const pad=Math.max(14,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
   minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
   const out=document.createElement("canvas");out.width=maxX-minX+1;out.height=maxY-minY+1;
-  const outCtx=out.getContext("2d");outCtx.imageSmoothingEnabled=true;outCtx.imageSmoothingQuality="high";outCtx.drawImage(cutCanvas,minX,minY,out.width,out.height,0,0,out.width,out.height);
+  const outCtx=out.getContext("2d");outCtx.imageSmoothingEnabled=true;outCtx.imageSmoothingQuality="high";outCtx.drawImage(cutCanvas,minX,minY,out.width,out.height,0,0,out.width,out.height);cutCanvas.width=1;cutCanvas.height=1;
   subjectBase=out;subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=out.width;subjectEditCanvas.height=out.height;subjectEditCanvas.getContext("2d").drawImage(out,0,0);
   subjectSourceCanvas=document.createElement("canvas");subjectSourceCanvas.width=out.width;subjectSourceCanvas.height=out.height;
   subjectSourceCanvas.getContext("2d").drawImage(original,minX*sourceWidth/width,minY*sourceHeight/height,out.width*sourceWidth/width,out.height*sourceHeight/height,0,0,out.width,out.height);
