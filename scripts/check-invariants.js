@@ -112,8 +112,8 @@ assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
-assert.ok(adminHtml.includes("admin.css?v=20261208-notification-status-61")&&adminHtml.includes("admin.js?v=20261208-lazy-products-65"),"Admin notification changes must use fresh browser asset versions.");
-assert.match(worker,/assetVersion=isCodeAsset\?"20261208-lazy-products-65"/,"Worker must fetch fresh storefront scripts after the checkout idempotency update.");
+assert.ok(adminHtml.includes("admin.css?v=20261208-notification-status-61")&&adminHtml.includes("admin.js?v=20261208-cream-background-66"),"Admin notification changes must use fresh browser asset versions.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261208-cream-background-66"/,"Worker must fetch fresh storefront scripts after the checkout idempotency update.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
 assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must have a bounded request body.");
@@ -146,12 +146,13 @@ const studioSource=fs.readFileSync("admin/studio.js","utf8");
 const mobileAdminCss=fs.readFileSync("android/app/src/main/assets/admin-mobile.css","utf8");
 assert.ok(fs.existsSync("data/bedding-studio.svg"),"The fixed bedding background used by the Studio must exist in the repository.");
 assert.ok(studioSource.includes('sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261206-persist-bouquet-layer-59"'),"Photo Studio must load the approved high-quality Magnolija shop background.");
+assert.ok(studioSource.includes('scenePreset="cream"')&&studioSource.includes('if(preset==="cream")'),"Web Photo Studio must default to a plain cream-white background without decorative objects.");
 assert.ok(worker.includes('"/data/"'),"Worker must serve the data directory used by the photo background.");
 assert.ok(studioSource.includes("applyBirefnetCutout();"),"Uploading a photo must trigger automatic bouquet cutout.");
 assert.ok(studioSource.includes("apkBouquetX")&&studioSource.includes("apkBouquetY")&&studioSource.includes("apkBouquetScale")&&studioSource.includes("apkBouquetRotation"),"APK photo studio must expose precise bouquet position, scale and rotation controls.");
 assert.ok(studioSource.includes("window.magnoliaStudioSyncPosition?.()"),"Direct bouquet gestures must keep the position controls synchronized.");
 const adminModuleSource=fs.readFileSync("admin/admin.js","utf8");
-assert.ok(adminModuleSource.includes('import("./studio.js?v=20261208-studio-source-lock-62")'),"Photo Studio dynamic import must use a fresh cache-busting version after source-load protection.");
+assert.ok(adminModuleSource.includes('import("./studio.js?v=20261208-cream-background-66")'),"Photo Studio dynamic import must use a fresh cache-busting version after source-load protection.");
 assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
 
 
