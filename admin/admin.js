@@ -651,9 +651,38 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
  <div><label class="checkline"><input type="checkbox" name="featured" ${p.featured?"checked":""}> Izdvojen proizvod na početnoj</label><label class="checkline"><input type="checkbox" name="available" ${p.available!==false?"checked":""}> Prikazuj na web-shopu</label></div>
  <div class="form-actions"><button type="button" class="secondary" id="cancelProduct">Odustani</button><button class="primary" type="submit">Sačuvaj proizvod</button></div>`;
  $("productList").prepend(form);
+ // Keep an editor draft in this tab only, so an accidental refresh or navigation
+ // does not erase a long product description. File inputs are deliberately excluded.
+ const draftKey="magnolija-product-draft:"+String(p.id||"new");
+ let draftTimer=null;
+ const clearProductDraft=()=>{clearTimeout(draftTimer);try{sessionStorage.removeItem(draftKey);}catch(error){}};
+ const captureProductDraft=()=>{
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(()=>{
+   try{
+    const fields={};
+    form.querySelectorAll("[name]").forEach(field=>{
+     if(field.type==="file"||!field.name)return;
+     fields[field.name]=field.type==="checkbox"?field.checked:field.value;
+    });
+    sessionStorage.setItem(draftKey,JSON.stringify({savedAt:Date.now(),fields}));
+   }catch(error){console.warn("Nacrt proizvoda nije sačuvan u ovoj sesiji:",error);}
+  },450);
+ };
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(draftKey)||"null");
+  if(saved?.fields&&Date.now()-Number(saved.savedAt||0)<12*60*60*1000&&confirm("Pronađen je nespremljeni nacrt ovog proizvoda. Želite li vratiti posljednje unesene izmjene?")){
+   Object.entries(saved.fields).forEach(([name,value])=>{
+    const field=[...form.querySelectorAll("[name]")].find(item=>item.name===name&&item.type!=="file");
+    if(field){if(field.type==="checkbox")field.checked=Boolean(value);else field.value=String(value??"");}
+   });
+  }
+ }catch(error){console.warn("Nacrt proizvoda nije moguće pročitati:",error);}
+ form.addEventListener("input",captureProductDraft);
+ form.addEventListener("change",captureProductDraft);
  let previewObjectUrl=null;
  const releasePreviewUrl=()=>{if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}};
- $("cancelProduct").onclick=()=>{releasePreviewUrl();form.remove();};
+ $("cancelProduct").onclick=()=>{clearProductDraft();releasePreviewUrl();form.remove();};
  const imageInput=form.querySelector('[name="imageFile"]');
  imageInput.onchange=()=>{const file=imageInput.files?.[0];if(!file)return;releasePreviewUrl();const preview=form.querySelector(".product-image-preview");let img=preview.querySelector("img");if(!img){img=document.createElement("img");img.id="productImagePreview";img.alt="Nova fotografija proizvoda";preview.append(img);}previewObjectUrl=URL.createObjectURL(file);img.src=previewObjectUrl;preview.hidden=false;};
  form.onsubmit=async e=>{
@@ -695,7 +724,7 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
   const item={...p,variants,extras,longDescription:String(fd.get("longDescription")||"").trim(),longDescriptionEn:String(fd.get("longDescriptionEn")||"").trim(),details:String(fd.get("details")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),detailsEn:String(fd.get("detailsEn")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),careInstructions:String(fd.get("careInstructions")||"").trim(),careInstructionsEn:String(fd.get("careInstructionsEn")||"").trim(),id:String(fd.get("id")).trim(),nameEn:String(fd.get("nameEn")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),sku:String(fd.get("sku")||"").trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:productPrice,image:String(fd.get("image")||"").trim(),imageAlt:String(fd.get("imageAlt")||"").trim(),badge:String(fd.get("badge")||"").trim(),occasion:String(fd.get("occasion")||"").trim(),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),stockQty,lowStockThreshold,costPrice:productCost,availabilityStatus:["available","made-to-order","unavailable"].includes(String(fd.get("availabilityStatus")||""))?String(fd.get("availabilityStatus")):"available",sortOrder:Number(fd.get("sortOrder"))||99,internalNote:String(fd.get("internalNote")||"").trim(),featured:fd.has("featured"),available:fd.has("available")};
    const file=fd.get("imageFile");if(file&&file.size){item.image=await uploadImage(file);item.studioCutout=null;item.studioTransform=null;}
    const list=[...(state.data.products||[])];const index=list.findIndex(x=>x.id===item.id);if(index>=0&&(!id||item.id!==id))throw new Error("Ovaj interni ID već koristi drugi proizvod. Unesite jedinstvenu oznaku.");if(index>=0)list[index]=item;else list.push(item);
-   await api("products","PUT",list);state.data.products=list;
+   await api("products","PUT",list);clearProductDraft();state.data.products=list;
    const categoriesNext=[...(state.data.categories||[])];
    if(item.category&&!categoriesNext.some(x=>String(x.name).toLocaleLowerCase("bs")===item.category.toLocaleLowerCase("bs"))){
     const slug=item.category.toLocaleLowerCase("bs").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
