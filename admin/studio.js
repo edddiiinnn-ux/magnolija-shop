@@ -308,22 +308,26 @@ function draw(){
   setModel("Pokrećem "+modelLabel+" za uklanjanje pozadine…");
   const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
   lib.env.useBrowserCache=true;
-  if(!ormbgPromise)ormbgPromise=(async()=>{
-   const modelId="onnx-community/ormbg-ONNX";
-   const opts={progress_callback:info=>{
-    if(info?.status==="progress"&&Number.isFinite(info.progress)){
-     const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
-     setModel("Preuzimanje rezervnog AI modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():""));
-    }else if(info?.status==="initiate")setModel("Povezujem rezervni ORMBG model…");
-   }};
-   if(navigator.gpu){
-    try{return await lib.pipeline("background-removal",modelId,{...opts,device:"webgpu",dtype:"fp16"});}
-    catch(e){console.warn("ORMBG WebGPU nije dostupan; prelazim na WASM.",e);}
-   }
-   return await lib.pipeline("background-removal",modelId,{...opts,device:"wasm",dtype:"fp32"});
-  })().catch(e=>{ormbgPromise=null;throw e;});
-  const segmenter=await ormbgPromise;
-  const progress=$("studioProgressBar");if(progress)progress.style.width="76%";
+  const isBen2=modelId==="onnx-community/BEN2-ONNX";
+  const opts={progress_callback:info=>{
+   if(info?.status==="progress"&&Number.isFinite(info.progress)){
+    const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
+    setModel("Preuzimanje "+modelLabel+" modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():""));
+   }else if(info?.status==="initiate")setModel("Povezujem "+modelLabel+" model…");
+  }};
+  let cache=isBen2?ben2Promise:ormbgPromise;
+  if(!cache){
+   cache=(async()=>{
+    if(navigator.gpu){
+     try{return await lib.pipeline("background-removal",modelId,{...opts,device:"webgpu",dtype:"fp16"});}
+     catch(e){console.warn(modelLabel+" WebGPU nije dostupan; prelazim na WASM.",e);}
+    }
+    return await lib.pipeline("background-removal",modelId,{...opts,device:"wasm",dtype:"fp32"});
+   })().catch(e=>{if(isBen2)ben2Promise=null;else ormbgPromise=null;throw e;});
+   if(isBen2)ben2Promise=cache;else ormbgPromise=cache;
+  }
+  const segmenter=await cache;
+   const progress=$("studioProgressBar");if(progress)progress.style.width="76%";
   setModel(modelLabel+" odvaja buket od pozadine…");
   const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height;
   const scale=Math.min(1,1024/Math.max(sourceWidth,sourceHeight));
