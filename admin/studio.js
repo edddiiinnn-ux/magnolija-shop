@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const setModel=msg=>{if(modelStatus)modelStatus.textContent=msg;};
  const imgFromFile=file=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Fotografija se ne može otvoriti."))};im.src=url;});
@@ -159,8 +159,9 @@ function draw(){
  }
 
  async function loadExistingProduct(detail){
-  if(busy||loadingSource){say("Sačekaj da se trenutna obrada fotografije završi prije otvaranja drugog artikla.",true);return;}
-  if(!detail||!detail.id||!detail.image){say("Nije moguće pronaći artikal ili njegovu fotografiju.",true);return;}
+  lastOperationError="";
+  if(busy||loadingSource){lastOperationError="Foto Studio je zauzet drugom obradom.";say(lastOperationError,true);return false;}
+  if(!detail||!detail.id||!detail.image){lastOperationError="Artikal nema ID ili fotografiju.";say(lastOperationError,true);return false;}
   loadingSource=true;
   editingProduct={id:String(detail.id),name:String(detail.name||"Artikal"),image:String(detail.image)};
   editingProductImageMode=true;original=null;previewImage=null;subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;draw();
@@ -199,9 +200,10 @@ function draw(){
     say("Ovaj artikal još nema sačuvan izdvojeni buket. AI će ga izdvojiti samo ovaj put…");
     loadingSource=false;
     await applyBirefnetCutout();
-    if(!subject)throw new Error("AI nije uspio izdvojiti buket iz postojeće fotografije. Original artikla nije izmijenjen.");
+    if(!subject)throw new Error(lastOperationError||"AI nije uspio izdvojiti buket iz postojeće fotografije. Original artikla nije izmijenjen.");
    }else loadingSource=false;
-  }catch(error){loadingSource=false;draw();say("Nisam uspio učitati postojeću fotografiju: "+(error.message||error),true);}
+  }catch(error){loadingSource=false;lastOperationError=error?.message||"Greška pri učitavanju fotografije.";draw();say("Nisam uspio učitati postojeću fotografiju: "+lastOperationError,true);return false;}
+  return !!(original&&subject&&!busy&&!loadingSource);
  }
  window.MagnoliaStudioBatchRebuild=async function(products,onProgress){
   if(busy||loadingSource)throw new Error("Foto Studio je zauzet drugom obradom.");
@@ -213,20 +215,27 @@ function draw(){
    const product=products[index];
    try{
     onProgress?.({index:index+1,total:products.length,name:product.name||String(product.id),status:"processing"});
-    await loadExistingProduct(product);
-    if(!original||!subject||busy||loadingSource)throw new Error("AI nije uspio pouzdano izdvojiti buket.");
+    const loaded=await loadExistingProduct(product);
+    if(!loaded)throw new Error(lastOperationError||"Učitavanje ili AI izdvajanje nije uspjelo.");
+    if(!original||!subject||busy||loadingSource)throw new Error(lastOperationError||"AI nije završio izdvajanje buketa.");
+    lastOperationError="";
     const imageUrl=await save();
-    if(!imageUrl||!lastSavedCutoutUrl)throw new Error("Nije moguće sačuvati fotografiju i prozirni sloj.");
+    if(!imageUrl)throw new Error(lastOperationError||"Čuvanje završne fotografije nije uspjelo.");
+    if(!lastSavedCutoutUrl)throw new Error("Prozirni sloj buketa nije sačuvan.");
     if(typeof window.MagnoliaStudioUpdateProductImage!=="function")throw new Error("Veza s katalogom nije dostupna.");
     await window.MagnoliaStudioUpdateProductImage(product.id,imageUrl,lastSavedCutoutUrl,getStudioTransform());
     results.success++;
     onProgress?.({index:index+1,total:products.length,name:product.name||String(product.id),status:"success"});
    }catch(error){
-    results.failed.push({id:product.id,name:product.name||String(product.id),error:error?.message||"Greška pri obradi."});
-    onProgress?.({index:index+1,total:products.length,name:product.name||String(product.id),status:"failed",error:error?.message||"Greška pri obradi."});
-   }
+    const message=error?.message||lastOperationError||"Greška pri obradi.";
+    results.failed.push({id:product.id,name:product.name||String(product.id),error:message});
+    onProgress?.({index:index+1,total:products.length,name:product.name||String(product.id),status:"failed",error:message});
+   }finally{busy=false;loadingSource=false;}
   }
-  say("Grupna obrada završena: "+results.success+" uspješno, "+results.failed.length+" preskočeno. Originali neuspjelih artikala nisu mijenjani.");
+  const reasonCounts={};
+  for(const item of results.failed){const reason=item.error.split(":")[0].slice(0,90);reasonCounts[reason]=(reasonCounts[reason]||0)+1;}
+  const reasons=Object.entries(reasonCounts).map(([reason,count])=>count+"× "+reason).join(" · ");
+  say("Grupna obrada završena: "+results.success+" uspješno, "+results.failed.length+" preskočeno."+(reasons?" Razlozi: "+reasons:""));
   return results;
  };
  window.MagnoliaStudioLoadProduct=loadExistingProduct;
@@ -407,8 +416,9 @@ function draw(){
     say("Buket je izdvojen rezervnim AI modelom. Originalna fotografija je sačuvana.");
    }catch(fallbackError){
     console.error("Magnolija ORMBG fallback:",fallbackError);
+    lastOperationError="BiRefNet: "+(error?.message||"greška")+"; rezervni model: "+(fallbackError?.message||"greška");
     setModel("AI obrada nije završena. Originalna fotografija je sačuvana.");
-    say("Prvi AI model: "+(error?.message||"greška")+" · Rezervni model: "+(fallbackError?.message||"greška"),true);
+    say(lastOperationError,true);
    }
   }finally{
    busy=false;
@@ -562,7 +572,7 @@ function draw(){
    lastSavedCutoutUrl=await uploadCutoutAsset();
    say("Fotografija i zasebni prozirni sloj buketa su sačuvani. Putanja: "+data.url);
    return data.url;
-  }catch(e){say(e.message||"Greška pri spremanju.",true);return null;}
+  }catch(e){lastOperationError=e.message||"Greška pri spremanju.";say(lastOperationError,true);return null;}
   finally{busy=false;draw();}
  }
  saveBtn?.addEventListener("click",save);

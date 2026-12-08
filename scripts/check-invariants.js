@@ -112,8 +112,8 @@ assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
-assert.ok(adminHtml.includes("admin.css?v=20261208-studio-refresh-68")&&adminHtml.includes("admin.js?v=20261208-studio-refresh-68"),"Admin notification changes must use fresh browser asset versions.");
-assert.match(worker,/assetVersion=isCodeAsset\?"20261208-studio-refresh-68"/,"Worker must fetch fresh storefront scripts after the checkout idempotency update.");
+assert.ok(adminHtml.includes("admin.css?v=20261208-bulk-fix-69")&&adminHtml.includes("admin.js?v=20261208-bulk-fix-69"),"Admin notification changes must use fresh browser asset versions.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261208-bulk-fix-69"/,"Worker must fetch fresh storefront scripts after the checkout idempotency update.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
 assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must have a bounded request body.");
@@ -152,7 +152,7 @@ assert.ok(studioSource.includes("applyBirefnetCutout();"),"Uploading a photo mus
 assert.ok(studioSource.includes("apkBouquetX")&&studioSource.includes("apkBouquetY")&&studioSource.includes("apkBouquetScale")&&studioSource.includes("apkBouquetRotation"),"APK photo studio must expose precise bouquet position, scale and rotation controls.");
 assert.ok(studioSource.includes("window.magnoliaStudioSyncPosition?.()"),"Direct bouquet gestures must keep the position controls synchronized.");
 const adminModuleSource=fs.readFileSync("admin/admin.js","utf8");
-assert.ok(adminModuleSource.includes('import("./studio.js?v=20261208-studio-refresh-68")'),"Photo Studio dynamic import must use a fresh cache-busting version after source-load protection.");
+assert.ok(adminModuleSource.includes('import("./studio.js?v=20261208-bulk-fix-69")'),"Photo Studio dynamic import must use a fresh cache-busting version after source-load protection.");
 assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
 
 
