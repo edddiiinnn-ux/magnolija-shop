@@ -607,20 +607,10 @@
 .product-row [data-studio-image]:disabled{opacity:.45;cursor:not-allowed}
 
 
-/* Keep long admin catalogues responsive: render off-screen rows only when needed. */
-#productList>.product-row{
- content-visibility:auto;
- contain-intrinsic-size:auto 108px;
-}
-#productList>.product-row img{
- width:76px;
- height:76px;
- aspect-ratio:1;
-}
-@media(max-width:760px){
- #productList>.product-row{contain-intrinsic-size:auto 132px}
- #productList>.product-row img{width:58px;height:58px}
-}
+/* Keep catalogue rows in the normal browser hit-testing and paint flow. */
+#productList>.product-row{content-visibility:visible;contain:none;scroll-margin-block:18px}
+#productList>.product-row img{width:76px;height:76px;aspect-ratio:1}
+@media(max-width:760px){#productList>.product-row img{width:58px;height:58px}}
 
 /* Central admin workspace */
 .admin-nav-tools{max-width:100%;margin-top:26px}

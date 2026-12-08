@@ -518,37 +518,35 @@ function updateStats(){
 }
 function renderProducts(){
  const list=$("productList");
- const all=state.data.products||[];
- const query=state.search.toLocaleLowerCase("bs");
+ if(!list)return;
+ const all=Array.isArray(state.data.products)?state.data.products:[];
+ const query=String(state.search||"").toLocaleLowerCase("bs");
  const products=all.filter(p=>(!query||[p.name,p.category,p.id,p.sku,p.occasion,...(Array.isArray(p.tags)?p.tags:[])].some(v=>String(v||"").toLocaleLowerCase("bs").includes(query)))&&(state.filter==="all"||(state.filter==="active"&&p.available!==false)||(state.filter==="hidden"&&p.available===false)||(state.filter==="featured"&&p.featured)||(state.filter==="lowstock"&&p.stockQty!==null&&p.stockQty!==undefined&&Number(p.stockQty)<=Number(p.lowStockThreshold??2))||(state.filter==="untracked"&&(p.stockQty===null||p.stockQty===undefined))));
  if(!products.length){list.innerHTML='<div class="empty">Još nema proizvoda. Dodajte prvi proizvod.</div>';return;}
  list.innerHTML=products.map(p=>{
   const stock=p.stockQty===null||p.stockQty===undefined?"Zaliha nije praćena":Number(p.stockQty)===0?"Nema na zalihi":Number(p.stockQty)<=Number(p.lowStockThreshold??2)?"Niska zaliha: "+p.stockQty:"Zaliha: "+p.stockQty;
-  return `<article class="product-row"><img src="${esc(p.image||"")}" alt="" loading="lazy" decoding="async"><div><h3>${esc(p.name)}</h3><p>${esc(p.category||"Bez kategorije")} · ${Number(p.price)>0?money(p.price):"Cijena na upit"} · ${p.available===false?"Skriven":"Aktivan"} ${p.featured?" · Izdvojeno":""}</p><small class="product-meta">${p.sku?"Šifra: "+esc(p.sku)+" · ":""}${esc(stock)}</small></div><div class="row-actions"><button class="small-btn" data-preview="${esc(p.id)}">Pregled</button><button class="small-btn" data-studio-image="${esc(p.id)}" ${p.image?"":"disabled"}>Uredi sliku u Studiju</button><button class="small-btn" data-duplicate="${esc(p.id)}">Kopiraj</button><button class="small-btn" data-edit="${esc(p.id)}">Uredi</button><button class="small-btn danger" data-delete="${esc(p.id)}">Obriši</button></div></article>`;
+  return `<article class="product-row"><img src="${esc(p.image||"")}" alt="" loading="lazy" decoding="async"><div><h3>${esc(p.name)}</h3><p>${esc(p.category||"Bez kategorije")} · ${Number(p.price)>0?money(p.price):"Cijena na upit"} · ${p.available===false?"Skriven":"Aktivan"} ${p.featured?" · Izdvojeno":""}</p><small class="product-meta">${p.sku?"Šifra: "+esc(p.sku)+" · ":""}${esc(stock)}</small></div><div class="row-actions"><button type="button" class="small-btn" data-preview="${esc(p.id)}">Pregled</button><button type="button" class="small-btn" data-studio-image="${esc(p.id)}" ${p.image?"":"disabled"}>Uredi sliku u Studiju</button><button type="button" class="small-btn" data-duplicate="${esc(p.id)}">Kopiraj</button><button type="button" class="small-btn" data-edit="${esc(p.id)}">Uredi</button><button type="button" class="small-btn danger" data-delete="${esc(p.id)}">Obriši</button></div></article>`;
  }).join("");
- list.onclick=async event=>{
-  const button=event.target.closest("button[data-edit],button[data-studio-image],button[data-delete],button[data-duplicate],button[data-preview]");
-  if(!button||!list.contains(button))return;
-  event.preventDefault();
-  const id=button.dataset.edit??button.dataset.studioImage??button.dataset.delete??button.dataset.duplicate??button.dataset.preview;
-  if(button.hasAttribute("data-edit")){
-   const product=(state.data.products||[]).find(item=>String(item.id)===String(id));
-   if(!product){showStatus("Artikal nije pronađen. Osvježi listu proizvoda.",true);return;}
-   try{productForm(product.id);}catch(error){console.error(error);showStatus("Uređivač artikla nije mogao biti otvoren: "+(error.message||error),true);}
-   return;
-  }
-  if(button.hasAttribute("data-studio-image")){
-   const product=(state.data.products||[]).find(item=>String(item.id)===String(id));
-   if(!product||!product.image){showStatus("Ovaj artikal nema fotografiju za uređivanje.",true);return;}
-   const detail={id:product.id,name:product.name||"Artikal",image:product.image,studioCutout:product.studioCutout||null,studioTransform:product.studioTransform||null};
-   try{sessionStorage.removeItem("magnolija-studio-edit-product");switchTab("studio");const moduleLoad=studioModulePromise;if(moduleLoad)await moduleLoad;if(typeof window.MagnoliaStudioLoadProduct!=="function")throw new Error("Foto Studio se nije potpuno učitao. Pokušaj ponovo.");await window.MagnoliaStudioLoadProduct(detail);}
-   catch(error){showStatus("Postojeća fotografija nije otvorena u Foto Studiju: "+(error.message||error),true);}
-   return;
-  }
-  if(button.hasAttribute("data-delete")){deleteProduct(id);return;}
-  if(button.hasAttribute("data-duplicate")){duplicateProduct(id);return;}
-  if(button.hasAttribute("data-preview")){previewProduct(id);return;}
- };
+ // Attach each action directly to its own button. This avoids depending on
+ // bubbling/delegation through a long catalogue or browser-specific hit testing.
+ list.querySelectorAll("button[data-edit]").forEach(button=>button.addEventListener("click",event=>{
+  event.preventDefault();event.stopPropagation();
+  const id=button.dataset.edit;
+  const product=all.find(item=>String(item.id)===String(id));
+  if(!product){showStatus("Artikal nije pronađen u učitanom katalogu. Osvježi listu proizvoda.",true);return;}
+  try{productForm(product.id);}catch(error){console.error(error);showStatus("Uređivač artikla nije mogao biti otvoren: "+(error.message||error),true);}
+ }));
+ list.querySelectorAll("button[data-studio-image]").forEach(button=>button.addEventListener("click",async event=>{
+  event.preventDefault();event.stopPropagation();
+  const product=all.find(item=>String(item.id)===String(button.dataset.studioImage));
+  if(!product||!product.image){showStatus("Ovaj artikal nema fotografiju za uređivanje.",true);return;}
+  const detail={id:product.id,name:product.name||"Artikal",image:product.image,studioCutout:product.studioCutout||null,studioTransform:product.studioTransform||null};
+  try{sessionStorage.removeItem("magnolija-studio-edit-product");switchTab("studio");const moduleLoad=studioModulePromise;if(moduleLoad)await moduleLoad;if(typeof window.MagnoliaStudioLoadProduct!=="function")throw new Error("Foto Studio se nije potpuno učitao. Pokušaj ponovo.");await window.MagnoliaStudioLoadProduct(detail);}
+  catch(error){showStatus("Postojeća fotografija nije otvorena u Foto Studiju: "+(error.message||error),true);}
+ }));
+ list.querySelectorAll("button[data-delete]").forEach(button=>button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();deleteProduct(button.dataset.delete);}));
+ list.querySelectorAll("button[data-duplicate]").forEach(button=>button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();duplicateProduct(button.dataset.duplicate);}));
+ list.querySelectorAll("button[data-preview]").forEach(button=>button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();previewProduct(button.dataset.preview);}));
 }
 
 function catalogCategoryMatches(productCategory,selectedName){
