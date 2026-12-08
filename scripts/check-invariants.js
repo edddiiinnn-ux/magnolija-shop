@@ -108,6 +108,8 @@ assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
+assert.ok(adminHtml.includes("admin.css?v=20261208-notification-status-61")&&adminHtml.includes("admin.js?v=20261208-notification-status-61"),"Admin notification changes must use fresh browser asset versions.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261208-notification-status-61"/,"Worker must fetch fresh admin assets after the notification update.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.ok(!fs.readFileSync("admin/admin.js","utf8").includes("RESEND_API_KEY"),"The admin browser must never receive provider secret names or values.");
 assert.ok(adminHtml.includes('id="panel-backups"'),"The canonical admin page must expose the backup panel.");
