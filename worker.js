@@ -86,6 +86,17 @@ async function readResource(env,resource,savedRow){
  if(!response.ok)return ["gallery","pages","content","categories"].includes(resource)?[]:{};
  return response.json();
 }
+function publicStorefrontValue(resource,value){
+ if(resource==="products")return (Array.isArray(value)?value:[]).map(({costPrice,internalNote,stockQty,lowStockThreshold,studioCutout,studioTransform,...publicProduct})=>publicProduct);
+ if(resource==="settings"){
+  const publicKeys=["shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery","deliveryPriceTuzla","facebook","instagram","tiktok","mapsUrl","registeredBusinessName","businessAddress","companyProfileUrl","googleAnalyticsId","googleSiteVerification"];
+  return Object.fromEntries(publicKeys.filter(key=>Object.prototype.hasOwnProperty.call(value||{},key)).map(key=>[key,value[key]]));
+ }
+ if(resource==="reviews")return (Array.isArray(value)?value:[]).filter(review=>review.approved===true);
+ if(resource==="commerce")return {deliveryEnabled:value.deliveryEnabled!==false,slots:activeDeliverySlots(value),maxAdvanceDays:Number(value.maxAdvanceDays)||45,loyaltyPointsPer10:Number(value.loyaltyPointsPer10)||1,cards:{provider:clean(value.cards?.provider||"Monri WSPay",40),enabled:false}};
+ if(resource==="collections")return (Array.isArray(value)?value:[]).filter(item=>item.active!==false);
+ return value;
+}
 async function readPageOverrides(env){
  const {results=[]}=await env.DB.prepare("SELECT key,value FROM content WHERE key IN (?,?)").bind("seo","pageContent").all();
  const saved=new Map(results.map(row=>[row.key,row.value]));
@@ -134,17 +145,16 @@ async function api(request,env,url,ctx){
  if(url.pathname==="/api/storefront"){
   const resource=url.searchParams.get("resource");
   const publicResources=new Set(["products","settings","content","pages","gallery","categories","layout","commerce","collections","reviews"]);
+  if(resource==="bootstrap"){
+   const resourceNames=["products","settings","content","categories","layout","commerce","collections","reviews"];
+   const {results=[]}=await env.DB.prepare("SELECT key,value FROM content WHERE key IN ("+resourceNames.map(()=>"?").join(",")+")").bind(...resourceNames).all();
+   const storedByKey=new Map(results.map(row=>[row.key,row.value]));
+   const values=await Promise.all(resourceNames.map(key=>readResource(env,key,storedByKey.has(key)?{value:storedByKey.get(key)}:null)));
+   return json(Object.fromEntries(resourceNames.map((key,index)=>[key,publicStorefrontValue(key,values[index])])));
+  }
   if(!publicResources.has(resource))return json({error:"Nepoznat sadržaj."},400);
   const value=await readResource(env,resource);
-  if(resource==="products")return json((Array.isArray(value)?value:[]).map(({costPrice,internalNote,stockQty,lowStockThreshold,studioCutout,studioTransform,...publicProduct})=>publicProduct));
-   if(resource==="settings"){
-    const publicKeys=["shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery","deliveryPriceTuzla","facebook","instagram","tiktok","mapsUrl","registeredBusinessName","businessAddress","companyProfileUrl","googleAnalyticsId","googleSiteVerification"];
-    return json(Object.fromEntries(publicKeys.filter(key=>Object.prototype.hasOwnProperty.call(value||{},key)).map(key=>[key,value[key]])));
-   }
-  if(resource==="reviews")return json((Array.isArray(value)?value:[]).filter(review=>review.approved===true));
-  if(resource==="commerce")return json({deliveryEnabled:value.deliveryEnabled!==false,slots:activeDeliverySlots(value),maxAdvanceDays:Number(value.maxAdvanceDays)||45,loyaltyPointsPer10:Number(value.loyaltyPointsPer10)||1,cards:{provider:clean(value.cards?.provider||"Monri WSPay",40),enabled:false}});
-  if(resource==="collections")return json((Array.isArray(value)?value:[]).filter(item=>item.active!==false));
-  return json(value);
+  return json(publicStorefrontValue(resource,value));
  }
  if(url.pathname==="/api/media"){
   const id=url.searchParams.get("id")||"";
