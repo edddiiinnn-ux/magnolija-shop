@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,modelPromise=null,transformersModulePromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const describeAIError=(value)=>{
   try{
@@ -280,11 +280,27 @@ function draw(){
   return modelPromise;
  }
  async function getTransformersModule(){
-  try{return await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");}
-  catch(primaryError){
-   console.warn("Transformers.js jsDelivr nije dostupan; pokušavam alternativni CDN.",primaryError);
-   return await import("https://esm.sh/@huggingface/transformers@3.8.1");
-  }
+  if(!transformersModulePromise)transformersModulePromise=(async()=>{
+   let lib;
+   try{lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");}
+   catch(primaryError){
+    console.warn("Transformers.js jsDelivr nije dostupan; pokušavam alternativni CDN.",primaryError);
+    lib=await import("https://esm.sh/@huggingface/transformers@3.8.1");
+   }
+   // Firefox 115/ESR compatibility: avoid threaded and SIMD WASM variants.
+   const firefox=(navigator.userAgent||"").match(/Firefox\/(\d+)/);
+   if(firefox&&Number(firefox[1])<=120){
+    const wasm=lib.env?.backends?.onnx?.wasm;
+    if(wasm){
+     wasm.numThreads=1;
+     wasm.proxy=false;
+     wasm.simd=false;
+     console.info("Magnolija Studio: legacy Firefox baseline WASM mode.");
+    }
+   }
+   return lib;
+  })().catch(error=>{transformersModulePromise=null;throw error;});
+  return transformersModulePromise;
  }
  async function getBirefnet(){
   if(!birefnetPromise)birefnetPromise=(async()=>{
