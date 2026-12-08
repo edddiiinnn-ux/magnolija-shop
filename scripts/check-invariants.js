@@ -27,7 +27,11 @@ assert.ok(worker.includes("UPDATE content SET value=?,updated_at=? WHERE key='co
 assert.ok(worker.includes("WHERE EXISTS(SELECT 1 FROM content WHERE key='coupons' AND value=?)"),"Coupon order insertion must require the atomic counter update to succeed.");
 assert.ok(!worker.includes('writeResource(env,"coupons",next)'),"Order checkout must not overwrite coupon counters with a stale full-resource write.");
 assert.match(worker,/const chosenPrice=variant&&Number\(variant\.price\)>0\?Number\(variant\.price\):Number\(p\.price\)/,"Checkout must calculate product prices from the server catalog.");
-assert.match(worker,/if\(Number\(orderResult\.meta\?\.changes\|\|0\)!==1\)return json\(\{error:"Termin je upravo popunjen/,"Delivery capacity must be checked when the order is inserted.");
+assert.match(worker,/if\(Number\(orderResult\.meta\?\.changes\|\|0\)!==1\)\{[\s\S]{0,1200}return json\(\{error:"Termin je upravo popunjen/,"Delivery capacity and idempotency must be checked when the order is inserted.");
+assert.match(worker,/checkoutRequestHash=await sha256\(JSON\.stringify\(body\)\)/,"Checkout retries must be tied to an identical payload.");
+assert.match(worker,/NOT EXISTS\(SELECT 1 FROM orders WHERE json_extract\(customer_json,\x27\$\.checkoutRequestId\x27\)=\?\)/,"Order inserts must prevent reusing an existing checkout request ID.");
+assert.match(fs.readFileSync("app.js","utf8"),/checkoutRequestId:getCheckoutRequestId\(\)/,"The storefront must send a stable checkout request ID.");
+assert.match(fs.readFileSync("app.js","utf8"),/sessionStorage\.setItem\("magnolija-pending-checkout"/,"The storefront must retain the checkout request ID across page reloads.");
 
 assert.match(worker,/const SECURITY_HEADERS = \{/,"Responses must define shared security headers.");
 assert.match(worker,/\.\.\.SECURITY_HEADERS/,"API JSON responses must include security headers.");
@@ -108,8 +112,8 @@ assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
-assert.ok(adminHtml.includes("admin.css?v=20261208-notification-status-61")&&adminHtml.includes("admin.js?v=20261208-studio-source-lock-62"),"Admin notification changes must use fresh browser asset versions.");
-assert.match(worker,/assetVersion=isCodeAsset\?"20261208-studio-source-lock-62"/,"Worker must fetch fresh Photo Studio assets after the source-load protection update.");
+assert.ok(adminHtml.includes("admin.css?v=20261208-notification-status-61")&&adminHtml.includes("admin.js?v=20261208-checkout-idempotency-63"),"Admin notification changes must use fresh browser asset versions.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261208-checkout-idempotency-63"/,"Worker must fetch fresh storefront scripts after the checkout idempotency update.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
 assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must have a bounded request body.");

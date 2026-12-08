@@ -206,6 +206,18 @@ async function api(request,env,url,ctx){
  if(url.pathname==="/api/orders"&&request.method==="POST"){
   const parsed=await readJsonObject(request,32768);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value;
   if(clean(body.website,100))return json({ok:true});
+  const checkoutRequestId=clean(body.checkoutRequestId,36);
+  let checkoutRequestHash="";
+  if(checkoutRequestId){
+   if(!/^[a-f0-9-]{36}$/i.test(checkoutRequestId))return json({error:"Neispravna oznaka zahtjeva za narudžbu."},400);
+   checkoutRequestHash=await sha256(JSON.stringify(body));
+   const previous=await env.DB.prepare("SELECT id,status,customer_json,subtotal,shipping,total FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=? LIMIT 1").bind(checkoutRequestId).first();
+   if(previous){
+    let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}
+    if(savedCustomer.checkoutRequestHash!==checkoutRequestHash)return json({error:"Podaci narudžbe su promijenjeni. Ponovo provjerite korpu i pokušajte poslati novu narudžbu."},409);
+    return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0},200,{"X-Idempotent-Replay":"true"});
+   }
+  }
   const name=clean(body.name,120),phone=clean(body.phone,40),address=clean(body.address,300),city=clean(body.city,80),dedication=clean(body.dedication,1000);
   if(!name||!phone||!address||!city||!Array.isArray(body.items)||!body.items.length||body.items.length>30)return json({error:"Unesite ime, adresu, grad dostave i telefon te dodajte proizvode."},400);
   const normalizedCity=city.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs");
@@ -279,7 +291,7 @@ async function api(request,env,url,ctx){
   const gift={anonymous:body.senderAnonymous===true,recipientName:clean(body.recipientName,120),recipientPhone:clean(body.recipientPhone,40),message:clean(body.giftMessage,500)};
   const email=clean(body.email,160).toLowerCase();
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"Unesite ispravnu e-mail adresu ili ostavite polje prazno."},400);
-  const customer={name,phone,address,city,shippingZone:normalizedCity==="tuzla"?"Tuzla":"Kalesija",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1)))};
+  const customer={name,phone,address,city,shippingZone:normalizedCity==="tuzla"?"Tuzla":"Kalesija",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1))),...(checkoutRequestId?{checkoutRequestId,checkoutRequestHash}:{})};
   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
   let orderResult;
   if(appliedCoupon){
@@ -287,18 +299,30 @@ async function api(request,env,url,ctx){
    if(!couponStorageRow?.value)return json({error:"Promotivni kod je upravo promijenjen. Provjerite kod i pokušajte ponovo."},409);
    const nextCoupons=(Array.isArray(coupons)?coupons:[]).map(item=>String(item.code||"").toUpperCase()===couponCode?{...item,usedCount:Number(item.usedCount||0)+1}:item);
    const nextCouponsJson=JSON.stringify(nextCoupons);
-   const couponUpdate=env.DB.prepare("UPDATE content SET value=?,updated_at=? WHERE key='coupons' AND value=? AND (?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?)")
-    .bind(nextCouponsJson,createdAt,couponStorageRow.value,deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity);
-   const guardedOrderInsert=env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM content WHERE key='coupons' AND value=?) AND (?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?)")
-    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8),nextCouponsJson,deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity);
+   const couponUpdate=env.DB.prepare("UPDATE content SET value=?,updated_at=? WHERE key='coupons' AND value=? AND (?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?) AND (?='' OR NOT EXISTS(SELECT 1 FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=?))")
+    .bind(nextCouponsJson,createdAt,couponStorageRow.value,deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity,checkoutRequestId,checkoutRequestId);
+   const guardedOrderInsert=env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM content WHERE key='coupons' AND value=?) AND (?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?) AND (?='' OR NOT EXISTS(SELECT 1 FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=?))")
+    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8),nextCouponsJson,deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity,checkoutRequestId,checkoutRequestId);
    const batchResults=await env.DB.batch([couponUpdate,guardedOrderInsert]);
-   if(Number(batchResults[0]?.meta?.changes||0)!==1||Number(batchResults[1]?.meta?.changes||0)!==1)return json({error:"Promotivni kod ili termin dostave je upravo promijenjen. Provjerite podatke i pokušajte ponovo."},409);
+   if(Number(batchResults[0]?.meta?.changes||0)!==1||Number(batchResults[1]?.meta?.changes||0)!==1){
+    if(checkoutRequestId){
+     const previous=await env.DB.prepare("SELECT id,status,customer_json,subtotal,shipping,total FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=? LIMIT 1").bind(checkoutRequestId).first();
+     if(previous){let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}if(savedCustomer.checkoutRequestHash===checkoutRequestHash)return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0},200,{"X-Idempotent-Replay":"true"});}
+    }
+    return json({error:"Promotivni kod ili termin dostave je upravo promijenjen. Provjerite podatke i pokušajte ponovo."},409);
+   }
    orderResult=batchResults[1];
   }else{
-   orderResult=await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?")
-    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8),deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity).run();
+   orderResult=await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?) AND (?='' OR NOT EXISTS(SELECT 1 FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=?))")
+    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8),deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity,checkoutRequestId,checkoutRequestId).run();
   }
-  if(Number(orderResult.meta?.changes||0)!==1)return json({error:"Termin je upravo popunjen. Odaberite drugi termin dostave."},409);
+  if(Number(orderResult.meta?.changes||0)!==1){
+   if(checkoutRequestId){
+    const previous=await env.DB.prepare("SELECT id,status,customer_json,subtotal,shipping,total FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=? LIMIT 1").bind(checkoutRequestId).first();
+    if(previous){let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}if(savedCustomer.checkoutRequestHash===checkoutRequestHash)return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0},200,{"X-Idempotent-Replay":"true"});}
+   }
+   return json({error:"Termin je upravo popunjen. Odaberite drugi termin dostave."},409);
+  }
   const orderLines=items.map(item=>htmlSafe(item.name)+" × "+item.qty).join("<br>");
   const adminRecipient=clean(settings.notificationEmail||env.ADMIN_EMAIL,160);
   const orderText="Nova narudžba "+id+"\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nGrad: "+city+"\nTrošak dostave: "+shipping+" KM\nDostava: "+(delivery?.date||"Po dogovoru")+" "+(delivery?.label||"")+"\nUkupno: "+(total===null?"potvrđuje se":total+" KM");
@@ -658,7 +682,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261208-studio-source-lock-62":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261208-checkout-idempotency-63":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",ext==="html"?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
