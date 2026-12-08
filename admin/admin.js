@@ -325,7 +325,7 @@ function switchTab(tab){
  renderAdminSection(tab);
  if(tab==="integrations")loadNotificationStatus();
  if(tab==="studio"&&!studioModulePromise){
-  studioModulePromise=import("./studio.js?v=20261208-studio-refresh-68").catch(error=>{
+  studioModulePromise=import("./studio.js?v=20261208-bulk-fix-69").catch(error=>{
    studioModulePromise=null;
    showStatus("Foto Studio nije moguće učitati: "+(error.message||error),true);
   });
@@ -352,12 +352,12 @@ bulkCreamButton?.addEventListener("click",async()=>{
   if(typeof window.MagnoliaStudioBatchRebuild!=="function")throw new Error("Grupni Foto Studio nije učitan. Osvježi administraciju.");
   const result=await window.MagnoliaStudioBatchRebuild(products,progress=>{
    if(!status)return;
-   const label=progress.status==="success"?"— sačuvano":progress.status==="failed"?"— preskočeno":"— AI obrada";
+   const label=progress.status==="success"?"— sačuvano":progress.status==="failed"?"— preskočeno: "+(progress.error||"greška"):"— AI obrada";
    status.textContent=progress.index+"/"+progress.total+" · "+progress.name+" "+label;
   });
   renderProducts();
   if(status)status.textContent="Završeno: "+result.success+" od "+result.total+" fotografija ažurirano; "+result.failed.length+" preskočeno. "+(result.failed.length?"Neuspjeli artikli ostali su nepromijenjeni.":"");
-  if(result.failed.length)console.warn("Magnolija bulk photo failures",result.failed);
+  if(result.failed.length){console.group("Magnolija bulk photo failures");result.failed.forEach(item=>console.warn(item.name+": "+item.error));console.groupEnd();}
  }catch(error){if(status)status.textContent="Obrada nije završena: "+(error.message||error);}
  finally{bulkCreamButton.disabled=false;}
 });
