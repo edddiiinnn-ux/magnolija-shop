@@ -210,7 +210,7 @@ function draw(){
  });
  $("studioRemoveExtraShadow")?.addEventListener("click",()=>{if(controls.shadow)controls.shadow.value=0;updateControls();say("Uklonjena je dodatna sjena koju Studio dodaje ispod buketa.");});
  cameraInput?.addEventListener("change",e=>acceptFile(e.target.files?.[0]));
- restoreBtn?.addEventListener("click",()=>{subject=null;subjectBase=null;subjectEditCanvas=null;subjectRect=null;draw();say("Vraćen je original. Možeš ponovo izdvojiti buket.");});
+ restoreBtn?.addEventListener("click",()=>{if(busy||loadingSource)return;subject=null;subjectBase=null;subjectEditCanvas=null;subjectRect=null;draw();say("Vraćen je original. Možeš ponovo izdvojiti buket.");});
  async function getRemovalModule(){
   if(!modelPromise)modelPromise=import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.8/+esm");
   return modelPromise;
@@ -383,8 +383,8 @@ function draw(){
    draw();
   }
  }
- removeBtn?.addEventListener("click",()=>{if(original&&!busy)applyBirefnetCutout();});
- fallbackBtn?.addEventListener("click",()=>{if(original&&!busy)applyOrmbgCutout();});
+ removeBtn?.addEventListener("click",()=>{if(original&&!busy&&!loadingSource)applyBirefnetCutout();});
+ fallbackBtn?.addEventListener("click",()=>{if(original&&!busy&&!loadingSource)applyOrmbgCutout();});
  function canvasToBlob(image,callback){const c=document.createElement("canvas");c.width=image.width;c.height=image.height;c.getContext("2d").drawImage(image,0,0);c.toBlob(callback,"image/png");}
  // Move the bouquet or refine the AI mask with a brush.
  const brushMode=$("studioBrushMode"),brushSize=$("studioBrushSize"),brushValue=$("studioBrushSizeValue");
