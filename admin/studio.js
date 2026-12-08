@@ -553,19 +553,56 @@ function draw(){
   const offsetY=editingProductImageMode?bouquetOffsetY+val("cropY",0)*7.2:bouquetOffsetY+(val("y",0)+val("cropY",0))*7.2;
   return {rotation:bouquetRotation,offsetX,offsetY,scale:val("scale",100)*val("cropZoom",100)/100,x:0,y:0,shadow:val("shadow",0),brightness:val("brightness",100),contrast:val("contrast",100),saturation:val("saturation",100),warmth:val("warmth",0)};
  }
+ function renderFinalComposition(){
+  if(!subject)throw new Error("Nema izdvojenog buketa za završnu kompoziciju.");
+  const width=canvas.width||1200,height=canvas.height||1500;
+  const output=document.createElement("canvas");output.width=width;output.height=height;
+  const out=output.getContext("2d");if(!out)throw new Error("Ne mogu napraviti završnu kompoziciju.");
+  // Build the final image on a fresh canvas. Do not rely on the interactive preview,
+  // which can temporarily contain a stale frame while the batch workflow is running.
+  if(!apkSimpleMode&&scenePreset!=="signature"){
+   if(!generatedScene)generatedScene=buildStudioScene(scenePreset);
+   out.drawImage(generatedScene,0,0,width,height);
+  }else if(sceneImage&&sceneImage.complete&&sceneImage.naturalWidth){
+   const sw=sceneImage.naturalWidth,sh=sceneImage.naturalHeight;
+   const scale=Math.max(width/sw,height/sh),cropW=width/scale,cropH=height/scale,sx=(sw-cropW)/2,sy=(sh-cropH)/2;
+   out.drawImage(sceneImage,sx,sy,cropW,cropH,0,0,width,height);
+  }else{
+   throw new Error("Pozadina nije spremna; završna fotografija nije sačuvana.");
+  }
+  const requestedW=790*(val("scale",100)/100)*(val("cropZoom",100)/100),ratio=subject.height/subject.width;
+  if(!Number.isFinite(ratio)||ratio<=0)throw new Error("Izdvojeni buket nema ispravne dimenzije.");
+  const fit=Math.min(1,1080/requestedW,1120/(requestedW*ratio)),w=requestedW*fit,h=w*ratio;
+  const x=600-w/2+bouquetOffsetX+(editingProductImageMode?0:val("x",0)*7.2)+val("cropX",0)*7.2;
+  const y=750-h/2+bouquetOffsetY+(editingProductImageMode?0:val("y",0)*7.2)+val("cropY",0)*7.2;
+  const cx=x+w/2,cy=y+h/2,shadow=val("shadow",55)/100;
+  if(shadow){
+   const sil=shadowSilhouette||subject;
+   out.save();out.translate(cx,cy);out.rotate(bouquetRotation*Math.PI/180);
+   out.globalAlpha=shadow*.20;out.filter="blur("+Math.max(5,Math.min(16,w*.018))+"px)";
+   out.drawImage(sil,-w/2+3,-h/2+Math.max(4,h*.012),w,h);
+   out.globalAlpha=shadow*.24;out.filter="blur("+Math.max(16,Math.min(38,w*.042))+"px)";
+   out.drawImage(sil,-w/2+8,-h/2+Math.max(10,h*.028),w,h);out.restore();
+   out.save();out.globalAlpha=shadow*.09;out.filter="blur(18px)";out.fillStyle="#54473c";
+   out.beginPath();out.ellipse(cx,Math.min(1490,cy+h*.42),Math.max(50,w*.25),Math.max(10,w*.028),0,0,Math.PI*2);out.fill();out.restore();
+  }
+  out.save();out.translate(cx,cy);out.rotate(bouquetRotation*Math.PI/180);
+  out.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;
+  out.drawImage(subject,-w/2,-h/2,w,h);out.restore();
+  // Guard against saving a background-only frame.
+  const probe=out.getImageData(Math.max(0,Math.floor(cx)),Math.max(0,Math.floor(cy)),1,1).data;
+  if(probe[3]===0)throw new Error("Buket nije uklopljen u završnu fotografiju.");
+  return output;
+ }
  async function save(){
   if(editingProductImageMode&&!subject){say("Nije moguće sačuvati: AI još nije izdvojio buket. Originalni artikal nije promijenjen.",true);return null;}
   if(!original||busy)return;busy=true;saveBtn.disabled=true;if(saveOriginalBtn)saveOriginalBtn.disabled=true;if(productBtn)productBtn.disabled=true;say("Pripremam uređenu fotografiju za biblioteku…");
   try{
-   // A queued requestAnimationFrame may still contain the previous placeholder frame
-   // when batch processing calls save() immediately after restoring a saved cutout.
-   // Render the current bouquet + background synchronously, then wait for paint before encoding.
-   draw();
-   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
    if(editingProductImageMode&&!subject)throw new Error("Buket nije spreman za kompoziciju. Fotografija artikla nije promijenjena.");
+   const finalCanvas=renderFinalComposition();
    let blob=null;
    for(const quality of [.88,.80,.72,.64,.56]){
-    blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));
+    blob=await new Promise(resolve=>finalCanvas.toBlob(resolve,"image/webp",quality));
     if(blob&&blob.size<=470*1024)break;
    }
    if(!blob)throw new Error("Preglednik nije uspio izvesti fotografiju.");
