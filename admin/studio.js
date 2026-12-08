@@ -283,7 +283,7 @@ function draw(){
   setModel("Učitavam zvanični BEN2 background-removal pipeline…");
   if(!ben2Promise){
    ben2Promise=(async()=>{
-    const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
+    const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0");
     lib.env.useBrowserCache=true;
     const progress_callback=info=>{
      if(info?.status==="progress"&&Number.isFinite(info.progress)){
@@ -321,7 +321,7 @@ function draw(){
   if(!sourceWidth||!sourceHeight)throw new Error("BEN2 nije dobio ispravnu ulaznu fotografiju.");
   setModel("BEN2 analizira fotografiju i uklanja pozadinu…");
   if(progress)progress.style.width="55%";
-  const results=await segmenter(source);
+  const results=await segmenter([source]);
   const foreground=Array.isArray(results)?results[0]:results;
   if(!foreground?.data||!foreground.width||!foreground.height)throw new Error("BEN2 nije vratio obrađenu fotografiju. Provjeri vezu i ponovi obradu.");
   let rgba=foreground;
