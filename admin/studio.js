@@ -203,6 +203,32 @@ function draw(){
    }else loadingSource=false;
   }catch(error){loadingSource=false;draw();say("Nisam uspio učitati postojeću fotografiju: "+(error.message||error),true);}
  }
+ window.MagnoliaStudioBatchRebuild=async function(products,onProgress){
+  if(busy||loadingSource)throw new Error("Foto Studio je zauzet drugom obradom.");
+  if(!Array.isArray(products))throw new Error("Lista artikala nije ispravna.");
+  const results={total:products.length,success:0,failed:[]};
+  await sceneReady;
+  if(!sceneImage?.naturalWidth)throw new Error("Kremasto-bijela pozadina nije učitana.");
+  for(let index=0;index<products.length;index++){
+   const product=products[index];
+   try{
+    onProgress?.({index:index+1,total:products.length,name:product.name||String(product.id),status:"processing"});
+    await loadExistingProduct(product);
+    if(!original||!subject||busy||loadingSource)throw new Error("AI nije uspio pouzdano izdvojiti buket.");
+    const imageUrl=await save();
+    if(!imageUrl||!lastSavedCutoutUrl)throw new Error("Nije moguće sačuvati fotografiju i prozirni sloj.");
+    if(typeof window.MagnoliaStudioUpdateProductImage!=="function")throw new Error("Veza s katalogom nije dostupna.");
+    await window.MagnoliaStudioUpdateProductImage(product.id,imageUrl,lastSavedCutoutUrl,getStudioTransform());
+    results.success++;
+    onProgress?.({index:index+1,total:products.length,name:product.name||String(product.id),status:"success"});
+   }catch(error){
+    results.failed.push({id:product.id,name:product.name||String(product.id),error:error?.message||"Greška pri obradi."});
+    onProgress?.({index:index+1,total:products.length,name:product.name||String(product.id),status:"failed",error:error?.message||"Greška pri obradi."});
+   }
+  }
+  say("Grupna obrada završena: "+results.success+" uspješno, "+results.failed.length+" preskočeno. Originali neuspjelih artikala nisu mijenjani.");
+  return results;
+ };
  window.MagnoliaStudioLoadProduct=loadExistingProduct;
  window.addEventListener("magnolia:studio-load-product",event=>{sessionStorage.removeItem("magnolija-studio-edit-product");loadExistingProduct(event.detail);});
  const pendingProduct=sessionStorage.getItem("magnolija-studio-edit-product");
