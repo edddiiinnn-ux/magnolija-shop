@@ -222,3 +222,7 @@ for(const file of ["index.html","gallery.html","cvjecara-tuzla.html","buketi-tuz
  const source=fs.readFileSync(file,"utf8");
  assert.doesNotMatch(source,/Dostavu organizujemo i u Kalesiji i drugim gradovima|organizuje dostavu u Tuzli, Kalesiji i drugim gradovima|narudžbe primamo i za Kalesiju i druge gradove|Za druge gradove Bosne i Hercegovine dostupnost|ostale gradove Bosne i Hercegovine uslove/i,file+" must not advertise delivery outside Tuzla and Kalesija.");
 }
+
+assert.match(admin,/!\/\^\[0-9\]\{4\}-\[0-9\]\{2\}-\[0-9\]\{2\}\$\/\.test\(date\)/,"Finance expenses must accept valid YYYY-MM-DD dates.");
+assert.match(admin,/renderedAdminSections=new Set\(\[\]\)/,"Admin startup must defer rendering the full product list.");
+assert.match(admin,/if\(tab==="products"\)\{\s*renderProducts\(\);\s*renderCatalogFeaturedManager\(\);/,"The product list must render when its tab is opened.");
