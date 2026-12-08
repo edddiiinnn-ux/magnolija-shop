@@ -132,7 +132,10 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
     if (!action && !category) { status("Odaberite grupnu radnju ili kategoriju.", true); return; }
     if (action === "delete" && !confirm("Trajno obrisati " + selected.size + " odabranih proizvoda?")) return;
     try {
-      const products = await api("products");
+      const snapshot = window.MagnoliaAdminGetSnapshot?.();
+      const cachedProducts = snapshot?.resources?.products;
+      if (!Array.isArray(cachedProducts)) throw new Error("Katalog još nije spreman. Osvježite administraciju i pokušajte ponovo.");
+      const products = cachedProducts;
       const ids = new Set(selected);
       let next = products.map(p => {
         if (!ids.has(p.id)) return p;
@@ -146,14 +149,20 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
       });
       if (action === "delete") next = next.filter(p => !ids.has(p.id));
       await api("products", "PUT", next);
-      if (category) {
-        const categories = await api("categories");
-        if (!categories.some(c => String(c.name).toLocaleLowerCase("bs") === category.toLocaleLowerCase("bs"))) {
-          categories.push({ id: slug(category) || "kategorija-" + Date.now(), name: category, sortOrder: categories.length + 1, active: true });
-          await api("categories", "PUT", categories);
-        }
+      let categories = snapshot.resources.categories;
+      if (category && Array.isArray(categories) && !categories.some(c => String(c.name).toLocaleLowerCase("bs") === category.toLocaleLowerCase("bs"))) {
+        categories = [...categories, { id: slug(category) || "kategorija-" + Date.now(), name: category, sortOrder: categories.length + 1, active: true }];
+        await api("categories", "PUT", categories);
+        window.MagnoliaAdminUpdateResource?.("categories", categories);
       }
-      reloadAfterSave("Grupna izmjena je sačuvana.");
+      window.MagnoliaAdminUpdateResource?.("products", next);
+      selected.clear();
+      $("bulkAction").value = "";
+      $("bulkCategory").value = "";
+      const selectAll = $("bulkSelectAll"); if (selectAll) { selectAll.checked = false; selectAll.indeterminate = false; }
+      window.MagnoliaAdminRefreshProducts?.();
+      await loadInventory();
+      status("Grupna izmjena je sačuvana. Ažurirano artikala: " + ids.size + ".");
     } catch (error) { status(error.message, true); }
   });
 
