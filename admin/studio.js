@@ -161,12 +161,12 @@ function draw(){
    editingProduct=null;editingProductImageMode=false;if(updateProductBtn)updateProductBtn.hidden=true;
    original=await imgFromFile(file);subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;activePointers.clear();gesture=null;
    previewImage=makeStudioPreview(original);
-   if(removeBtn)removeBtn.disabled=false;if(fallbackBtn)fallbackBtn.disabled=false;if(restoreBtn)restoreBtn.disabled=false;
+   if(removeBtn)removeBtn.disabled=false;if(fallbackBtn)fallbackBtn.disabled=true;if(ben2Btn)ben2Btn.disabled=true;if(restoreBtn)restoreBtn.disabled=false;
    if(empty)empty.hidden=true;
    say("Fotografija je učitana. Automatski pokrećem izdvajanje buketa i postavljanje na Magnolija pozadinu.");
    draw();
    loadingSource=false;
-   applyImglyCutout();
+   applyBen2Cutout();
   }catch(e){loadingSource=false;draw();say(e.message,true);}
  }
 
@@ -211,7 +211,7 @@ function draw(){
    if(!restoredCutout){
     say("Ovaj artikal još nema sačuvan izdvojeni buket. AI će ga izdvojiti samo ovaj put…");
     loadingSource=false;
-    await applyImglyCutout();
+    await applyBen2Cutout();
     if(!subject)throw new Error(lastOperationError||"AI nije uspio izdvojiti buket iz postojeće fotografije. Original artikla nije izmijenjen.");
    }else loadingSource=false;
   }catch(error){loadingSource=false;lastOperationError=error?.message||"Greška pri učitavanju fotografije.";draw();say("Nisam uspio učitati postojeću fotografiju: "+lastOperationError,true);return false;}
@@ -359,140 +359,35 @@ function draw(){
   setModel(modelLabel+" je završio izdvajanje buketa.");
   say("Buket je izdvojen modelom "+modelLabel+". Možeš ga pomjerati i rotirati; original je sačuvan.");draw();
  }
- ben2Btn?.addEventListener("click",async()=>{
-  if(!original||busy||loadingSource)return;
-  busy=true;ben2Btn.disabled=true;if(removeBtn)removeBtn.disabled=true;if(fallbackBtn)fallbackBtn.disabled=true;
-  const progress=$("studioProgress"),bar=$("studioProgressBar");if(progress)progress.hidden=false;if(bar)bar.style.width="4%";
-  try{await applyOrmbgCutout("onnx-community/BEN2-ONNX","BEN2");}
-  catch(error){console.error("Magnolija BEN2:",error);say("BEN2 nije završio obradu: "+describeAIError(error),true);setModel("BEN2 obrada nije uspjela. Postojeći AI ostaje dostupan.");}
-  finally{busy=false;ben2Btn.disabled=!original;if(removeBtn)removeBtn.disabled=!original;if(fallbackBtn)fallbackBtn.disabled=!original;if(progress)progress.hidden=true;draw();}
- });
- async function applyImglyCutout(){
-  const progress=$("studioProgress"),bar=$("studioProgressBar");
-  busy=true;
-  if(removeBtn)removeBtn.disabled=true;
-  if(fallbackBtn)fallbackBtn.disabled=true;
-  if(restoreBtn)restoreBtn.disabled=true;
-  if(progress)progress.hidden=false;
-  if(bar)bar.style.width="3%";
-  lastOperationError="";
-  try{
-   setModel("Učitavam novi Magnolija AI sistem za izdvajanje buketa…");
-   say("AI obrađuje fotografiju. Original ostaje sačuvan.");
-   const lib=await getRemovalModule();
-   const removeBackground=lib.removeBackground||lib.default;
-   if(typeof removeBackground!=="function")throw new Error("IMG.LY modul nije učitao funkciju removeBackground.");
-   if(bar)bar.style.width="18%";
-   const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height;
-   if(!sourceWidth||!sourceHeight)throw new Error("Izvorna fotografija nema ispravne dimenzije.");
-   let sourceBlob=await makeOriginalBlob();
-   setModel("AI model obrađuje buket i čuva prozirnost latica i listova…");
-   const runRemoval=async model=>removeBackground(sourceBlob,{
-    model,
-    device:"cpu",
-    output:{format:"image/png",quality:1},
-    progress:(key,current,total)=>{
-     if(Number.isFinite(current)&&Number.isFinite(total)&&total>0){
-      const pct=Math.round(20+Math.min(1,current/total)*65);
-      if(bar)bar.style.width=pct+"%";
-      setModel("AI obrada ("+(model==="isnet_fp16"?"visoki detalji":"kompatibilni rezervni model")+"): "+String(key||"priprema")+" · "+Math.round(current/total*100)+"%");
-     }
-    }
-   });
-   let cutoutBlob;
+   async function applyBen2Cutout(){
+   if(!original||busy||loadingSource)return;
+   busy=true;
+   if(removeBtn)removeBtn.disabled=true;
+   if(fallbackBtn)fallbackBtn.disabled=true;
+   if(ben2Btn)ben2Btn.disabled=true;
+   if(restoreBtn)restoreBtn.disabled=true;
+   const progress=$("studioProgress"),bar=$("studioProgressBar");
+   if(progress)progress.hidden=false;
+   if(bar)bar.style.width="4%";
+   lastOperationError="";
    try{
-    // FP16 is IMG.LY's higher-quality medium model; keep the smaller quantized model as a safe fallback.
-    cutoutBlob=await runRemoval("isnet_fp16");
-   }catch(detailModelError){
-    console.warn("Magnolija: FP16 model nije završio obradu; koristim kompatibilni rezervni model.",detailModelError);
-    setModel("Prebacujem na kompatibilni AI model. Originalna fotografija ostaje sačuvana…");
-    if(bar)bar.style.width="20%";
-    cutoutBlob=await runRemoval("isnet_quint8");
+    await applyOrmbgCutout("onnx-community/BEN2-ONNX","BEN2");
+   }catch(error){
+    console.error("Magnolija BEN2:",error);
+    lastOperationError="BEN2 AI: "+describeAIError(error);
+    say(lastOperationError,true);
+    setModel("BEN2 obrada nije uspjela. Originalna fotografija je sačuvana; pokušaj ponovo.");
+   }finally{
+    busy=false;
+    if(removeBtn)removeBtn.disabled=!original;
+    if(fallbackBtn)fallbackBtn.disabled=true;
+    if(ben2Btn)ben2Btn.disabled=true;
+    if(restoreBtn)restoreBtn.disabled=!original;
+    if(progress)progress.hidden=true;
+    draw();
    }
-   sourceBlob=null;
-   if(!(cutoutBlob instanceof Blob)||cutoutBlob.size<100)throw new Error("AI nije vratio ispravnu PNG fotografiju sa prozirnom pozadinom.");
-   const cutoutImage=await imgFromFile(cutoutBlob);cutoutBlob=null;
-   const width=cutoutImage.naturalWidth||cutoutImage.width,height=cutoutImage.naturalHeight||cutoutImage.height;
-   if(!width||!height)throw new Error("AI rezultat nema ispravne dimenzije.");
-   const rgbaCanvas=document.createElement("canvas");rgbaCanvas.width=width;rgbaCanvas.height=height;
-   const rgbaCtx=rgbaCanvas.getContext("2d",{willReadFrequently:true});
-   if(!rgbaCtx)throw new Error("Preglednik ne može pripremiti prozirni rezultat.");
-   rgbaCtx.drawImage(cutoutImage,0,0,width,height);
-   // Very gentle one-pixel alpha recovery for faint petal tips and fine leaf edges.
-   // Kept conservative to avoid bringing back a visible background halo.
-   const edgeImage=rgbaCtx.getImageData(0,0,width,height);
-   const pixels=edgeImage.data;
-   const alphaSource=new Uint8Array(width*height);
-   for(let i=0,p=3;i<alphaSource.length;i++,p+=4)alphaSource[i]=pixels[p];
-   const horizontal=new Uint8Array(alphaSource.length);
-   for(let y=0;y<height;y++){
-    const row=y*width;
-    for(let x=0;x<width;x++){
-     const i=row+x;let m=alphaSource[i];
-     if(x>0&&alphaSource[i-1]>m)m=alphaSource[i-1];
-     if(x+1<width&&alphaSource[i+1]>m)m=alphaSource[i+1];
-     horizontal[i]=m;
-    }
-   }
-   for(let y=0;y<height;y++){
-    const row=y*width;
-    for(let x=0;x<width;x++){
-     const i=row+x;let nearby=horizontal[i];
-     if(y>0&&horizontal[i-width]>nearby)nearby=horizontal[i-width];
-     if(y+1<height&&horizontal[i+width]>nearby)nearby=horizontal[i+width];
-     const current=alphaSource[i];
-     if(nearby>current&&current<220){
-      const recovered=Math.round(current+(nearby-current)*.22);
-      if(recovered>current)pixels[i*4+3]=recovered;
-     }
-    }
-   }
-   rgbaCtx.putImageData(edgeImage,0,0);
-   let minX=width,minY=height,maxX=-1,maxY=-1,visible=0;
-   // Include soft alpha pixels in crop bounds so translucent petal tips,
-   // fine leaves and thin stems are not clipped at the edge of the extracted layer.
-   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-    const alpha=pixels[(y*width+x)*4+3];
-    if(alpha>2){visible++;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
-   }
-   pixels=null;
-   if(maxX<minX||maxY<minY||visible<Math.max(100,width*height*.001))throw new Error("AI nije prepoznao dovoljno dijelova buketa. Originalna fotografija nije izmijenjena.");
-   const pad=Math.max(22,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.035));
-   minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
-   const cut=document.createElement("canvas");cut.width=maxX-minX+1;cut.height=maxY-minY+1;
-   const cutCtx=cut.getContext("2d");if(!cutCtx)throw new Error("Ne mogu napraviti završni sloj buketa.");
-   cutCtx.imageSmoothingEnabled=true;cutCtx.imageSmoothingQuality="high";
-   cutCtx.drawImage(rgbaCanvas,minX,minY,cut.width,cut.height,0,0,cut.width,cut.height);
-   rgbaCanvas.width=1;rgbaCanvas.height=1;
-   subjectBase=cut;
-   subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=cut.width;subjectEditCanvas.height=cut.height;
-   subjectEditCanvas.getContext("2d").drawImage(cut,0,0);
-   subjectSourceCanvas=document.createElement("canvas");subjectSourceCanvas.width=cut.width;subjectSourceCanvas.height=cut.height;
-   subjectSourceCanvas.getContext("2d").drawImage(original,minX*sourceWidth/width,minY*sourceHeight/height,cut.width*sourceWidth/width,cut.height*sourceHeight/height,0,0,cut.width,cut.height);
-   shadowSilhouette=document.createElement("canvas");shadowSilhouette.width=cut.width;shadowSilhouette.height=cut.height;
-   const shadowCtx=shadowSilhouette.getContext("2d");shadowCtx.drawImage(cut,0,0);
-   shadowCtx.globalCompositeOperation="source-in";shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,cut.width,cut.height);
-   subject=subjectEditCanvas;subjectRect=null;
-   if(bar)bar.style.width="100%";
-   setModel("Buket je uspješno izdvojen. Možeš ga pomjerati, povećavati i rotirati.");
-   say("AI je izdvojio buket. Originalna fotografija je sačuvana; sada možeš uređivati samo buket.");
-   draw();
-  }catch(error){
-   console.error("Magnolija IMG.LY background removal:",error);
-   lastOperationError="IMG.LY AI: "+describeAIError(error);
-   setModel("AI obrada nije završena. Originalna fotografija je sačuvana.");
-   say(lastOperationError,true);
-  }finally{
-   busy=false;
-   if(removeBtn)removeBtn.disabled=!original;
-   if(fallbackBtn)fallbackBtn.disabled=!original;
-   if(restoreBtn)restoreBtn.disabled=!original;
-   if(progress)progress.hidden=true;
-   draw();
   }
- }
- removeBtn?.addEventListener("click",()=>{if(original&&!busy&&!loadingSource)applyImglyCutout();});
- fallbackBtn?.addEventListener("click",()=>{if(original&&!busy&&!loadingSource)applyImglyCutout();});
+  removeBtn?.addEventListener("click",applyBen2Cutout);
   function canvasToBlob(image,callback){const c=document.createElement("canvas");c.width=image.width;c.height=image.height;c.getContext("2d").drawImage(image,0,0);c.toBlob(callback,"image/png");}
  // Move the bouquet or refine the AI mask with a brush.
  const brushMode=$("studioBrushMode"),brushSize=$("studioBrushSize"),brushValue=$("studioBrushSizeValue");
@@ -729,5 +624,5 @@ function draw(){
   draw();
   say("Kremasto-bijela pozadina je aktivna. Odaberi fotografiju buketa.");
  }
-  draw();setModel("Spremno. Nakon odabira fotografije AI automatski izdvaja buket; prvi put je potrebno preuzeti model.");
+  draw();setModel("BEN2 je aktivni AI model. Nakon odabira fotografije automatski izdvaja buket; prvo preuzimanje modela može potrajati.");
 }
