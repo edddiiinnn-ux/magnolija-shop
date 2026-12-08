@@ -123,20 +123,29 @@ async function init(){
  try{
   const keys=["products","settings","content","categories","layout","commerce","collections","reviews"];
   const fallback={products:[],settings:{},content:{},categories:[],layout:{},commerce:{},collections:[],reviews:[]};
-  const values=await Promise.all(keys.map(async k=>{
-   const load=async()=>{const response=await fetch("/api/storefront?resource="+k,{cache:"no-store"});if(!response.ok)throw Error("Učitavanje nije uspjelo: "+k+" ("+response.status+")");return response.json();};
-   try{return await load();}
-   catch(firstError){
-    console.warn("Magnolija: prvi pokušaj učitavanja nije uspio:",k,firstError);
-    if(k==="products"){
-     await new Promise(resolve=>setTimeout(resolve,700));
-     try{return await load();}
-     catch(retryError){retryError.message="Katalog proizvoda trenutno nije dostupan. "+retryError.message;throw retryError;}
+  let values;
+  try{
+   const response=await fetch("/api/storefront?resource=bootstrap",{cache:"no-store"});
+   if(!response.ok)throw Error("Objedinjeno učitavanje nije uspjelo ("+response.status+").");
+   const payload=await response.json();
+   values=keys.map(key=>Object.prototype.hasOwnProperty.call(payload,key)?payload[key]:fallback[key]);
+  }catch(bootstrapError){
+   console.warn("Magnolija: rezervno pojedinačno učitavanje:",bootstrapError);
+   values=await Promise.all(keys.map(async k=>{
+    const load=async()=>{const response=await fetch("/api/storefront?resource="+k,{cache:"no-store"});if(!response.ok)throw Error("Učitavanje nije uspjelo: "+k+" ("+response.status+")");return response.json();};
+    try{return await load();}
+    catch(firstError){
+     console.warn("Magnolija: prvi pokušaj učitavanja nije uspio:",k,firstError);
+     if(k==="products"){
+      await new Promise(resolve=>setTimeout(resolve,700));
+      try{return await load();}
+      catch(retryError){retryError.message="Katalog proizvoda trenutno nije dostupan. "+retryError.message;throw retryError;}
+     }
+     console.warn("Magnolija: koristi se rezervna vrijednost za resurs:",k);
+     return fallback[k];
     }
-    console.warn("Magnolija: koristi se rezervna vrijednost za resurs:",k);
-    return fallback[k];
-   }
-  }));
+   }));
+  }
   [products,settings,content,categories,layout,commerce,collections,reviews]=values;
   products=Array.isArray(products)?products:[];
   settings=settings&&typeof settings==="object"?settings:{};

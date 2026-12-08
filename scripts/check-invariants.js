@@ -54,7 +54,7 @@ assert.doesNotMatch(commerceAdmin,/api\("products"\),api\("orders"\),api\("comme
 assert.match(analyticsAdmin,/Promise\.all\(\[[\s\S]{0,250}fetch\("\/api\/admin\/analytics\?[\s\S]{0,250}fetch\("\/api\/storefront\?resource=products"/,"Analytics and product labels must load concurrently.");
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
-assert.match(storefrontHtml,/style\.css\?v=20261206-shop-growth-42/,"Storefront must use the current catalog-alignment stylesheet version.");
+assert.match(storefrontHtml,/style\.css\?v=20261208-mobile-catalog-43/,"Storefront must use the current catalog-alignment stylesheet version.");
 assert.match(storefrontCss,/MAGNOLIJA VISUAL REFINEMENT/,"Boutique visual refinement must be present in the storefront stylesheet.");
 assert.match(storefrontCss,/header\.header\{[\s\S]*?position:sticky/,"Storefront header must retain refined sticky navigation.");
 assert.ok(storefrontCss.includes("aspect-ratio:4/5"),"Mobile product cards must keep consistent image proportions.");
@@ -184,6 +184,12 @@ assert.doesNotMatch(commerceAdmin,/api\("(?:reviews|marketingLeads)","PUT"/,"Rev
 
 
 
+assert.match(worker,/resource==="bootstrap"[\s\S]{0,650}SELECT key,value FROM content WHERE key IN /,"Public storefront bootstrap must read its public resources in one database query.");
+assert.match(worker,/function publicStorefrontValue\(resource,value\)/,"Public bootstrap must use a shared field-filtering function.");
+assert.match(worker,/studioCutout,studioTransform/,"Public product responses must never expose private Photo Studio cutout metadata.");
+assert.match(storefrontApp,/fetch\("\/api\/storefront\?resource=bootstrap"/,"The homepage must load public storefront data with one bootstrap request.");
+assert.match(storefrontApp,/rezervno pojedinačno učitavanje/,"The storefront must retain its resilient per-resource fallback.");
+assert.match(storefrontCss,/MOBILE CATALOG REFINEMENT/,"Mobile product cards must use the refined compact layout.");
 assert.ok(storefrontHtml.includes('id="productSearch"'),"The storefront must expose a searchable product catalogue.");
 assert.match(storefrontApp,/normalizeProductSearch\(productSearchQuery\)/,"Product search must filter the live catalogue without changing product data.");
 assert.ok(storefrontHtml.includes("search.google.com/local/writereview?placeid="),"The homepage must provide a verified Google review link for genuine customers.");
