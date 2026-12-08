@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),ben2Btn=$("studioRemoveBgBen2"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,ben2Promise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,ben2Promise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const describeAIError=(value)=>{
   try{
@@ -269,32 +269,6 @@ function draw(){
  $("studioRemoveExtraShadow")?.addEventListener("click",()=>{if(controls.shadow)controls.shadow.value=0;updateControls();say("Uklonjena je dodatna sjena koju Studio dodaje ispod buketa.");});
  cameraInput?.addEventListener("change",e=>acceptFile(e.target.files?.[0]));
  restoreBtn?.addEventListener("click",()=>{if(busy||loadingSource)return;subject=null;subjectBase=null;subjectEditCanvas=null;subjectRect=null;draw();say("Vraćen je original. Možeš ponovo izdvojiti buket.");});
- async function getRemovalModule(){
-  if(!modelPromise)modelPromise=import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.8/+esm").catch(error=>{modelPromise=null;throw error;});
-  return modelPromise;
- }
- async function getBirefnet(){
-  if(!birefnetPromise)birefnetPromise=(async()=>{
-   const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
-   lib.env.useBrowserCache=true;
-   const modelId="onnx-community/BiRefNet_lite-ONNX";
-   const progress_callback=info=>{
-    if(info?.status==="progress"&&Number.isFinite(info.progress)){
-     const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
-     setModel("Preuzimanje BiRefNet AI modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():"")+" — ostavi prozor otvoren.");
-    }else if(info?.status==="initiate")setModel("Učitavam BiRefNet model za precizne rubove buketa…");
-   };
-   let model;
-   if(navigator.gpu){
-    try{model=await lib.AutoModel.from_pretrained(modelId,{device:"webgpu",dtype:"fp16",progress_callback});}
-    catch(e){console.warn("BiRefNet WebGPU nije dostupan; prelazim na WASM.",e);}
-   }
-   if(!model)model=await lib.AutoModel.from_pretrained(modelId,{device:"wasm",dtype:"fp32",progress_callback});
-   const processor=await lib.AutoProcessor.from_pretrained(modelId,{progress_callback});
-   return {model,processor,RawImage:lib.RawImage};
-  })().catch(error=>{birefnetPromise=null;throw error;});
-  return birefnetPromise;
- }
  function makeOriginalBlob(max=2400){
   return new Promise((resolve,reject)=>{
    const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height,ratio=Math.min(1,max/Math.max(sourceWidth,sourceHeight));
@@ -304,7 +278,8 @@ function draw(){
    full.toBlob(blob=>{full.width=1;full.height=1;blob?resolve(blob):reject(new Error("Ne mogu pripremiti fotografiju za AI obradu."));},"image/png");
   });
  }
- async function applyOrmbgCutout(modelId="onnx-community/ormbg-ONNX",modelLabel="ORMBG"){
+ async function applyBen2ModelCutout(){
+  const modelId="onnx-community/BEN2-ONNX",modelLabel="BEN2";
   setModel("Pokrećem "+modelLabel+" za uklanjanje pozadine…");
   const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
   lib.env.useBrowserCache=true;
@@ -315,7 +290,7 @@ function draw(){
     setModel("Preuzimanje "+modelLabel+" modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():""));
    }else if(info?.status==="initiate")setModel("Povezujem "+modelLabel+" model…");
   }};
-  let cache=isBen2?ben2Promise:ormbgPromise;
+  let cache=ben2Promise;
   if(!cache){
    cache=(async()=>{
     if(navigator.gpu){
@@ -323,8 +298,8 @@ function draw(){
      catch(e){console.warn(modelLabel+" WebGPU nije dostupan; prelazim na WASM.",e);}
     }
     return await lib.pipeline("background-removal",modelId,{...opts,device:"wasm",dtype:"fp32"});
-   })().catch(e=>{if(isBen2)ben2Promise=null;else ormbgPromise=null;throw e;});
-   if(isBen2)ben2Promise=cache;else ormbgPromise=cache;
+   })().catch(e=>{ben2Promise=null;throw e;});
+   ben2Promise=cache;
   }
   const segmenter=await cache;
    const progress=$("studioProgressBar");if(progress)progress.style.width="76%";
@@ -371,7 +346,7 @@ function draw(){
    if(bar)bar.style.width="4%";
    lastOperationError="";
    try{
-    await applyOrmbgCutout("onnx-community/BEN2-ONNX","BEN2");
+    await applyBen2ModelCutout();
    }catch(error){
     console.error("Magnolija BEN2:",error);
     lastOperationError="BEN2 AI: "+describeAIError(error);
