@@ -269,8 +269,26 @@ function draw(){
  $("studioRemoveExtraShadow")?.addEventListener("click",()=>{if(controls.shadow)controls.shadow.value=0;updateControls();say("Uklonjena je dodatna sjena koju Studio dodaje ispod buketa.");});
  cameraInput?.addEventListener("change",e=>acceptFile(e.target.files?.[0]));
  restoreBtn?.addEventListener("click",()=>{if(busy||loadingSource)return;subject=null;subjectBase=null;subjectEditCanvas=null;subjectRect=null;draw();say("Vraćen je original. Možeš ponovo izdvojiti buket.");});
+ // Firefox builds without WebGPU still need the WebGPU enum constants referenced by
+ // the package's shared bundle, even when its WebGL2 backend is selected.
+ function installWebGPUEnumCompatibility(){
+  const enums={
+   GPUBufferUsage:{MAP_READ:1,MAP_WRITE:2,COPY_SRC:4,COPY_DST:8,INDEX:16,VERTEX:32,UNIFORM:64,STORAGE:128,INDIRECT:256,QUERY_RESOLVE:512},
+   GPUTextureUsage:{COPY_SRC:1,COPY_DST:2,TEXTURE_BINDING:4,STORAGE_BINDING:8,RENDER_ATTACHMENT:16},
+   GPUShaderStage:{VERTEX:1,FRAGMENT:2,COMPUTE:4},
+   GPUMapMode:{READ:1,WRITE:2},
+   GPUColorWrite:{RED:1,GREEN:2,BLUE:4,ALPHA:8,ALL:15}
+  };
+  for(const [name,value] of Object.entries(enums)){
+   if(typeof globalThis[name]==="undefined"){
+    try{Object.defineProperty(globalThis,name,{value:Object.freeze(value),writable:false,configurable:true});}
+    catch(_){try{globalThis[name]=Object.freeze(value);}catch(__){}}
+   }
+  }
+ }
  async function getKatanaModule(){
   if(!transformersModulePromise)transformersModulePromise=(async()=>{
+   installWebGPUEnumCompatibility();
    try{return await import("https://cdn.jsdelivr.net/npm/@katana-video/web-bg-removal@0.1.1/+esm");}
    catch(primaryError){
     console.warn("Magnolija WebGL model CDN fallback:",primaryError);
