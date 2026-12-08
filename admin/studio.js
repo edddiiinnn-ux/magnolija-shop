@@ -3,7 +3,7 @@ const apkSimpleMode=Number(new URLSearchParams(location.search).get("app")||0)>=
 if(apkSimpleMode){document.documentElement.classList.add("magnolia-apk-photo-only");document.body.classList.add("magnolia-apk-photo-only");}
 const canvas=$("studioCanvas"),ctx=canvas?.getContext("2d");
 if(canvas&&ctx){
- const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),ben2Btn=$("studioRemoveBgBen2"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
+ const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
  let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,ben2Promise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
@@ -161,7 +161,7 @@ function draw(){
    editingProduct=null;editingProductImageMode=false;if(updateProductBtn)updateProductBtn.hidden=true;
    original=await imgFromFile(file);subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;activePointers.clear();gesture=null;
    previewImage=makeStudioPreview(original);
-   if(removeBtn)removeBtn.disabled=false;if(fallbackBtn)fallbackBtn.disabled=true;if(ben2Btn)ben2Btn.disabled=true;if(restoreBtn)restoreBtn.disabled=false;
+   if(removeBtn)removeBtn.disabled=false;if(restoreBtn)restoreBtn.disabled=false;
    if(empty)empty.hidden=true;
    say("Fotografija je učitana. Automatski pokrećem izdvajanje buketa i postavljanje na Magnolija pozadinu.");
    draw();
@@ -403,8 +403,6 @@ function draw(){
    if(!original||busy||loadingSource)return;
    busy=true;
    if(removeBtn)removeBtn.disabled=true;
-   if(fallbackBtn)fallbackBtn.disabled=true;
-   if(ben2Btn)ben2Btn.disabled=true;
    if(restoreBtn)restoreBtn.disabled=true;
    const progress=$("studioProgress"),bar=$("studioProgressBar");
    if(progress)progress.hidden=false;
@@ -420,8 +418,6 @@ function draw(){
    }finally{
     busy=false;
     if(removeBtn)removeBtn.disabled=!original;
-    if(fallbackBtn)fallbackBtn.disabled=true;
-    if(ben2Btn)ben2Btn.disabled=true;
     if(restoreBtn)restoreBtn.disabled=!original;
     if(progress)progress.hidden=true;
     draw();
