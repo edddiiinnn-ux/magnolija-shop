@@ -145,11 +145,10 @@ async function loadAll(){
  state.data.pages={...DEFAULT_PAGES_EN,...(state.data.pages||{})};
  state.orders=Array.isArray(freshOrders)?freshOrders:[];
  knownOrderIds=new Set(state.orders.map(order=>order.id));
- renderProducts(); renderCatalogFeaturedManager();
- // Build only the screen the administrator sees first. Large settings,
- // content and gallery DOM trees are prepared when their tabs are opened.
- renderedAdminSections=new Set(["products"]);
- updateStats(); renderDashboard();
+ // Defer the full product-card list and featured-product manager until
+ // the Products tab is opened. The dashboard needs only the compact KPI data.
+ renderedAdminSections=new Set();
+ updateStats();
  startOrderPolling();
  const photoApk=!!window.MagnoliaNative&&Number(new URLSearchParams(location.search).get("app")||0)>=51;
  switchTab(photoApk?"studio":"dashboard");
@@ -184,7 +183,7 @@ function expenseForm(){
  $("cancelExpense").onclick=()=>{box.hidden=true;box.innerHTML="";};
  $("expenseForm").onsubmit=async event=>{
   event.preventDefault();const fd=new FormData(event.currentTarget),amount=Number(fd.get("amount")),date=String(fd.get("date")||"");
-  if(!Number.isFinite(amount)||amount<=0||amount>1000000||!/^d{4}-d{2}-d{2}$/.test(date)){showStatus("Provjeri datum i iznos troška.",true);return;}
+  if(!Number.isFinite(amount)||amount<=0||amount>1000000||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)){showStatus("Provjeri datum i iznos troška.",true);return;}
   const next=[...(state.data.financeExpenses||[]),{id:"expense-"+crypto.randomUUID(),date,category:String(fd.get("category")),description:String(fd.get("description")||"").trim(),amount,createdAt:new Date().toISOString()}];
   try{await api("financeExpenses","PUT",next);state.data.financeExpenses=next;box.hidden=true;box.innerHTML="";if($("financeMonth"))$("financeMonth").value=date.slice(0,7);renderFinance();showStatus("Trošak je evidentiran.");}catch(e){showStatus(e.message,true);}
  };
@@ -295,7 +294,10 @@ async function loadNotificationStatus(){
 }
 function renderAdminSection(tab){
  if(renderedAdminSections.has(tab))return;
- if(tab==="settings"){
+ if(tab==="products"){
+  renderProducts();
+  renderCatalogFeaturedManager();
+ }else if(tab==="settings"){
   renderJsonForm("settings");
  }else if(tab==="integrations"){
   renderJsonForm("settings","integrationsForm",["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"]);
