@@ -108,14 +108,19 @@ assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
-assert.ok(adminHtml.includes("admin.css?v=20261208-notification-status-61")&&adminHtml.includes("admin.js?v=20261208-notification-status-61"),"Admin notification changes must use fresh browser asset versions.");
-assert.match(worker,/assetVersion=isCodeAsset\?"20261208-notification-status-61"/,"Worker must fetch fresh admin assets after the notification update.");
+assert.ok(adminHtml.includes("admin.css?v=20261208-notification-status-61")&&adminHtml.includes("admin.js?v=20261208-studio-source-lock-62"),"Admin notification changes must use fresh browser asset versions.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261208-studio-source-lock-62"/,"Worker must fetch fresh Photo Studio assets after the source-load protection update.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
 assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must have a bounded request body.");
 assert.match(worker,/readJsonObject\(request,700000\)/,"Review uploads must have a bounded request body that still supports approved image sizes.");
 assert.match(worker,/readJsonObject\(request,16384\)/,"Marketing lead submissions must have a bounded request body.");
 assert.match(worker,/new TextEncoder\(\)\.encode\(raw\)\.byteLength>maxBytes/,"Request limits must measure actual body bytes, not trust Content-Length alone.");
+const studioSourceLoadingChecks=fs.readFileSync("admin/studio.js","utf8");
+assert.match(studioSourceLoadingChecks,/busy=false,loadingSource=false/,"Photo Studio must track source loading separately from AI processing.");
+assert.match(studioSourceLoadingChecks,/if\(busy\|\|loadingSource\).*trenutna obrada fotografije/s,"Photo Studio must reject overlapping source loads while another operation is active.");
+assert.match(studioSourceLoadingChecks,/const ready=!!original&&!loadingSource/,"Photo Studio save actions must remain disabled while a new source is loading.");
+
 
 assert.ok(!fs.readFileSync("admin/admin.js","utf8").includes("RESEND_API_KEY"),"The admin browser must never receive provider secret names or values.");
 assert.ok(adminHtml.includes('id="panel-backups"'),"The canonical admin page must expose the backup panel.");
@@ -142,7 +147,7 @@ assert.ok(studioSource.includes("applyBirefnetCutout();"),"Uploading a photo mus
 assert.ok(studioSource.includes("apkBouquetX")&&studioSource.includes("apkBouquetY")&&studioSource.includes("apkBouquetScale")&&studioSource.includes("apkBouquetRotation"),"APK photo studio must expose precise bouquet position, scale and rotation controls.");
 assert.ok(studioSource.includes("window.magnoliaStudioSyncPosition?.()"),"Direct bouquet gestures must keep the position controls synchronized.");
 const adminModuleSource=fs.readFileSync("admin/admin.js","utf8");
-assert.ok(adminModuleSource.includes('import("./studio.js?v=20261206-persist-bouquet-layer-59")'),"Photo Studio dynamic import must use an explicit cache-busting version.");
+assert.ok(adminModuleSource.includes('import("./studio.js?v=20261208-studio-source-lock-62")'),"Photo Studio dynamic import must use a fresh cache-busting version after source-load protection.");
 assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
 
 
