@@ -116,10 +116,21 @@ function appendResourceStatement(env,resource,item,limit,updatedAt=new Date().to
 function markMarketingReminderStatement(env,id,year,sentAt){
  return env.DB.prepare("UPDATE content SET value=(SELECT json_group_array(json(item)) FROM (SELECT CASE WHEN json_extract(value,'$.id')=? THEN json_set(value,'$.reminderSentYear',?,'$.lastReminderSentAt',?) ELSE value END AS item FROM json_each(content.value) ORDER BY CAST(key AS INTEGER))),updated_at=? WHERE key='marketingLeads' AND json_valid(value) AND json_type(value)='array' AND EXISTS(SELECT 1 FROM json_each(content.value) WHERE json_extract(value,'$.id')=?)").bind(id,year,sentAt,sentAt,id);
 }
+async function readJsonObject(request,maxBytes=16384){
+ const declaredLength=Number(request.headers.get("content-length")||0);
+ if(declaredLength>maxBytes)return {ok:false,status:413,error:"Zahtjev je prevelik."};
+ let raw;
+ try{raw=await request.text();}catch{return {ok:false,status:400,error:"Neispravan zahtjev."};}
+ if(new TextEncoder().encode(raw).byteLength>maxBytes)return {ok:false,status:413,error:"Zahtjev je prevelik."};
+ let value;
+ try{value=JSON.parse(raw);}catch{return {ok:false,status:400,error:"Neispravan JSON zahtjev."};}
+ if(!value||typeof value!=="object"||Array.isArray(value))return {ok:false,status:400,error:"Neispravan zahtjev."};
+ return {ok:true,value};
+}
 async function api(request,env,url,ctx){
  if(url.pathname==="/api/analytics"&&request.method==="POST"){
   try{
-   const body=await request.json();
+   const parsed=await readJsonObject(request,8192);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value;
    const eventType=clean(body.eventType,30);
    if(!["page_view","product_view","add_to_cart","checkout_start"].includes(eventType))return json({ok:false},400);
    const path=clean(body.path,180).split(/[?#]/)[0];
@@ -178,7 +189,7 @@ async function api(request,env,url,ctx){
   return json({date,slots:availability});
  }
  if(url.pathname==="/api/coupons/validate"&&request.method==="POST"){
-  const body=await request.json(),code=clean(body.code,40).toUpperCase(),subtotal=Math.max(0,Number(body.subtotal)||0),eligibleSubtotal=Math.max(0,Number(body.eligibleSubtotal)||0);
+  const parsed=await readJsonObject(request,8192);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value,code=clean(body.code,40).toUpperCase(),subtotal=Math.max(0,Number(body.subtotal)||0),eligibleSubtotal=Math.max(0,Number(body.eligibleSubtotal)||0);
   if(!code)return json({error:"Unesite promotivni kod."},400);
   const coupons=await readResource(env,"coupons"),now=new Date().toISOString();
   const coupon=(Array.isArray(coupons)?coupons:[]).find(x=>String(x.code||"").toUpperCase()===code&&x.active!==false);
@@ -193,7 +204,7 @@ async function api(request,env,url,ctx){
     return json({ok:true,code,type:coupon.type,value:Number(coupon.value)||0,discount:Math.round(discount*100)/100});
  }
  if(url.pathname==="/api/orders"&&request.method==="POST"){
-  const body=await request.json();
+  const parsed=await readJsonObject(request,32768);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value;
   if(clean(body.website,100))return json({ok:true});
   const name=clean(body.name,120),phone=clean(body.phone,40),address=clean(body.address,300),city=clean(body.city,80),dedication=clean(body.dedication,1000);
   if(!name||!phone||!address||!city||!Array.isArray(body.items)||!body.items.length||body.items.length>30)return json({error:"Unesite ime, adresu, grad dostave i telefon te dodajte proizvode."},400);
@@ -297,7 +308,7 @@ async function api(request,env,url,ctx){
   return json({ok:true,id,status:"Novo",subtotal,discount,shipping,total,delivery,loyaltyPoints:customer.loyaltyPointsPending},201);
  }
  if(url.pathname==="/api/marketing-leads"&&request.method==="POST"){
-  const body=await request.json();
+  const parsed=await readJsonObject(request,16384);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value;
   if(clean(body.website,120))return json({ok:true});
   const kind=clean(body.kind,20),name=clean(body.name,100),email=clean(body.email,160).toLowerCase(),phone=clean(body.phone,40);
   if(!["reminder","subscription","event"].includes(kind)||!name||(!email&&!phone)||email&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))return json({error:"Unesite ime i ispravan e-mail ili broj telefona."},400);
@@ -321,7 +332,7 @@ async function api(request,env,url,ctx){
   return json({ok:true,message:kind==="reminder"?"Podsjetnik je evidentiran.":"Upit je zaprimljen. Kontaktirat ćemo vas radi dogovora."},201);
  }
  if(url.pathname==="/api/reviews"&&request.method==="POST"){
-  const body=await request.json();
+  const parsed=await readJsonObject(request,700000);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value;
   const productId=clean(body.productId,100),name=clean(body.name,80),comment=clean(body.comment,1200),rating=Math.round(Number(body.rating));
   if(!productId||!name||!comment||rating<1||rating>5)return json({error:"Unesite ime, ocjenu od 1 do 5 i komentar."},400);
   const products=await readResource(env,"products");
