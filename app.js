@@ -123,16 +123,25 @@ async function init(){
  try{
   const keys=["products","settings","content","categories","layout","commerce","collections","reviews"];
   const fallback={products:[],settings:{},content:{},categories:[],layout:{},commerce:{},collections:[],reviews:[]};
+  const loadStorefrontJSON=async(url,timeoutMs=10000)=>{
+   const controller=new AbortController(),timeoutId=setTimeout(()=>controller.abort(),timeoutMs);
+   try{
+    const response=await fetch(url,{cache:"no-store",signal:controller.signal});
+    if(!response.ok)throw Error("Učitavanje nije uspjelo ("+response.status+").");
+    return await response.json();
+   }finally{clearTimeout(timeoutId);}
+  };
   let values;
   try{
-   const response=await fetch("/api/storefront?resource=bootstrap",{cache:"no-store"});
-   if(!response.ok)throw Error("Objedinjeno učitavanje nije uspjelo ("+response.status+").");
-   const payload=await response.json();
+   const payload=await loadStorefrontJSON("/api/storefront?resource=bootstrap",10000);
    values=keys.map(key=>Object.prototype.hasOwnProperty.call(payload,key)?payload[key]:fallback[key]);
+   // If a partial/older bootstrap response omits products, load the catalogue
+   // directly instead of silently rendering an empty homepage.
+   if(!Array.isArray(values[0]))values[0]=await loadStorefrontJSON("/api/storefront?resource=products",12000);
   }catch(bootstrapError){
    console.warn("Magnolija: rezervno pojedinačno učitavanje:",bootstrapError);
    values=await Promise.all(keys.map(async k=>{
-    const load=async()=>{const response=await fetch("/api/storefront?resource="+k,{cache:"no-store"});if(!response.ok)throw Error("Učitavanje nije uspjelo: "+k+" ("+response.status+")");return response.json();};
+    const load=async()=>loadStorefrontJSON("/api/storefront?resource="+k,k==="products"?12000:8000);
     try{return await load();}
     catch(firstError){
      console.warn("Magnolija: prvi pokušaj učitavanja nije uspio:",k,firstError);
