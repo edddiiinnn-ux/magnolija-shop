@@ -408,15 +408,7 @@ function draw(){
    const cutoutBlob=await new Promise((resolve,reject)=>rgbaCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Ne mogu sačuvati prozirnu masku BiRefNet.")),"image/png"));
    rgbaCanvas.width=1;rgbaCanvas.height=1;
    if(!(cutoutBlob instanceof Blob)||cutoutBlob.size<100)throw new Error("BiRefNet nije vratio ispravnu PNG fotografiju sa prozirnom pozadinom.");
-   const cutoutImage=await imgFromFile(cutoutBlob);
-   const widthCheck=cutoutImage.naturalWidth||cutoutImage.width,heightCheck=cutoutImage.naturalHeight||cutoutImage.height;
-   if(!widthCheck||!heightCheck)throw new Error("AI rezultat nema ispravne dimenzije.");
-   
    if(!width||!height)throw new Error("AI rezultat nema ispravne dimenzije.");
-   const rgbaCanvas=document.createElement("canvas");rgbaCanvas.width=width;rgbaCanvas.height=height;
-   const rgbaCtx=rgbaCanvas.getContext("2d",{willReadFrequently:true});
-   if(!rgbaCtx)throw new Error("Preglednik ne može pripremiti prozirni rezultat.");
-   rgbaCtx.drawImage(cutoutImage,0,0,width,height);
    let pixels=rgbaCtx.getImageData(0,0,width,height).data;
    let minX=width,minY=height,maxX=-1,maxY=-1,visible=0;
    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
