@@ -213,6 +213,7 @@ function draw(){
   if(!generatedScene)throw new Error("Kremasto-bijela pozadina nije učitana.");
   for(let index=0;index<products.length;index++){
    const product=products[index];
+   lastOperationError="";
    try{
     onProgress?.({index:index+1,total:products.length,name:product.name||String(product.id),status:"processing"});
     const loaded=await loadExistingProduct(product);
@@ -233,7 +234,7 @@ function draw(){
    }finally{busy=false;loadingSource=false;}
   }
   const reasonCounts={};
-  for(const item of results.failed){const reason=item.error.slice(0,220);reasonCounts[reason]=(reasonCounts[reason]||0)+1;}
+  for(const item of results.failed){const reason=item.error.slice(0,700);reasonCounts[reason]=(reasonCounts[reason]||0)+1;}
   const reasons=Object.entries(reasonCounts).map(([reason,count])=>count+"× "+reason).join(" · ");
   say("Grupna obrada završena: "+results.success+" uspješno, "+results.failed.length+" preskočeno."+(reasons?" Detalji: "+reasons:""));
   return results;
