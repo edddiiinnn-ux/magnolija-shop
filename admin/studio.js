@@ -280,60 +280,125 @@ function draw(){
  }
  async function applyBen2ModelCutout(){
   const modelId="onnx-community/BEN2-ONNX",modelLabel="BEN2";
-  setModel("Pokrećem "+modelLabel+" za uklanjanje pozadine…");
-  const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
-  lib.env.useBrowserCache=true;
-  const isBen2=modelId==="onnx-community/BEN2-ONNX";
-  const opts={progress_callback:info=>{
-   if(info?.status==="progress"&&Number.isFinite(info.progress)){
-    const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
-    setModel("Preuzimanje "+modelLabel+" modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():""));
-   }else if(info?.status==="initiate")setModel("Povezujem "+modelLabel+" model…");
-  }};
-  let cache=ben2Promise;
-  if(!cache){
-   cache=(async()=>{
+  setModel("Učitavam BEN2 model i pripremam izdvajanje buketa…");
+  if(!ben2Promise){
+   ben2Promise=(async()=>{
+    // BEN2's custom `ben` architecture is registered in Transformers.js 3.7.5.
+    // Version 3.8.1 removed that registration and throws "Unsupported model type: ben".
+    const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5");
+    lib.env.useBrowserCache=true;
+    const progress_callback=info=>{
+     if(info?.status==="progress"&&Number.isFinite(info.progress)){
+      const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
+      setModel("Preuzimanje BEN2 modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():""));
+     }else if(info?.status==="initiate")setModel("Preuzimam BEN2 model…");
+    };
+    let device="wasm",model=null;
     if(navigator.gpu){
-     try{return await lib.pipeline("background-removal",modelId,{...opts,device:"webgpu",dtype:"fp16"});}
-     catch(e){console.warn(modelLabel+" WebGPU nije dostupan; prelazim na WASM.",e);}
+     try{
+      const adapter=await navigator.gpu.requestAdapter();
+      if(adapter){
+       device="webgpu";
+       model=await lib.AutoModel.from_pretrained(modelId,{device,dtype:"fp16",progress_callback});
+      }
+     }catch(error){
+      console.warn("BEN2 WebGPU nije dostupan; prelazim na WASM fp16.",error);
+      device="wasm";model=null;
+     }
     }
-    return await lib.pipeline("background-removal",modelId,{...opts,device:"wasm",dtype:"fp32"});
-   })().catch(e=>{ben2Promise=null;throw e;});
-   ben2Promise=cache;
+    if(!model){
+     device="wasm";
+     model=await lib.AutoModel.from_pretrained(modelId,{device,dtype:"fp16",progress_callback});
+    }
+    const processor=await lib.AutoProcessor.from_pretrained(modelId,{progress_callback});
+    return {lib,model,processor,device};
+   })().catch(error=>{ben2Promise=null;throw error;});
   }
-  const segmenter=await cache;
-   const progress=$("studioProgressBar");if(progress)progress.style.width="76%";
-  setModel(modelLabel+" odvaja buket od pozadine…");
-  const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height;
-  const scale=Math.min(1,1024/Math.max(sourceWidth,sourceHeight));
-  const input=document.createElement("canvas");input.width=Math.max(1,Math.round(sourceWidth*scale));input.height=Math.max(1,Math.round(sourceHeight*scale));
-  const inputCtx=input.getContext("2d",{alpha:false});if(!inputCtx)throw new Error("Ne mogu pripremiti fotografiju za rezervni AI model.");
-  inputCtx.imageSmoothingEnabled=true;inputCtx.imageSmoothingQuality="high";inputCtx.drawImage(original,0,0,input.width,input.height);
-  const url=await new Promise((resolve,reject)=>input.toBlob(blob=>{input.width=1;input.height=1;if(!blob){reject(new Error("Ne mogu pripremiti fotografiju za rezervni AI model."));return;}resolve(URL.createObjectURL(blob));},"image/jpeg",.9));
-  let result;try{result=await segmenter([url]);}finally{URL.revokeObjectURL(url);}
-  const item=result?.[0],cutCanvas=typeof item?.toCanvas==="function"?item.toCanvas():null;
-  if(!cutCanvas)throw new Error(modelLabel+" nije vratio prozirnu sliku. Provjeri preuzimanje modela i podršku preglednika.");
-  const width=cutCanvas.width,height=cutCanvas.height,ctx=cutCanvas.getContext("2d",{willReadFrequently:true});
-  if(!width||!height||!ctx)throw new Error(modelLabel+" je vratio neispravnu sliku.");
-  let pixels=ctx.getImageData(0,0,width,height).data;
-  let minX=width,minY=height,maxX=-1,maxY=-1;
-  for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(pixels[(y*width+x)*4+3]>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
-  pixels=null;
-  if(maxX<minX||maxY<minY)throw new Error(modelLabel+" nije prepoznao buket ili je vratio praznu masku.");
+  const runtime=await ben2Promise;
+  const {lib,model,processor,device}=runtime;
+  const progress=$( "studioProgressBar" );if(progress)progress.style.width="28%";
+  setModel("BEN2 je učitan. Pripremam fotografiju…");
+
+  // The catalogue output is 1200×1500, so a 2000 px working copy preserves
+  // enough detail while avoiding unnecessary browser memory use.
+  const source=makeStudioPreview(original,2000);
+  const sourceWidth=source.naturalWidth||source.width;
+  const sourceHeight=source.naturalHeight||source.height;
+  if(!sourceWidth||!sourceHeight)throw new Error("BEN2 nije dobio ispravnu ulaznu fotografiju.");
+  const input=document.createElement("canvas");
+  input.width=sourceWidth;input.height=sourceHeight;
+  const inputCtx=input.getContext("2d",{alpha:false});
+  if(!inputCtx)throw new Error("Ne mogu pripremiti fotografiju za BEN2.");
+  inputCtx.imageSmoothingEnabled=true;inputCtx.imageSmoothingQuality="high";
+  inputCtx.drawImage(source,0,0,sourceWidth,sourceHeight);
+  const inputBlob=await new Promise(resolve=>input.toBlob(resolve,"image/jpeg",.94));
+  input.width=1;input.height=1;
+  if(!inputBlob)throw new Error("Ne mogu pripremiti fotografiju za BEN2.");
+  const imageUrl=URL.createObjectURL(inputBlob);
+  let rawImage,processed,modelOutput;
+  try{
+   rawImage=await lib.RawImage.read(imageUrl);
+   processed=await processor(rawImage);
+   if(!processed?.pixel_values)throw new Error("BEN2 procesor nije pripremio pixel_values ulaz.");
+   const bar=$( "studioProgressBar" );if(bar)bar.style.width="62%";
+   setModel("BEN2 analizira fotografiju i izračunava preciznu masku buketa…");
+   modelOutput=await model({pixel_values:processed.pixel_values});
+  }finally{URL.revokeObjectURL(imageUrl);}
+  const alphas=modelOutput?.alphas;
+  if(!alphas)throw new Error("BEN2 nije vratio alpha masku. Dobijeni izlazi: "+Object.keys(modelOutput||{}).join(", "));
+  let matte=lib.RawImage.fromTensor(alphas[0].mul(255).to("uint8"));
+  matte=await matte.resize(sourceWidth,sourceHeight);
+  const mask=matte.data;
+  const channels=matte.channels||Math.max(1,Math.round(mask.length/(sourceWidth*sourceHeight)));
+  if(mask.length<sourceWidth*sourceHeight)throw new Error("BEN2 je vratio masku pogrešnih dimenzija.");
+
+  const cutCanvas=document.createElement("canvas");
+  cutCanvas.width=sourceWidth;cutCanvas.height=sourceHeight;
+  const cutCtx=cutCanvas.getContext("2d",{willReadFrequently:true});
+  if(!cutCtx)throw new Error("Ne mogu napraviti prozirni sloj buketa.");
+  cutCtx.drawImage(source,0,0,sourceWidth,sourceHeight);
+  const imageData=cutCtx.getImageData(0,0,sourceWidth,sourceHeight);
+  let minX=sourceWidth,minY=sourceHeight,maxX=-1,maxY=-1;
+  for(let y=0;y<sourceHeight;y++){
+   for(let x=0;x<sourceWidth;x++){
+    const i=y*sourceWidth+x;
+    const alpha=mask[i*channels];
+    imageData.data[i*4+3]=alpha;
+    if(alpha>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+   }
+  }
+  cutCtx.putImageData(imageData,0,0);
+  if(maxX<minX||maxY<minY)throw new Error("BEN2 nije prepoznao buket ili je vratio praznu masku.");
   const pad=Math.max(14,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
-  minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
-  const out=document.createElement("canvas");out.width=maxX-minX+1;out.height=maxY-minY+1;
-  const outCtx=out.getContext("2d");outCtx.imageSmoothingEnabled=true;outCtx.imageSmoothingQuality="high";outCtx.drawImage(cutCanvas,minX,minY,out.width,out.height,0,0,out.width,out.height);cutCanvas.width=1;cutCanvas.height=1;
-  subjectBase=out;subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=out.width;subjectEditCanvas.height=out.height;subjectEditCanvas.getContext("2d").drawImage(out,0,0);
-  subjectSourceCanvas=document.createElement("canvas");subjectSourceCanvas.width=out.width;subjectSourceCanvas.height=out.height;
-  subjectSourceCanvas.getContext("2d").drawImage(original,minX*sourceWidth/width,minY*sourceHeight/height,out.width*sourceWidth/width,out.height*sourceHeight/height,0,0,out.width,out.height);
-  shadowSilhouette=document.createElement("canvas");shadowSilhouette.width=out.width;shadowSilhouette.height=out.height;
-  const shadowCtx=shadowSilhouette.getContext("2d");shadowCtx.drawImage(out,0,0);shadowCtx.globalCompositeOperation="source-in";shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,out.width,out.height);
+  minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);
+  maxX=Math.min(sourceWidth-1,maxX+pad);maxY=Math.min(sourceHeight-1,maxY+pad);
+  const out=document.createElement("canvas");
+  out.width=maxX-minX+1;out.height=maxY-minY+1;
+  const outCtx=out.getContext("2d");
+  if(!outCtx)throw new Error("Ne mogu pripremiti izdvojeni buket.");
+  outCtx.imageSmoothingEnabled=true;outCtx.imageSmoothingQuality="high";
+  outCtx.drawImage(cutCanvas,minX,minY,out.width,out.height,0,0,out.width,out.height);
+  cutCanvas.width=1;cutCanvas.height=1;
+
+  subjectBase=out;
+  subjectEditCanvas=document.createElement("canvas");
+  subjectEditCanvas.width=out.width;subjectEditCanvas.height=out.height;
+  subjectEditCanvas.getContext("2d").drawImage(out,0,0);
+  subjectSourceCanvas=document.createElement("canvas");
+  subjectSourceCanvas.width=out.width;subjectSourceCanvas.height=out.height;
+  subjectSourceCanvas.getContext("2d").drawImage(source,minX,minY,out.width,out.height,0,0,out.width,out.height);
+  shadowSilhouette=document.createElement("canvas");
+  shadowSilhouette.width=out.width;shadowSilhouette.height=out.height;
+  const shadowCtx=shadowSilhouette.getContext("2d");
+  shadowCtx.drawImage(out,0,0);
+  shadowCtx.globalCompositeOperation="source-in";
+  shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,out.width,out.height);
   subject=subjectEditCanvas;subjectRect=null;
-  if(progress)progress.style.width="100%";
-  setModel(modelLabel+" je završio izdvajanje buketa.");
-  say("Buket je izdvojen modelom "+modelLabel+". Možeš ga pomjerati i rotirati; original je sačuvan.");draw();
- }
+  const bar=$( "studioProgressBar" );if(bar)bar.style.width="100%";
+  setModel("BEN2 je uspješno izdvojio buket ("+device.toUpperCase()+", fp16).");
+  say("Buket je izdvojen modelom BEN2. Možeš ga pomjerati i rotirati; original je sačuvan.");
+  draw();
+}
    async function applyBen2Cutout(){
    if(!original||busy||loadingSource)return;
    busy=true;
