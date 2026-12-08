@@ -105,6 +105,11 @@ assert.ok(adminTabs.every(tab=>adminPanels.includes(tab)),"Every primary admin n
 assert.ok(adminPanels.every(panel=>adminTabs.includes(panel)),"Every primary admin panel must be reachable from navigation.");
 const adminIds=[...adminHtml.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not contain duplicate element IDs.");
+assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
+assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
+assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
+assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
+assert.ok(!fs.readFileSync("admin/admin.js","utf8").includes("RESEND_API_KEY"),"The admin browser must never receive provider secret names or values.");
 assert.ok(adminHtml.includes('id="panel-backups"'),"The canonical admin page must expose the backup panel.");
 assert.ok(adminHtml.includes('id="exportOrdersCsv"'),"The canonical admin page must expose filtered order CSV export.");
 assert.ok(!adminHtml.includes("/admin/studio.js?"),"Photo Studio must be loaded only once through the lazy module import.");
