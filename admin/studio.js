@@ -323,7 +323,7 @@ function draw(){
  }
  async function applyOrmbgCutout(){
   setModel("Pokrećem rezervni ORMBG model za uklanjanje pozadine…");
-  const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
+  const lib=await getTransformersModule();
   lib.env.useBrowserCache=true;
   if(!ormbgPromise)ormbgPromise=(async()=>{
    const modelId="onnx-community/ormbg-ONNX";
@@ -343,7 +343,7 @@ function draw(){
   const progress=$("studioProgressBar");if(progress)progress.style.width="76%";
   setModel("Rezervni AI model odvaja buket od pozadine…");
   const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height;
-  const scale=Math.min(1,1024/Math.max(sourceWidth,sourceHeight));
+  const scale=Math.min(1,1280/Math.max(sourceWidth,sourceHeight));
   const input=document.createElement("canvas");input.width=Math.max(1,Math.round(sourceWidth*scale));input.height=Math.max(1,Math.round(sourceHeight*scale));
   const inputCtx=input.getContext("2d",{alpha:false});if(!inputCtx)throw new Error("Ne mogu pripremiti fotografiju za rezervni AI model.");
   inputCtx.imageSmoothingEnabled=true;inputCtx.imageSmoothingQuality="high";inputCtx.drawImage(original,0,0,input.width,input.height);
@@ -417,6 +417,7 @@ function draw(){
    }
    pixels=null;
    if(maxX<minX||maxY<minY||visible<Math.max(100,width*height*.001))throw new Error("AI nije prepoznao dovoljno dijelova buketa. Originalna fotografija nije izmijenjena.");
+   if(visible/(width*height)>.995)throw new Error("BiRefNet nije uklonio dovoljno pozadine. Pokušaj provjeru drugim AI modelom.");
    const pad=Math.max(18,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
    minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
    const cut=document.createElement("canvas");cut.width=maxX-minX+1;cut.height=maxY-minY+1;
@@ -462,8 +463,28 @@ function draw(){
    draw();
   }
  }
+ async function verifyWithOrmbg(){
+  if(!original||busy||loadingSource)return;
+  const previous={subject,subjectBase,subjectEditCanvas,subjectSourceCanvas,subjectRect,shadowSilhouette};
+  busy=true;
+  if(removeBtn)removeBtn.disabled=true;if(fallbackBtn)fallbackBtn.disabled=true;if(restoreBtn)restoreBtn.disabled=true;
+  const progress=$("studioProgress"),bar=$("studioProgressBar");
+  if(progress)progress.hidden=false;if(bar)bar.style.width="8%";
+  say("Pokrećem nezavisnu provjeru drugim AI modelom. Postojeći rezultat ostaje sačuvan dok provjera ne uspije.");
+  try{
+   await applyOrmbgCutout();
+   if(!subject)throw new Error("Drugi AI nije napravio ispravan prozirni sloj.");
+   say("Drugi AI model je završio. Pregledaj rubove latica, listove i stabljike prije čuvanja.");
+  }catch(error){
+   subject=previous.subject;subjectBase=previous.subjectBase;subjectEditCanvas=previous.subjectEditCanvas;subjectSourceCanvas=previous.subjectSourceCanvas;subjectRect=previous.subjectRect;shadowSilhouette=previous.shadowSilhouette;
+   say("Druga AI provjera nije uspjela: "+(error?.message||error)+". Prethodni rezultat je sačuvan.",true);
+  }finally{
+   busy=false;if(removeBtn)removeBtn.disabled=!original;if(fallbackBtn)fallbackBtn.disabled=!original;if(restoreBtn)restoreBtn.disabled=!original;
+   if(progress)progress.hidden=true;draw();
+  }
+ }
  removeBtn?.addEventListener("click",()=>{if(original&&!busy&&!loadingSource)applyBirefnetCutout();});
- fallbackBtn?.addEventListener("click",()=>{if(original&&!busy&&!loadingSource)applyBirefnetCutout();});
+ fallbackBtn?.addEventListener("click",verifyWithOrmbg);
  function canvasToBlob(image,callback){const c=document.createElement("canvas");c.width=image.width;c.height=image.height;c.getContext("2d").drawImage(image,0,0);c.toBlob(callback,"image/png");}
  // Move the bouquet or refine the AI mask with a brush.
  const brushMode=$("studioBrushMode"),brushSize=$("studioBrushSize"),brushValue=$("studioBrushSizeValue");
