@@ -443,6 +443,9 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
       const references = snapshot?.resources
         ? Object.values(snapshot.resources)
         : await Promise.all(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent"].map(api));
+      // Serialize the catalogue references once. The old implementation repeated
+      // JSON.stringify over every resource for every media card (O(media × data)).
+      const referenceIndex = JSON.stringify(references);
       const totalBytes = media.reduce((sum, item) => sum + Number(item.bytes || 0), 0);
       if (summary) summary.textContent = media.length + " fotografija · približno " + (totalBytes / 1024 / 1024).toFixed(2) + " MB";
       if (!media.length) {
@@ -451,7 +454,7 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
       }
       target.innerHTML = media.map(item => {
         const imageUrl = item.url;
-        const inUse = references.some(value => JSON.stringify(value).includes(imageUrl));
+        const inUse = referenceIndex.includes(imageUrl);
         const size = Number(item.bytes || 0);
         return '<article class="media-card" data-media-id="' + esc(item.id) + '">' +
           '<div class="media-image"><img src="' + esc(imageUrl) + '" alt="Učitana fotografija" loading="lazy"></div>' +
