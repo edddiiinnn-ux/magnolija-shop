@@ -287,23 +287,17 @@ function draw(){
     console.warn("Transformers.js jsDelivr nije dostupan; pokušavam alternativni CDN.",primaryError);
     lib=await import("https://esm.sh/@huggingface/transformers@3.8.1");
    }
-   // Firefox 115/ESR compatibility: avoid threaded and SIMD WASM variants.
+   // Keep Firefox on the ONNX Runtime files shipped with Transformers.js.
+   // A manually pinned WASM path can mismatch the runtime bundle and break both models.
    const firefox=(navigator.userAgent||"").match(/Firefox\/(\d+)/);
    if(firefox&&Number(firefox[1])<=120){
     const wasm=lib.env?.backends?.onnx?.wasm;
     if(wasm){
      wasm.numThreads=1;
      wasm.proxy=false;
-     // Transformers.js 3.8.1 uses this exact ONNX Runtime Web build.
-     // Its published browser artifacts use the SIMD WASM binary; disabling SIMD
-     // makes ORT request a binary that this build does not ship.
-     wasm.simd=true;
-     wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/dist/";
-     console.info("Magnolija Studio: Firefox-compatible ONNX Runtime WASM path configured.",{
+     console.info("Magnolija Studio: Firefox single-thread ONNX mode; default runtime assets retained.",{
       firefoxVersion:Number(firefox[1]),
-      simd:wasm.simd,
-      threads:wasm.numThreads,
-      crossOriginIsolated:!!globalThis.crossOriginIsolated
+      threads:wasm.numThreads
      });
     }
    }
