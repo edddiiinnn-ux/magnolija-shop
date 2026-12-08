@@ -405,13 +405,15 @@ function draw(){
    rgbaCtx.drawImage(cutoutImage,0,0,width,height);
    let pixels=rgbaCtx.getImageData(0,0,width,height).data;
    let minX=width,minY=height,maxX=-1,maxY=-1,visible=0;
+   // Include soft alpha pixels in crop bounds so translucent petal tips,
+   // fine leaves and thin stems are not clipped at the edge of the extracted layer.
    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
     const alpha=pixels[(y*width+x)*4+3];
-    if(alpha>10){visible++;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+    if(alpha>2){visible++;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
    }
    pixels=null;
    if(maxX<minX||maxY<minY||visible<Math.max(100,width*height*.001))throw new Error("AI nije prepoznao dovoljno dijelova buketa. Originalna fotografija nije izmijenjena.");
-   const pad=Math.max(18,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
+   const pad=Math.max(22,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.035));
    minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
    const cut=document.createElement("canvas");cut.width=maxX-minX+1;cut.height=maxY-minY+1;
    const cutCtx=cut.getContext("2d");if(!cutCtx)throw new Error("Ne mogu napraviti završni sloj buketa.");
