@@ -116,10 +116,10 @@ assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must ha
 assert.match(worker,/readJsonObject\(request,700000\)/,"Review uploads must have a bounded request body that still supports approved image sizes.");
 assert.match(worker,/readJsonObject\(request,16384\)/,"Marketing lead submissions must have a bounded request body.");
 assert.match(worker,/new TextEncoder\(\)\.encode\(raw\)\.byteLength>maxBytes/,"Request limits must measure actual body bytes, not trust Content-Length alone.");
-const studioSource=fs.readFileSync("admin/studio.js","utf8");
-assert.match(studioSource,/busy=false,loadingSource=false/,"Photo Studio must track source loading separately from AI processing.");
-assert.match(studioSource,/if\(busy\|\|loadingSource\).*trenutna obrada fotografije/s,"Photo Studio must reject overlapping source loads while another operation is active.");
-assert.match(studioSource,/const ready=!!original&&!loadingSource/,"Photo Studio save actions must remain disabled while a new source is loading.");
+const studioSourceLoadingChecks=fs.readFileSync("admin/studio.js","utf8");
+assert.match(studioSourceLoadingChecks,/busy=false,loadingSource=false/,"Photo Studio must track source loading separately from AI processing.");
+assert.match(studioSourceLoadingChecks,/if\(busy\|\|loadingSource\).*trenutna obrada fotografije/s,"Photo Studio must reject overlapping source loads while another operation is active.");
+assert.match(studioSourceLoadingChecks,/const ready=!!original&&!loadingSource/,"Photo Studio save actions must remain disabled while a new source is loading.");
 
 
 assert.ok(!fs.readFileSync("admin/admin.js","utf8").includes("RESEND_API_KEY"),"The admin browser must never receive provider secret names or values.");
