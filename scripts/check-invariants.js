@@ -27,7 +27,11 @@ assert.ok(worker.includes("UPDATE content SET value=?,updated_at=? WHERE key='co
 assert.ok(worker.includes("WHERE EXISTS(SELECT 1 FROM content WHERE key='coupons' AND value=?)"),"Coupon order insertion must require the atomic counter update to succeed.");
 assert.ok(!worker.includes('writeResource(env,"coupons",next)'),"Order checkout must not overwrite coupon counters with a stale full-resource write.");
 assert.match(worker,/const chosenPrice=variant&&Number\(variant\.price\)>0\?Number\(variant\.price\):Number\(p\.price\)/,"Checkout must calculate product prices from the server catalog.");
-assert.match(worker,/if\(Number\(orderResult\.meta\?\.changes\|\|0\)!==1\)return json\(\{error:"Termin je upravo popunjen/,"Delivery capacity must be checked when the order is inserted.");
+assert.match(worker,/if\(Number\(orderResult\.meta\?\.changes\|\|0\)!==1\)\{[\s\S]{0,1200}return json\(\{error:"Termin je upravo popunjen/,"Delivery capacity and idempotency must be checked when the order is inserted.");
+assert.match(worker,/checkoutRequestHash=await sha256\(JSON\.stringify\(body\)\)/,"Checkout retries must be tied to an identical payload.");
+assert.match(worker,/NOT EXISTS\(SELECT 1 FROM orders WHERE json_extract\(customer_json,\x27\$\.checkoutRequestId\x27\)=\?\)/,"Order inserts must prevent reusing an existing checkout request ID.");
+assert.match(fs.readFileSync("app.js","utf8"),/checkoutRequestId:getCheckoutRequestId\(\)/,"The storefront must send a stable checkout request ID.");
+assert.match(fs.readFileSync("app.js","utf8"),/sessionStorage\.setItem\("magnolija-pending-checkout"/,"The storefront must retain the checkout request ID across page reloads.");
 
 assert.match(worker,/const SECURITY_HEADERS = \{/,"Responses must define shared security headers.");
 assert.match(worker,/\.\.\.SECURITY_HEADERS/,"API JSON responses must include security headers.");
