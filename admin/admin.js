@@ -6,6 +6,7 @@ const adminTokenStorage = window.MagnoliaNative ? localStorage : sessionStorage;
 const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent"];
 const state = { data:{}, orders:[], tab:"dashboard", search:"", filter:"all" };
 window.MagnoliaAdminGetSnapshot = () => ({ resources: state.data, orders: state.orders });
+window.MagnoliaAdminUpdateResource = (name,value) => { if(resources.includes(name))state.data[name]=value; };
 window.MagnoliaAdminDataReady = false;
 window.MagnoliaStudioUpdateProductImage = async (productId,imageUrl,studioCutout=null,studioTransform=null) => {
  const current=Array.isArray(state.data.products)?state.data.products:[];
