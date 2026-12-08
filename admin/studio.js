@@ -555,6 +555,12 @@ function draw(){
  }
  function renderFinalComposition(){
   if(!subject)throw new Error("Nema izdvojenog buketa za završnu kompoziciju.");
+  const sourceCtx=subject.getContext?.("2d",{willReadFrequently:true});
+  if(!sourceCtx)throw new Error("Prozirni sloj buketa nije dostupan za provjeru.");
+  const sw=subject.width||subject.naturalWidth,sh=subject.height||subject.naturalHeight;
+  const sample=sourceCtx.getImageData(0,0,sw,sh).data;let visiblePixels=0;
+  for(let i=3;i<sample.length;i+=16)if(sample[i]>24)visiblePixels++;
+  if(visiblePixels<20)throw new Error("Sačuvani sloj je prazan ili potpuno proziran. Fotografija proizvoda nije promijenjena.");
   const width=canvas.width||1200,height=canvas.height||1500;
   const output=document.createElement("canvas");output.width=width;output.height=height;
   const out=output.getContext("2d");if(!out)throw new Error("Ne mogu napraviti završnu kompoziciju.");
@@ -589,9 +595,6 @@ function draw(){
   out.save();out.translate(cx,cy);out.rotate(bouquetRotation*Math.PI/180);
   out.filter=`brightness(${val("brightness",100)}%) contrast(${val("contrast",100)}%) saturate(${val("saturation",100)}%) sepia(${val("warmth",0)/250})`;
   out.drawImage(subject,-w/2,-h/2,w,h);out.restore();
-  // Guard against saving a background-only frame.
-  const probe=out.getImageData(Math.max(0,Math.floor(cx)),Math.max(0,Math.floor(cy)),1,1).data;
-  if(probe[3]===0)throw new Error("Buket nije uklopljen u završnu fotografiju.");
   return output;
  }
  async function save(){
