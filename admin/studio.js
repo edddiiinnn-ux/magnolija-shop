@@ -279,13 +279,11 @@ function draw(){
   });
  }
  async function applyBen2ModelCutout(){
-  const modelId="onnx-community/BEN2-ONNX",modelLabel="BEN2";
-  setModel("Učitavam BEN2 model i pripremam izdvajanje buketa…");
+  const modelId="onnx-community/BEN2-ONNX";
+  setModel("Učitavam zvanični BEN2 background-removal pipeline…");
   if(!ben2Promise){
    ben2Promise=(async()=>{
-    // BEN2's custom `ben` architecture is registered in Transformers.js 3.7.5.
-    // Version 3.8.1 removed that registration and throws "Unsupported model type: ben".
-    const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5");
+    const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
     lib.env.useBrowserCache=true;
     const progress_callback=info=>{
      if(info?.status==="progress"&&Number.isFinite(info.progress)){
@@ -293,82 +291,59 @@ function draw(){
       setModel("Preuzimanje BEN2 modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():""));
      }else if(info?.status==="initiate")setModel("Preuzimam BEN2 model…");
     };
-    let device="wasm",model=null;
+    let segmenter=null,device="wasm",dtype="fp32";
     if(navigator.gpu){
      try{
       const adapter=await navigator.gpu.requestAdapter();
       if(adapter){
-       device="webgpu";
-       model=await lib.AutoModel.from_pretrained(modelId,{device,dtype:"fp16",progress_callback});
+       device="webgpu";dtype="fp16";
+       segmenter=await lib.pipeline("background-removal",modelId,{device,dtype,progress_callback});
       }
      }catch(error){
-      console.warn("BEN2 WebGPU nije dostupan; prelazim na WASM fp16.",error);
-      device="wasm";model=null;
+      console.warn("BEN2 WebGPU nije dostupan; prelazim na WASM.",error);
+      segmenter=null;device="wasm";dtype="fp32";
      }
     }
-    if(!model){
-     device="wasm";
-     model=await lib.AutoModel.from_pretrained(modelId,{device,dtype:"fp16",progress_callback});
+    if(!segmenter){
+     device="wasm";dtype="fp32";
+     segmenter=await lib.pipeline("background-removal",modelId,{device,dtype,progress_callback});
     }
-    const processor=await lib.AutoProcessor.from_pretrained(modelId,{progress_callback});
-    return {lib,model,processor,device};
+    return {lib,segmenter,device,dtype};
    })().catch(error=>{ben2Promise=null;throw error;});
   }
   const runtime=await ben2Promise;
-  const {lib,model,processor,device}=runtime;
-  const progress=$( "studioProgressBar" );if(progress)progress.style.width="28%";
+  const {segmenter,device,dtype}=runtime;
+  const progress=$("studioProgressBar");if(progress)progress.style.width="28%";
   setModel("BEN2 je učitan. Pripremam fotografiju…");
-
-  // The catalogue output is 1200×1500, so a 2000 px working copy preserves
-  // enough detail while avoiding unnecessary browser memory use.
   const source=makeStudioPreview(original,2000);
   const sourceWidth=source.naturalWidth||source.width;
   const sourceHeight=source.naturalHeight||source.height;
   if(!sourceWidth||!sourceHeight)throw new Error("BEN2 nije dobio ispravnu ulaznu fotografiju.");
-  const input=document.createElement("canvas");
-  input.width=sourceWidth;input.height=sourceHeight;
-  const inputCtx=input.getContext("2d",{alpha:false});
-  if(!inputCtx)throw new Error("Ne mogu pripremiti fotografiju za BEN2.");
-  inputCtx.imageSmoothingEnabled=true;inputCtx.imageSmoothingQuality="high";
-  inputCtx.drawImage(source,0,0,sourceWidth,sourceHeight);
-  const inputBlob=await new Promise(resolve=>input.toBlob(resolve,"image/jpeg",.94));
-  input.width=1;input.height=1;
-  if(!inputBlob)throw new Error("Ne mogu pripremiti fotografiju za BEN2.");
-  const imageUrl=URL.createObjectURL(inputBlob);
-  let rawImage,processed,modelOutput;
-  try{
-   rawImage=await lib.RawImage.read(imageUrl);
-   processed=await processor(rawImage);
-   if(!processed?.pixel_values)throw new Error("BEN2 procesor nije pripremio pixel_values ulaz.");
-   const bar=$( "studioProgressBar" );if(bar)bar.style.width="62%";
-   setModel("BEN2 analizira fotografiju i izračunava preciznu masku buketa…");
-   modelOutput=await model({pixel_values:processed.pixel_values});
-  }finally{URL.revokeObjectURL(imageUrl);}
-  const alphas=modelOutput?.alphas;
-  if(!alphas)throw new Error("BEN2 nije vratio alpha masku. Dobijeni izlazi: "+Object.keys(modelOutput||{}).join(", "));
-  let matte=lib.RawImage.fromTensor(alphas[0].mul(255).to("uint8"));
-  matte=await matte.resize(sourceWidth,sourceHeight);
-  const mask=matte.data;
-  const channels=matte.channels||Math.max(1,Math.round(mask.length/(sourceWidth*sourceHeight)));
-  if(mask.length<sourceWidth*sourceHeight)throw new Error("BEN2 je vratio masku pogrešnih dimenzija.");
-
+  setModel("BEN2 analizira fotografiju i uklanja pozadinu…");
+  if(progress)progress.style.width="55%";
+  const results=await segmenter(source);
+  const foreground=Array.isArray(results)?results[0]:results;
+  if(!foreground?.data||!foreground.width||!foreground.height)throw new Error("BEN2 nije vratio obrađenu fotografiju. Provjeri vezu i ponovi obradu.");
+  let rgba=foreground;
+  if(rgba.width!==sourceWidth||rgba.height!==sourceHeight){
+   if(typeof rgba.resize!=="function")throw new Error("BEN2 je vratio neočekivane dimenzije slike.");
+   rgba=await rgba.resize(sourceWidth,sourceHeight);
+  }
+  if(rgba.channels!==4||rgba.data.length<sourceWidth*sourceHeight*4)throw new Error("BEN2 rezultat nema ispravan RGBA kanal prozirnosti.");
   const cutCanvas=document.createElement("canvas");
   cutCanvas.width=sourceWidth;cutCanvas.height=sourceHeight;
   const cutCtx=cutCanvas.getContext("2d",{willReadFrequently:true});
   if(!cutCtx)throw new Error("Ne mogu napraviti prozirni sloj buketa.");
-  cutCtx.drawImage(source,0,0,sourceWidth,sourceHeight);
-  const imageData=cutCtx.getImageData(0,0,sourceWidth,sourceHeight);
+  const pixels=new Uint8ClampedArray(rgba.data);
+  cutCtx.putImageData(new ImageData(pixels,sourceWidth,sourceHeight),0,0);
   let minX=sourceWidth,minY=sourceHeight,maxX=-1,maxY=-1;
   for(let y=0;y<sourceHeight;y++){
    for(let x=0;x<sourceWidth;x++){
-    const i=y*sourceWidth+x;
-    const alpha=mask[i*channels];
-    imageData.data[i*4+3]=alpha;
+    const alpha=pixels[(y*sourceWidth+x)*4+3];
     if(alpha>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
    }
   }
-  cutCtx.putImageData(imageData,0,0);
-  if(maxX<minX||maxY<minY)throw new Error("BEN2 nije prepoznao buket ili je vratio praznu masku.");
+  if(maxX<minX||maxY<minY)throw new Error("BEN2 nije prepoznao buket ili je vratio praznu prozirnu sliku.");
   const pad=Math.max(14,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
   minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);
   maxX=Math.min(sourceWidth-1,maxX+pad);maxY=Math.min(sourceHeight-1,maxY+pad);
@@ -379,7 +354,6 @@ function draw(){
   outCtx.imageSmoothingEnabled=true;outCtx.imageSmoothingQuality="high";
   outCtx.drawImage(cutCanvas,minX,minY,out.width,out.height,0,0,out.width,out.height);
   cutCanvas.width=1;cutCanvas.height=1;
-
   subjectBase=out;
   subjectEditCanvas=document.createElement("canvas");
   subjectEditCanvas.width=out.width;subjectEditCanvas.height=out.height;
@@ -394,8 +368,8 @@ function draw(){
   shadowCtx.globalCompositeOperation="source-in";
   shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,out.width,out.height);
   subject=subjectEditCanvas;subjectRect=null;
-  const bar=$( "studioProgressBar" );if(bar)bar.style.width="100%";
-  setModel("BEN2 je uspješno izdvojio buket ("+device.toUpperCase()+", fp16).");
+  if(progress)progress.style.width="100%";
+  setModel("BEN2 je uspješno izdvojio buket ("+device.toUpperCase()+", "+dtype+").");
   say("Buket je izdvojen modelom BEN2. Možeš ga pomjerati i rotirati; original je sačuvan.");
   draw();
 }
