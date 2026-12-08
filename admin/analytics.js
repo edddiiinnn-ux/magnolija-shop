@@ -17,21 +17,18 @@
     const status = byId("analyticsStatus");
     if (status) status.textContent = "Učitavam statistiku…";
     try {
-      // Fetch analytics and product labels together; neither request depends on the other.
-      const [response, productsResponse] = await Promise.all([
-        fetch("/api/admin/analytics?days=" + encodeURIComponent(days), {
-          headers: { Authorization: "Bearer " + token() },
-          cache: "no-store"
-        }),
-        fetch("/api/storefront?resource=products", { cache: "no-store" })
-      ]);
-      const [data, productsPayload] = await Promise.all([
-        response.json().catch(() => ({})),
-        productsResponse.ok ? productsResponse.json().catch(() => []) : Promise.resolve([])
-      ]);
+      // Product labels already exist in the authenticated admin bootstrap snapshot.
+      // Reuse them instead of making a second public catalogue request on every analytics load.
+      const response = await fetch("/api/admin/analytics?days=" + encodeURIComponent(days), {
+        headers: { Authorization: "Bearer " + token() },
+        cache: "no-store"
+      });
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Statistika trenutno nije dostupna.");
+      const snapshot = window.MagnoliaAdminGetSnapshot?.();
+      const products = Array.isArray(snapshot?.resources?.products) ? snapshot.resources.products : [];
       currentData = data;
-      render(data, Array.isArray(productsPayload) ? productsPayload : []);
+      render(data, products);
       loadedOnce = true;
       if (status) status.textContent = "Ažurirano: " + new Date().toLocaleTimeString("bs-BA");
     } catch (error) {
