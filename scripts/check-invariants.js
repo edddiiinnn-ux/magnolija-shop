@@ -113,7 +113,7 @@ assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
-assert.ok(adminHtml.includes("admin.css?v=20261208-imgly-engine-71")&&adminHtml.includes("admin.js?v=20261208-imgly-engine-71"),"Admin assets must use the current Photo Studio AI engine version.");
+assert.ok(adminHtml.includes("/admin/admin.css?v=20261208-product-drafts-80")&&adminHtml.includes("/admin/admin.js?v=20261208-product-drafts-80"),"Admin assets must use the current cache-busting version.");
 assert.match(worker,/assetVersion=isCodeAsset\?"20261208-bulk-fix-69"/,"Worker must fetch fresh storefront scripts after the checkout idempotency update.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
