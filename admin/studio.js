@@ -283,6 +283,9 @@ function draw(){
   if(!birefnetPromise)birefnetPromise=(async()=>{
    const lib=await getKatanaModule();
    if(typeof lib.BackgroundRemover?.load!=="function")throw new Error("Novi WebGL AI paket nije ispravno učitan.");
+   const probe=document.createElement("canvas"),gl=probe.getContext("webgl2");
+   if(!gl)throw new Error("Ovaj preglednik ili grafički uređaj nema dostupnu WebGL2 podršku. Omogući hardversko ubrzanje u pregledniku.");
+   gl.getExtension("WEBGL_lose_context")?.loseContext();
    setModel("Pripremam WebGL grafički procesor za izdvajanje buketa…");
    return await lib.BackgroundRemover.load("birefnet_lite",{
     backend:"webgl",dtype:"f32",
@@ -373,17 +376,8 @@ function draw(){
    if(progress)progress.hidden=true;draw();
   }
  }
- async function verifyWithOrmbg(){
-  if(!original||busy||loadingSource)return;
-  const previous={subject,subjectBase,subjectEditCanvas,subjectSourceCanvas,subjectRect,shadowSilhouette};
-  await applyBirefnetCutout();
-  if(!subject){
-   subject=previous.subject;subjectBase=previous.subjectBase;subjectEditCanvas=previous.subjectEditCanvas;subjectSourceCanvas=previous.subjectSourceCanvas;subjectRect=previous.subjectRect;shadowSilhouette=previous.shadowSilhouette;
-   draw();
-  }else say("Nova AI obrada je završena. Pregledaj rubove latica, listova i stabljika prije čuvanja.");
- }
  removeBtn?.addEventListener("click",()=>{if(original&&!busy&&!loadingSource)applyBirefnetCutout();});
- fallbackBtn?.addEventListener("click",verifyWithOrmbg);
+ fallbackBtn?.addEventListener("click",()=>{if(original&&!busy&&!loadingSource)applyBirefnetCutout();});
  function canvasToBlob(image,callback){const c=document.createElement("canvas");c.width=image.width;c.height=image.height;c.getContext("2d").drawImage(image,0,0);c.toBlob(callback,"image/png");}
  // Move the bouquet or refine the AI mask with a brush.
  const brushMode=$("studioBrushMode"),brushSize=$("studioBrushSize"),brushValue=$("studioBrushSizeValue");
