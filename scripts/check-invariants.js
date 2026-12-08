@@ -225,6 +225,8 @@ assert.match(storefrontApp,/resource=products/,"A partial bootstrap response mus
 assert.match(storefrontApp,/rezervno pojedinačno učitavanje/,"The storefront must retain its resilient per-resource fallback.");
 assert.match(storefrontCss,/MOBILE CATALOG REFINEMENT/,"Mobile product cards must use the refined compact layout.");
 assert.ok(storefrontHtml.includes('id="productSearch"'),"The storefront must expose a searchable product catalogue.");
+assert.ok(storefrontHtml.includes('id="productSearchStatus"')&&storefrontApp.includes('const searchStatus=document.getElementById("productSearchStatus")'),"Product rendering must bind its search status to the existing status element.");
+assert.match(fs.readFileSync("sw.js","utf8"),/STATIC_FILES\.map\(path => cache\.add\(path\)\.catch\(\(\) => undefined\)\)/,"A missing optional PWA asset must not prevent service-worker installation.");
 assert.match(storefrontApp,/normalizeProductSearch\(productSearchQuery\)/,"Product search must filter the live catalogue without changing product data.");
 assert.ok(storefrontHtml.includes("search.google.com/local/writereview?placeid="),"The homepage must provide a verified Google review link for genuine customers.");
 const sitemapSource=fs.readFileSync("sitemap.xml","utf8");
