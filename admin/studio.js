@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),fallbackBtn=$("studioRemoveBgFallback"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,modelPromise=null,transformersModulePromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,modelPromise=null,birefnetPromise=null,ormbgPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const describeAIError=(value)=>{
   try{
@@ -269,56 +269,30 @@ function draw(){
  $("studioRemoveExtraShadow")?.addEventListener("click",()=>{if(controls.shadow)controls.shadow.value=0;updateControls();say("Uklonjena je dodatna sjena koju Studio dodaje ispod buketa.");});
  cameraInput?.addEventListener("change",e=>acceptFile(e.target.files?.[0]));
  restoreBtn?.addEventListener("click",()=>{if(busy||loadingSource)return;subject=null;subjectBase=null;subjectEditCanvas=null;subjectRect=null;draw();say("Vraćen je original. Možeš ponovo izdvojiti buket.");});
- // Firefox builds without WebGPU still need the WebGPU enum constants referenced by
- // the package's shared bundle, even when its WebGL2 backend is selected.
- function installWebGPUEnumCompatibility(){
-  const enums={
-   GPUBufferUsage:{MAP_READ:1,MAP_WRITE:2,COPY_SRC:4,COPY_DST:8,INDEX:16,VERTEX:32,UNIFORM:64,STORAGE:128,INDIRECT:256,QUERY_RESOLVE:512},
-   GPUTextureUsage:{COPY_SRC:1,COPY_DST:2,TEXTURE_BINDING:4,STORAGE_BINDING:8,RENDER_ATTACHMENT:16},
-   GPUShaderStage:{VERTEX:1,FRAGMENT:2,COMPUTE:4},
-   GPUMapMode:{READ:1,WRITE:2},
-   GPUColorWrite:{RED:1,GREEN:2,BLUE:4,ALPHA:8,ALL:15}
-  };
-  for(const [name,value] of Object.entries(enums)){
-   if(typeof globalThis[name]==="undefined"){
-    try{Object.defineProperty(globalThis,name,{value:Object.freeze(value),writable:false,configurable:true});}
-    catch(_){try{globalThis[name]=Object.freeze(value);}catch(__){}}
-   }
-  }
- }
- async function getKatanaModule(){
-  if(!transformersModulePromise)transformersModulePromise=(async()=>{
-   installWebGPUEnumCompatibility();
-   try{return await import("https://cdn.jsdelivr.net/npm/@katana-video/web-bg-removal@0.1.1/+esm");}
-   catch(primaryError){
-    console.warn("Magnolija WebGL model CDN fallback:",primaryError);
-    return await import("https://esm.sh/@katana-video/web-bg-removal@0.1.1");
-   }
-  })().catch(error=>{transformersModulePromise=null;throw error;});
-  return transformersModulePromise;
+ async function getRemovalModule(){
+  if(!modelPromise)modelPromise=import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.8/+esm").catch(error=>{modelPromise=null;throw error;});
+  return modelPromise;
  }
  async function getBirefnet(){
   if(!birefnetPromise)birefnetPromise=(async()=>{
-   const lib=await getKatanaModule();
-   if(typeof lib.BackgroundRemover?.load!=="function")throw new Error("Novi WebGL AI paket nije ispravno učitan.");
-   const probe=document.createElement("canvas"),gl=probe.getContext("webgl2");
-   if(!gl)throw new Error("Ovaj preglednik ili grafički uređaj nema dostupnu WebGL2 podršku. Omogući hardversko ubrzanje u pregledniku.");
-   gl.getExtension("WEBGL_lose_context")?.loseContext();
-   setModel("Pripremam WebGL grafički procesor za izdvajanje buketa…");
-   return await lib.BackgroundRemover.load("birefnet_lite",{
-    backend:"webgl",dtype:"f32",
-    onProgress:f=>{
-     if(Number.isFinite(f)){
-      const pct=Math.max(0,Math.min(100,Math.round(f*100)));
-      setModel("Preuzimanje besplatnog BiRefNet modela: "+pct+"%"+(pct>=100?" · pripremam model…":""));
-      const bar=$("studioProgressBar");if(bar)bar.style.width=Math.max(4,Math.round(pct*.55))+"%";
-     }
-    }
-   });
+   const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
+   lib.env.useBrowserCache=true;
+   const modelId="onnx-community/BiRefNet_lite-ONNX";
+   const opts={progress_callback:info=>{
+    if(info?.status==="progress"&&Number.isFinite(info.progress)){
+     const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
+     setModel("Preuzimanje BiRefNet AI modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():"")+" — ostavi prozor otvoren.");
+    }else if(info?.status==="initiate")setModel("Povezujem se s BiRefNet modelom…");
+   }};
+   if(navigator.gpu){
+    try{return await lib.pipeline("image-segmentation",modelId,{...opts,device:"webgpu",dtype:"fp16"});}
+    catch(e){console.warn("BiRefNet WebGPU nije dostupan; prelazim na WASM.",e);}
+   }
+   return await lib.pipeline("image-segmentation",modelId,{...opts,device:"wasm",dtype:"fp32"});
   })().catch(error=>{birefnetPromise=null;throw error;});
   return birefnetPromise;
  }
- function makeOriginalBlob(max=1800){
+ function makeOriginalBlob(max=2400){
   return new Promise((resolve,reject)=>{
    const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height,ratio=Math.min(1,max/Math.max(sourceWidth,sourceHeight));
    const full=document.createElement("canvas");full.width=Math.max(1,Math.round(sourceWidth*ratio));full.height=Math.max(1,Math.round(sourceHeight*ratio));
@@ -327,33 +301,98 @@ function draw(){
    full.toBlob(blob=>{full.width=1;full.height=1;blob?resolve(blob):reject(new Error("Ne mogu pripremiti fotografiju za AI obradu."));},"image/png");
   });
  }
+ async function applyOrmbgCutout(){
+  setModel("Pokrećem rezervni ORMBG model za uklanjanje pozadine…");
+  const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
+  lib.env.useBrowserCache=true;
+  if(!ormbgPromise)ormbgPromise=(async()=>{
+   const modelId="onnx-community/ormbg-ONNX";
+   const opts={progress_callback:info=>{
+    if(info?.status==="progress"&&Number.isFinite(info.progress)){
+     const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
+     setModel("Preuzimanje rezervnog AI modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():""));
+    }else if(info?.status==="initiate")setModel("Povezujem rezervni ORMBG model…");
+   }};
+   if(navigator.gpu){
+    try{return await lib.pipeline("background-removal",modelId,{...opts,device:"webgpu",dtype:"fp16"});}
+    catch(e){console.warn("ORMBG WebGPU nije dostupan; prelazim na WASM.",e);}
+   }
+   return await lib.pipeline("background-removal",modelId,{...opts,device:"wasm",dtype:"fp32"});
+  })().catch(e=>{ormbgPromise=null;throw e;});
+  const segmenter=await ormbgPromise;
+  const progress=$("studioProgressBar");if(progress)progress.style.width="76%";
+  setModel("Rezervni AI model odvaja buket od pozadine…");
+  const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height;
+  const scale=Math.min(1,1024/Math.max(sourceWidth,sourceHeight));
+  const input=document.createElement("canvas");input.width=Math.max(1,Math.round(sourceWidth*scale));input.height=Math.max(1,Math.round(sourceHeight*scale));
+  const inputCtx=input.getContext("2d",{alpha:false});if(!inputCtx)throw new Error("Ne mogu pripremiti fotografiju za rezervni AI model.");
+  inputCtx.imageSmoothingEnabled=true;inputCtx.imageSmoothingQuality="high";inputCtx.drawImage(original,0,0,input.width,input.height);
+  const url=await new Promise((resolve,reject)=>input.toBlob(blob=>{input.width=1;input.height=1;if(!blob){reject(new Error("Ne mogu pripremiti fotografiju za rezervni AI model."));return;}resolve(URL.createObjectURL(blob));},"image/jpeg",.9));
+  let result;try{result=await segmenter([url]);}finally{URL.revokeObjectURL(url);}
+  const item=result?.[0],cutCanvas=typeof item?.toCanvas==="function"?item.toCanvas():null;
+  if(!cutCanvas)throw new Error("ORMBG nije vratio prozirnu sliku. Provjeri preuzimanje modela i podršku preglednika.");
+  const width=cutCanvas.width,height=cutCanvas.height,ctx=cutCanvas.getContext("2d",{willReadFrequently:true});
+  if(!width||!height||!ctx)throw new Error("ORMBG je vratio neispravnu sliku.");
+  let pixels=ctx.getImageData(0,0,width,height).data;
+  let minX=width,minY=height,maxX=-1,maxY=-1;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(pixels[(y*width+x)*4+3]>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+  pixels=null;
+  if(maxX<minX||maxY<minY)throw new Error("ORMBG nije prepoznao buket ili je vratio praznu masku.");
+  const pad=Math.max(14,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
+  minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
+  const out=document.createElement("canvas");out.width=maxX-minX+1;out.height=maxY-minY+1;
+  const outCtx=out.getContext("2d");outCtx.imageSmoothingEnabled=true;outCtx.imageSmoothingQuality="high";outCtx.drawImage(cutCanvas,minX,minY,out.width,out.height,0,0,out.width,out.height);cutCanvas.width=1;cutCanvas.height=1;
+  subjectBase=out;subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=out.width;subjectEditCanvas.height=out.height;subjectEditCanvas.getContext("2d").drawImage(out,0,0);
+  subjectSourceCanvas=document.createElement("canvas");subjectSourceCanvas.width=out.width;subjectSourceCanvas.height=out.height;
+  subjectSourceCanvas.getContext("2d").drawImage(original,minX*sourceWidth/width,minY*sourceHeight/height,out.width*sourceWidth/width,out.height*sourceHeight/height,0,0,out.width,out.height);
+  shadowSilhouette=document.createElement("canvas");shadowSilhouette.width=out.width;shadowSilhouette.height=out.height;
+  const shadowCtx=shadowSilhouette.getContext("2d");shadowCtx.drawImage(out,0,0);shadowCtx.globalCompositeOperation="source-in";shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,out.width,out.height);
+  subject=subjectEditCanvas;subjectRect=null;
+  if(progress)progress.style.width="100%";
+  setModel("Rezervni ORMBG model je završio izdvajanje buketa.");
+  say("Buket je izdvojen rezervnim AI modelom. Možeš ga pomjerati i rotirati; original je sačuvan.");draw();
+ }
  async function applyBirefnetCutout(){
   const progress=$("studioProgress"),bar=$("studioProgressBar");
-  if(busy||loadingSource||!original)return;
   busy=true;
-  if(removeBtn)removeBtn.disabled=true;if(fallbackBtn)fallbackBtn.disabled=true;if(restoreBtn)restoreBtn.disabled=true;
-  if(progress)progress.hidden=false;if(bar)bar.style.width="3%";
+  if(removeBtn)removeBtn.disabled=true;
+  if(fallbackBtn)fallbackBtn.disabled=true;
+  if(restoreBtn)restoreBtn.disabled=true;
+  if(progress)progress.hidden=false;
+  if(bar)bar.style.width="3%";
   lastOperationError="";
   try{
-   setModel("Učitavam novi AI model za izdvajanje buketa (WebGL)…");
-   say("AI obrađuje fotografiju direktno u pregledniku. Original ostaje netaknut.");
+   setModel("Učitavam novi Magnolija AI sistem za izdvajanje buketa…");
+   say("AI obrađuje fotografiju. Original ostaje sačuvan.");
+   const lib=await getRemovalModule();
+   const removeBackground=lib.removeBackground||lib.default;
+   if(typeof removeBackground!=="function")throw new Error("IMG.LY modul nije učitao funkciju removeBackground.");
+   if(bar)bar.style.width="18%";
    const sourceWidth=original.naturalWidth||original.width,sourceHeight=original.naturalHeight||original.height;
    if(!sourceWidth||!sourceHeight)throw new Error("Izvorna fotografija nema ispravne dimenzije.");
-   const engine=await getBirefnet();
-   if(bar)bar.style.width="62%";
-   setModel("BiRefNet analizira oblik buketa i izdvaja latice, listove i stabljike…");
-   const sourceBlob=await makeOriginalBlob(1800);
-   if(typeof createImageBitmap!=="function")throw new Error("Ovaj preglednik ne podržava lokalnu obradu slike (createImageBitmap).");
-   const inputBitmap=await createImageBitmap(sourceBlob);
-   let cutoutBitmap=null;
-   try{cutoutBitmap=await engine.removeBackground(inputBitmap);}
-   finally{inputBitmap.close?.();}
-   if(!cutoutBitmap||!cutoutBitmap.width||!cutoutBitmap.height)throw new Error("BiRefNet nije vratio prozirnu fotografiju buketa.");
-   const width=cutoutBitmap.width,height=cutoutBitmap.height;
+   let sourceBlob=await makeOriginalBlob();
+   setModel("AI model obrađuje buket i čuva prozirnost latica i listova…");
+   let cutoutBlob=await removeBackground(sourceBlob,{
+    model:"isnet_quint8",
+    device:"cpu",
+    output:{format:"image/png",quality:1},
+    progress:(key,current,total)=>{
+     if(Number.isFinite(current)&&Number.isFinite(total)&&total>0){
+      const pct=Math.round(20+Math.min(1,current/total)*65);
+      if(bar)bar.style.width=pct+"%";
+      setModel("AI obrada: "+String(key||"priprema")+" · "+Math.round(current/total*100)+"%");
+     }
+    }
+   });
+   sourceBlob=null;
+   if(!(cutoutBlob instanceof Blob)||cutoutBlob.size<100)throw new Error("AI nije vratio ispravnu PNG fotografiju sa prozirnom pozadinom.");
+   const cutoutImage=await imgFromFile(cutoutBlob);cutoutBlob=null;
+   const width=cutoutImage.naturalWidth||cutoutImage.width,height=cutoutImage.naturalHeight||cutoutImage.height;
+   if(!width||!height)throw new Error("AI rezultat nema ispravne dimenzije.");
    const rgbaCanvas=document.createElement("canvas");rgbaCanvas.width=width;rgbaCanvas.height=height;
    const rgbaCtx=rgbaCanvas.getContext("2d",{willReadFrequently:true});
-   if(!rgbaCtx){cutoutBitmap.close?.();throw new Error("Preglednik ne može pripremiti prozirni rezultat AI modela.");}
-   rgbaCtx.drawImage(cutoutBitmap,0,0);cutoutBitmap.close?.();
+   if(!rgbaCtx)throw new Error("Preglednik ne može pripremiti prozirni rezultat.");
+   rgbaCtx.drawImage(cutoutImage,0,0,width,height);
    let pixels=rgbaCtx.getImageData(0,0,width,height).data;
    let minX=width,minY=height,maxX=-1,maxY=-1,visible=0;
    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
@@ -362,7 +401,6 @@ function draw(){
    }
    pixels=null;
    if(maxX<minX||maxY<minY||visible<Math.max(100,width*height*.001))throw new Error("AI nije prepoznao dovoljno dijelova buketa. Originalna fotografija nije izmijenjena.");
-   if(visible/(width*height)>.995)throw new Error("AI nije uklonio pozadinu. Pokušaj ponovo s jasnijom fotografijom buketa.");
    const pad=Math.max(18,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
    minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(width-1,maxX+pad);maxY=Math.min(height-1,maxY+pad);
    const cut=document.createElement("canvas");cut.width=maxX-minX+1;cut.height=maxY-minY+1;
@@ -380,18 +418,21 @@ function draw(){
    shadowCtx.globalCompositeOperation="source-in";shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,cut.width,cut.height);
    subject=subjectEditCanvas;subjectRect=null;
    if(bar)bar.style.width="100%";
-   setModel("Buket je izdvojen novim BiRefNet WebGL modelom. Možeš ga pomjerati, povećavati i rotirati.");
-   say("Buket je izdvojen. Originalna fotografija je sačuvana; sada uređuješ samo prozirni sloj buketa.");
+   setModel("Buket je uspješno izdvojen. Možeš ga pomjerati, povećavati i rotirati.");
+   say("AI je izdvojio buket. Originalna fotografija je sačuvana; sada možeš uređivati samo buket.");
    draw();
   }catch(error){
-   console.error("Magnolija WebGL background removal:",error);
-   lastOperationError="AI izdvajanje buketa nije uspjelo: "+describeAIError(error);
+   console.error("Magnolija IMG.LY background removal:",error);
+   lastOperationError="IMG.LY AI: "+describeAIError(error);
    setModel("AI obrada nije završena. Originalna fotografija je sačuvana.");
    say(lastOperationError,true);
   }finally{
    busy=false;
-   if(removeBtn)removeBtn.disabled=!original;if(fallbackBtn)fallbackBtn.disabled=!original;if(restoreBtn)restoreBtn.disabled=!original;
-   if(progress)progress.hidden=true;draw();
+   if(removeBtn)removeBtn.disabled=!original;
+   if(fallbackBtn)fallbackBtn.disabled=!original;
+   if(restoreBtn)restoreBtn.disabled=!original;
+   if(progress)progress.hidden=true;
+   draw();
   }
  }
  removeBtn?.addEventListener("click",()=>{if(original&&!busy&&!loadingSource)applyBirefnetCutout();});
