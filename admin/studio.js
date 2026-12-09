@@ -312,30 +312,16 @@ function draw(){
   try{cutout=await engine.removeBackground(inputBitmap);}
   finally{inputBitmap.close?.();}
   if(!cutout?.width||!cutout?.height)throw new Error("BiRefNet nije vratio prozirnu fotografiju buketa.");
-  const resultCanvas=document.createElement("canvas");
-  resultCanvas.width=cutout.width;resultCanvas.height=cutout.height;
-  const resultCtx=resultCanvas.getContext("2d",{willReadFrequently:true});
-  if(!resultCtx){cutout.close?.();throw new Error("Ne mogu pripremiti rezultat AI obrade.");}
-  resultCtx.drawImage(cutout,0,0);
-  cutout.close?.();
-  const result= resultCtx.getImageData(0,0,resultCanvas.width,resultCanvas.height);
-  rgba={data:result.data,width:resultCanvas.width,height:resultCanvas.height,channels:4};
-  resultCanvas.width=1;resultCanvas.height=1;
-  let device="WEBGL",dtype="f32";
-  if(progress)progress.style.width="28%";
-  let width=rgba.width,height=rgba.height;
-  if(width!==sourceWidth||height!==sourceHeight){
-   if(typeof rgba.resize==="function")rgba=await rgba.resize(sourceWidth,sourceHeight);
-   else throw new Error("AI model je vratio neočekivane dimenzije fotografije.");
-  }
-  if(rgba.channels!==4||rgba.data.length<sourceWidth*sourceHeight*4)throw new Error("AI rezultat nema ispravan RGBA kanal prozirnosti.");
-  const cutCanvas=document.createElement("canvas");
-  cutCanvas.width=sourceWidth;cutCanvas.height=sourceHeight;
-  const cutCtx=cutCanvas.getContext("2d",{willReadFrequently:true});
-  if(!cutCtx)throw new Error("Ne mogu napraviti prozirni sloj buketa.");
-  const pixels=new Uint8ClampedArray(rgba.data);
-  cutCtx.putImageData(new ImageData(pixels,sourceWidth,sourceHeight),0,0);
-  let minX=sourceWidth,minY=sourceHeight,maxX=-1,maxY=-1;
+   const cutCanvas=document.createElement("canvas");
+   cutCanvas.width=sourceWidth;cutCanvas.height=sourceHeight;
+   const cutCtx=cutCanvas.getContext("2d",{willReadFrequently:true});
+   if(!cutCtx){cutout.close?.();throw new Error("Ne mogu napraviti prozirni sloj buketa.");}
+   cutCtx.imageSmoothingEnabled=true;cutCtx.imageSmoothingQuality="high";
+   cutCtx.drawImage(cutout,0,0,sourceWidth,sourceHeight);
+   cutout.close?.();
+   const pixels=cutCtx.getImageData(0,0,sourceWidth,sourceHeight).data;
+   if(progress)progress.style.width="68%";
+let minX=sourceWidth,minY=sourceHeight,maxX=-1,maxY=-1;
   for(let y=0;y<sourceHeight;y++){
    for(let x=0;x<sourceWidth;x++){
     const alpha=pixels[(y*sourceWidth+x)*4+3];
