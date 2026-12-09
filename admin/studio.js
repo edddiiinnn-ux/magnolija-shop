@@ -285,14 +285,44 @@ function draw(){
     try{lib=await import("https://cdn.jsdelivr.net/npm/@katana-video/web-bg-removal@0.1.1/+esm");}
     catch(error){console.warn("Magnolija WebGL fallback CDN:",error);lib=await import("https://esm.sh/@katana-video/web-bg-removal@0.1.1");}
     if(typeof lib.BackgroundRemover?.load!=="function")throw new Error("AI model nije ispravno učitan.");
-    // "auto" selects WebGPU when available and falls back to WebGL2 otherwise.
-    // It also selects f16 where supported, reducing model transfer and GPU work.
-    return await lib.BackgroundRemover.load("birefnet_lite",{backend:"auto",dtype:"auto",onProgress:f=>{
+    const onProgress=f=>{
      if(Number.isFinite(f)){
       const pct=Math.max(0,Math.min(100,Math.round(f*100)));
       setModel("Pripremam AI model: "+pct+"%");
      }
-    }});
+    };
+    // Prefer WebGPU; package auto mode falls back to WebGL2 on OffscreenCanvas.
+    try{
+     return await lib.BackgroundRemover.load("birefnet_lite",{backend:"auto",dtype:"auto",onProgress});
+    }catch(autoError){
+     const message=String(autoError?.message||autoError||"");
+     if(!/WebGL2 not available|OffscreenCanvas/i.test(message))throw autoError;
+     // Some browsers expose WebGL2 on a regular canvas but not on OffscreenCanvas.
+     // Retry WebGL2 with a temporary DOM-canvas shim, then restore browser globals.
+     const probe=document.createElement("canvas");
+     let probeGL=null;
+     try{probeGL=probe.getContext("webgl2",{antialias:false,depth:false,stencil:false,failIfMajorPerformanceCaveat:false});}catch(_){}
+     if(!probeGL)throw new Error("Ovaj preglednik trenutno ne nudi dostupno WebGPU ni WebGL2 ubrzanje za AI izdvajanje. Otvori administraciju u pregledniku s uključenim hardverskim ubrzanjem.");
+     try{probeGL.getExtension("WEBGL_lose_context")?.loseContext();}catch(_){}
+     const offscreenDescriptor=Object.getOwnPropertyDescriptor(window,"OffscreenCanvas");
+     const transferDescriptor=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,"transferToImageBitmap");
+     class MagnoliaDOMCanvasShim{
+      constructor(width,height){const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;return canvas;}
+     }
+     try{
+      Object.defineProperty(window,"OffscreenCanvas",{configurable:true,writable:true,value:MagnoliaDOMCanvasShim});
+      if(typeof HTMLCanvasElement.prototype.transferToImageBitmap!=="function"){
+       Object.defineProperty(HTMLCanvasElement.prototype,"transferToImageBitmap",{configurable:true,writable:true,value:function(){return createImageBitmap(this);}});
+      }
+      setModel("Pokrećem kompatibilni WebGL način rada…");
+      return await lib.BackgroundRemover.load("birefnet_lite",{backend:"webgl",dtype:"auto",onProgress});
+     }catch(fallbackError){
+      throw new Error("AI izdvajanje nije moglo pokrenuti kompatibilni WebGL način rada: "+String(fallbackError?.message||fallbackError));
+     }finally{
+      if(offscreenDescriptor)Object.defineProperty(window,"OffscreenCanvas",offscreenDescriptor);else delete window.OffscreenCanvas;
+      if(transferDescriptor)Object.defineProperty(HTMLCanvasElement.prototype,"transferToImageBitmap",transferDescriptor);else delete HTMLCanvasElement.prototype.transferToImageBitmap;
+     }
+    }
    })().catch(error=>{fallbackPromise=null;throw error;});
   }
   return fallbackPromise;
