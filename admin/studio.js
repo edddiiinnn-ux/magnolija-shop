@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,ben2Promise=null,fallbackPromise=null,ben2Unavailable=false,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,biRefNetPromise=null,fallbackPromise=null,biRefNetUnavailable=false,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const describeAIError=(value)=>{
   try{
@@ -166,7 +166,7 @@ function draw(){
    say("Fotografija je učitana. Automatski pokrećem izdvajanje buketa i postavljanje na Magnolija pozadinu.");
    draw();
    loadingSource=false;
-   applyBen2Cutout();
+   applyBiRefNetCutout();
   }catch(e){loadingSource=false;draw();say(e.message,true);}
  }
 
@@ -211,7 +211,7 @@ function draw(){
    if(!restoredCutout){
     say("Ovaj artikal još nema sačuvan izdvojeni buket. AI će ga izdvojiti samo ovaj put…");
     loadingSource=false;
-    await applyBen2Cutout();
+    await applyBiRefNetCutout();
     if(!subject)throw new Error(lastOperationError||"AI nije uspio izdvojiti buket iz postojeće fotografije. Original artikla nije izmijenjen.");
    }else loadingSource=false;
   }catch(error){loadingSource=false;lastOperationError=error?.message||"Greška pri učitavanju fotografije.";draw();say("Nisam uspio učitati postojeću fotografiju: "+lastOperationError,true);return false;}
@@ -298,7 +298,7 @@ function draw(){
   }
   return fallbackPromise;
  }
- async function applyBen2ModelCutout(){
+ async function applyBiRefNetModelCutout(){
   const progress=$("studioProgressBar");
   setModel("Pripremam BiRefNet AI model za izdvajanje buketa…");
   const source=makeStudioPreview(original,1800);
@@ -322,7 +322,7 @@ function draw(){
   const result= resultCtx.getImageData(0,0,resultCanvas.width,resultCanvas.height);
   rgba={data:result.data,width:resultCanvas.width,height:resultCanvas.height,channels:4};
   resultCanvas.width=1;resultCanvas.height=1;
-  let device="WEBGL",dtype="f32",modelLabel="BiRefNet";
+  let device="WEBGL",dtype="f32";
   if(progress)progress.style.width="28%";
   let width=rgba.width,height=rgba.height;
   if(width!==sourceWidth||height!==sourceHeight){
@@ -369,16 +369,11 @@ function draw(){
   shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,out.width,out.height);
   subject=subjectEditCanvas;subjectRect=null;
   if(progress)progress.style.width="100%";
-  if(modelLabel==="BEN2"){
-   setModel("Buket je uspješno izdvojen BiRefNet AI modelom (WebGL).");
-   say("Buket je izdvojen BiRefNet AI modelom. Možeš ga pomjerati i rotirati; original je sačuvan.");
-  }else{
-   setModel("Buket je izdvojen BiRefNet AI modelom (WebGL).");
-   say("Buket je izdvojen BiRefNet AI modelom. Možeš ga pomjerati i rotirati; original je sačuvan.");
-  }
+  setModel("Buket je uspješno izdvojen BiRefNet AI modelom (WebGL).");
+  say("Buket je izdvojen BiRefNet AI modelom. Možeš ga pomjerati i rotirati; original je sačuvan.");
   draw();
  }
-   async function applyBen2Cutout(){
+   async function applyBiRefNetCutout(){
    if(!original||busy||loadingSource)return;
    busy=true;
    if(removeBtn)removeBtn.disabled=true;
@@ -388,9 +383,9 @@ function draw(){
    if(bar)bar.style.width="4%";
    lastOperationError="";
    try{
-    await applyBen2ModelCutout();
+    await applyBiRefNetModelCutout();
    }catch(error){
-    console.error("Magnolija BEN2:",error);
+    console.error("Magnolija BiRefNet:",error);
     lastOperationError="AI izdvajanje buketa: "+describeAIError(error);
     say(lastOperationError,true);
     setModel("AI obrada nije uspjela. Originalna fotografija je sačuvana; pokušaj ponovo.");
@@ -402,7 +397,7 @@ function draw(){
     draw();
    }
   }
-  removeBtn?.addEventListener("click",applyBen2Cutout);
+  removeBtn?.addEventListener("click",applyBiRefNetCutout);
   function canvasToBlob(image,callback){const c=document.createElement("canvas");c.width=image.width;c.height=image.height;c.getContext("2d").drawImage(image,0,0);c.toBlob(callback,"image/png");}
  // Move the bouquet or refine the AI mask with a brush.
  const brushMode=$("studioBrushMode"),brushSize=$("studioBrushSize"),brushValue=$("studioBrushSizeValue");
