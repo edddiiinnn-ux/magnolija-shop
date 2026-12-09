@@ -534,7 +534,7 @@ function draw(){
   const out=output.getContext("2d");if(!out)throw new Error("Ne mogu napraviti završnu kompoziciju.");
   // Build the final image on a fresh canvas. Do not rely on the interactive preview,
   // which can temporarily contain a stale frame while the batch workflow is running.
-  if(!apkSimpleMode&&scenePreset!=="signature"){
+  if(scenePreset!=="signature"){
    if(!generatedScene)generatedScene=buildStudioScene(scenePreset);
    out.drawImage(generatedScene,0,0,width,height);
   }else if(sceneImage&&sceneImage.complete&&sceneImage.naturalWidth){
