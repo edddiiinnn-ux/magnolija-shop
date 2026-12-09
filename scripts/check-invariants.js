@@ -157,12 +157,12 @@ assert.ok(fs.existsSync("data/bedding-studio.svg"),"The fixed bedding background
 assert.ok(studioSource.includes('generatedScene=buildStudioScene("cream")')&&studioSource.includes('if(preset==="cream")'),"Web Photo Studio must generate its cream background locally by default.");
 assert.ok(studioSource.includes('scenePreset="cream"')&&studioSource.includes('if(preset==="cream")'),"Web Photo Studio must default to a plain cream-white background without decorative objects.");
 assert.ok(worker.includes('"/data/"'),"Worker must serve the data directory used by the photo background.");
-assert.ok(studioSource.includes("applyBirefnetCutout();"),"Uploading a photo must trigger automatic bouquet cutout.");
+assert.ok(studioSource.includes("applyBiRefNetCutout();"),"Uploading a photo must trigger automatic BiRefNet bouquet cutout.");
 assert.ok(studioSource.includes("apkBouquetX")&&studioSource.includes("apkBouquetY")&&studioSource.includes("apkBouquetScale")&&studioSource.includes("apkBouquetRotation"),"APK photo studio must expose precise bouquet position, scale and rotation controls.");
 assert.ok(studioSource.includes("window.magnoliaStudioSyncPosition?.()"),"Direct bouquet gestures must keep the position controls synchronized.");
 const adminModuleSource=fs.readFileSync("admin/admin.js","utf8");
-assert.ok(adminModuleSource.includes('import("./studio.js?v=20261208-explicit-composite-74")'),"Photo Studio dynamic import must use the current IMG.LY AI engine version.");
-assert.ok(studioSource.includes('model:"isnet_quint8"')&&studioSource.includes("removeBackground(sourceBlob"),"Photo Studio must use the IMG.LY browser background-removal API instead of the failing BiRefNet/ORMBG pipelines.");
+assert.ok(adminModuleSource.includes('import("./studio.js?v=20261209-birefnet-webgl-fallback-127")'),"Photo Studio dynamic import must use the current BiRefNet WebGL engine version.");
+assert.ok(studioSource.includes('BackgroundRemover.load("birefnet_lite"')&&studioSource.includes("engine.removeBackground(inputBitmap)"),"Photo Studio must use the browser-native BiRefNet Lite WebGL pipeline instead of the failing ONNX runtime.");
 assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
 
 
