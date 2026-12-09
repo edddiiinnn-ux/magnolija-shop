@@ -299,65 +299,30 @@ function draw(){
   return fallbackPromise;
  }
  async function applyBen2ModelCutout(){
-  const modelId="onnx-community/BEN2-ONNX";
   const progress=$("studioProgressBar");
-  setModel("Pripremam BEN2 AI model…");
-  const source=makeStudioPreview(original,2000);
+  setModel("Pripremam BiRefNet AI model za izdvajanje buketa…");
+  const source=makeStudioPreview(original,1800);
   const sourceWidth=source.width,sourceHeight=source.height;
-  if(!sourceWidth||!sourceHeight)throw new Error("BEN2 nije dobio ispravnu ulaznu fotografiju.");
-  let rgba=null,device="WEBGPU",dtype="fp16",modelLabel="BEN2";
-  if(!ben2Unavailable&&navigator.gpu?.requestAdapter){
-   try{
-    const adapter=await navigator.gpu.requestAdapter();
-    if(!adapter)throw new Error("WebGPU adapter nije dostupan.");
-    if(!ben2Promise){
-     ben2Promise=(async()=>{
-      const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0");
-      lib.env.useBrowserCache=true;
-      const progress_callback=info=>{
-       if(info?.status==="progress"&&Number.isFinite(info.progress)){
-        const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
-        setModel("Preuzimanje BEN2 modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():""));
-       }else if(info?.status==="initiate")setModel("Preuzimam zvanični BEN2 model…");
-      };
-      return await lib.pipeline("background-removal",modelId,{device:"webgpu",dtype:"fp16",revision:"main",progress_callback});
-     })().catch(error=>{ben2Promise=null;throw error;});
-    }
-    const segmenter=await ben2Promise;
-    setModel("BEN2 analizira fotografiju i uklanja pozadinu…");
-    if(progress)progress.style.width="55%";
-    const results=await segmenter([source]);
-    const foreground=Array.isArray(results)?results[0]:results;
-    if(!foreground?.data||!foreground.width||!foreground.height)throw new Error("BEN2 nije vratio obrađenu fotografiju.");
-    rgba=foreground;
-   }catch(error){
-    console.warn("Magnolija BEN2 WebGPU nije uspio; aktiviram rezervni model.",error);
-    ben2Unavailable=true;
-    ben2Promise=null;
-    setModel("BEN2 nije dostupan na ovom uređaju. Pokrećem rezervnu obradu…");
-   }
-  }else{
-   ben2Unavailable=true;
-   setModel("WebGPU nije dostupan. Pokrećem rezervnu obradu…");
-  }
-  if(!rgba){
-   modelLabel="BiRefNet – rezervni WebGL model";
-   device="WEBGL";dtype="f32";
-   const engine=await getStudioFallbackEngine();
-   const inputBitmap=await createImageBitmap(source);
-   let cutout=null;
-   try{cutout=await engine.removeBackground(inputBitmap);}
-   finally{inputBitmap.close?.();}
-   if(!cutout?.width||!cutout?.height)throw new Error("Rezervni AI model nije vratio prozirnu fotografiju buketa.");
-   const fallbackCanvas=document.createElement("canvas");
-   fallbackCanvas.width=sourceWidth;fallbackCanvas.height=sourceHeight;
-   const fallbackCtx=fallbackCanvas.getContext("2d",{willReadFrequently:true});
-   if(!fallbackCtx){cutout.close?.();throw new Error("Ne mogu pripremiti rezultat rezervne AI obrade.");}
-   fallbackCtx.drawImage(cutout,0,0,sourceWidth,sourceHeight);
-   cutout.close?.();
-   rgba={data:fallbackCtx.getImageData(0,0,sourceWidth,sourceHeight).data,width:sourceWidth,height:sourceHeight,channels:4};
-   fallbackCanvas.width=1;fallbackCanvas.height=1;
-  }
+  if(!sourceWidth||!sourceHeight)throw new Error("AI nije dobio ispravnu ulaznu fotografiju.");
+  const engine=await getStudioFallbackEngine();
+  if(progress)progress.style.width="45%";
+  setModel("BiRefNet analizira fotografiju i izdvaja buket…");
+  if(typeof createImageBitmap!=="function")throw new Error("Ovaj preglednik ne podržava lokalnu obradu slike (createImageBitmap).");
+  const inputBitmap=await createImageBitmap(source);
+  let cutout=null;
+  try{cutout=await engine.removeBackground(inputBitmap);}
+  finally{inputBitmap.close?.();}
+  if(!cutout?.width||!cutout?.height)throw new Error("BiRefNet nije vratio prozirnu fotografiju buketa.");
+  const resultCanvas=document.createElement("canvas");
+  resultCanvas.width=cutout.width;resultCanvas.height=cutout.height;
+  const resultCtx=resultCanvas.getContext("2d",{willReadFrequently:true});
+  if(!resultCtx){cutout.close?.();throw new Error("Ne mogu pripremiti rezultat AI obrade.");}
+  resultCtx.drawImage(cutout,0,0);
+  cutout.close?.();
+  const result= resultCtx.getImageData(0,0,resultCanvas.width,resultCanvas.height);
+  rgba={data:result.data,width:resultCanvas.width,height:resultCanvas.height,channels:4};
+  resultCanvas.width=1;resultCanvas.height=1;
+  let device="WEBGL",dtype="f32",modelLabel="BiRefNet";
   if(progress)progress.style.width="28%";
   let width=rgba.width,height=rgba.height;
   if(width!==sourceWidth||height!==sourceHeight){
@@ -405,11 +370,11 @@ function draw(){
   subject=subjectEditCanvas;subjectRect=null;
   if(progress)progress.style.width="100%";
   if(modelLabel==="BEN2"){
-   setModel("BEN2 je uspješno izdvojio buket (WEBGPU, fp16).");
-   say("Buket je izdvojen modelom BEN2. Možeš ga pomjerati i rotirati; original je sačuvan.");
+   setModel("Buket je uspješno izdvojen BiRefNet AI modelom (WebGL).");
+   say("Buket je izdvojen BiRefNet AI modelom. Možeš ga pomjerati i rotirati; original je sačuvan.");
   }else{
-   setModel("Buket je izdvojen rezervnim WebGL modelom BiRefNet.");
-   say("BEN2 nije bio dostupan, pa je aktiviran rezervni AI model. Buket možeš pomjerati i rotirati; original je sačuvan.");
+   setModel("Buket je izdvojen BiRefNet AI modelom (WebGL).");
+   say("Buket je izdvojen BiRefNet AI modelom. Možeš ga pomjerati i rotirati; original je sačuvan.");
   }
   draw();
  }
@@ -428,7 +393,7 @@ function draw(){
     console.error("Magnolija BEN2:",error);
     lastOperationError="AI izdvajanje buketa: "+describeAIError(error);
     say(lastOperationError,true);
-    setModel("BEN2 obrada nije uspjela. Originalna fotografija je sačuvana; pokušaj ponovo.");
+    setModel("AI obrada nije uspjela. Originalna fotografija je sačuvana; pokušaj ponovo.");
    }finally{
     busy=false;
     if(removeBtn)removeBtn.disabled=!original;
@@ -674,5 +639,5 @@ function draw(){
   draw();
   say("Kremasto-bijela pozadina je aktivna. Odaberi fotografiju buketa.");
  }
-  draw();setModel("BEN2 je aktivni AI model. Nakon odabira fotografije automatski izdvaja buket; prvo preuzimanje modela može potrajati.");
+  draw();setModel("BiRefNet AI model je aktivan. Nakon odabira fotografije automatski izdvaja buket; prvo preuzimanje modela može potrajati.");
 }
