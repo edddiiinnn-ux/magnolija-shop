@@ -60,8 +60,8 @@ assert.match(analyticsAdmin,/fetch\("\/api\/admin\/analytics\?[\s\S]{0,500}Magno
 assert.doesNotMatch(analyticsAdmin,/fetch\("\/api\/storefront\?resource=products"/,"Analytics must not make a duplicate public catalogue request.");
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
-assert.match(storefrontHtml,/style\.css\?v=20261208-home-info-reviews-78/,"Storefront must use the current homepage information/reviews stylesheet version.");
-assert.match(storefrontHtml,/app\\.js\\?v=20261208-delivery-banner-green-85/,"Storefront must use the current homepage preview script version.");
+assert.match(storefrontHtml,/style\.css\?v=20261208-delivery-banner-green-85/,"Storefront must use the current homepage delivery-banner stylesheet version.");
+assert.match(storefrontHtml,/app\.js\?v=20261208-delivery-banner-green-85/,"Storefront must use the current homepage preview script version.");
 assert.match(storefrontApp,/list\.slice\(0,4\)/,"Homepage catalogue must initially render only four products.");
 assert.match(storefrontApp,/showMoreProducts/,"Homepage catalogue must provide an expandable full catalogue control.");
 assert.match(storefrontApp,/const movable=el\.closest\("\.home-info-reviews"\)\|\|el/,"Homepage layout must preserve the combined information and reviews wrapper.");
@@ -119,8 +119,8 @@ assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
-assert.ok(adminHtml.includes("admin.css?v=20261208-product-drafts-80")&&adminHtml.includes("admin.js?v=20261208-product-drafts-80"),"Admin assets must use the current Photo Studio AI engine version.");
-assert.match(worker,/assetVersion=isCodeAsset\?"20261208-delivery-banner-green-85"/,"Worker must fetch the current storefront scripts after the homepage layout fix.");
+assert.ok(adminHtml.includes("admin.css?v=20261208-product-edit-click-87")&&adminHtml.includes("admin.js?v=20261209-birefnet-canvas-127"),"Admin assets must use the current administration and BiRefNet Photo Studio versions.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261209-birefnet-worker-sync-127"/,"Worker must fetch the current storefront and admin scripts after the BiRefNet rollout.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
 assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must have a bounded request body.");
@@ -157,12 +157,12 @@ assert.ok(fs.existsSync("data/bedding-studio.svg"),"The fixed bedding background
 assert.ok(studioSource.includes('generatedScene=buildStudioScene("cream")')&&studioSource.includes('if(preset==="cream")'),"Web Photo Studio must generate its cream background locally by default.");
 assert.ok(studioSource.includes('scenePreset="cream"')&&studioSource.includes('if(preset==="cream")'),"Web Photo Studio must default to a plain cream-white background without decorative objects.");
 assert.ok(worker.includes('"/data/"'),"Worker must serve the data directory used by the photo background.");
-assert.ok(studioSource.includes("applyBirefnetCutout();"),"Uploading a photo must trigger automatic bouquet cutout.");
+assert.ok(studioSource.includes("applyBiRefNetCutout();"),"Uploading a photo must trigger automatic BiRefNet bouquet cutout.");
 assert.ok(studioSource.includes("apkBouquetX")&&studioSource.includes("apkBouquetY")&&studioSource.includes("apkBouquetScale")&&studioSource.includes("apkBouquetRotation"),"APK photo studio must expose precise bouquet position, scale and rotation controls.");
 assert.ok(studioSource.includes("window.magnoliaStudioSyncPosition?.()"),"Direct bouquet gestures must keep the position controls synchronized.");
 const adminModuleSource=fs.readFileSync("admin/admin.js","utf8");
-assert.ok(adminModuleSource.includes('import("./studio.js?v=20261208-explicit-composite-74")'),"Photo Studio dynamic import must use the current IMG.LY AI engine version.");
-assert.ok(studioSource.includes('model:"isnet_quint8"')&&studioSource.includes("removeBackground(sourceBlob"),"Photo Studio must use the IMG.LY browser background-removal API instead of the failing BiRefNet/ORMBG pipelines.");
+assert.ok(adminModuleSource.includes('import("./studio.js?v=20261209-birefnet-webgl-fallback-127")'),"Photo Studio dynamic import must use the current BiRefNet WebGL engine version.");
+assert.ok(studioSource.includes('BackgroundRemover.load("birefnet_lite"')&&studioSource.includes("engine.removeBackground(inputBitmap)"),"Photo Studio must use the browser-native BiRefNet Lite WebGL pipeline instead of the failing ONNX runtime.");
 assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
 
 
@@ -207,7 +207,7 @@ assert.match(resourceVersionModule,/versionKey = \(scope, resource\)/,"Admin res
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('"financeExpenses"'),"Admin bootstrap must include the finance resource version.");
 assert.ok(fs.readFileSync("admin/storefront.js","utf8").includes("storefrontSnapshot"),"Storefront edits must retain the version captured when the form was loaded.");
 assert.ok(!fs.readFileSync("admin/storefront.js","utf8").includes('const [content,settings]=await Promise.all([storeApi("content"),storeApi("settings")]);document.querySelectorAll'),"Storefront save must not silently fetch a fresh version over stale form data.");
-assert.ok(adminHtml.includes("20261208-product-drafts-80")&&adminModuleSource.includes("20261208-explicit-composite-74"),"Admin modules must use the current Photo Studio cache version.");
+assert.ok(adminHtml.includes("20261209-birefnet-canvas-127")&&adminModuleSource.includes("20261209-birefnet-webgl-fallback-127"),"Admin modules must use the current BiRefNet Photo Studio cache version.");
 
 
 assert.match(worker,/WHERE key=\? AND value=\?/,"Admin moderation must compare the stored list version before writing.");
