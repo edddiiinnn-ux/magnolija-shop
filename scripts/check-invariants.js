@@ -207,7 +207,7 @@ assert.match(resourceVersionModule,/versionKey = \(scope, resource\)/,"Admin res
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('"financeExpenses"'),"Admin bootstrap must include the finance resource version.");
 assert.ok(fs.readFileSync("admin/storefront.js","utf8").includes("storefrontSnapshot"),"Storefront edits must retain the version captured when the form was loaded.");
 assert.ok(!fs.readFileSync("admin/storefront.js","utf8").includes('const [content,settings]=await Promise.all([storeApi("content"),storeApi("settings")]);document.querySelectorAll'),"Storefront save must not silently fetch a fresh version over stale form data.");
-assert.ok(adminHtml.includes("20261208-product-drafts-80")&&adminModuleSource.includes("20261208-explicit-composite-74"),"Admin modules must use the current Photo Studio cache version.");
+assert.ok(adminHtml.includes("20261209-birefnet-canvas-127")&&adminModuleSource.includes("20261209-birefnet-webgl-fallback-127"),"Admin modules must use the current BiRefNet Photo Studio cache version.");
 
 
 assert.match(worker,/WHERE key=\? AND value=\?/,"Admin moderation must compare the stored list version before writing.");
