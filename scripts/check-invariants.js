@@ -161,8 +161,9 @@ assert.ok(studioSource.includes("applyBiRefNetCutout();"),"Uploading a photo mus
 assert.ok(studioSource.includes("apkBouquetX")&&studioSource.includes("apkBouquetY")&&studioSource.includes("apkBouquetScale")&&studioSource.includes("apkBouquetRotation"),"APK photo studio must expose precise bouquet position, scale and rotation controls.");
 assert.ok(studioSource.includes("window.magnoliaStudioSyncPosition?.()"),"Direct bouquet gestures must keep the position controls synchronized.");
 const adminModuleSource=fs.readFileSync("admin/admin.js","utf8");
-assert.ok(adminModuleSource.includes('import("./studio.js?v=20261209-cloudflare-ai-cutout-136")'),"Photo Studio dynamic import must use the current BiRefNet WebGL engine version.");
-assert.ok(studioSource.includes('BackgroundRemover.load("birefnet_lite"')&&studioSource.includes("engine.removeBackground(inputBitmap)"),"Photo Studio must use the browser-native BiRefNet Lite WebGL pipeline instead of the failing ONNX runtime.");
+assert.ok(adminModuleSource.includes('import("./studio.js?v=20261209-cloudflare-ai-cutout-136")'),"Photo Studio dynamic import must use the current Cloudflare AI engine version.");
+assert.ok(studioSource.includes('fetch("/api/admin/studio/remove-background"')&&studioSource.includes("Cloudflare AI je uspješno izdvojio buket"),"Photo Studio must use the authenticated server-side Cloudflare AI background-removal flow.");
+assert.ok(worker.includes('env.IMAGES.input(imageStream).transform({segment:"foreground"})'),"Worker must use Cloudflare Images foreground segmentation without requiring browser GPU support.");
 assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
 
 
