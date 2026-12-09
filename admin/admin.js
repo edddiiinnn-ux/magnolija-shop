@@ -9,12 +9,12 @@ window.MagnoliaAdminGetSnapshot = () => ({ resources: state.data, orders: state.
 window.MagnoliaAdminUpdateResource = (name,value) => { if(resources.includes(name))state.data[name]=value; };
 window.MagnoliaAdminRefreshProducts = () => { renderProducts(); updateStats(); };
 window.MagnoliaAdminDataReady = false;
-window.MagnoliaStudioUpdateProductImage = async (productId,imageUrl,studioCutout=null,studioTransform=null) => {
+window.MagnoliaStudioUpdateProductImage = async (productId,imageUrl,studioCutout=null,studioTransform=null,studioSource=null) => {
  const current=Array.isArray(state.data.products)?state.data.products:[];
  const index=current.findIndex(item=>String(item.id)===String(productId));
  if(index<0)throw new Error("Artikal više nije pronađen u katalogu. Osvježi administraciju i pokušaj ponovo.");
  if(!imageUrl||typeof imageUrl!=="string")throw new Error("Nova fotografija nije ispravno sačuvana.");
- const next=current.map((item,i)=>i===index?{...item,image:imageUrl,studioCutout:studioCutout||item.studioCutout||null,studioTransform:studioTransform||item.studioTransform||null}:item);
+ const next=current.map((item,i)=>i===index?{...item,image:imageUrl,studioCutout:studioCutout||item.studioCutout||null,studioTransform:studioTransform||item.studioTransform||null,studioSource:studioSource||item.studioSource||null}:item);
  await api("products","PUT",next);
  state.data.products=next;
  renderProducts();
@@ -540,7 +540,7 @@ function renderProducts(){
   event.preventDefault();event.stopPropagation();
   const product=all.find(item=>String(item.id)===String(button.dataset.studioImage));
   if(!product||!product.image){showStatus("Ovaj artikal nema fotografiju za uređivanje.",true);return;}
-  const detail={id:product.id,name:product.name||"Artikal",image:product.image,studioCutout:product.studioCutout||null,studioTransform:product.studioTransform||null};
+  const detail={id:product.id,name:product.name||"Artikal",image:product.image,studioCutout:product.studioCutout||null,studioTransform:product.studioTransform||null,studioSource:product.studioSource||null};
   try{sessionStorage.removeItem("magnolija-studio-edit-product");switchTab("studio");const moduleLoad=studioModulePromise;if(moduleLoad)await moduleLoad;if(typeof window.MagnoliaStudioLoadProduct!=="function")throw new Error("Foto Studio se nije potpuno učitao. Pokušaj ponovo.");await window.MagnoliaStudioLoadProduct(detail);}
   catch(error){showStatus("Postojeća fotografija nije otvorena u Foto Studiju: "+(error.message||error),true);}
  }));
@@ -602,10 +602,10 @@ function money(n){return Number(n||0).toLocaleString("bs-BA")+" KM";}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 $("newProduct").onclick=()=>{
   const studioImage=sessionStorage.getItem("magnolija-studio-product-image");
-  const studioCutout=sessionStorage.getItem("magnolija-studio-cutout");
+  const studioCutout=sessionStorage.getItem("magnolija-studio-cutout");\n  const studioSource=sessionStorage.getItem("magnolija-studio-source");
   let studioTransform=null;try{studioTransform=JSON.parse(sessionStorage.getItem("magnolija-studio-transform")||"null");}catch(e){}
-  sessionStorage.removeItem("magnolija-studio-product-image");sessionStorage.removeItem("magnolija-studio-cutout");sessionStorage.removeItem("magnolija-studio-transform");
-  if(studioImage)productForm(null,{id:"",sku:"",name:"",category:"Buketi",description:"",price:0,image:studioImage,studioCutout,studioTransform,featured:false,available:true,sortOrder:99,stockQty:null,lowStockThreshold:2});
+  sessionStorage.removeItem("magnolija-studio-product-image");sessionStorage.removeItem("magnolija-studio-cutout");sessionStorage.removeItem("magnolija-studio-source");sessionStorage.removeItem("magnolija-studio-transform");
+  if(studioImage)productForm(null,{id:"",sku:"",name:"",category:"Buketi",description:"",price:0,image:studioImage,studioCutout,studioSource,studioTransform,featured:false,available:true,sortOrder:99,stockQty:null,lowStockThreshold:2});
   else productForm(null);
  };
 function productForm(id,seed=null){
@@ -725,7 +725,7 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
   const stockQty=readNonNegative(stockRaw,"Količina na zalihi",{optional:true,integer:true});
   const lowStockThreshold=thresholdRaw===""?2:readNonNegative(thresholdRaw,"Prag niske zalihe",{integer:true});
   const item={...p,variants,extras,longDescription:String(fd.get("longDescription")||"").trim(),longDescriptionEn:String(fd.get("longDescriptionEn")||"").trim(),details:String(fd.get("details")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),detailsEn:String(fd.get("detailsEn")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),careInstructions:String(fd.get("careInstructions")||"").trim(),careInstructionsEn:String(fd.get("careInstructionsEn")||"").trim(),id:String(fd.get("id")).trim(),nameEn:String(fd.get("nameEn")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),sku:String(fd.get("sku")||"").trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:productPrice,image:String(fd.get("image")||"").trim(),imageAlt:String(fd.get("imageAlt")||"").trim(),badge:String(fd.get("badge")||"").trim(),occasion:String(fd.get("occasion")||"").trim(),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),stockQty,lowStockThreshold,costPrice:productCost,availabilityStatus:["available","made-to-order","unavailable"].includes(String(fd.get("availabilityStatus")||""))?String(fd.get("availabilityStatus")):"available",sortOrder:Number(fd.get("sortOrder"))||99,internalNote:String(fd.get("internalNote")||"").trim(),featured:fd.has("featured"),available:fd.has("available")};
-   const file=fd.get("imageFile");if(file&&file.size){item.image=await uploadImage(file);item.studioCutout=null;item.studioTransform=null;}
+   const file=fd.get("imageFile");if(file&&file.size){item.image=await uploadImage(file);item.studioCutout=null;item.studioSource=null;item.studioTransform=null;}
    const list=[...(state.data.products||[])];const index=list.findIndex(x=>String(x.id)===String(item.id));if(index>=0&&(!id||String(item.id)!==String(id)))throw new Error("Ovaj interni ID već koristi drugi proizvod. Unesite jedinstvenu oznaku.");if(index>=0)list[index]=item;else list.push(item);
    await api("products","PUT",list);clearProductDraft();state.data.products=list;
    const categoriesNext=[...(state.data.categories||[])];
