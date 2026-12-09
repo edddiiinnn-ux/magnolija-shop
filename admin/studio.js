@@ -315,7 +315,26 @@ function draw(){
        Object.defineProperty(HTMLCanvasElement.prototype,"transferToImageBitmap",{configurable:true,writable:true,value:function(){return createImageBitmap(this);}});
       }
       setModel("Pokrećem kompatibilni WebGL način rada…");
-      return await lib.BackgroundRemover.load("birefnet_lite",{backend:"webgl",dtype:"auto",onProgress});
+      const engine=await lib.BackgroundRemover.load("birefnet_lite",{backend:"webgl",dtype:"auto",onProgress});
+      // The package creates additional GPU canvases during removeBackground(), not only during load().
+      // Keep the DOM-canvas compatibility bridge active for the entire inference call.
+      return {removeBackground:async bitmap=>{
+       const inferenceOffscreenDescriptor=Object.getOwnPropertyDescriptor(window,"OffscreenCanvas");
+       const inferenceTransferDescriptor=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,"transferToImageBitmap");
+       class MagnoliaInferenceCanvasShim{
+        constructor(width,height){const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;return canvas;}
+       }
+       try{
+        Object.defineProperty(window,"OffscreenCanvas",{configurable:true,writable:true,value:MagnoliaInferenceCanvasShim});
+        if(typeof HTMLCanvasElement.prototype.transferToImageBitmap!=="function"){
+         Object.defineProperty(HTMLCanvasElement.prototype,"transferToImageBitmap",{configurable:true,writable:true,value:function(){return createImageBitmap(this);}});
+        }
+        return await engine.removeBackground(bitmap);
+       }finally{
+        if(inferenceOffscreenDescriptor)Object.defineProperty(window,"OffscreenCanvas",inferenceOffscreenDescriptor);else delete window.OffscreenCanvas;
+        if(inferenceTransferDescriptor)Object.defineProperty(HTMLCanvasElement.prototype,"transferToImageBitmap",inferenceTransferDescriptor);else delete HTMLCanvasElement.prototype.transferToImageBitmap;
+       }
+      }};
      }catch(fallbackError){
       throw new Error("AI izdvajanje nije moglo pokrenuti kompatibilni WebGL način rada: "+String(fallbackError?.message||fallbackError));
      }finally{
