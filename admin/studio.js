@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="signature",generatedScene=null,drag=null,biRefNetPromise=null,fallbackPromise=null,biRefNetUnavailable=false,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,biRefNetPromise=null,fallbackPromise=null,biRefNetUnavailable=false,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const describeAIError=(value)=>{
   try{
@@ -79,7 +79,7 @@ if(canvas&&ctx){
  return c;
 }
 function drawBackground(){
- if(!apkSimpleMode&&scenePreset!=="signature"){
+ if(scenePreset!=="signature"){
   if(!generatedScene)generatedScene=buildStudioScene(scenePreset);
   ctx.drawImage(generatedScene,0,0,1200,1500);return;
  }
@@ -157,7 +157,7 @@ function draw(){
   if(file.size>15*1024*1024){say("Fotografija je prevelika. Maksimalna ulazna veličina je 15 MB.",true);return;}
   loadingSource=true;draw();
   try{
-   const ready=await sceneReady;if(!ready||!sceneImage?.naturalWidth)throw new Error("Pozadina od bijele posteljine nije spremna. Osvježi Foto studio i pokušaj ponovo.");
+   const ready=await sceneReady;if(!ready||!generatedScene)throw new Error("Kremasta pozadina nije spremna. Osvježi Foto studio i pokušaj ponovo.");
    editingProduct=null;editingProductImageMode=false;if(updateProductBtn)updateProductBtn.hidden=true;
    original=await imgFromFile(file);subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;activePointers.clear();gesture=null;
    previewImage=makeStudioPreview(original);
@@ -222,7 +222,7 @@ function draw(){
   if(!Array.isArray(products))throw new Error("Lista artikala nije ispravna.");
   const results={total:products.length,success:0,failed:[]};
   await sceneReady;
-  if(!sceneImage?.naturalWidth)throw new Error("Pozadina od bijele posteljine nije učitana.");
+  if(!generatedScene)throw new Error("Kremasta pozadina nije učitana.");
   for(let index=0;index<products.length;index++){
    const product=products[index];
    lastOperationError="";
@@ -619,13 +619,9 @@ function draw(){
   }
   const camera=document.querySelector("#panel-studio #studioCamera")?.closest("label");if(camera)camera.hidden=true;
   const pickHint=firstCard?.querySelectorAll(".photo-studio-hint");if(pickHint)pickHint.forEach(x=>x.hidden=true);
-  const hero=document.querySelector("#panel-studio .photo-studio-hero p:not(.eyebrow)");if(hero)hero.textContent="Jedna fotografija buketa. AI automatski izdvaja buket i postavlja ga na postojeću bijelu posteljinu.";
+  const hero=document.querySelector("#panel-studio .photo-studio-hero p:not(.eyebrow)");if(hero)hero.textContent="Jedna fotografija buketa. AI automatski izdvaja buket i postavlja ga na istu kremastu pozadinu kao aktivni artikli.";
  }
-  sceneReady=new Promise(resolve=>{
-  sceneImage=new Image();sceneImage.decoding="async";
-  sceneImage.onload=()=>{draw();say("Pozadina od bijele posteljine je spremna.");resolve(true);};
-  sceneImage.onerror=()=>{draw();say("Ne mogu učitati pozadinu od bijele posteljine. Osvježi Studio i pokušaj ponovo.",true);resolve(false);};
-  sceneImage.src="/data/magnolia-studio-background-hq.jpg?v=20261209-bedding-background-128";
- });
+  generatedScene=buildStudioScene("cream");
+  sceneReady=Promise.resolve(true);
   draw();setModel("BiRefNet AI model je aktivan. Nakon odabira fotografije automatski izdvaja buket; prvo preuzimanje modela može potrajati.");
 }
