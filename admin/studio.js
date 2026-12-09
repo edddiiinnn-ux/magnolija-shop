@@ -426,14 +426,18 @@ function draw(){
  canvas.addEventListener("pointerdown",e=>{
   if(!subject||busy)return;
   if(e.cancelable)e.preventDefault();
+  // In existing-product editing mode, let mask-retouching take priority over dragging.
+  if(!apkSimpleMode&&subjectEditCanvas&&brushMode&&brushMode.value!=="move"){
+   brushActive=true;
+   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+   paintMask(e);
+   return;
+  }
   if(editingProductImageMode){
    drag={x:e.clientX,y:e.clientY,startOffsetX:bouquetOffsetX,startOffsetY:bouquetOffsetY};
    try{canvas.setPointerCapture(e.pointerId);}catch(_){}
    return;
   }
-  if(!apkSimpleMode&&subjectEditCanvas&&brushMode&&brushMode.value!=="move"){brushActive=true;canvas.setPointerCapture(e.pointerId);paintMask(e);return;}
-  if(apkSimpleMode){activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch(_){}updateGestureBase();return;}
-  drag={x:e.clientX,y:e.clientY,startX:val("x",0),startY:val("y",0),startOffsetX:bouquetOffsetX,startOffsetY:bouquetOffsetY};canvas.setPointerCapture(e.pointerId);
  });
  canvas.addEventListener("pointermove",e=>{
   if((apkSimpleMode||editingProductImageMode)&&e.cancelable)e.preventDefault();
