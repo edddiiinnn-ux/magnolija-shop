@@ -285,10 +285,9 @@ function draw(){
     try{lib=await import("https://cdn.jsdelivr.net/npm/@katana-video/web-bg-removal@0.1.1/+esm");}
     catch(error){console.warn("Magnolija WebGL fallback CDN:",error);lib=await import("https://esm.sh/@katana-video/web-bg-removal@0.1.1");}
     if(typeof lib.BackgroundRemover?.load!=="function")throw new Error("Rezervni WebGL AI model nije ispravno učitan.");
-    const probe=document.createElement("canvas"),gl=probe.getContext("webgl2");
-    if(!gl)throw new Error("Ovaj preglednik nema dostupnu WebGL2 podršku za rezervnu AI obradu.");
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return await lib.BackgroundRemover.load("birefnet_lite",{backend:"webgl",dtype:"f32",onProgress:f=>{
+    // "auto" selects WebGPU when available and falls back to WebGL2 otherwise.
+    // It also selects f16 where supported, reducing model transfer and GPU work.
+    return await lib.BackgroundRemover.load("birefnet_lite",{backend:"auto",dtype:"auto",onProgress:f=>{
      if(Number.isFinite(f)){
       const pct=Math.max(0,Math.min(100,Math.round(f*100)));
       setModel("Pripremam rezervni AI model: "+pct+"%");
@@ -369,8 +368,8 @@ function draw(){
   shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,out.width,out.height);
   subject=subjectEditCanvas;subjectRect=null;
   if(progress)progress.style.width="100%";
-  setModel("Buket je uspješno izdvojen BiRefNet AI modelom (WebGL).");
-  say("Buket je izdvojen BiRefNet AI modelom. Možeš ga pomjerati i rotirati; original je sačuvan.");
+  setModel("Buket je izdvojen BiRefNet AI modelom ("+(navigator.gpu?"WebGPU":"WebGL2")+", automatski odabran format).");
+  say("Buket je izdvojen AI modelom. Možeš ga pomjerati i rotirati; original je sačuvan.");
   draw();
  }
    async function applyBiRefNetCutout(){
