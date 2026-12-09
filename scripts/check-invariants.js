@@ -120,7 +120,7 @@ assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="inte
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
 assert.ok(adminHtml.includes("admin.css?v=20261209-cream-catalog-background-130")&&adminHtml.includes("admin.js?v=20261209-cream-scene-forced-130"),"Admin assets must use the current administration and BiRefNet Photo Studio versions.");
-assert.match(worker,/assetVersion=isCodeAsset\?"20261209-cream-catalog-background-130"/,"Worker must fetch the current storefront and admin scripts after the BiRefNet rollout.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261209-cream-scene-forced-131"/,"Worker must fetch the current storefront and admin scripts after the BiRefNet rollout.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
 assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must have a bounded request body.");
