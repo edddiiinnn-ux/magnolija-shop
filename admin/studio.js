@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,biRefNetPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,biRefNetPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastSavedSourceUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const describeAIError=(value)=>{
   try{
@@ -187,7 +187,7 @@ function draw(){
    const file=new File([blob],(editingProduct.id||"artikal")+"-original."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[blob.type]||"webp"),{type:blob.type});
    editingProductImageMode=true;
    original=await imgFromFile(file);previewImage=makeStudioPreview(original);
-   subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;bouquetOffsetX=0;bouquetOffsetY=0;lastSavedCutoutUrl=detail.studioCutout||null;
+   subject=null;subjectBase=null;subjectEditCanvas=null;subjectSourceCanvas=null;subjectRect=null;shadowSilhouette=null;bouquetRotation=0;bouquetOffsetX=0;bouquetOffsetY=0;lastSavedCutoutUrl=detail.studioCutout||null;lastSavedSourceUrl=detail.studioSource||null;
    for(const [key,el] of Object.entries(controls))if(el)el.value=({scale:100,x:0,y:0,shadow:0,cropZoom:100,cropX:0,cropY:0,brightness:100,contrast:100,saturation:100,warmth:0,sharpness:0})[key];
    updateControls();if(empty)empty.hidden=true;if(fileInput)fileInput.value="";
    let restoredCutout=false;
@@ -202,6 +202,7 @@ function draw(){
     cutCanvas.getContext("2d").drawImage(cutoutImage,0,0);
     subjectBase=cutCanvas;subjectEditCanvas=document.createElement("canvas");subjectEditCanvas.width=cutCanvas.width;subjectEditCanvas.height=cutCanvas.height;
     subjectEditCanvas.getContext("2d").drawImage(cutCanvas,0,0);subject=subjectEditCanvas;shadowSilhouette=cutCanvas;
+    if(detail.studioSource){const sourceResponse=await fetch(detail.studioSource,{credentials:"same-origin",cache:"no-store"});if(!sourceResponse.ok)throw new Error("Sačuvani originalni sloj nije dostupan.");const sourceBlob=await sourceResponse.blob();const sourceImage=await imgFromFile(new File([sourceBlob],"magnolija-original-source.webp",{type:sourceBlob.type}));subjectSourceCanvas=document.createElement("canvas");subjectSourceCanvas.width=cutCanvas.width;subjectSourceCanvas.height=cutCanvas.height;subjectSourceCanvas.getContext("2d").drawImage(sourceImage,0,0,cutCanvas.width,cutCanvas.height);}
     const transform=detail.studioTransform&&typeof detail.studioTransform==="object"?detail.studioTransform:{};
     bouquetRotation=Number(transform.rotation)||0;bouquetOffsetX=Number(transform.offsetX)||0;bouquetOffsetY=Number(transform.offsetY)||0;
     for(const [key,value] of Object.entries({scale:transform.scale??100,x:transform.x??0,y:transform.y??0,shadow:transform.shadow??0,cropZoom:100,cropX:0,cropY:0,brightness:transform.brightness??100,contrast:transform.contrast??100,saturation:transform.saturation??100,warmth:transform.warmth??0,sharpness:0}))if(controls[key])controls[key].value=value;
@@ -411,6 +412,7 @@ function draw(){
   const px=(cx-q.x)/q.w*subjectEditCanvas.width,py=(cy-q.y)/q.h*subjectEditCanvas.height,radius=(Number(brushSize?.value||18)/2)*subjectEditCanvas.width/q.w,c=subjectEditCanvas.getContext("2d");
   if(radius<1)return;
   const softness=.28,inner=radius*(1-softness);
+  if(brushMode?.value==="restore"&&!subjectSourceCanvas){say("Za ovaj artikal nema sačuvanog originalnog sloja za vraćanje. Učitaj izvornu fotografiju buketa da bi mogao vratiti dijelove.",true);return;}
   if(brushMode?.value==="restore"&&subjectSourceCanvas){
    const size=Math.max(2,Math.ceil(radius*2)),left=Math.round(px-radius),top=Math.round(py-radius),layer=document.createElement("canvas");layer.width=size;layer.height=size;
    const lc=layer.getContext("2d");lc.drawImage(subjectSourceCanvas,left,top,size,size,0,0,size,size);
@@ -493,6 +495,18 @@ function draw(){
   const data=await response.json().catch(()=>({}));if(!response.ok||typeof data.url!=="string"||!data.url.startsWith("/api/media?id="))throw new Error(data.error||"Server nije potvrdio ispravno spremanje prozirnog sloja buketa.");
   return data.url;
  }
+ async function uploadSourceAsset(){
+  if(!subjectSourceCanvas)return null;
+  const c=subjectSourceCanvas,ratio=Math.min(1,1400/Math.max(c.width,c.height));
+  const out=document.createElement("canvas");out.width=Math.max(1,Math.round(c.width*ratio));out.height=Math.max(1,Math.round(c.height*ratio));
+  const ctx=out.getContext("2d");if(!ctx)throw new Error("Ne mogu pripremiti originalni sloj.");ctx.drawImage(c,0,0,out.width,out.height);
+  let blob=null;for(const q of [.88,.8,.72,.64,.56,.48]){blob=await new Promise(resolve=>out.toBlob(resolve,"image/webp",q));if(blob&&blob.size<=470*1024)break;}
+  if(!blob||blob.size>480*1024)throw new Error("Originalni sloj je prevelik za sigurno čuvanje.");
+  const base64=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(",")[1]);fr.onerror=()=>reject(new Error("Ne mogu pročitati originalni sloj."));fr.readAsDataURL(blob);});
+  const token=sessionStorage.getItem("magnolija-admin-token");if(!token)throw new Error("Administratorska sesija je istekla.");
+  const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({contentType:"image/webp",base64}),credentials:"same-origin"});
+  const data=await response.json().catch(()=>({}));if(!response.ok||typeof data.url!=="string"||!data.url.startsWith("/api/media?id="))throw new Error(data.error||"Originalni sloj nije sačuvan.");return data.url;
+ }
  function getStudioTransform(){
   const offsetX=editingProductImageMode?bouquetOffsetX+val("cropX",0)*7.2:bouquetOffsetX+(val("x",0)+val("cropX",0))*7.2;
   const offsetY=editingProductImageMode?bouquetOffsetY+val("cropY",0)*7.2:bouquetOffsetY+(val("y",0)+val("cropY",0))*7.2;
@@ -560,7 +574,7 @@ function draw(){
    const token=sessionStorage.getItem("magnolija-admin-token");if(!token)throw new Error("Administratorska sesija je istekla. Prijavi se ponovo.");
    const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({contentType:"image/webp",base64}),credentials:"same-origin"});
    const data=await response.json().catch(()=>({}));if(!response.ok||typeof data.url!=="string"||!data.url.startsWith("/api/media?id="))throw new Error(data.error||"Server nije potvrdio ispravno spremanje završne fotografije.");
-   lastSavedCutoutUrl=await uploadCutoutAsset();
+   lastSavedCutoutUrl=await uploadCutoutAsset();lastSavedSourceUrl=await uploadSourceAsset();
    say("Fotografija i zasebni prozirni sloj buketa su sačuvani. Putanja: "+data.url);
    return data.url;
   }catch(e){lastOperationError=e.message||"Greška pri spremanju.";say(lastOperationError,true);return null;}
@@ -573,13 +587,13 @@ function draw(){
   if(!url)return;
   try{
    if(typeof window.MagnoliaStudioUpdateProductImage!=="function")throw new Error("Veza s katalogom nije dostupna. Osvježi administraciju i pokušaj ponovo.");
-   await window.MagnoliaStudioUpdateProductImage(editingProduct.id,url,lastSavedCutoutUrl,getStudioTransform());
+   await window.MagnoliaStudioUpdateProductImage(editingProduct.id,url,lastSavedCutoutUrl,getStudioTransform(),lastSavedSourceUrl);
    editingProduct.image=url;
    say("Nova fotografija je uspješno sačuvana na artiklu „"+editingProduct.name+"”. Originalna fotografija je ostala sačuvana u biblioteci.");
   }catch(error){say("Fotografija je sačuvana u biblioteci, ali artikal nije izmijenjen: "+(error.message||error),true);}
  });
 
- productBtn?.addEventListener("click",async()=>{const url=await save();if(url){sessionStorage.setItem("magnolija-studio-product-image",url);if(lastSavedCutoutUrl)sessionStorage.setItem("magnolija-studio-cutout",lastSavedCutoutUrl);sessionStorage.setItem("magnolija-studio-transform",JSON.stringify(getStudioTransform()));document.querySelector('[data-tab="products"]')?.click();$("newProduct")?.click();}});
+ productBtn?.addEventListener("click",async()=>{const url=await save();if(url){sessionStorage.setItem("magnolija-studio-product-image",url);if(lastSavedCutoutUrl)sessionStorage.setItem("magnolija-studio-cutout",lastSavedCutoutUrl);if(lastSavedSourceUrl)sessionStorage.setItem("magnolija-studio-source",lastSavedSourceUrl);sessionStorage.setItem("magnolija-studio-transform",JSON.stringify(getStudioTransform()));document.querySelector('[data-tab="products"]')?.click();$("newProduct")?.click();}});
  if(apkSimpleMode){
   addApkPositionControls();
   const firstCard=document.querySelector("#panel-studio .studio-tools article");
