@@ -327,7 +327,7 @@ function switchTab(tab){
  renderAdminSection(tab);
  if(tab==="integrations")loadNotificationStatus();
  if(tab==="studio"&&!studioModulePromise){
-  studioModulePromise=import("./studio.js?v=20261209-cream-scene-forced-130").catch(error=>{
+  studioModulePromise=import("./studio.js?v=20261209-ai-auto-gpu-132").catch(error=>{
    studioModulePromise=null;
    showStatus("Foto Studio nije moguće učitati: "+(error.message||error),true);
   });
