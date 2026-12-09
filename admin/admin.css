@@ -584,8 +584,8 @@
 .photo-studio-pick label{position:relative;overflow:hidden}
 .photo-studio-pick input.studio-file-input{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;display:block!important;cursor:pointer!important;z-index:5!important;margin:0!important;padding:0!important}
 
-/* High-resolution Magnolija studio background from the repository */
-#studioCanvas{background-color:#e9d9c8;background-image:url("/data/magnolia-studio-background-hq.jpg?v=20261204-hq-1");background-size:100% 100%;background-position:center;background-repeat:no-repeat}
+/* Studio canvas is fully painted by the cream catalogue scene; never expose the retired 3D background beneath transparent pixels. */
+#studioCanvas{background:#eee1d1!important;background-image:none!important;}
 
 /* Bouquet mask refinement brush */
 #studioCanvas{touch-action:none}#studioBrushMode{width:100%}#studioMaskReset{width:100%;margin-top:8px}
