@@ -284,13 +284,13 @@ function draw(){
     let lib;
     try{lib=await import("https://cdn.jsdelivr.net/npm/@katana-video/web-bg-removal@0.1.1/+esm");}
     catch(error){console.warn("Magnolija WebGL fallback CDN:",error);lib=await import("https://esm.sh/@katana-video/web-bg-removal@0.1.1");}
-    if(typeof lib.BackgroundRemover?.load!=="function")throw new Error("Rezervni WebGL AI model nije ispravno učitan.");
+    if(typeof lib.BackgroundRemover?.load!=="function")throw new Error("AI model nije ispravno učitan.");
     // "auto" selects WebGPU when available and falls back to WebGL2 otherwise.
     // It also selects f16 where supported, reducing model transfer and GPU work.
     return await lib.BackgroundRemover.load("birefnet_lite",{backend:"auto",dtype:"auto",onProgress:f=>{
      if(Number.isFinite(f)){
       const pct=Math.max(0,Math.min(100,Math.round(f*100)));
-      setModel("Pripremam rezervni AI model: "+pct+"%");
+      setModel("Pripremam AI model: "+pct+"%");
      }
     }});
    })().catch(error=>{fallbackPromise=null;throw error;});
