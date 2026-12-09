@@ -446,6 +446,26 @@ async function api(request,env,url,ctx){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  if(url.pathname==="/api/admin/studio/remove-background"&&request.method==="POST"){
+   if(!env.IMAGES||typeof env.IMAGES.input!=="function")return json({error:"Cloudflare Images AI nije povezan s administracijskim serverom."},503);
+   const contentType=(request.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
+   if(!["image/png","image/jpeg","image/webp"].includes(contentType))return json({error:"Podržani su PNG, JPG i WEBP formati."},415);
+   const declaredLength=Number(request.headers.get("content-length")||0);
+   if(declaredLength>12*1024*1024)return json({error:"Fotografija je prevelika. Pokušaj s fotografijom do 12 MB."},413);
+   if(!request.body)return json({error:"Fotografija nije primljena."},400);
+   try{
+    const imageBytes=await request.arrayBuffer();
+    if(!imageBytes.byteLength||imageBytes.byteLength>12*1024*1024)return json({error:"Fotografija je prazna ili veća od 12 MB."},413);
+    const imageStream=new Response(imageBytes).body;
+    const transformed=await env.IMAGES.input(imageStream).transform({segment:"foreground"}).output({format:"image/png"});
+    const output=transformed.response({headers:{"Cache-Control":"no-store, max-age=0","X-Content-Type-Options":"nosniff"}});
+    if(!output.ok)return json({error:"Cloudflare AI nije uspio izdvojiti buket. Pokušaj s drugom fotografijom."},502);
+    return output;
+   }catch(error){
+    console.error("Magnolija Cloudflare background removal",error);
+    return json({error:"Cloudflare AI obrada nije uspjela. Pokušaj ponovo s fotografijom dobre rezolucije."},502);
+   }
+  }
   if(url.pathname==="/api/admin/notification-status"&&request.method==="GET"){
    const settings=await readResource(env,"settings");
    const providerConfigured=Boolean(env.RESEND_API_KEY),senderConfigured=Boolean(env.EMAIL_FROM),recipientConfigured=Boolean(clean(settings.notificationEmail||env.ADMIN_EMAIL,160));
@@ -682,7 +702,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261209-ai-inference-canvas-135":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261209-cloudflare-ai-cutout-136":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isAdminAsset&&isCodeAsset?"no-store, max-age=0, must-revalidate":ext==="html"?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
