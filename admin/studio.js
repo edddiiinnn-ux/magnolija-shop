@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,ben2Promise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,ben2Promise=null,fallbackPromise=null,ben2Unavailable=false,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const describeAIError=(value)=>{
   try{
@@ -278,60 +278,93 @@ function draw(){
    full.toBlob(blob=>{full.width=1;full.height=1;blob?resolve(blob):reject(new Error("Ne mogu pripremiti fotografiju za AI obradu."));},"image/png");
   });
  }
+ async function getStudioFallbackEngine(){
+  if(!fallbackPromise){
+   fallbackPromise=(async()=>{
+    let lib;
+    try{lib=await import("https://cdn.jsdelivr.net/npm/@katana-video/web-bg-removal@0.1.1/+esm");}
+    catch(error){console.warn("Magnolija WebGL fallback CDN:",error);lib=await import("https://esm.sh/@katana-video/web-bg-removal@0.1.1");}
+    if(typeof lib.BackgroundRemover?.load!=="function")throw new Error("Rezervni WebGL AI model nije ispravno učitan.");
+    const probe=document.createElement("canvas"),gl=probe.getContext("webgl2");
+    if(!gl)throw new Error("Ovaj preglednik nema dostupnu WebGL2 podršku za rezervnu AI obradu.");
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return await lib.BackgroundRemover.load("birefnet_lite",{backend:"webgl",dtype:"f32",onProgress:f=>{
+     if(Number.isFinite(f)){
+      const pct=Math.max(0,Math.min(100,Math.round(f*100)));
+      setModel("Pripremam rezervni AI model: "+pct+"%");
+     }
+    }});
+   })().catch(error=>{fallbackPromise=null;throw error;});
+  }
+  return fallbackPromise;
+ }
  async function applyBen2ModelCutout(){
   const modelId="onnx-community/BEN2-ONNX";
-  setModel("Učitavam zvanični BEN2 background-removal pipeline…");
-  if(!ben2Promise){
-   ben2Promise=(async()=>{
-    const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0");
-    lib.env.useBrowserCache=true;
-    const progress_callback=info=>{
-     if(info?.status==="progress"&&Number.isFinite(info.progress)){
-      const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
-      setModel("Preuzimanje BEN2 modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():""));
-     }else if(info?.status==="initiate")setModel("Preuzimam BEN2 model…");
-    };
-    let segmenter=null,device="wasm",dtype="fp32";
-    if(navigator.gpu){
-     try{
-      const adapter=await navigator.gpu.requestAdapter();
-      if(adapter){
-       device="webgpu";dtype="fp16";
-       segmenter=await lib.pipeline("background-removal",modelId,{device,dtype,revision:"refs/pr/1"});
-      }
-     }catch(error){
-      console.warn("BEN2 WebGPU nije dostupan; prelazim na WASM.",error);
-      segmenter=null;device="wasm";dtype="fp32";
-     }
-    }
-    if(!segmenter){
-     // BEN2 main branch only contains model_fp16.onnx. The verified PR revision
-     // provides model.onnx for the CPU/WASM fallback.
-     device="wasm";dtype="fp32";
-     segmenter=await lib.pipeline("background-removal",modelId,{device,dtype,revision:"refs/pr/1"});
-    }
-    return {lib,segmenter,device,dtype};
-   })().catch(error=>{ben2Promise=null;throw error;});
-  }
-  const runtime=await ben2Promise;
-  const {segmenter,device,dtype}=runtime;
-  const progress=$("studioProgressBar");if(progress)progress.style.width="28%";
-  setModel("BEN2 je učitan. Pripremam fotografiju…");
+  const progress=$("studioProgressBar");
+  setModel("Pripremam BEN2 AI model…");
   const source=makeStudioPreview(original,2000);
-  const sourceWidth=source.naturalWidth||source.width;
-  const sourceHeight=source.naturalHeight||source.height;
+  const sourceWidth=source.width,sourceHeight=source.height;
   if(!sourceWidth||!sourceHeight)throw new Error("BEN2 nije dobio ispravnu ulaznu fotografiju.");
-  setModel("BEN2 analizira fotografiju i uklanja pozadinu…");
-  if(progress)progress.style.width="55%";
-  const results=await segmenter([source]);
-  const foreground=Array.isArray(results)?results[0]:results;
-  if(!foreground?.data||!foreground.width||!foreground.height)throw new Error("BEN2 nije vratio obrađenu fotografiju. Provjeri vezu i ponovi obradu.");
-  let rgba=foreground;
-  if(rgba.width!==sourceWidth||rgba.height!==sourceHeight){
-   if(typeof rgba.resize!=="function")throw new Error("BEN2 je vratio neočekivane dimenzije slike.");
-   rgba=await rgba.resize(sourceWidth,sourceHeight);
+  let rgba=null,device="WEBGPU",dtype="fp16",modelLabel="BEN2";
+  if(!ben2Unavailable&&navigator.gpu?.requestAdapter){
+   try{
+    const adapter=await navigator.gpu.requestAdapter();
+    if(!adapter)throw new Error("WebGPU adapter nije dostupan.");
+    if(!ben2Promise){
+     ben2Promise=(async()=>{
+      const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0");
+      lib.env.useBrowserCache=true;
+      const progress_callback=info=>{
+       if(info?.status==="progress"&&Number.isFinite(info.progress)){
+        const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
+        setModel("Preuzimanje BEN2 modela: "+pct+"%"+(info.file?" · "+String(info.file).split("/").pop():""));
+       }else if(info?.status==="initiate")setModel("Preuzimam zvanični BEN2 model…");
+      };
+      return await lib.pipeline("background-removal",modelId,{device:"webgpu",dtype:"fp16",revision:"main",progress_callback});
+     })().catch(error=>{ben2Promise=null;throw error;});
+    }
+    const segmenter=await ben2Promise;
+    setModel("BEN2 analizira fotografiju i uklanja pozadinu…");
+    if(progress)progress.style.width="55%";
+    const results=await segmenter([source]);
+    const foreground=Array.isArray(results)?results[0]:results;
+    if(!foreground?.data||!foreground.width||!foreground.height)throw new Error("BEN2 nije vratio obrađenu fotografiju.");
+    rgba=foreground;
+   }catch(error){
+    console.warn("Magnolija BEN2 WebGPU nije uspio; aktiviram rezervni model.",error);
+    ben2Unavailable=true;
+    ben2Promise=null;
+    setModel("BEN2 nije dostupan na ovom uređaju. Pokrećem rezervnu obradu…");
+   }
+  }else{
+   ben2Unavailable=true;
+   setModel("WebGPU nije dostupan. Pokrećem rezervnu obradu…");
   }
-  if(rgba.channels!==4||rgba.data.length<sourceWidth*sourceHeight*4)throw new Error("BEN2 rezultat nema ispravan RGBA kanal prozirnosti.");
+  if(!rgba){
+   modelLabel="BiRefNet – rezervni WebGL model";
+   device="WEBGL";dtype="f32";
+   const engine=await getStudioFallbackEngine();
+   const inputBitmap=await createImageBitmap(source);
+   let cutout=null;
+   try{cutout=await engine.removeBackground(inputBitmap);}
+   finally{inputBitmap.close?.();}
+   if(!cutout?.width||!cutout?.height)throw new Error("Rezervni AI model nije vratio prozirnu fotografiju buketa.");
+   const fallbackCanvas=document.createElement("canvas");
+   fallbackCanvas.width=sourceWidth;fallbackCanvas.height=sourceHeight;
+   const fallbackCtx=fallbackCanvas.getContext("2d",{willReadFrequently:true});
+   if(!fallbackCtx){cutout.close?.();throw new Error("Ne mogu pripremiti rezultat rezervne AI obrade.");}
+   fallbackCtx.drawImage(cutout,0,0,sourceWidth,sourceHeight);
+   cutout.close?.();
+   rgba={data:fallbackCtx.getImageData(0,0,sourceWidth,sourceHeight).data,width:sourceWidth,height:sourceHeight,channels:4};
+   fallbackCanvas.width=1;fallbackCanvas.height=1;
+  }
+  if(progress)progress.style.width="28%";
+  let width=rgba.width,height=rgba.height;
+  if(width!==sourceWidth||height!==sourceHeight){
+   if(typeof rgba.resize==="function")rgba=await rgba.resize(sourceWidth,sourceHeight);
+   else throw new Error("AI model je vratio neočekivane dimenzije fotografije.");
+  }
+  if(rgba.channels!==4||rgba.data.length<sourceWidth*sourceHeight*4)throw new Error("AI rezultat nema ispravan RGBA kanal prozirnosti.");
   const cutCanvas=document.createElement("canvas");
   cutCanvas.width=sourceWidth;cutCanvas.height=sourceHeight;
   const cutCtx=cutCanvas.getContext("2d",{willReadFrequently:true});
@@ -345,7 +378,7 @@ function draw(){
     if(alpha>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
    }
   }
-  if(maxX<minX||maxY<minY)throw new Error("BEN2 nije prepoznao buket ili je vratio praznu prozirnu sliku.");
+  if(maxX<minX||maxY<minY)throw new Error("AI nije prepoznao buket ili je vratio praznu prozirnu sliku.");
   const pad=Math.max(14,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
   minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);
   maxX=Math.min(sourceWidth-1,maxX+pad);maxY=Math.min(sourceHeight-1,maxY+pad);
@@ -371,10 +404,15 @@ function draw(){
   shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,out.width,out.height);
   subject=subjectEditCanvas;subjectRect=null;
   if(progress)progress.style.width="100%";
-  setModel("BEN2 je uspješno izdvojio buket ("+device.toUpperCase()+", "+dtype+").");
-  say("Buket je izdvojen modelom BEN2. Možeš ga pomjerati i rotirati; original je sačuvan.");
+  if(modelLabel==="BEN2"){
+   setModel("BEN2 je uspješno izdvojio buket (WEBGPU, fp16).");
+   say("Buket je izdvojen modelom BEN2. Možeš ga pomjerati i rotirati; original je sačuvan.");
+  }else{
+   setModel("Buket je izdvojen rezervnim WebGL modelom BiRefNet.");
+   say("BEN2 nije bio dostupan, pa je aktiviran rezervni AI model. Buket možeš pomjerati i rotirati; original je sačuvan.");
+  }
   draw();
-}
+ }
    async function applyBen2Cutout(){
    if(!original||busy||loadingSource)return;
    busy=true;
@@ -388,7 +426,7 @@ function draw(){
     await applyBen2ModelCutout();
    }catch(error){
     console.error("Magnolija BEN2:",error);
-    lastOperationError="BEN2 AI: "+describeAIError(error);
+    lastOperationError="AI izdvajanje buketa: "+describeAIError(error);
     say(lastOperationError,true);
     setModel("BEN2 obrada nije uspjela. Originalna fotografija je sačuvana; pokušaj ponovo.");
    }finally{
