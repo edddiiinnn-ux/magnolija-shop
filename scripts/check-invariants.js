@@ -119,7 +119,7 @@ assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
-assert.ok(adminHtml.includes("admin.css?v=20261209-cream-catalog-background-130")&&adminHtml.includes("admin.js?v=20261209-birefnet-canvas-129"),"Admin assets must use the current administration and BiRefNet Photo Studio versions.");
+assert.ok(adminHtml.includes("admin.css?v=20261209-cream-catalog-background-130")&&adminHtml.includes("admin.js?v=20261209-cream-scene-forced-130"),"Admin assets must use the current administration and BiRefNet Photo Studio versions.");
 assert.match(worker,/assetVersion=isCodeAsset\?"20261209-cream-catalog-background-130"/,"Worker must fetch the current storefront and admin scripts after the BiRefNet rollout.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
@@ -161,7 +161,7 @@ assert.ok(studioSource.includes("applyBiRefNetCutout();"),"Uploading a photo mus
 assert.ok(studioSource.includes("apkBouquetX")&&studioSource.includes("apkBouquetY")&&studioSource.includes("apkBouquetScale")&&studioSource.includes("apkBouquetRotation"),"APK photo studio must expose precise bouquet position, scale and rotation controls.");
 assert.ok(studioSource.includes("window.magnoliaStudioSyncPosition?.()"),"Direct bouquet gestures must keep the position controls synchronized.");
 const adminModuleSource=fs.readFileSync("admin/admin.js","utf8");
-assert.ok(adminModuleSource.includes('import("./studio.js?v=20261209-birefnet-webgl-fallback-129")'),"Photo Studio dynamic import must use the current BiRefNet WebGL engine version.");
+assert.ok(adminModuleSource.includes('import("./studio.js?v=20261209-cream-scene-forced-130")'),"Photo Studio dynamic import must use the current BiRefNet WebGL engine version.");
 assert.ok(studioSource.includes('BackgroundRemover.load("birefnet_lite"')&&studioSource.includes("engine.removeBackground(inputBitmap)"),"Photo Studio must use the browser-native BiRefNet Lite WebGL pipeline instead of the failing ONNX runtime.");
 assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
 
@@ -207,7 +207,7 @@ assert.match(resourceVersionModule,/versionKey = \(scope, resource\)/,"Admin res
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('"financeExpenses"'),"Admin bootstrap must include the finance resource version.");
 assert.ok(fs.readFileSync("admin/storefront.js","utf8").includes("storefrontSnapshot"),"Storefront edits must retain the version captured when the form was loaded.");
 assert.ok(!fs.readFileSync("admin/storefront.js","utf8").includes('const [content,settings]=await Promise.all([storeApi("content"),storeApi("settings")]);document.querySelectorAll'),"Storefront save must not silently fetch a fresh version over stale form data.");
-assert.ok(adminHtml.includes("20261209-birefnet-canvas-129")&&adminModuleSource.includes("20261209-birefnet-webgl-fallback-129"),"Admin modules must use the current BiRefNet Photo Studio cache version.");
+assert.ok(adminHtml.includes("20261209-cream-scene-forced-130")&&adminModuleSource.includes("20261209-cream-scene-forced-130"),"Admin modules must use the current BiRefNet Photo Studio cache version.");
 
 
 assert.match(worker,/WHERE key=\? AND value=\?/,"Admin moderation must compare the stored list version before writing.");
