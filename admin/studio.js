@@ -6,7 +6,7 @@ if(canvas&&ctx){
  const fileInput=$("studioFile"),cameraInput=$("studioCamera"),removeBtn=$("studioRemoveBg"),restoreBtn=$("studioRestoreOriginal"),saveBtn=$("studioSaveMedia"),saveOriginalBtn=$("studioSaveOriginal"),productBtn=$("studioCreateProduct"),updateProductBtn=$("studioUpdateProduct"),status=$("studioStatus"),modelStatus=$("studioModelStatus"),empty=$("studioEmpty");
  const controls={scale:$("studioScale"),x:$("studioX"),y:$("studioY"),shadow:$("studioShadow"),cropZoom:$("studioCropZoom"),cropX:$("studioCropX"),cropY:$("studioCropY"),brightness:$("studioBrightness"),contrast:$("studioContrast"),saturation:$("studioSaturation"),warmth:$("studioWarmth"),sharpness:$("studioSharpness")};
  const outputs={scale:$("studioScaleValue"),x:$("studioXValue"),y:$("studioYValue"),shadow:$("studioShadowValue"),cropZoom:$("studioCropZoomValue"),cropX:$("studioCropXValue"),cropY:$("studioCropYValue"),brightness:$("studioBrightnessValue"),contrast:$("studioContrastValue"),saturation:$("studioSaturationValue"),warmth:$("studioWarmthValue"),sharpness:$("studioSharpnessValue")};
- let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,biRefNetPromise=null,fallbackPromise=null,biRefNetUnavailable=false,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
+ let original=null,previewImage=null,subject=null,subjectBase=null,subjectEditCanvas=null,subjectSourceCanvas=null,subjectRect=null,shadowSilhouette=null,brushActive=false,logo=null,sceneImage=null,scenePreset="cream",generatedScene=null,drag=null,biRefNetPromise=null,busy=false,loadingSource=false,drawQueued=false,editingProduct=null,editingProductImageMode=false,lastSavedCutoutUrl=null,lastOperationError="",bouquetRotation=0,bouquetOffsetX=0,bouquetOffsetY=0,activePointers=new Map(),gesture=null,sceneReady=Promise.resolve(false);
  const say=(msg,error=false)=>{if(status){status.textContent=msg;status.classList.toggle("error",error);}};
  const describeAIError=(value)=>{
   try{
@@ -278,135 +278,74 @@ function draw(){
    full.toBlob(blob=>{full.width=1;full.height=1;blob?resolve(blob):reject(new Error("Ne mogu pripremiti fotografiju za AI obradu."));},"image/png");
   });
  }
- async function getStudioFallbackEngine(){
-  if(!fallbackPromise){
-   fallbackPromise=(async()=>{
-    let lib;
-    try{lib=await import("https://cdn.jsdelivr.net/npm/@katana-video/web-bg-removal@0.1.1/+esm");}
-    catch(error){console.warn("Magnolija WebGL fallback CDN:",error);lib=await import("https://esm.sh/@katana-video/web-bg-removal@0.1.1");}
-    if(typeof lib.BackgroundRemover?.load!=="function")throw new Error("AI model nije ispravno učitan.");
-    const onProgress=f=>{
-     if(Number.isFinite(f)){
-      const pct=Math.max(0,Math.min(100,Math.round(f*100)));
-      setModel("Pripremam AI model: "+pct+"%");
-     }
-    };
-    // Prefer WebGPU; package auto mode falls back to WebGL2 on OffscreenCanvas.
-    try{
-     return await lib.BackgroundRemover.load("birefnet_lite",{backend:"auto",dtype:"auto",onProgress});
-    }catch(autoError){
-     const message=String(autoError?.message||autoError||"");
-     if(!/WebGL2 not available|OffscreenCanvas/i.test(message))throw autoError;
-     // Some browsers expose WebGL2 on a regular canvas but not on OffscreenCanvas.
-     // Retry WebGL2 with a temporary DOM-canvas shim, then restore browser globals.
-     const probe=document.createElement("canvas");
-     let probeGL=null;
-     try{probeGL=probe.getContext("webgl2",{antialias:false,depth:false,stencil:false,failIfMajorPerformanceCaveat:false});}catch(_){}
-     if(!probeGL)throw new Error("Ovaj preglednik trenutno ne nudi dostupno WebGPU ni WebGL2 ubrzanje za AI izdvajanje. Otvori administraciju u pregledniku s uključenim hardverskim ubrzanjem.");
-     try{probeGL.getExtension("WEBGL_lose_context")?.loseContext();}catch(_){}
-     const offscreenDescriptor=Object.getOwnPropertyDescriptor(window,"OffscreenCanvas");
-     const transferDescriptor=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,"transferToImageBitmap");
-     class MagnoliaDOMCanvasShim{
-      constructor(width,height){const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;return canvas;}
-     }
-     try{
-      Object.defineProperty(window,"OffscreenCanvas",{configurable:true,writable:true,value:MagnoliaDOMCanvasShim});
-      if(typeof HTMLCanvasElement.prototype.transferToImageBitmap!=="function"){
-       Object.defineProperty(HTMLCanvasElement.prototype,"transferToImageBitmap",{configurable:true,writable:true,value:function(){return createImageBitmap(this);}});
-      }
-      setModel("Pokrećem kompatibilni WebGL način rada…");
-      const engine=await lib.BackgroundRemover.load("birefnet_lite",{backend:"webgl",dtype:"auto",onProgress});
-      // The package creates additional GPU canvases during removeBackground(), not only during load().
-      // Keep the DOM-canvas compatibility bridge active for the entire inference call.
-      return {removeBackground:async bitmap=>{
-       const inferenceOffscreenDescriptor=Object.getOwnPropertyDescriptor(window,"OffscreenCanvas");
-       const inferenceTransferDescriptor=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,"transferToImageBitmap");
-       class MagnoliaInferenceCanvasShim{
-        constructor(width,height){const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;return canvas;}
-       }
-       try{
-        Object.defineProperty(window,"OffscreenCanvas",{configurable:true,writable:true,value:MagnoliaInferenceCanvasShim});
-        if(typeof HTMLCanvasElement.prototype.transferToImageBitmap!=="function"){
-         Object.defineProperty(HTMLCanvasElement.prototype,"transferToImageBitmap",{configurable:true,writable:true,value:function(){return createImageBitmap(this);}});
-        }
-        return await engine.removeBackground(bitmap);
-       }finally{
-        if(inferenceOffscreenDescriptor)Object.defineProperty(window,"OffscreenCanvas",inferenceOffscreenDescriptor);else delete window.OffscreenCanvas;
-        if(inferenceTransferDescriptor)Object.defineProperty(HTMLCanvasElement.prototype,"transferToImageBitmap",inferenceTransferDescriptor);else delete HTMLCanvasElement.prototype.transferToImageBitmap;
-       }
-      }};
-     }catch(fallbackError){
-      throw new Error("AI izdvajanje nije moglo pokrenuti kompatibilni WebGL način rada: "+String(fallbackError?.message||fallbackError));
-     }finally{
-      if(offscreenDescriptor)Object.defineProperty(window,"OffscreenCanvas",offscreenDescriptor);else delete window.OffscreenCanvas;
-      if(transferDescriptor)Object.defineProperty(HTMLCanvasElement.prototype,"transferToImageBitmap",transferDescriptor);else delete HTMLCanvasElement.prototype.transferToImageBitmap;
-     }
-    }
-   })().catch(error=>{fallbackPromise=null;throw error;});
-  }
-  return fallbackPromise;
- }
- async function applyBiRefNetModelCutout(){
-  const progress=$("studioProgressBar");
-  setModel("Pripremam BiRefNet AI model za izdvajanje buketa…");
-  const source=makeStudioPreview(original,1800);
-  const sourceWidth=source.width,sourceHeight=source.height;
-  if(!sourceWidth||!sourceHeight)throw new Error("AI nije dobio ispravnu ulaznu fotografiju.");
-  const engine=await getStudioFallbackEngine();
-  if(progress)progress.style.width="45%";
-  setModel("BiRefNet analizira fotografiju i izdvaja buket…");
-  if(typeof createImageBitmap!=="function")throw new Error("Ovaj preglednik ne podržava lokalnu obradu slike (createImageBitmap).");
-  const inputBitmap=await createImageBitmap(source);
-  let cutout=null;
-  try{cutout=await engine.removeBackground(inputBitmap);}
-  finally{inputBitmap.close?.();}
-  if(!cutout?.width||!cutout?.height)throw new Error("BiRefNet nije vratio prozirnu fotografiju buketa.");
+  async function applyBiRefNetModelCutout(){
+   const progress=$("studioProgressBar");
+   setModel("Pripremam fotografiju za Cloudflare AI obradu…");
+   const source=makeStudioPreview(original,1800);
+   const sourceWidth=source.width,sourceHeight=source.height;
+   if(!sourceWidth||!sourceHeight)throw new Error("AI nije dobio ispravnu ulaznu fotografiju.");
+   const inputBlob=await new Promise(resolve=>source.toBlob(resolve,"image/png"));
+   if(!inputBlob)throw new Error("Ne mogu pripremiti fotografiju za AI obradu.");
+   const token=sessionStorage.getItem("magnolija-admin-token");
+   if(!token)throw new Error("Administratorska sesija je istekla. Prijavi se ponovo.");
+   if(progress)progress.style.width="25%";
+   setModel("Cloudflare AI uklanja pozadinu i izdvaja buket…");
+   const response=await fetch("/api/admin/studio/remove-background",{method:"POST",headers:{"Content-Type":"image/png",Authorization:"Bearer "+token},body:inputBlob,credentials:"same-origin"});
+   if(!response.ok){
+    let message="Cloudflare AI obrada nije uspjela ("+response.status+").";
+    try{const detail=await response.json();if(detail&&detail.error)message=detail.error;}catch(_){}
+    throw new Error(message);
+   }
+   const cutoutBlob=await response.blob();
+   if(!cutoutBlob.type.toLowerCase().includes("image/png"))throw new Error("Cloudflare AI nije vratio PNG sa prozirnom pozadinom.");
+   if(progress)progress.style.width="68%";
+   setModel("Učitavam izdvojeni buket u Photo Studio…");
+   const cutoutImage=await imgFromFile(new File([cutoutBlob],"magnolija-buket-cutout.png",{type:"image/png"}));
    const cutCanvas=document.createElement("canvas");
    cutCanvas.width=sourceWidth;cutCanvas.height=sourceHeight;
    const cutCtx=cutCanvas.getContext("2d",{willReadFrequently:true});
-   if(!cutCtx){cutout.close?.();throw new Error("Ne mogu napraviti prozirni sloj buketa.");}
+   if(!cutCtx)throw new Error("Ne mogu napraviti prozirni sloj buketa.");
    cutCtx.imageSmoothingEnabled=true;cutCtx.imageSmoothingQuality="high";
-   cutCtx.drawImage(cutout,0,0,sourceWidth,sourceHeight);
-   cutout.close?.();
+   cutCtx.drawImage(cutoutImage,0,0,sourceWidth,sourceHeight);
    const pixels=cutCtx.getImageData(0,0,sourceWidth,sourceHeight).data;
-   if(progress)progress.style.width="68%";
-let minX=sourceWidth,minY=sourceHeight,maxX=-1,maxY=-1;
-  for(let y=0;y<sourceHeight;y++){
-   for(let x=0;x<sourceWidth;x++){
-    const alpha=pixels[(y*sourceWidth+x)*4+3];
-    if(alpha>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+   if(progress)progress.style.width="78%";
+   let minX=sourceWidth,minY=sourceHeight,maxX=-1,maxY=-1;
+   for(let y=0;y<sourceHeight;y++){
+    for(let x=0;x<sourceWidth;x++){
+     const alpha=pixels[(y*sourceWidth+x)*4+3];
+     if(alpha>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+    }
    }
+   if(maxX<minX||maxY<minY)throw new Error("AI nije prepoznao buket ili je vratio praznu prozirnu sliku.");
+   const pad=Math.max(14,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
+   minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);
+   maxX=Math.min(sourceWidth-1,maxX+pad);maxY=Math.min(sourceHeight-1,maxY+pad);
+   const out=document.createElement("canvas");
+   out.width=maxX-minX+1;out.height=maxY-minY+1;
+   const outCtx=out.getContext("2d");
+   if(!outCtx)throw new Error("Ne mogu pripremiti izdvojeni buket.");
+   outCtx.imageSmoothingEnabled=true;outCtx.imageSmoothingQuality="high";
+   outCtx.drawImage(cutCanvas,minX,minY,out.width,out.height,0,0,out.width,out.height);
+   cutCanvas.width=1;cutCanvas.height=1;
+   subjectBase=out;
+   subjectEditCanvas=document.createElement("canvas");
+   subjectEditCanvas.width=out.width;subjectEditCanvas.height=out.height;
+   subjectEditCanvas.getContext("2d").drawImage(out,0,0);
+   subjectSourceCanvas=document.createElement("canvas");
+   subjectSourceCanvas.width=out.width;subjectSourceCanvas.height=out.height;
+   subjectSourceCanvas.getContext("2d").drawImage(source,minX,minY,out.width,out.height,0,0,out.width,out.height);
+   shadowSilhouette=document.createElement("canvas");
+   shadowSilhouette.width=out.width;shadowSilhouette.height=out.height;
+   const shadowCtx=shadowSilhouette.getContext("2d");
+   shadowCtx.drawImage(out,0,0);
+   shadowCtx.globalCompositeOperation="source-in";
+   shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,out.width,out.height);
+   subject=subjectEditCanvas;subjectRect=null;
+   if(progress)progress.style.width="100%";
+   setModel("Cloudflare AI je uspješno izdvojio buket.");
+   say("Buket je izdvojen AI modelom. Možeš ga pomjerati i rotirati; original je sačuvan.");
+   draw();
   }
-  if(maxX<minX||maxY<minY)throw new Error("AI nije prepoznao buket ili je vratio praznu prozirnu sliku.");
-  const pad=Math.max(14,Math.round(Math.max(maxX-minX+1,maxY-minY+1)*.025));
-  minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);
-  maxX=Math.min(sourceWidth-1,maxX+pad);maxY=Math.min(sourceHeight-1,maxY+pad);
-  const out=document.createElement("canvas");
-  out.width=maxX-minX+1;out.height=maxY-minY+1;
-  const outCtx=out.getContext("2d");
-  if(!outCtx)throw new Error("Ne mogu pripremiti izdvojeni buket.");
-  outCtx.imageSmoothingEnabled=true;outCtx.imageSmoothingQuality="high";
-  outCtx.drawImage(cutCanvas,minX,minY,out.width,out.height,0,0,out.width,out.height);
-  cutCanvas.width=1;cutCanvas.height=1;
-  subjectBase=out;
-  subjectEditCanvas=document.createElement("canvas");
-  subjectEditCanvas.width=out.width;subjectEditCanvas.height=out.height;
-  subjectEditCanvas.getContext("2d").drawImage(out,0,0);
-  subjectSourceCanvas=document.createElement("canvas");
-  subjectSourceCanvas.width=out.width;subjectSourceCanvas.height=out.height;
-  subjectSourceCanvas.getContext("2d").drawImage(source,minX,minY,out.width,out.height,0,0,out.width,out.height);
-  shadowSilhouette=document.createElement("canvas");
-  shadowSilhouette.width=out.width;shadowSilhouette.height=out.height;
-  const shadowCtx=shadowSilhouette.getContext("2d");
-  shadowCtx.drawImage(out,0,0);
-  shadowCtx.globalCompositeOperation="source-in";
-  shadowCtx.fillStyle="#30271f";shadowCtx.fillRect(0,0,out.width,out.height);
-  subject=subjectEditCanvas;subjectRect=null;
-  if(progress)progress.style.width="100%";
-  setModel("Buket je izdvojen BiRefNet AI modelom ("+(navigator.gpu?"WebGPU":"WebGL2")+", automatski odabran format).");
-  say("Buket je izdvojen AI modelom. Možeš ga pomjerati i rotirati; original je sačuvan.");
-  draw();
- }
    async function applyBiRefNetCutout(){
    if(!original||busy||loadingSource)return;
    busy=true;
@@ -657,5 +596,5 @@ let minX=sourceWidth,minY=sourceHeight,maxX=-1,maxY=-1;
  }
   generatedScene=buildStudioScene("cream");
   sceneReady=Promise.resolve(true);
-  draw();setModel("BiRefNet AI model je aktivan. Nakon odabira fotografije automatski izdvaja buket; prvo preuzimanje modela može potrajati.");
+  draw();setModel("Cloudflare AI je spreman. Izdvajanje buketa radi na serveru, bez GPU zahtjeva na računaru.");
 }
