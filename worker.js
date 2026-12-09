@@ -87,7 +87,7 @@ async function readResource(env,resource,savedRow){
  return response.json();
 }
 function publicStorefrontValue(resource,value){
- if(resource==="products")return (Array.isArray(value)?value:[]).map(({costPrice,internalNote,stockQty,lowStockThreshold,studioCutout,studioTransform,...publicProduct})=>publicProduct);
+ if(resource==="products")return (Array.isArray(value)?value:[]).map(({costPrice,internalNote,stockQty,lowStockThreshold,studioCutout,studioSource,studioTransform,...publicProduct})=>publicProduct);
  if(resource==="settings"){
   const publicKeys=["shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery","deliveryPriceTuzla","facebook","instagram","tiktok","mapsUrl","registeredBusinessName","businessAddress","companyProfileUrl","googleAnalyticsId","googleSiteVerification"];
   return Object.fromEntries(publicKeys.filter(key=>Object.prototype.hasOwnProperty.call(value||{},key)).map(key=>[key,value[key]]));
