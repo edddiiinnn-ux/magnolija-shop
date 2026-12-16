@@ -24,6 +24,8 @@ window.MagnoliaStudioUpdateProductImage = async (productId,imageUrl,studioCutout
 };
 
 let knownOrderIds=null,orderNotificationCount=0,orderPollTimer=null,visibilityPollBound=false,renderedAdminSections=new Set(),orderLoadPromise=null,orderSearchTimer=null,orderRenderLimit=50;
+const newOrderIds=new Set();
+let orderSoundEnabled=localStorage.getItem("magnolija-order-sound")==="on",orderSoundContext=null;
 const DEFAULT_SETTINGS={googleAnalyticsId:"",googleSiteVerification:"",email:"cvjecaramagnolija2026@gmail.com",notificationEmail:"cvjecaramagnolija2026@gmail.com",registeredBusinessName:"Trgovinska radnja Cvjećara \"Magnolija\"",businessOwner:"Imamović Sedina",businessAddress:"Ismeta Mujezinovića 39, Tuzla",businessJib:"4312136900001",companyProfileUrl:"https://www.companywall.ba/firma/trgovinska-radnja-cvjecara-magnolija-vl-imamovic-sedina-tuzla/MMx6Nj05q",mapsUrl:"https://www.google.com/maps/place/Cvjecara+Magnolija/@44.5325081,18.7043986,17z/",deliveryPriceTuzla:7};
 
 const labels = {
@@ -830,7 +832,23 @@ function clearOrderNotification(){
  const alert=$("orderNotification");if(alert)alert.hidden=true;
  document.title="Administracija | Cvjećara Magnolija";
 }
+function playOrderAlertSound(test=false){
+ if(!orderSoundEnabled&&!test)return;
+ const AudioContextCtor=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextCtor)return;
+ try{
+  if(!orderSoundContext)orderSoundContext=new AudioContextCtor();
+  if(orderSoundContext.state==="suspended")orderSoundContext.resume().catch(()=>{});
+  const ctx=orderSoundContext,osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;
+  osc.type="sine";osc.frequency.setValueAtTime(880,now);osc.frequency.setValueAtTime(660,now+.16);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16,now+.025);gain.gain.setValueAtTime(.12,now+.15);gain.gain.exponentialRampToValueAtTime(.0001,now+.34);
+  osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+.36);
+ }catch{}
+}
 function notifyNewOrders(incoming){
+ incoming.forEach(order=>newOrderIds.add(order.id));
+ if(state.tab==="orders")renderOrders();
+ if(orderSoundEnabled)playOrderAlertSound();
  orderNotificationCount+=incoming.length;
  const badge=document.querySelector('[data-tab="orders"]');
  if(badge){
@@ -842,8 +860,14 @@ function notifyNewOrders(incoming){
  const alert=$("orderNotification");if(!alert)return;
  const names=incoming.slice(0,3).map(o=>(o.customer?.name||"Kupac")+" · #"+String(o.id||"").slice(0,8).toUpperCase());
  const more=incoming.length>3?" i još "+(incoming.length-3):"";
- alert.innerHTML='<div class="order-notification-copy"><strong>Nova narudžba je zaprimljena</strong><span>'+incoming.length+' nova narudžba'+(incoming.length===1?"":"")+' · '+names.map(esc).join(" / ")+more+'</span></div><div class="order-notification-actions"><button type="button" class="primary" data-open-new-orders>Otvori narudžbe</button><button type="button" class="ghost" data-dismiss-order-notice aria-label="Zatvori obavijest">×</button></div>';
+ alert.innerHTML='<div class="order-notification-copy"><strong>Nova narudžba je zaprimljena</strong><span>'+incoming.length+' nova narudžba'+(incoming.length===1?"":"")+' · '+names.map(esc).join(" / ")+more+'</span></div><div class="order-notification-actions"><button type="button" class="secondary" data-toggle-order-sound>'+(orderSoundEnabled?"Isključi zvuk":"Uključi zvuk")+'</button><button type="button" class="primary" data-open-new-orders>Otvori narudžbe</button><button type="button" class="ghost" data-dismiss-order-notice aria-label="Zatvori obavijest">×</button></div>';
  alert.hidden=false;
+ alert.querySelector("[data-toggle-order-sound]")?.addEventListener("click",event=>{
+  orderSoundEnabled=!orderSoundEnabled;
+  localStorage.setItem("magnolija-order-sound",orderSoundEnabled?"on":"off");
+  event.currentTarget.textContent=orderSoundEnabled?"Isključi zvuk":"Uključi zvuk";
+  if(orderSoundEnabled)playOrderAlertSound(true);
+ });
  alert.querySelector("[data-open-new-orders]")?.addEventListener("click",()=>{switchTab("orders");clearOrderNotification();});
  alert.querySelector("[data-dismiss-order-notice]")?.addEventListener("click",()=>{alert.hidden=true;});
  if(window.MagnoliaNative&&typeof window.MagnoliaNative.notifyOrder==="function"){
@@ -955,20 +979,20 @@ function renderOrders(){
    o.customer?.email?"E-mail: "+esc(o.customer.email):"E-mail nije unesen",
    o.dedication?"Napomena: "+esc(o.dedication):""
   ].filter(Boolean).join("<br>");
-  return '<article class="order-card"><div><span class="order-meta">'+new Date(o.createdAt).toLocaleString("bs-BA")+' · #'+esc(o.id.slice(0,8))+'</span><h3>'+esc(o.customer?.name)+' · '+esc(o.customer?.phone)+'</h3><p>'+esc(o.customer?.address)+'</p><div class="order-details">'+details+'</div></div><div class="order-actions"><button type="button" class="small-btn" data-detail-order="'+esc(o.id)+'">Detalji</button>'+(o.customer?.email?'<a class="small-btn" href="mailto:'+esc(o.customer.email)+'">E-mail kupcu</a>':"")+'<button type="button" class="small-btn" data-print-order="'+esc(o.id)+'">Štampaj</button><select aria-label="Status narudžbe" data-order="'+esc(o.id)+'">'+["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"].map(s=>'<option '+(s===o.status?"selected":"")+'>'+s+'</option>').join("")+'</select></div></article>';
+  return '<article class="order-card'+(newOrderIds.has(o.id)?" order-card-new":"")+'"><div><span class="order-meta">'+new Date(o.createdAt).toLocaleString("bs-BA")+' · #'+esc(o.id.slice(0,8))+(newOrderIds.has(o.id)?' <span class="order-new-badge">NOVA</span>':"")+'</span><h3>'+esc(o.customer?.name)+' · '+esc(o.customer?.phone)+'</h3><p>'+esc(o.customer?.address)+'</p><div class="order-details">'+details+'</div></div><div class="order-actions"><button type="button" class="small-btn" data-detail-order="'+esc(o.id)+'">Detalji</button>'+(o.customer?.email?'<a class="small-btn" href="mailto:'+esc(o.customer.email)+'">E-mail kupcu</a>':"")+'<button type="button" class="small-btn" data-print-order="'+esc(o.id)+'">Štampaj</button><select aria-label="Status narudžbe" data-order="'+esc(o.id)+'">'+["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"].map(s=>'<option '+(s===o.status?"selected":"")+'>'+s+'</option>').join("")+'</select></div></article>';
  }).join("");
  if(filtered.length>visibleOrders.length){
   const more=document.createElement("button");more.type="button";more.className="secondary order-load-more";more.textContent="Prikaži još "+Math.min(50,filtered.length-visibleOrders.length)+" narudžbi · preostalo "+(filtered.length-visibleOrders.length);
   more.addEventListener("click",()=>{orderRenderLimit+=50;renderOrders();});box.appendChild(more);
  }
- box.querySelectorAll("[data-detail-order]").forEach(button=>button.addEventListener("click",()=>openOrderDetails(button.dataset.detailOrder)));
+ box.querySelectorAll("[data-detail-order]").forEach(button=>button.addEventListener("click",()=>{newOrderIds.delete(button.dataset.detailOrder);renderOrders();openOrderDetails(button.dataset.detailOrder);}));
   box.querySelectorAll("[data-print-order]").forEach(button=>button.addEventListener("click",()=>printOrder(button.dataset.printOrder)));
  box.querySelectorAll("[data-order]").forEach(sel=>sel.onchange=async()=>{
   const previous=state.orders.find(o=>o.id===sel.dataset.order)?.status;
   sel.disabled=true;
   try{
    await api("orders","PATCH",{id:sel.dataset.order,status:sel.value});
-   const order=state.orders.find(o=>o.id===sel.dataset.order);if(order)order.status=sel.value;
+   const order=state.orders.find(o=>o.id===sel.dataset.order);if(order)order.status=sel.value;newOrderIds.delete(sel.dataset.order);
    updateStats();renderOrders();showStatus("Status narudžbe je promijenjen.");
   }catch(e){sel.value=previous||"Novo";showStatus(e.message,true);}
   finally{sel.disabled=false;}
