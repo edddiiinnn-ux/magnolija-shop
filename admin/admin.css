@@ -749,3 +749,6 @@
 .order-new-badge{display:inline-flex;align-items:center;margin-left:7px;padding:3px 7px;background:#f1e5dc;color:#80594e;font:700 9px "DM Sans",sans-serif;letter-spacing:.08em;border-radius:20px;vertical-align:middle}
 .order-notification-actions [data-toggle-order-sound]{white-space:nowrap}
 @media(max-width:600px){.order-notification-actions{flex-wrap:wrap}.order-notification-actions button{flex:1}}
+
+.order-panel-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+@media(max-width:760px){.order-panel-actions{width:100%;flex-wrap:wrap}.order-panel-actions button{flex:1}}
