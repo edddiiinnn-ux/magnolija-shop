@@ -156,6 +156,24 @@ async function loadAll(){
  switchTab(photoApk?"studio":"dashboard");
  window.MagnoliaAdminDataReady = true;
  window.dispatchEvent(new Event("magnolia-admin-data-ready"));
+ if(!window.MagnoliaMediaMigrationStarted){
+  window.MagnoliaMediaMigrationStarted=true;
+  (async()=>{
+   let migrated=0,remaining=1;
+   while(remaining>0){
+    const response=await fetch("/api/admin/media/migrate",{method:"POST",headers:authHeaders(),credentials:"same-origin",cache:"no-store"});
+    const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
+    if(!response.ok||!data.ok)throw new Error(data.error||"Migracija fotografija nije uspjela.");
+    migrated+=Number(data.migrated||0);
+    remaining=Number(data.remaining||0);
+   }
+   if(migrated)showStatus("Sigurno je prebačeno "+migrated+" fotografija u R2 skladište. Originali su sačuvani u staroj bazi.");
+  })().catch(error=>{
+   window.MagnoliaMediaMigrationStarted=false;
+   console.error("Magnolija R2 media migration",error);
+   showStatus("Migracija fotografija je privremeno zaustavljena: "+(error.message||error)+". Postojeće fotografije i dalje rade.",true);
+  });
+ }
 }
 function renderFinance(){
  const monthInput=$("financeMonth");
