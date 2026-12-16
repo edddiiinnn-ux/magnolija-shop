@@ -7,6 +7,11 @@ binding = "DB"
 database_name = "magnolija-data"
 database_id = "6bfc97c2-58d3-4362-8f87-1884a359a6dc"
 
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "magnolija-media"
+preview_bucket_name = "magnolija-media-preview"
+
 [triggers]
 crons = ["0 8 * * *"]
 
