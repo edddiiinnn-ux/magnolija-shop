@@ -629,6 +629,7 @@ async function api(request,env,url,ctx){
    return json(results.map(o=>({id:o.id,createdAt:o.created_at,status:o.status,customer:JSON.parse(o.customer_json),items:JSON.parse(o.items_json),dedication:o.dedication,subtotal:o.subtotal,shipping:o.shipping,total:o.total,currency:o.currency,paymentMethod:o.payment_method})));
   }
   if(request.method==="GET"&&resource==="media"){
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS media_objects (id TEXT PRIMARY KEY, content_type TEXT NOT NULL, created_at TEXT NOT NULL, byte_size INTEGER NOT NULL DEFAULT 0)").run();
    const {results=[]}=await env.DB.prepare("SELECT id,content_type,created_at,CAST(length(data_base64)*0.75 AS INTEGER) AS bytes FROM media UNION ALL SELECT id,content_type,created_at,byte_size AS bytes FROM media_objects ORDER BY created_at DESC LIMIT 500").all();
    const unique=new Map(results.map(row=>[row.id,row]));
    return json([...unique.values()].map(row=>({id:row.id,contentType:row.content_type,createdAt:row.created_at,bytes:Number(row.bytes||0),url:"/api/media?id="+row.id})));
@@ -694,6 +695,7 @@ async function api(request,env,url,ctx){
    const body=await request.json();
    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(body.contentType)||!validRasterImage(body.base64,body.contentType,512000))return json({error:"Fotografija mora biti ispravan JPG, PNG, WEBP ili GIF do 500 KB."},400);
    if(!env.MEDIA||typeof env.MEDIA.put!=="function")return json({error:"R2 skladište fotografija nije povezano."},503);
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS media_objects (id TEXT PRIMARY KEY, content_type TEXT NOT NULL, created_at TEXT NOT NULL, byte_size INTEGER NOT NULL DEFAULT 0)").run();
    const id=crypto.randomUUID(),createdAt=new Date().toISOString();
    const bytes=Uint8Array.from(atob(body.base64),c=>c.charCodeAt(0));
    try{
