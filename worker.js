@@ -474,18 +474,25 @@ async function api(request,env,url,ctx){
   }
   if(url.pathname==="/api/admin/media/migrate"&&request.method==="POST"){
    if(!env.MEDIA||typeof env.MEDIA.put!=="function")return json({error:"R2 skladište nije povezano."},503);
-   await env.DB.prepare("CREATE TABLE IF NOT EXISTS media_objects (id TEXT PRIMARY KEY, content_type TEXT NOT NULL, created_at TEXT NOT NULL, byte_size INTEGER NOT NULL DEFAULT 0)").run();
-   const limit=10;
-   const {results=[]}=await env.DB.prepare("SELECT m.id,m.content_type,m.data_base64,m.created_at FROM media m LEFT JOIN media_objects mo ON mo.id=m.id WHERE mo.id IS NULL ORDER BY m.created_at ASC LIMIT ?").bind(limit).all();
    let migrated=0;
-   for(const row of results){
-    const bytes=Uint8Array.from(atob(row.data_base64),c=>c.charCodeAt(0));
-    await env.MEDIA.put(row.id,bytes,{httpMetadata:{contentType:row.content_type}});
-    await env.DB.prepare("INSERT INTO media_objects(id,content_type,created_at,byte_size) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET content_type=excluded.content_type,created_at=excluded.created_at,byte_size=excluded.byte_size").bind(row.id,row.content_type,row.created_at,bytes.byteLength).run();
-    migrated++;
+   try{
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS media_objects (id TEXT PRIMARY KEY, content_type TEXT NOT NULL, created_at TEXT NOT NULL, byte_size INTEGER NOT NULL DEFAULT 0)").run();
+    // Small batches keep each request comfortably within Worker execution limits.
+    const limit=2;
+    const {results=[]}=await env.DB.prepare("SELECT m.id,m.content_type,m.data_base64,m.created_at FROM media m LEFT JOIN media_objects mo ON mo.id=m.id WHERE mo.id IS NULL ORDER BY m.created_at ASC LIMIT ?").bind(limit).all();
+    for(const row of results){
+     if(typeof row.data_base64!=="string"||!row.data_base64.length)throw new Error("Fotografija "+row.id+" nema ispravan sadržaj u staroj bazi.");
+     const bytes=Uint8Array.from(atob(row.data_base64),c=>c.charCodeAt(0));
+     await env.MEDIA.put(row.id,bytes,{httpMetadata:{contentType:row.content_type}});
+     await env.DB.prepare("INSERT INTO media_objects(id,content_type,created_at,byte_size) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET content_type=excluded.content_type,created_at=excluded.created_at,byte_size=excluded.byte_size").bind(row.id,row.content_type,row.created_at,bytes.byteLength).run();
+     migrated++;
+    }
+    const remaining=await env.DB.prepare("SELECT COUNT(*) AS total FROM media m LEFT JOIN media_objects mo ON mo.id=m.id WHERE mo.id IS NULL").first();
+    return json({ok:true,migrated,remaining:Number(remaining?.total||0)});
+   }catch(error){
+    console.error("Magnolija R2 media migration failed",error);
+    return json({ok:false,error:"Greška pri prebacivanju fotografije: "+clean(error?.message||error,240),migrated},500);
    }
-   const remaining=await env.DB.prepare("SELECT COUNT(*) AS total FROM media m LEFT JOIN media_objects mo ON mo.id=m.id WHERE mo.id IS NULL").first();
-   return json({ok:true,migrated,remaining:Number(remaining?.total||0)});
   }
   if(url.pathname==="/api/admin/notification-status"&&request.method==="GET"){
    const settings=await readResource(env,"settings");
