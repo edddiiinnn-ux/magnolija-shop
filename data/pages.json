@@ -13,12 +13,12 @@
   "deliveryAreaTitle": "Područje dostave",
   "deliveryAreaText": "Dostavu trenutno vršimo isključivo na području Tuzle i Kalesije. Dostava u druge gradove i općine Bosne i Hercegovine za sada nije dostupna.",
   "deliveryStepsTitle": "Kako naručiti",
-  "deliveryStepsText": "1. Odaberite željeni buket ili aranžman. 2. Dodajte ga u korpu i unesite podatke za dostavu. 3. Odaberite datum i termin dostave te dodajte posvetu ako želite. 4. Kliknite na dugme za slanje narudžbe. Narudžba se automatski evidentira u sistemu Cvjećare Magnolija i dostupna je u administraciji — WhatsApp nije potreban.",
+  "deliveryStepsText": "1. Odaberite željeni buket ili aranžman. 2. Dodajte ga u korpu i nastavite na blagajnu. 3. Odaberite Tuzlu ili Kalesiju i unesite tačnu adresu primaoca. 4. Odaberite datum i raspoloživi termin te pošaljite narudžbu. Narudžba se automatski evidentira u sistemu Cvjećare Magnolija i prikazuje u administraciji. Nakon provjere dostupnosti i termina, kontaktirat ćemo vas radi potvrde.",
   "deliveryNote": "Dostavu organizujemo samo na području Tuzle i Kalesije, nakon potvrde narudžbe. Za hitne narudžbe i posebne termine prvo nas kontaktirajte.",
   "termsTitle": "Uslovi kupovine",
   "termsLead": "Važne informacije prije slanja narudžbe.",
   "termsOrdersTitle": "Narudžbe i potvrda",
-  "termsOrdersText": "Narudžba poslata putem web-shopa automatski se evidentira u sistemu Cvjećare Magnolija i dostupna je u administraciji. Narudžba se smatra potvrđenom tek nakon što Cvjećara Magnolija provjeri dostupnost proizvoda, cijenu i termin dostave te kontaktira kupca.",
+  "termsOrdersText": "Narudžba poslata putem web-shopa automatski se evidentira u sistemu Cvjećare Magnolija i prikazuje u administraciji. Narudžba se smatra potvrđenom tek nakon što provjerimo dostupnost proizvoda, cijenu i termin dostave te kontaktiramo kupca.",
   "termsPaymentTitle": "Plaćanje",
   "termsPaymentText": "Plaćanje je pouzećem – gotovinom prilikom preuzimanja. Online kartično plaćanje trenutno nije dostupno.",
   "termsDeliveryTitle": "Dostava i cijene",
@@ -29,5 +29,7 @@
   "termsContactText": "Za pitanja o narudžbi, dostavi ili posebnim željama kontaktirajte nas na 062 149 150 ili putem WhatsAppa.",
   "galleryTitle": "Galerija",
   "galleryLead": "Pogledajte izbor buketa, ruža i cvjetnih aranžmana koje priprema Cvjećara Magnolija u Tuzli. U galeriji možete pronaći inspiraciju za rođendane, godišnjice, zahvalnice i druge posebne prilike. Svaki aranžman izrađujemo s pažnjom, uz prilagođavanje željenim bojama, cvijeću i povodu. Ako tražite ideju za poklon ili želite dogovoriti poseban cvjetni aranžman, kontaktirajte nas i rado ćemo pomoći. Dostupnost pojedinih vrsta cvijeća zavisi od sezone.",
-  "deliveryNoteEn": "Delivery is arranged only in Tuzla and Kalesija after the order is confirmed. For urgent orders and special time requests, please contact us first."
+  "deliveryNoteEn": "Delivery is arranged only in Tuzla and Kalesija after the order is confirmed. For urgent orders and special time requests, please contact us first.",
+  "deliveryStepsTextEn": "1. Choose your bouquet or arrangement. 2. Add it to your bag and proceed to checkout. 3. Select Tuzla or Kalesija and enter the recipient's full address. 4. Choose an available delivery date and time and submit your order. Your order is automatically recorded in the Magnolija system and appears in our administration. We will contact you after checking availability and the delivery slot.",
+  "termsOrdersTextEn": "Orders placed through the online shop are automatically recorded in the Cvjećara Magnolija system and appear in our administration. An order is confirmed only after we check product availability, price and delivery time and contact the customer."
 }
