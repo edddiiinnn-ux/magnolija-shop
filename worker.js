@@ -170,6 +170,12 @@ async function api(request,env,url,ctx){
  if(url.pathname==="/api/media"){
   const id=url.searchParams.get("id")||"";
   if(!/^[a-zA-Z0-9-]{10,80}$/.test(id))return new Response("Not found",{status:404});
+  if(env.MEDIA){
+   try{
+    const object=await env.MEDIA.get(id);
+    if(object)return new Response(object.body,{headers:{"content-type":object.httpMetadata?.contentType||"application/octet-stream","cache-control":"public, max-age=31536000, immutable",...SECURITY_HEADERS}});
+   }catch(error){console.error("Magnolija R2 media read failed",error);}
+  }
   const row=await env.DB.prepare("SELECT content_type,data_base64 FROM media WHERE id=?").bind(id).first();
   if(!row)return new Response("Not found",{status:404});
   const bytes=Uint8Array.from(atob(row.data_base64),c=>c.charCodeAt(0));
@@ -466,6 +472,21 @@ async function api(request,env,url,ctx){
     return json({error:"Cloudflare AI obrada nije uspjela. Pokušaj ponovo s fotografijom dobre rezolucije."},502);
    }
   }
+  if(url.pathname==="/api/admin/media/migrate"&&request.method==="POST"){
+   if(!env.MEDIA||typeof env.MEDIA.put!=="function")return json({error:"R2 skladište nije povezano."},503);
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS media_objects (id TEXT PRIMARY KEY, content_type TEXT NOT NULL, created_at TEXT NOT NULL, byte_size INTEGER NOT NULL DEFAULT 0)").run();
+   const limit=3;
+   const {results=[]}=await env.DB.prepare("SELECT m.id,m.content_type,m.data_base64,m.created_at FROM media m LEFT JOIN media_objects mo ON mo.id=m.id WHERE mo.id IS NULL ORDER BY m.created_at ASC LIMIT ?").bind(limit).all();
+   let migrated=0;
+   for(const row of results){
+    const bytes=Uint8Array.from(atob(row.data_base64),c=>c.charCodeAt(0));
+    await env.MEDIA.put(row.id,bytes,{httpMetadata:{contentType:row.content_type}});
+    await env.DB.prepare("INSERT INTO media_objects(id,content_type,created_at,byte_size) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET content_type=excluded.content_type,created_at=excluded.created_at,byte_size=excluded.byte_size").bind(row.id,row.content_type,row.created_at,bytes.byteLength).run();
+    migrated++;
+   }
+   const remaining=await env.DB.prepare("SELECT COUNT(*) AS total FROM media m LEFT JOIN media_objects mo ON mo.id=m.id WHERE mo.id IS NULL").first();
+   return json({ok:true,migrated,remaining:Number(remaining?.total||0)});
+  }
   if(url.pathname==="/api/admin/notification-status"&&request.method==="GET"){
    const settings=await readResource(env,"settings");
    const providerConfigured=Boolean(env.RESEND_API_KEY),senderConfigured=Boolean(env.EMAIL_FROM),recipientConfigured=Boolean(clean(settings.notificationEmail||env.ADMIN_EMAIL,160));
@@ -608,8 +629,9 @@ async function api(request,env,url,ctx){
    return json(results.map(o=>({id:o.id,createdAt:o.created_at,status:o.status,customer:JSON.parse(o.customer_json),items:JSON.parse(o.items_json),dedication:o.dedication,subtotal:o.subtotal,shipping:o.shipping,total:o.total,currency:o.currency,paymentMethod:o.payment_method})));
   }
   if(request.method==="GET"&&resource==="media"){
-   const {results=[]}=await env.DB.prepare("SELECT id,content_type,created_at,length(data_base64) AS bytes FROM media ORDER BY created_at DESC LIMIT 500").all();
-   return json(results.map(row=>({id:row.id,contentType:row.content_type,createdAt:row.created_at,bytes:Math.round((row.bytes||0)*0.75),url:"/api/media?id="+row.id})));
+   const {results=[]}=await env.DB.prepare("SELECT id,content_type,created_at,CAST(length(data_base64)*0.75 AS INTEGER) AS bytes FROM media UNION ALL SELECT id,content_type,created_at,byte_size AS bytes FROM media_objects ORDER BY created_at DESC LIMIT 500").all();
+   const unique=new Map(results.map(row=>[row.id,row]));
+   return json([...unique.values()].map(row=>({id:row.id,contentType:row.content_type,createdAt:row.created_at,bytes:Number(row.bytes||0),url:"/api/media?id="+row.id})));
   }
   if(request.method==="GET"&&EDITABLE.has(resource)){
    const row=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first();
@@ -671,8 +693,17 @@ async function api(request,env,url,ctx){
   if(request.method==="POST"&&resource==="image"){
    const body=await request.json();
    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(body.contentType)||!validRasterImage(body.base64,body.contentType,512000))return json({error:"Fotografija mora biti ispravan JPG, PNG, WEBP ili GIF do 500 KB."},400);
-   const id=crypto.randomUUID();
-   await env.DB.prepare("INSERT INTO media(id,content_type,data_base64,created_at) VALUES(?,?,?,?)").bind(id,body.contentType,body.base64,new Date().toISOString()).run();
+   if(!env.MEDIA||typeof env.MEDIA.put!=="function")return json({error:"R2 skladište fotografija nije povezano."},503);
+   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+   const bytes=Uint8Array.from(atob(body.base64),c=>c.charCodeAt(0));
+   try{
+    await env.MEDIA.put(id,bytes,{httpMetadata:{contentType:body.contentType}});
+    await env.DB.prepare("INSERT INTO media_objects(id,content_type,created_at,byte_size) VALUES(?,?,?,?)").bind(id,body.contentType,createdAt,bytes.byteLength).run();
+   }catch(error){
+    try{await env.MEDIA.delete(id);}catch{}
+    console.error("Magnolija R2 media upload failed",error);
+    return json({error:"Fotografija nije sačuvana. Pokušajte ponovo."},503);
+   }
    return json({ok:true,url:"/api/media?id="+id});
   }
   if(request.method==="DELETE"&&resource==="media"){
@@ -684,6 +715,8 @@ async function api(request,env,url,ctx){
    const used=references.some(value=>JSON.stringify(value).includes(imageUrl));
    if(used)return json({error:"Ova fotografija se koristi na web-shopu. Prvo je zamijenite ili uklonite iz proizvoda, logotipa, naslovnice ili galerije."},409);
    await env.DB.prepare("DELETE FROM media WHERE id=?").bind(id).run();
+   await env.DB.prepare("DELETE FROM media_objects WHERE id=?").bind(id).run();
+   if(env.MEDIA)try{await env.MEDIA.delete(id);}catch(error){console.error("Magnolija R2 media delete failed",error);}
    return json({ok:true});
   }
 
