@@ -475,7 +475,7 @@ async function api(request,env,url,ctx){
   if(url.pathname==="/api/admin/media/migrate"&&request.method==="POST"){
    if(!env.MEDIA||typeof env.MEDIA.put!=="function")return json({error:"R2 skladište nije povezano."},503);
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS media_objects (id TEXT PRIMARY KEY, content_type TEXT NOT NULL, created_at TEXT NOT NULL, byte_size INTEGER NOT NULL DEFAULT 0)").run();
-   const limit=3;
+   const limit=10;
    const {results=[]}=await env.DB.prepare("SELECT m.id,m.content_type,m.data_base64,m.created_at FROM media m LEFT JOIN media_objects mo ON mo.id=m.id WHERE mo.id IS NULL ORDER BY m.created_at ASC LIMIT ?").bind(limit).all();
    let migrated=0;
    for(const row of results){
@@ -735,7 +735,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261209-cloudflare-ai-cutout-138":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261216-r2-media-1":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isAdminAsset&&isCodeAsset?"no-store, max-age=0, must-revalidate":ext==="html"?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
