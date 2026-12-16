@@ -845,6 +845,18 @@ function playOrderAlertSound(test=false){
   osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+.36);
  }catch{}
 }
+function updateOrderSoundControls(){
+ const label=orderSoundEnabled?"Isključi zvuk":"Uključi zvuk";
+ const main=$("toggleOrderSound");if(main)main.textContent=label;
+ document.querySelectorAll("[data-toggle-order-sound]").forEach(button=>button.textContent=label);
+}
+function toggleOrderSound(){
+ orderSoundEnabled=!orderSoundEnabled;
+ localStorage.setItem("magnolija-order-sound",orderSoundEnabled?"on":"off");
+ updateOrderSoundControls();
+ if(orderSoundEnabled)playOrderAlertSound(true);
+}
+$("toggleOrderSound")?.addEventListener("click",toggleOrderSound);
 function notifyNewOrders(incoming){
  incoming.forEach(order=>newOrderIds.add(order.id));
  if(state.tab==="orders")renderOrders();
@@ -862,12 +874,7 @@ function notifyNewOrders(incoming){
  const more=incoming.length>3?" i još "+(incoming.length-3):"";
  alert.innerHTML='<div class="order-notification-copy"><strong>Nova narudžba je zaprimljena</strong><span>'+incoming.length+' nova narudžba'+(incoming.length===1?"":"")+' · '+names.map(esc).join(" / ")+more+'</span></div><div class="order-notification-actions"><button type="button" class="secondary" data-toggle-order-sound>'+(orderSoundEnabled?"Isključi zvuk":"Uključi zvuk")+'</button><button type="button" class="primary" data-open-new-orders>Otvori narudžbe</button><button type="button" class="ghost" data-dismiss-order-notice aria-label="Zatvori obavijest">×</button></div>';
  alert.hidden=false;
- alert.querySelector("[data-toggle-order-sound]")?.addEventListener("click",event=>{
-  orderSoundEnabled=!orderSoundEnabled;
-  localStorage.setItem("magnolija-order-sound",orderSoundEnabled?"on":"off");
-  event.currentTarget.textContent=orderSoundEnabled?"Isključi zvuk":"Uključi zvuk";
-  if(orderSoundEnabled)playOrderAlertSound(true);
- });
+ alert.querySelector("[data-toggle-order-sound]")?.addEventListener("click",toggleOrderSound);
  alert.querySelector("[data-open-new-orders]")?.addEventListener("click",()=>{switchTab("orders");clearOrderNotification();});
  alert.querySelector("[data-dismiss-order-notice]")?.addEventListener("click",()=>{alert.hidden=true;});
  if(window.MagnoliaNative&&typeof window.MagnoliaNative.notifyOrder==="function"){
