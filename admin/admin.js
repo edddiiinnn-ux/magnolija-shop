@@ -3,7 +3,6 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
 
 const $ = (id) => document.getElementById(id);
 const ADMIN_TOKEN_KEY = "magnolija-admin-token";
-const adminTokenStorage = window.MagnoliaNative ? localStorage : sessionStorage;
 const readAdminToken = () => window.MagnoliaNative ? localStorage.getItem(ADMIN_TOKEN_KEY) : (localStorage.getItem(ADMIN_TOKEN_KEY) || sessionStorage.getItem(ADMIN_TOKEN_KEY));
 const saveAdminToken = (token,remember=false) => { if(window.MagnoliaNative || remember){localStorage.setItem(ADMIN_TOKEN_KEY,token);sessionStorage.removeItem(ADMIN_TOKEN_KEY);}else{sessionStorage.setItem(ADMIN_TOKEN_KEY,token);localStorage.removeItem(ADMIN_TOKEN_KEY);} };
 const clearAdminToken = () => { localStorage.removeItem(ADMIN_TOKEN_KEY); sessionStorage.removeItem(ADMIN_TOKEN_KEY); };
