@@ -347,7 +347,7 @@ function switchTab(tab){
  renderAdminSection(tab);
  if(tab==="integrations")loadNotificationStatus();
  if(tab==="studio"&&!studioModulePromise){
-  studioModulePromise=import("./studio.js?v=20261209-cloudflare-ai-cutout-138").catch(error=>{
+  studioModulePromise=import("./studio.js?v=20261217-restore-brush-139").catch(error=>{
    studioModulePromise=null;
    showStatus("Foto Studio nije moguće učitati: "+(error.message||error),true);
   });
