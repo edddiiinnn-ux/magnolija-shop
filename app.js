@@ -299,12 +299,11 @@ function categoryMatches(productCategory,selectedName){
 function renderCategoryShowcase(){
  const target=document.getElementById("categoryShowcaseGrid");if(!target)return;
  const roots=(categories||[]).filter(c=>!c.parentId&&c.active!==false).sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999)).slice(0,6);
- const coverIds={"main-buketi":"B10","main-biljke":"B1","main-pokloni":"B2","main-prilike":"B4","main-saucesce":"B11","main-vjencanja":"B8"};
+ const artworkPositions={"main-buketi":"0% 0%","main-biljke":"50% 0%","main-pokloni":"100% 0%","main-prilike":"0% 100%","main-saucesce":"50% 100%","main-vjencanja":"100% 100%"};
+ const artwork="/assets/category-showcase-premium.webp?v=20261217-original-artwork";
  target.innerHTML=roots.map(category=>{
-  const cover=products.find(product=>String(product.id)===coverIds[category.id]&&product.image);
-  const photo=cover?.image?String(cover.image):"";
-  const photoUrl=photo?photo+(photo.includes("?")?"&":"?")+"v=20261217-category-photo-150":"";
-  return '<button type="button" class="category-showcase-card" data-showcase-category="'+esc(category.id)+'" aria-label="'+esc(categoryName(category.name,category.nameEn))+'"><span class="category-showcase-image">'+(photoUrl?'<img src="'+esc(photoUrl)+'" alt="" loading="eager" decoding="async">':'')+'</span><span class="category-showcase-name">'+esc(categoryName(category.name,category.nameEn))+'</span><span class="category-showcase-arrow" aria-hidden="true">↗</span></button>';
+  const position=artworkPositions[category.id]||"0% 0%";
+  return '<button type="button" class="category-showcase-card" data-showcase-category="'+esc(category.id)+'" aria-label="'+esc(categoryName(category.name,category.nameEn))+'"><span class="category-showcase-image" role="img" aria-label="'+esc(categoryName(category.name,category.nameEn))+'" style="background-image:url('+JSON.stringify(artwork)+');background-size:300% 200%;background-position:'+position+'"></span><span class="category-showcase-name">'+esc(categoryName(category.name,category.nameEn))+'</span><span class="category-showcase-arrow" aria-hidden="true">↗</span></button>';
  }).join("");
  target.querySelectorAll("[data-showcase-category]").forEach(button=>button.addEventListener("click",()=>{
   const category=roots.find(item=>item.id===button.dataset.showcaseCategory);if(!category)return;
