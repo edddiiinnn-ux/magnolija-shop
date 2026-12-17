@@ -8,8 +8,12 @@ const api=async(method="GET",body=null,query="")=>{
  if(!response.ok)throw new Error(data.error||"Chat trenutno nije dostupan.");
  return data;
 };
+let chatAudioContext=null;
+function unlockChatSound(){
+ try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;if(!chatAudioContext)chatAudioContext=new Ctx();if(chatAudioContext.state==="suspended")chatAudioContext.resume();}catch{}
+}
 function beep(){
- try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=880;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.32);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.34);osc.onended=()=>ctx.close();}catch{}
+ try{if(!chatAudioContext||chatAudioContext.state!=="running")return;const ctx=chatAudioContext,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=880;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.32);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.34);}catch{}
 }
 function badge(total){const node=$("chatUnreadBadge");if(!node)return;node.textContent=total>99?"99+":String(total);node.hidden=total<=0;}
 function formatDate(value){const d=new Date(value||Date.now());return Number.isNaN(d.getTime())?"":d.toLocaleString("bs-BA",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
@@ -81,7 +85,7 @@ function start(){
  refreshList(false);
  poll=setInterval(()=>{if(document.visibilityState==="visible")refreshList(true);},12000);
 }
-document.querySelector('[data-tab="chat"]')?.addEventListener("click",()=>{start();});
+document.querySelector('[data-tab="chat"]')?.addEventListener("click",()=>{unlockChatSound();start();});
 document.addEventListener("visibilitychange",()=>{if(started&&!document.hidden)refreshList(false);});
 if(window.MagnoliaAdminDataReady)start();
 else window.addEventListener("magnolia-admin-data-ready",start,{once:true});
