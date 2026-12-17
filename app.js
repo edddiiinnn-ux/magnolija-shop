@@ -299,8 +299,9 @@ function categoryMatches(productCategory,selectedName){
 function renderCategoryShowcase(){
  const target=document.getElementById("categoryShowcaseGrid");if(!target)return;
  const roots=(categories||[]).filter(c=>!c.parentId&&c.active!==false).sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999)).slice(0,6);
+ const coverIds={"main-buketi":"B10","main-biljke":"B1","main-pokloni":"B2","main-prilike":"B4","main-saucesce":"B11","main-vjencanja":"B8"};
  target.innerHTML=roots.map(category=>{
-  const cover=products.find(product=>product.available!==false&&product.image&&categoryMatches(product.category,category.name));
+  const cover=products.find(product=>String(product.id)===coverIds[category.id]&&product.image)||products.find(product=>product.available!==false&&product.image&&categoryMatches(product.category,category.name));
   return '<button type="button" class="category-showcase-card" data-showcase-category="'+esc(category.id)+'" aria-label="'+esc(categoryName(category.name,category.nameEn))+'"><span class="category-showcase-image" data-category-cover="'+esc(cover?.image||"")+'" aria-hidden="true"></span><span class="category-showcase-name">'+esc(categoryName(category.name,category.nameEn))+'</span><span class="category-showcase-arrow" aria-hidden="true">↗</span></button>';
  }).join("");
  target.querySelectorAll("[data-category-cover]").forEach(image=>{
