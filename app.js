@@ -303,7 +303,7 @@ function renderCategoryShowcase(){
  const artwork="/assets/category-showcase-premium.webp?v=20261217-original-artwork";
  target.innerHTML=roots.map(category=>{
   const position=artworkPositions[category.id]||"0% 0%";
-  return '<button type="button" class="category-showcase-card" data-showcase-category="'+esc(category.id)+'" aria-label="'+esc(categoryName(category.name,category.nameEn))+'"><span class="category-showcase-image" role="img" aria-label="'+esc(categoryName(category.name,category.nameEn))+'" style="background-image:url('+JSON.stringify(artwork)+');background-size:300% 200%;background-position:'+position+'"></span><span class="category-showcase-name">'+esc(categoryName(category.name,category.nameEn))+'</span><span class="category-showcase-arrow" aria-hidden="true">↗</span></button>';
+  return '<button type="button" class="category-showcase-card" data-showcase-category="'+esc(category.id)+'" aria-label="'+esc(categoryName(category.name,category.nameEn))+'"><span class="category-showcase-image" role="img" aria-label="'+esc(categoryName(category.name,category.nameEn))+'" style="background-image:url('+JSON.stringify(artwork)+');background-size:300% 200% !important;background-position:'+position+' !important"></span><span class="category-showcase-name">'+esc(categoryName(category.name,category.nameEn))+'</span><span class="category-showcase-arrow" aria-hidden="true">↗</span></button>';
  }).join("");
  target.querySelectorAll("[data-showcase-category]").forEach(button=>button.addEventListener("click",()=>{
   const category=roots.find(item=>item.id===button.dataset.showcaseCategory);if(!category)return;
