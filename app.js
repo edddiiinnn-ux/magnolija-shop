@@ -299,11 +299,11 @@ function categoryMatches(productCategory,selectedName){
 function renderCategoryShowcase(){
  const target=document.getElementById("categoryShowcaseGrid");if(!target)return;
  const roots=(categories||[]).filter(c=>!c.parentId&&c.active!==false).sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999)).slice(0,6);
- const artworkPositions={"main-buketi":"0% 0%","main-biljke":"50% 0%","main-pokloni":"100% 0%","main-prilike":"0% 100%","main-saucesce":"50% 100%","main-vjencanja":"100% 100%"};
- const artwork="/assets/category-showcase-premium.webp?v=20261217-original-artwork";
- target.innerHTML=roots.map(category=>{
-  const position=artworkPositions[category.id]||"0% 0%";
-  return '<button type="button" class="category-showcase-card" data-showcase-category="'+esc(category.id)+'" aria-label="'+esc(categoryName(category.name,category.nameEn))+'"><span class="category-showcase-image" role="img" aria-label="'+esc(categoryName(category.name,category.nameEn))+'" style="background-image:url('+JSON.stringify(artwork)+');background-size:300% 200% !important;background-position:'+position+' !important"></span><span class="category-showcase-name">'+esc(categoryName(category.name,category.nameEn))+'</span><span class="category-showcase-arrow" aria-hidden="true">↗</span></button>';
+ const artwork="/assets/category-showcase-premium.webp?v=20261217-category-img-elements-152";
+ target.innerHTML=roots.map((category,index)=>{
+  const left=-(index%3)*100,top=-Math.floor(index/3)*100;
+  const imageStyle='position:absolute;display:block;width:300%;height:200%;max-width:none;left:'+left+'%;top:'+top+'%;object-fit:fill';
+  return '<button type="button" class="category-showcase-card" data-showcase-category="'+esc(category.id)+'" aria-label="'+esc(categoryName(category.name,category.nameEn))+'"><span class="category-showcase-image" role="img" aria-label="'+esc(categoryName(category.name,category.nameEn))+'" style="position:relative;display:block;overflow:hidden"><img src="'+artwork+'" alt="'+esc(categoryName(category.name,category.nameEn))+'" loading="eager" decoding="async" style="'+imageStyle+'"></span><span class="category-showcase-name">'+esc(categoryName(category.name,category.nameEn))+'</span><span class="category-showcase-arrow" aria-hidden="true">↗</span></button>';
  }).join("");
  target.querySelectorAll("[data-showcase-category]").forEach(button=>button.addEventListener("click",()=>{
   const category=roots.find(item=>item.id===button.dataset.showcaseCategory);if(!category)return;
