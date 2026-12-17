@@ -127,7 +127,67 @@ async function readJsonObject(request,maxBytes=16384){
  if(!value||typeof value!=="object"||Array.isArray(value))return {ok:false,status:400,error:"Neispravan zahtjev."};
  return {ok:true,value};
 }
+async function ensureChatTables(env){
+ await env.DB.batch([
+  env.DB.prepare("CREATE TABLE IF NOT EXISTS chat_conversations (id TEXT PRIMARY KEY, access_hash TEXT NOT NULL, visitor_name TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, last_message_at TEXT NOT NULL, last_sender TEXT NOT NULL DEFAULT 'customer', unread_admin INTEGER NOT NULL DEFAULT 1, unread_customer INTEGER NOT NULL DEFAULT 0)"),
+  env.DB.prepare("CREATE TABLE IF NOT EXISTS chat_messages (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, sender TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL, FOREIGN KEY(conversation_id) REFERENCES chat_conversations(id))"),
+  env.DB.prepare("CREATE INDEX IF NOT EXISTS chat_messages_conversation_idx ON chat_messages(conversation_id,created_at)"),
+  env.DB.prepare("CREATE TABLE IF NOT EXISTS chat_rate_limits (ip_hash TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL DEFAULT 0)")
+ ]);
+}
+async function checkChatRateLimit(request,env,limit){
+ const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+ const hash=await sha256(ip),now=Date.now(),windowStart=Math.floor(now/60000)*60000;
+ await env.DB.prepare("INSERT INTO chat_rate_limits(ip_hash,window_start,count) VALUES(?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET count=CASE WHEN chat_rate_limits.window_start<? THEN 1 ELSE chat_rate_limits.count+1 END,window_start=CASE WHEN chat_rate_limits.window_start<? THEN excluded.window_start ELSE chat_rate_limits.window_start END").bind(hash,windowStart,windowStart,windowStart).run();
+ const row=await env.DB.prepare("SELECT count FROM chat_rate_limits WHERE ip_hash=?").bind(hash).first();
+ if(Number(row?.count||0)>limit)return false;
+ return true;
+}
+
 async function api(request,env,url,ctx){
+ if(url.pathname==="/api/chat"&&request.method==="POST"){
+  const parsed=await readJsonObject(request,8192);if(!parsed.ok)return json({error:parsed.error},parsed.status);
+  const body=parsed.value,action=clean(body.action,20),message=clean(body.message,2000),now=new Date().toISOString();
+  if(clean(body.website,120))return json({ok:true});
+  if(!message)return json({error:"Napišite poruku prije slanja."},400);
+  if(message.length<2)return json({error:"Poruka je prekratka."},400);
+  await ensureChatTables(env);
+  if(!await checkChatRateLimit(request,env,12))return json({error:"Poslali ste više poruka u kratkom vremenu. Pokušajte ponovo za minutu."},429);
+  if(action==="start"){
+   const name=clean(body.name,80),id=crypto.randomUUID(),accessToken=b64url(crypto.getRandomValues(new Uint8Array(32))),accessHash=await sha256(accessToken);
+   await env.DB.batch([
+    env.DB.prepare("INSERT INTO chat_conversations(id,access_hash,visitor_name,status,created_at,updated_at,last_message_at,last_sender,unread_admin,unread_customer) VALUES(?,?,?,'open',?,?,?,'customer',1,0)").bind(id,accessHash,name,now,now,now),
+    env.DB.prepare("INSERT INTO chat_messages(id,conversation_id,sender,body,created_at) VALUES(?,?,'customer',?,?)").bind(crypto.randomUUID(),id,message,now)
+   ]);
+   return json({ok:true,id,accessToken,visitorName:name,messages:[{sender:"customer",body:message,createdAt:now}],status:"open"});
+  }
+  if(action==="message"){
+   const id=clean(body.id,40),accessToken=clean(body.accessToken,100);
+   if(!/^[a-f0-9-]{36}$/i.test(id)||accessToken.length<30)return json({error:"Razgovor nije pronađen. Pokrenite novi razgovor."},404);
+   const conversation=await env.DB.prepare("SELECT access_hash,status FROM chat_conversations WHERE id=?").bind(id).first();
+   if(!conversation||await sha256(accessToken)!==conversation.access_hash)return json({error:"Pristup razgovoru nije važeći."},403);
+   if(conversation.status!=="open")return json({error:"Ovaj razgovor je zatvoren. Pokrenite novi razgovor ako vam je potrebna pomoć."},409);
+   const recent=await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_messages WHERE conversation_id=? AND sender='customer' AND julianday(created_at)>=julianday('now','-1 minute')").bind(id).first();
+   if(Number(recent?.total||0)>=8)return json({error:"Sačekajte kratko prije slanja nove poruke."},429);
+   await env.DB.batch([
+    env.DB.prepare("INSERT INTO chat_messages(id,conversation_id,sender,body,created_at) VALUES(?,?,'customer',?,?)").bind(crypto.randomUUID(),id,message,now),
+    env.DB.prepare("UPDATE chat_conversations SET updated_at=?,last_message_at=?,last_sender='customer',unread_admin=unread_admin+1 WHERE id=? AND status='open'").bind(now,now,id)
+   ]);
+   return json({ok:true,createdAt:now});
+  }
+  return json({error:"Nepoznata radnja chata."},400);
+ }
+ if(url.pathname==="/api/chat"&&request.method==="GET"){
+  await ensureChatTables(env);
+  const id=clean(url.searchParams.get("id"),40),accessToken=clean(url.searchParams.get("token"),100);
+  if(!/^[a-f0-9-]{36}$/i.test(id)||accessToken.length<30)return json({error:"Razgovor nije pronađen."},404);
+  const conversation=await env.DB.prepare("SELECT id,visitor_name,status,created_at,updated_at,last_message_at FROM chat_conversations WHERE id=? AND access_hash=?").bind(id,await sha256(accessToken)).first();
+  if(!conversation)return json({error:"Pristup razgovoru nije važeći."},403);
+  const {results=[]}=await env.DB.prepare("SELECT sender,body,created_at FROM chat_messages WHERE conversation_id=? ORDER BY created_at ASC LIMIT 150").bind(id).all();
+  await env.DB.prepare("UPDATE chat_conversations SET unread_customer=0 WHERE id=?").bind(id).run();
+  return json({conversation,messages:results.map(m=>({sender:m.sender,body:m.body,createdAt:m.created_at}))});
+ }
+
  if(url.pathname==="/api/analytics"&&request.method==="POST"){
   try{
    const parsed=await readJsonObject(request,8192);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value;
@@ -452,6 +512,45 @@ async function api(request,env,url,ctx){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  if(url.pathname==="/api/admin/chat"){
+   await ensureChatTables(env);
+   if(request.method==="GET"){
+    const id=clean(url.searchParams.get("id"),40);
+    if(id){
+     const conversation=await env.DB.prepare("SELECT id,visitor_name,status,created_at,updated_at,last_message_at,unread_admin,unread_customer FROM chat_conversations WHERE id=?").bind(id).first();
+     if(!conversation)return json({error:"Razgovor nije pronađen."},404);
+     const {results=[]}=await env.DB.prepare("SELECT id,sender,body,created_at FROM chat_messages WHERE conversation_id=? ORDER BY created_at ASC LIMIT 250").bind(id).all();
+     await env.DB.prepare("UPDATE chat_conversations SET unread_admin=0 WHERE id=?").bind(id).run();
+     return json({conversation,messages:results.map(m=>({id:m.id,sender:m.sender,body:m.body,createdAt:m.created_at}))});
+    }
+    const {results=[]}=await env.DB.prepare("SELECT c.id,c.visitor_name,c.status,c.created_at,c.updated_at,c.last_message_at,c.last_sender,c.unread_admin,c.unread_customer,(SELECT body FROM chat_messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message FROM chat_conversations c ORDER BY c.last_message_at DESC LIMIT 100").all();
+    return json(results);
+   }
+   if(request.method==="POST"){
+    const parsed=await readJsonObject(request,8192);if(!parsed.ok)return json({error:parsed.error},parsed.status);
+    const body=parsed.value,id=clean(body.id,40),message=clean(body.message,2000),now=new Date().toISOString();
+    if(!/^[a-f0-9-]{36}$/i.test(id)||!message)return json({error:"Unesite poruku za odgovor."},400);
+    const conversation=await env.DB.prepare("SELECT status FROM chat_conversations WHERE id=?").bind(id).first();
+    if(!conversation)return json({error:"Razgovor nije pronađen."},404);
+    if(conversation.status!=="open")return json({error:"Razgovor je zatvoren. Prvo ga ponovo otvorite."},409);
+    await env.DB.batch([
+     env.DB.prepare("INSERT INTO chat_messages(id,conversation_id,sender,body,created_at) VALUES(?,?,'admin',?,?)").bind(crypto.randomUUID(),id,message,now),
+     env.DB.prepare("UPDATE chat_conversations SET updated_at=?,last_message_at=?,last_sender='admin',unread_customer=unread_customer+1 WHERE id=?").bind(now,now,id)
+    ]);
+    return json({ok:true,createdAt:now});
+   }
+   if(request.method==="PATCH"){
+    const parsed=await readJsonObject(request,4096);if(!parsed.ok)return json({error:parsed.error},parsed.status);
+    const id=clean(parsed.value.id,40),action=clean(parsed.value.action,20);
+    if(!/^[a-f0-9-]{36}$/i.test(id)||!["close","reopen","read"].includes(action))return json({error:"Neispravna radnja razgovora."},400);
+    const status=action==="close"?"closed":action==="reopen"?"open":null;
+    if(status)await env.DB.prepare("UPDATE chat_conversations SET status=?,updated_at=? WHERE id=?").bind(status,new Date().toISOString(),id).run();
+    else await env.DB.prepare("UPDATE chat_conversations SET unread_admin=0 WHERE id=?").bind(id).run();
+    return json({ok:true});
+   }
+   return json({error:"Metoda nije podržana."},405);
+  }
+
   if(url.pathname==="/api/admin/studio/remove-background"&&request.method==="POST"){
    if(!env.IMAGES||typeof env.IMAGES.input!=="function")return json({error:"Cloudflare Images AI nije povezan s administracijskim serverom."},503);
    const contentType=(request.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
