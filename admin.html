@@ -6,7 +6,7 @@
 <title>Administracija | Cvjećara Magnolija</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/admin.css?v=20261209-cream-catalog-background-130">
+<link rel="stylesheet" href="/admin/admin.css?v=20261217-remember-login-140">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/"><span class="mark">M</span><span><b>Cvjećara Magnolija</b><small>ADMINISTRACIJA</small></span></a><div class="top-actions"><a href="https://github.com/edddiiinnn-ux/magnolija-shop/releases/latest/download/Magnolija-Admin.apk">Preuzmi Admin aplikaciju ↓</a><a href="/" target="_blank">Pogledaj web shop ↗</a><button id="logout" class="ghost hidden">Odjava</button></div></header>
@@ -14,7 +14,7 @@
 <section id="loginView" class="login-wrap">
  <div class="login-copy"><p class="eyebrow">DOBRO DOŠLI NAZAD</p><h1>Vaša Magnolija.<br><em>Vaša pravila.</em></h1><p>Jednostavno upravljanje proizvodima, fotografijama, sadržajem i narudžbama – na jednom mjestu.</p><div class="login-flower">✿</div></div>
  <form id="setupForm" class="login-card hidden"><span class="mini">JEDNOKRATNO POSTAVLJANJE</span><h2>Aktivirajte administraciju</h2><label>Aktivacijski kod<input id="setupToken" type="password" autocomplete="off" required placeholder="Jednokratni kod"></label><label>Nova lozinka<input id="setupPassword" type="password" minlength="12" required placeholder="Najmanje 12 znakova"></label><button class="primary" type="submit">Postavi lozinku <span>→</span></button><p id="setupMessage" class="message">Ovo se radi samo jednom. Sačuvajte lozinku na sigurnom mjestu.</p></form>
- <form id="loginForm" class="login-card"><span class="mini">SIGURNA ADMINISTRATORSKA PRIJAVA</span><h2>Prijava</h2><label>E-mail<input id="email" type="email" autocomplete="username" required placeholder="Vaš e-mail"></label><label>Lozinka<input id="password" type="password" autocomplete="current-password" required placeholder="Lozinka"></label><button class="primary" type="submit">Prijavi se <span>→</span></button><p id="loginMessage" class="message">Pristup imaju samo pozvani administratori.</p></form>
+ <form id="loginForm" class="login-card"><span class="mini">SIGURNA ADMINISTRATORSKA PRIJAVA</span><h2>Prijava</h2><label>E-mail<input id="email" type="email" autocomplete="username" required placeholder="Vaš e-mail"></label><label>Lozinka<input id="password" type="password" autocomplete="current-password" required placeholder="Lozinka"></label><label class="remember-login"><input id="rememberAdminLogin" type="checkbox"> <span>Ostani prijavljen 30 dana na ovom uređaju</span></label><button class="primary" type="submit">Prijavi se <span>→</span></button><p id="loginMessage" class="message">Pristup imaju samo pozvani administratori.</p></form>
 </section>
 <section id="appView" class="hidden">
  <div class="welcome"><div><p class="eyebrow">KONTROLNA PLOČA</p><h1>Dobro došli u <em>Magnoliju.</em></h1><p class="lead">Upravljajte ponudom i narudžbama bez uređivanja koda.</p></div><div class="welcome-flower">✿</div></div>
@@ -256,7 +256,7 @@
  observer.observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
-<script type="module" src="/admin/admin.js?v=20261217-restore-brush-139"></script>
+<script type="module" src="/admin/admin.js?v=20261217-remember-login-140"></script>
 <script type="module" src="/admin/analytics.js?v=20261208-product-edit-click-87"></script>
 <script type="module" src="/admin/storefront.js?v=20261206-photo-studio-52"></script>
 <script type="module" src="/admin/seo.js?v=20261206-persist-bouquet-layer-59"></script>
