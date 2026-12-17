@@ -3972,3 +3972,67 @@ header.header .magnolija-app-actions{display:none!important}
 .footer-app-mini #magnolijaInstallButton svg{display:none!important}
 .footer-app-mini #magnolijaAndroidDownload:hover,
 .footer-app-mini #magnolijaInstallButton:hover{color:#fff!important}
+
+
+/* MAGNOLIJA — suptilni potpis brenda i profinjen završetak */
+:root{--mgn-petal:#d8b2a9;--mgn-petal-soft:#ead8d1;--mgn-footer:#24352b}
+.intro .eyebrow::before,
+.section-head .eyebrow::before,
+.category-showcase-heading .eyebrow::before,
+.banner .eyebrow::before,
+.local-seo-copy .eyebrow::before{
+ content:"✿";display:inline-block;margin-right:9px;color:#b58b86;font-size:10px;letter-spacing:0;vertical-align:1px;opacity:.82
+}
+.site-footer{
+ position:relative;isolation:isolate;overflow:hidden;
+ background:linear-gradient(128deg,#293b30 0%,#24352b 56%,#202f26 100%)!important;
+ padding-top:58px!important
+}
+.site-footer::before{
+ width:76px!important;height:2px!important;border-radius:99px!important;
+ background:linear-gradient(90deg,transparent,rgba(222,185,175,.9),transparent)!important;
+ margin-bottom:34px!important
+}
+.site-footer::after{
+ content:"✿";position:absolute;z-index:0;right:5.5%;bottom:7%;
+ color:rgba(225,197,185,.045);font:400 clamp(190px,27vw,350px)/.8 "Playfair Display",serif;
+ transform:rotate(-13deg);pointer-events:none;user-select:none
+}
+.site-footer .footer-main,.site-footer .footer-legal,.site-footer .footer-copyright{position:relative;z-index:1}
+.site-footer .footer-brand-mark{
+ border-color:rgba(222,185,175,.48)!important;
+ background:radial-gradient(circle,rgba(222,185,175,.10),rgba(222,185,175,0) 72%);
+ box-shadow:inset 0 0 0 4px rgba(255,255,255,.018),0 5px 18px rgba(0,0,0,.08)
+}
+.site-footer .footer-brand small{letter-spacing:.2em;color:#d9b9ae!important}
+.site-footer .footer-brand-block>p{max-width:350px;color:#d0cec4!important;line-height:1.85}
+.site-footer .footer-column h3{display:flex;align-items:center;gap:10px;color:#d9b9ae!important}
+.site-footer .footer-column h3::after{content:"";display:block;width:25px;height:1px;background:rgba(217,185,174,.42)}
+.site-footer .footer-links a{transition:color .2s ease,transform .2s ease}
+.site-footer .footer-links a:hover{color:#e7c4bb!important;transform:translateX(3px)}
+.site-footer .footer-contact-item svg{color:#d9b2a9!important}
+.site-footer .footer-hours{border-top-color:rgba(226,211,198,.16)!important}
+.site-footer .footer-legal{
+ padding:17px 20px!important;margin-top:36px!important;margin-bottom:18px!important;
+ border:1px solid rgba(226,211,198,.13)!important;border-radius:12px;
+ background:rgba(255,255,255,.025);backdrop-filter:blur(3px)
+}
+.site-footer .footer-legal strong{color:#f2e8df!important}
+.site-footer .footer-legal>span{color:#c9c9bf!important}
+.site-footer .footer-legal-links a{color:#dfbdb3!important;transition:color .2s ease}
+.site-footer .footer-legal-links a:hover{color:#fff!important}
+.site-footer .footer-copyright{padding-top:3px;color:#b9bdb2!important;letter-spacing:.025em}
+.site-footer .footer-app-mini{position:relative;z-index:1}
+@media(max-width:900px){
+ .site-footer::after{right:-4%;bottom:10%;font-size:260px}
+ .site-footer .footer-legal{align-items:start!important}
+}
+@media(max-width:600px){
+ .site-footer{padding-top:44px!important}
+ .site-footer::before{margin-bottom:28px!important}
+ .site-footer::after{right:-34px;bottom:9%;font-size:210px}
+ .site-footer .footer-legal{padding:16px 14px!important;border-radius:10px}
+ .site-footer .footer-legal-links{display:flex!important;flex-direction:row!important;flex-wrap:wrap;justify-content:center!important;gap:9px 14px!important}
+ .site-footer .footer-legal-links a{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){.site-footer .footer-links a,.site-footer .footer-legal-links a{transition:none!important}}
