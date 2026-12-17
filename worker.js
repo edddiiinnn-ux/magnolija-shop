@@ -814,6 +814,22 @@ async function api(request,env,url,ctx){
    }
    return json({ok:true,url:"/api/media?id="+id});
   }
+
+  if(request.method==="POST"&&resource==="video"){
+   const body=await request.json();
+   if(!["video/mp4","video/webm"].includes(body.contentType)||typeof body.base64!=="string")return json({error:"Podržani su MP4 i WebM video formati."},400);
+   const size=Math.floor(body.base64.length*3/4);
+   if(size<64||size>20*1024*1024)return json({error:"Video mora biti manji od 20 MB."},400);
+   let bytes;try{bytes=Uint8Array.from(atob(body.base64),c=>c.charCodeAt(0));}catch{return json({error:"Video datoteka nije ispravna."},400);}
+   const valid=body.contentType==="video/mp4"?String.fromCharCode(...bytes.slice(4,8))==="ftyp":bytes[0]===26&&bytes[1]===69&&bytes[2]===223&&bytes[3]===163;
+   if(!valid)return json({error:"Datoteka ne izgleda kao ispravan MP4 ili WebM video."},400);
+   if(!env.MEDIA||typeof env.MEDIA.put!=="function")return json({error:"R2 skladište nije povezano."},503);
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS media_objects (id TEXT PRIMARY KEY, content_type TEXT NOT NULL, created_at TEXT NOT NULL, byte_size INTEGER NOT NULL DEFAULT 0)").run();
+   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+   try{await env.MEDIA.put(id,bytes,{httpMetadata:{contentType:body.contentType}});await env.DB.prepare("INSERT INTO media_objects(id,content_type,created_at,byte_size) VALUES(?,?,?,?)").bind(id,body.contentType,createdAt,bytes.byteLength).run();}
+   catch(error){try{await env.MEDIA.delete(id);}catch{}console.error("Magnolija R2 video upload failed",error);return json({error:"Video nije sačuvan. Pokušajte ponovo."},503);}
+   return json({ok:true,url:"/api/media?id="+id});
+  }
   if(request.method==="DELETE"&&resource==="media"){
    const body=await request.json();
    const id=clean(body.id,80);
