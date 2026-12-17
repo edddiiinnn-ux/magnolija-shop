@@ -204,7 +204,7 @@ async function init(){
   if(byId("customerPhone"))byId("customerPhone").placeholder=txt("phonePlaceholder","Broj telefona");
   if(byId("dedication"))byId("dedication").placeholder=txt("dedicationPlaceholder","Napomena za cvjećaru…");
   if(byId("year"))byId("year").textContent=new Date().getFullYear();
-  setupDeliveryFields();byId("deliveryDate")?.addEventListener("change",refreshDeliveryAvailability);refreshDeliveryAvailability();setupReviews();renderGiftHighlights();renderCollections();renderReviews();updateCart();updateWishlistCount();
+  setupDeliveryFields();byId("deliveryDate")?.addEventListener("change",refreshDeliveryAvailability);refreshDeliveryAvailability();setupReviews();try{renderGiftHighlights();}catch(error){console.error("Magnolija: poklon sekcija nije prikazana:",error);}try{renderCollections();}catch(error){console.error("Magnolija: sezonske kolekcije nisu prikazane:",error);const target=byId("seasonalCollections");if(target)target.innerHTML='<p class="empty">Nove sezonske kolekcije uskoro.</p>';}try{renderReviews();}catch(error){console.error("Magnolija: recenzije nisu prikazane:",error);const target=byId("publicReviews");if(target)target.innerHTML='<p class="empty">Prve recenzije naših kupaca pojavit će se ovdje.</p>';}updateCart();updateWishlistCount();
   byId("showWishlist")?.addEventListener("click",()=>{activeCategory=activeCategory==="__wishlist__"?"Svi proizvodi":"__wishlist__";collectionProductFilter=null;renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
   byId("applyCoupon")?.addEventListener("click",validateCoupon);
   byId("reviewForm")?.addEventListener("submit",submitReview);
