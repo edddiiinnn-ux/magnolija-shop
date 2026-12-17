@@ -416,7 +416,11 @@ function draw(){
   if(brushMode?.value==="restore"&&subjectSourceCanvas){
    const size=Math.max(2,Math.ceil(radius*2)),left=Math.round(px-radius),top=Math.round(py-radius),layer=document.createElement("canvas");layer.width=size;layer.height=size;
    const lc=layer.getContext("2d");lc.drawImage(subjectSourceCanvas,left,top,size,size,0,0,size,size);
+   // Restore only pixels that belong to the AI-extracted bouquet.
+   // The source photo contains its old background, so intersect the brush feather
+   // with the original cutout alpha before compositing it back.
    lc.globalCompositeOperation="destination-in";const gradient=lc.createRadialGradient(size/2,size/2,inner,size/2,size/2,radius);gradient.addColorStop(0,"rgba(0,0,0,1)");gradient.addColorStop(1,"rgba(0,0,0,0)");lc.fillStyle=gradient;lc.fillRect(0,0,size,size);
+   lc.globalCompositeOperation="destination-in";lc.drawImage(subjectBase,left,top,size,size,0,0,size,size);
    c.save();c.globalCompositeOperation="source-over";c.drawImage(layer,left,top);c.restore();
   }else{
    c.save();c.globalCompositeOperation="destination-out";const gradient=c.createRadialGradient(px,py,inner,px,py,radius);gradient.addColorStop(0,"rgba(0,0,0,1)");gradient.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=gradient;c.beginPath();c.arc(px,py,radius,0,Math.PI*2);c.fill();c.restore();
