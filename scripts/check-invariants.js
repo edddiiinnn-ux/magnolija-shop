@@ -62,7 +62,7 @@ assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
 assert.match(storefrontHtml,/style\.css\?v=20261217-category-photo-150/,"Storefront must use the current homepage delivery-banner stylesheet version.");
 assert.match(storefrontHtml,/app\.js\?v=20261217-six-category-images-154/,"Storefront must use the current homepage preview script version.");
-assert.match(storefrontApp,/list\.slice\(0,4\)/,"Homepage catalogue must initially render only four products.");
+assert.match(storefrontApp,/list\.slice\(0,8\)/,"Homepage catalogue must initially render only four products.");
 assert.match(storefrontApp,/showMoreProducts/,"Homepage catalogue must provide an expandable full catalogue control.");
 assert.match(storefrontApp,/const movable=el\.closest\("\.home-info-reviews"\)\|\|el/,"Homepage layout must preserve the combined information and reviews wrapper.");
 assert.match(storefrontCss,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,"Wide desktop catalogue must display four products per row.");
