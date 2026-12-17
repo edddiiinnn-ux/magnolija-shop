@@ -3693,7 +3693,7 @@ main > section#dostava.banner .outline:hover{
 .category-showcase-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px}
 .category-showcase-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0;padding:0 0 14px;border:1px solid #eee5dc;border-radius:18px;background:#fffdfa;overflow:hidden;text-align:left;cursor:pointer;box-shadow:0 7px 22px rgba(57,43,31,.045);transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
 .category-showcase-card:hover{transform:translateY(-5px);border-color:#d9c7b8;box-shadow:0 16px 34px rgba(57,43,31,.11)}
-.category-showcase-image{display:block;width:100%;aspect-ratio:1.08;background-image:url('/assets/category-collection-v2.webp?v=20261217-category-showcase-142');background-repeat:no-repeat;background-size:300% 200%;background-color:#f3eae1}
+.category-showcase-image{display:block;width:100%;aspect-ratio:1.08;background-image:url('/assets/category-collection-v3.webp?v=20261217-category-showcase-142');background-repeat:no-repeat;background-size:300% 200%;background-color:#f3eae1}
 .category-tile-1{background-position:0 0}.category-tile-2{background-position:50% 0}.category-tile-3{background-position:100% 0}
 .category-tile-4{background-position:0 100%}.category-tile-5{background-position:50% 100%}.category-tile-6{background-position:100% 100%}
 .category-showcase-name{padding:0 15px;color:#29392e;font-family:Georgia,serif;font-size:16px;line-height:1.3;font-weight:600;min-height:42px}
