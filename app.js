@@ -356,10 +356,41 @@ function renderProducts(){
  const normalizeProductSearch=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs").trim();
  const searchTerm=normalizeProductSearch(productSearchQuery);
  let list=products.filter(p=>p.available!==false&&(activeCategory==="__wishlist__"?wishlist.includes(p.id):(activeCategory==="Svi proizvodi"||categoryMatches(p.category,activeCategory)))&&(!collectionProductFilter||collectionProductFilter.includes(p.id))&&(!searchTerm||normalizeProductSearch([productName(p),productDescription(p),p.category,p.categoryEn,p.nameEn,p.descriptionEn].filter(Boolean).join(" ")).includes(searchTerm)));
+
+ const previewMode=activeCategory==="Svi proizvodi"&&!searchTerm&&!collectionProductFilter;
+ if(sortMode==="price-asc")list.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
+ if(sortMode==="price-desc")list.sort((a,b)=>(Number(b.price)||0)-(Number(a.price)||0));
+ if(sortMode==="name")list.sort((a,b)=>productName(a).localeCompare(productName(b),lang()==="en"?"en":"bs"));
+ if(sortMode==="default"){
+  if(activeCategory!=="Svi proizvodi"&&activeCategory!=="__wishlist__"){
+   const categoryRank=new Map((categories||[]).map((category,index)=>[category.name,index]));
+   list.sort((a,b)=>{
+    const featuredOrderA=Number(a.catalogFeaturedByCategory?.[activeCategory])||0;
+    const featuredOrderB=Number(b.catalogFeaturedByCategory?.[activeCategory])||0;
+    const featuredA=featuredOrderA>0,featuredB=featuredOrderB>0;
+    if(featuredA!==featuredB)return featuredA?-1:1;
+    if(featuredA&&featuredB&&featuredOrderA!==featuredOrderB)return featuredOrderA-featuredOrderB;
+    const rankA=categoryRank.has(a.category)?categoryRank.get(a.category):9999;
+    const rankB=categoryRank.has(b.category)?categoryRank.get(b.category):9999;
+    if(rankA!==rankB)return rankA-rankB;
+    return (Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||(Number(b.featured)-Number(a.featured));
+   });
+  }else list.sort((a,b)=>(Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||(Number(b.featured)-Number(a.featured)));
+ }
+ if(previewMode){
+  const featuredIds=Array.isArray(content.homepageFeaturedProductIds)?content.homepageFeaturedProductIds.map(String):[];
+  if(featuredIds.length){
+   const byId=new Map(list.map(product=>[String(product.id),product]));
+   const chosen=featuredIds.map(id=>byId.get(id)).filter(Boolean);
+   if(chosen.length)list=chosen.concat(list.filter(product=>!featuredIds.includes(String(product.id))));
+  }
+ }
+ const target=document.getElementById("products");if(!target)return;
+ const searchStatus=document.getElementById("productSearchStatus");
  const visibleList=previewMode&&!productsExpanded?list.slice(0,8):list;
  setText("productsTitle",previewMode?(lang()==="en"?"Featured from our collection":"Izdvojeno iz ponude"):(activeCategory==="Svi proizvodi"?(lang()==="en"?"Our collection":"Naša ponuda"):categoryName(activeCategory)));
  const moreWrap=document.getElementById("productMoreWrap"),moreButton=document.getElementById("showMoreProducts"),moreText=document.getElementById("productMoreText");
- if(moreWrap&&moreButton){moreWrap.hidden=!(previewMode&&list.length>4);moreButton.textContent=productsExpanded?(lang()==="en"?"Show less":"Prikaži manje"):(lang()==="en"?"Explore full collection":"Pogledaj proširenu ponudu");if(moreText)moreText.textContent=lang()==="en"?(productsExpanded?"Showing all "+list.length+" products":"Showing 4 of "+list.length+" products"):(productsExpanded?"Prikazano svih "+list.length+" artikala":"Prikazujemo 8 od "+list.length+" artikala");}
+ if(moreWrap&&moreButton){moreWrap.hidden=!(previewMode&&list.length>8);moreButton.textContent=productsExpanded?(lang()==="en"?"Show less":"Prikaži manje"):(lang()==="en"?"Explore full collection":"Pogledaj proširenu ponudu");if(moreText)moreText.textContent=lang()==="en"?(productsExpanded?"Showing all "+list.length+" products":"Showing 8 of "+list.length+" products"):(productsExpanded?"Prikazano svih "+list.length+" artikala":"Prikazujemo 8 od "+list.length+" artikala");}
  if(searchStatus)searchStatus.textContent=searchTerm?(list.length?(lang()==="en"?"Found "+list.length+" products.":"Pronađeno "+list.length+" proizvoda."):(lang()==="en"?"No products match your search.":"Nema proizvoda koji odgovaraju pretrazi.")):"";
  target.innerHTML=visibleList.length?visibleList.map(p=>{
   const choices=(p.variants||[]).some(x=>x.active!==false)||(p.extras||[]).some(x=>x.active!==false);
