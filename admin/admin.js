@@ -2,7 +2,11 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
 
 
 const $ = (id) => document.getElementById(id);
+const ADMIN_TOKEN_KEY = "magnolija-admin-token";
 const adminTokenStorage = window.MagnoliaNative ? localStorage : sessionStorage;
+const readAdminToken = () => window.MagnoliaNative ? localStorage.getItem(ADMIN_TOKEN_KEY) : (localStorage.getItem(ADMIN_TOKEN_KEY) || sessionStorage.getItem(ADMIN_TOKEN_KEY));
+const saveAdminToken = (token,remember=false) => { if(window.MagnoliaNative || remember){localStorage.setItem(ADMIN_TOKEN_KEY,token);sessionStorage.removeItem(ADMIN_TOKEN_KEY);}else{sessionStorage.setItem(ADMIN_TOKEN_KEY,token);localStorage.removeItem(ADMIN_TOKEN_KEY);} };
+const clearAdminToken = () => { localStorage.removeItem(ADMIN_TOKEN_KEY); sessionStorage.removeItem(ADMIN_TOKEN_KEY); };
 const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent"];
 const state = { data:{}, orders:[], tab:"dashboard", search:"", filter:"all" };
 window.MagnoliaAdminGetSnapshot = () => ({ resources: state.data, orders: state.orders });
@@ -34,7 +38,7 @@ const labels = {
 };
 
 function showStatus(message, error=false){ $("status").textContent=message; $("status").className="status show"+(error?" error":""); window.scrollTo({top:0,behavior:"smooth"}); }
-function authHeaders(){const token=adminTokenStorage.getItem("magnolija-admin-token");return token?{Authorization:"Bearer "+token}:{};}
+function authHeaders(){const token=readAdminToken();return token?{Authorization:"Bearer "+token}:{};}
 async function api(resource, method="GET", body=null){
  const response=await fetch("/api/admin?resource="+encodeURIComponent(resource),{method,headers:{"Content-Type":"application/json",...authHeaders(),...resourceVersionHeaders(resource,method,"admin")},body:body===null?undefined:JSON.stringify(body),credentials:"include"});
  captureResourceVersions(resource,response,method,"admin",resources);
@@ -1121,7 +1125,7 @@ function csv(rows){
     setMessage(setupMessage,"Postavite administratorsku lozinku koristeći jednokratni aktivacijski kod.");
     return;
    }
-   const token=adminTokenStorage.getItem("magnolija-admin-token");
+   const token=readAdminToken();
    if(token){
     const verify=await fetch("/api/admin/account",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
     if(verify.ok){
@@ -1130,7 +1134,7 @@ function csv(rows){
       catch(error){showStatus("Sesija je aktivna, ali podaci nisu učitani: "+(error.message||error),true);}
       return;
      }
-    adminTokenStorage.removeItem("magnolija-admin-token");
+    clearAdminToken();
    }
    showLogin();
   }catch(error){
@@ -1146,11 +1150,11 @@ function csv(rows){
   if(button)button.disabled=true;
   setMessage(loginMessage,"Provjeravam podatke za prijavu…");
   try{
-   const response=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({email,password,rememberMe:!!window.MagnoliaNative})});
+   const response=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({email,password,rememberMe:!!window.MagnoliaNative || !!$("rememberAdminLogin")?.checked})});
    const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
    if(!response.ok)throw new Error(data.error||"Prijava nije uspjela ("+response.status+").");
    if(!data.token)throw new Error("Server nije izdao sigurnosnu sesiju.");
-   adminTokenStorage.setItem("magnolija-admin-token",data.token);
+   saveAdminToken(data.token,!!$("rememberAdminLogin")?.checked);
     showApp();
     setMessage(loginMessage,"Prijava je uspješna.");
     try{
@@ -1161,7 +1165,7 @@ function csv(rows){
      showStatus("Prijava je uspješna, ali podaci nisu potpuno učitani: "+(loadError.message||loadError),true);
     }
   }catch(error){
-   adminTokenStorage.removeItem("magnolija-admin-token");
+   clearAdminToken();
    showLogin();
    setMessage(loginMessage,error.message||"Prijava nije uspjela.",true);
   }finally{
@@ -1191,7 +1195,7 @@ function csv(rows){
   }
  });
  logout?.addEventListener("click",()=>{
-  adminTokenStorage.removeItem("magnolija-admin-token");
+  clearAdminToken();
   showLogin();
   if(passwordInput)passwordInput.value="";
   setMessage(loginMessage,"Uspješno ste se odjavili.");
