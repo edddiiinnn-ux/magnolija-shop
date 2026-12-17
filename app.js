@@ -299,7 +299,7 @@ function categoryMatches(productCategory,selectedName){
 function renderCategoryShowcase(){
  const target=document.getElementById("categoryShowcaseGrid");if(!target)return;
  const roots=(categories||[]).filter(c=>!c.parentId&&c.active!==false).sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999)).slice(0,6);
- const artwork="/assets/category-showcase-premium.webp?v=20261217-category-img-elements-152";
+ const artwork="/assets/category-collection.webp?v=20261217-valid-webp-153";
  target.innerHTML=roots.map((category,index)=>{
   const left=-(index%3)*100,top=-Math.floor(index/3)*100;
   const imageStyle='position:absolute;display:block;width:300%;height:200%;max-width:none;left:'+left+'%;top:'+top+'%;object-fit:fill';
