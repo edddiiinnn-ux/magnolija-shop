@@ -3546,3 +3546,140 @@ main > section#dostava.banner .outline:hover{
  border-color:#f7f3ec!important;
  color:#26372c!important;
 }
+
+
+/* MAGNOLIJA PREMIUM PRODUCT CARDS — visual-only refinement 2026-12-17 */
+.products-section .product-grid .product-card{
+  position:relative!important;
+  overflow:hidden!important;
+  border:1px solid #e8ded4!important;
+  border-radius:17px!important;
+  background:#fffdfa!important;
+  box-shadow:0 5px 18px rgba(57,43,31,.045)!important;
+  transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease!important;
+}
+.products-section .product-grid .product-card:hover{
+  transform:translateY(-5px)!important;
+  border-color:#d9c7b8!important;
+  box-shadow:0 16px 34px rgba(57,43,31,.11)!important;
+}
+.products-section .product-grid .product-image{
+  position:relative!important;
+  overflow:hidden!important;
+  border-radius:16px 16px 0 0!important;
+  background:linear-gradient(145deg,#f8f3ed 0%,#eee5dc 100%)!important;
+}
+.products-section .product-grid .product-image img{
+  transition:transform .55s cubic-bezier(.2,.7,.2,1),filter .35s ease!important;
+}
+.products-section .product-grid .product-card:hover .product-image img{
+  transform:scale(1.035)!important;
+  filter:saturate(1.035)!important;
+}
+.products-section .product-grid .product-info{
+  padding:17px 17px 16px!important;
+  background:linear-gradient(180deg,#fffdfa 0%,#fff 100%)!important;
+}
+.products-section .product-grid .product-category{
+  display:inline-block!important;
+  margin-bottom:5px!important;
+  color:#9b766c!important;
+  font-size:9px!important;
+  font-weight:700!important;
+  letter-spacing:.17em!important;
+}
+.products-section .product-grid .product-info h3{
+  color:#29392e!important;
+  font-size:clamp(16px,1.35vw,19px)!important;
+  line-height:1.3!important;
+  letter-spacing:-.012em!important;
+}
+.products-section .product-grid .product-info>p{
+  color:#81776e!important;
+  line-height:1.65!important;
+}
+.products-section .product-grid .product-rating span{color:#b58b69!important}
+.products-section .product-grid .product-rating small{color:#94877c!important}
+.products-section .product-grid .product-badge{
+  top:13px!important;left:13px!important;
+  z-index:2!important;
+  border:1px solid rgba(220,203,187,.8)!important;
+  border-radius:999px!important;
+  padding:7px 11px!important;
+  background:rgba(251,248,244,.94)!important;
+  color:#76594e!important;
+  box-shadow:0 4px 12px rgba(48,36,27,.08)!important;
+  backdrop-filter:blur(8px)!important;
+}
+.products-section .product-grid .wishlist-toggle{
+  top:12px!important;right:12px!important;
+  z-index:3!important;
+  width:36px!important;height:36px!important;
+  border:1px solid rgba(224,211,199,.9)!important;
+  background:rgba(255,253,250,.94)!important;
+  color:#9c6c72!important;
+  box-shadow:0 4px 14px rgba(48,36,27,.09)!important;
+  transition:transform .2s ease,background .2s ease!important;
+}
+.products-section .product-grid .wishlist-toggle:hover{transform:scale(1.07)!important}
+.products-section .product-grid .wishlist-toggle.saved{
+  background:#a56e79!important;color:#fff!important;border-color:#a56e79!important;
+}
+.products-section .product-grid .product-bottom{
+  gap:10px!important;
+  padding-top:13px!important;
+  border-top:1px solid #f0e9e2!important;
+}
+.products-section .product-grid .price{
+  color:#29392e!important;
+  font-size:14px!important;
+  font-weight:700!important;
+}
+.products-section .product-grid .add{
+  min-height:40px!important;
+  padding:10px 15px!important;
+  border:1px solid #29392e!important;
+  border-radius:999px!important;
+  background:#29392e!important;
+  color:#fff!important;
+  font-size:10px!important;
+  font-weight:700!important;
+  letter-spacing:.025em!important;
+  box-shadow:0 5px 13px rgba(41,57,46,.12)!important;
+  transition:transform .2s ease,background .2s ease,box-shadow .2s ease!important;
+}
+.products-section .product-grid .add:hover:not(:disabled){
+  transform:translateY(-2px)!important;
+  background:#405443!important;
+  box-shadow:0 8px 18px rgba(41,57,46,.18)!important;
+}
+.products-section .product-grid .add:disabled{opacity:.55!important;box-shadow:none!important}
+.products-section .product-grid .product-details-link{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:5px!important;
+  padding:3px 0!important;
+  color:#8a7167!important;
+  font-size:10px!important;
+  font-weight:600!important;
+  letter-spacing:.025em!important;
+  text-decoration:underline!important;
+  text-decoration-color:#d9c9bd!important;
+  text-underline-offset:4px!important;
+  transition:color .2s ease!important;
+}
+.products-section .product-grid .product-details-link:hover{color:#29392e!important}
+.products-section .product-grid .availability-pill{border-radius:999px!important}
+@media(max-width:760px){
+  .products-section .product-grid .product-card{border-radius:14px!important}
+  .products-section .product-grid .product-info{padding:13px 12px 14px!important}
+  .products-section .product-grid .product-image{border-radius:13px 13px 0 0!important}
+  .products-section .product-grid .product-bottom{gap:8px!important}
+  .products-section .product-grid .add{border-radius:999px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .products-section .product-grid .product-card,
+  .products-section .product-grid .product-image img,
+  .products-section .product-grid .wishlist-toggle,
+  .products-section .product-grid .add{transition:none!important}
+}
