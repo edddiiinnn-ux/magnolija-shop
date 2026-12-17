@@ -834,7 +834,7 @@ async function api(request,env,url,ctx){
 }
 
 const STATIC_PREFIXES=["/uploads/","/admin/","/data/","/assets/"];
-const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/preferences.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/services.html","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/services.js","/bouquet-builder.js","/bouquet-builder.css","/kreiraj-buket.html","/cvjetni-aranzmani-tuzla.html","/poklon-boxovi-tuzla.html","/cvijece-za-rodjendan-tuzla.html","/posebne-prilike-tuzla.html","/cvijece-za-godisnjicu-tuzla.html","/cvijece-za-dan-zaljubljenih-tuzla.html","/cvijece-za-8-mart-tuzla.html","/kako-odabrati-buket.html","/favicon.ico","/robots.txt","/sitemap.xml"]);
+const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/preferences.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/services.html","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/services.js","/bouquet-builder.js","/bouquet-builder.css","/chat.js","/chat.css","/kreiraj-buket.html","/cvjetni-aranzmani-tuzla.html","/poklon-boxovi-tuzla.html","/cvijece-za-rodjendan-tuzla.html","/posebne-prilike-tuzla.html","/cvijece-za-godisnjicu-tuzla.html","/cvijece-za-dan-zaljubljenih-tuzla.html","/cvijece-za-8-mart-tuzla.html","/kako-odabrati-buket.html","/favicon.ico","/robots.txt","/sitemap.xml"]);
 async function staticFile(path,request,env){
  let cleanPath=decodeURIComponent(path||"/");
  if(cleanPath==="/")cleanPath="/index.html";
@@ -886,6 +886,12 @@ async function staticFile(path,request,env){
    if(headClose>=0)html=html.slice(0,headClose)+'<link rel="canonical" href="'+new URL(cleanPath,requestUrl.origin).href+'">\n'+html.slice(headClose);
   }
   html=html.replace('content="/uploads/buket-crveni.jpg"','content="'+new URL("/uploads/buket-crveni.jpg",requestUrl.origin).href+'"');
+  if(!html.includes('src="/chat.js')){
+   const headClose=html.toLowerCase().lastIndexOf("</head>");
+   if(headClose>=0)html=html.slice(0,headClose)+'<link rel="stylesheet" href="/chat.css?v=20261217-premium-chat-1">\\n'+html.slice(headClose);
+   const chatBodyClose=html.toLowerCase().lastIndexOf("</body>");
+   if(chatBodyClose>=0)html=html.slice(0,chatBodyClose)+'<script defer src="/chat.js?v=20261217-premium-chat-1"></script>\\n'+html.slice(chatBodyClose);
+  }
   const isVisualPreview=requestUrl.searchParams.has("visualPreview");
   if(!isVisualPreview&&!html.includes("/analytics.js")){
    const bodyClose=html.toLowerCase().lastIndexOf("</body>");
