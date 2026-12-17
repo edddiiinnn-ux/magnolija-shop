@@ -886,13 +886,13 @@ async function staticFile(path,request,env){
    if(headClose>=0)html=html.slice(0,headClose)+'<link rel="canonical" href="'+new URL(cleanPath,requestUrl.origin).href+'">\n'+html.slice(headClose);
   }
   html=html.replace('content="/uploads/buket-crveni.jpg"','content="'+new URL("/uploads/buket-crveni.jpg",requestUrl.origin).href+'"');
-  if(!html.includes('src="/chat.js')){
-   const headClose=html.toLowerCase().lastIndexOf("</head>");
-   if(headClose>=0)html=html.slice(0,headClose)+'<link rel="stylesheet" href="/chat.css?v=20261217-premium-chat-1">\\n'+html.slice(headClose);
-   const chatBodyClose=html.toLowerCase().lastIndexOf("</body>");
-   if(chatBodyClose>=0)html=html.slice(0,chatBodyClose)+'<script defer src="/chat.js?v=20261217-premium-chat-1"></script>\\n'+html.slice(chatBodyClose);
-  }
   const isVisualPreview=requestUrl.searchParams.has("visualPreview");
+  if(!isVisualPreview&&!html.includes('src="/chat.js')){
+   const headClose=html.toLowerCase().lastIndexOf("</head>");
+   if(headClose>=0)html=html.slice(0,headClose)+'<link rel="stylesheet" href="/chat.css?v=20261217-premium-chat-1">\n'+html.slice(headClose);
+   const chatBodyClose=html.toLowerCase().lastIndexOf("</body>");
+   if(chatBodyClose>=0)html=html.slice(0,chatBodyClose)+'<script defer src="/chat.js?v=20261217-premium-chat-1"></script>\n'+html.slice(chatBodyClose);
+  }
   if(!isVisualPreview&&!html.includes("/analytics.js")){
    const bodyClose=html.toLowerCase().lastIndexOf("</body>");
    if(bodyClose>=0)html=html.slice(0,bodyClose)+'<script defer src="/analytics.js?v=1"></script>'+html.slice(bodyClose);
