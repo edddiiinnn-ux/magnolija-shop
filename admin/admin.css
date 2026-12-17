@@ -756,3 +756,9 @@
 /* Optional long-lived admin session: compact, accessible login preference. */
 .login-card .remember-login{display:flex;align-items:center;gap:9px;margin:10px 0 4px;font-size:11px;font-weight:500;color:var(--muted);cursor:pointer}
 .login-card .remember-login input{display:inline-block;width:16px;height:16px;margin:0;accent-color:var(--green);flex:none}
+
+.product-video-admin{display:grid;gap:9px;padding:15px;border:1px solid #e6dcd2;background:#faf7f3;border-radius:10px}
+.product-video-admin>strong{font-size:14px;color:#29392e}
+.product-video-admin .hint{margin:0;font-size:11px;line-height:1.6}
+.product-video-preview{width:min(100%,420px);max-height:260px;background:#161616;border-radius:9px}
+.product-video-preview[hidden]{display:none}
