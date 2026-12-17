@@ -38,3 +38,10 @@
 .mg-chat-restart{align-self:flex-start;margin-top:7px;border:1px solid #cdbba9;border-radius:20px;background:transparent;color:#394536;padding:8px 12px;font:600 11px 'DM Sans',sans-serif}
 @media(max-width:600px){#magnolija-chat-root{right:14px;bottom:82px}.mg-chat-window{right:0;bottom:62px;width:min(365px,calc(100vw - 28px));height:min(590px,calc(100dvh - 150px));min-height:340px}.mg-chat-launch{padding:10px 14px}.mg-chat-launch-label{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.mg-chat-launch{transition:none}}
+
+/* Jedan zajednički unos poruke za prvi kontakt i nastavak razgovora */
+.mg-chat-start,.mg-chat-reply{display:flex;flex-direction:row;align-items:flex-end;gap:8px}
+.mg-chat-start textarea,.mg-chat-reply textarea{flex:1;min-width:0;width:100%;min-height:44px;max-height:110px;border:1px solid #ded2c7;border-radius:10px;background:#fffdfa;padding:11px;color:#302d28;font:12px 'DM Sans',sans-serif;outline:none;resize:vertical}
+.mg-chat-start textarea:focus,.mg-chat-reply textarea:focus{border-color:#9d8774;box-shadow:0 0 0 3px #cdbba52c}
+.mg-chat-start button,.mg-chat-reply button{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:50%;background:#29392e;color:#fff;font-size:18px;cursor:pointer}
+.mg-chat-start button:disabled,.mg-chat-reply button:disabled{opacity:.5;cursor:wait}
