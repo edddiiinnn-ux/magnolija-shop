@@ -3715,3 +3715,31 @@ main > section#dostava.banner .outline:hover{
 .product-toolbar .category-filters{display:none!important}
 .product-toolbar{justify-content:flex-end!important}
 @media(max-width:640px){.product-toolbar{justify-content:flex-end!important}.category-showcase-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Premium category cards and compact product controls */
+.category-showcase-section{max-width:1380px;margin:0 auto 34px}
+.category-showcase-heading{margin-bottom:18px}
+.category-showcase-heading h2{margin:5px 0 3px;font-size:clamp(27px,3vw,36px);line-height:1.12}
+.category-showcase-heading>p:last-child{margin:0;color:#827b72;font-size:13px}
+.category-showcase-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.category-showcase-card{padding:0 0 12px;border-radius:16px;background:#fffdfa;box-shadow:0 5px 18px rgba(57,43,31,.045)}
+.category-showcase-image{display:block;width:100%;aspect-ratio:1.16;min-height:0;background:#f1e8df;overflow:hidden}
+.category-showcase-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;transition:transform .5s ease}
+.category-showcase-card:hover .category-showcase-image img{transform:scale(1.045)}
+.category-showcase-name{padding:0 12px;font-size:14px;line-height:1.25;min-height:36px}
+.category-showcase-arrow{position:absolute;right:12px;bottom:13px}
+.product-search-row{display:inline-flex!important;vertical-align:middle;width:calc(100% - 220px);max-width:none;margin:0 12px 18px 0!important;align-items:center}
+.product-search{width:100%!important;max-width:none!important;height:48px}
+.product-search-status{margin:0}
+.product-toolbar{display:inline-flex!important;vertical-align:middle;width:200px;min-height:48px;margin:0 0 18px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;justify-content:flex-end!important;align-items:center!important}
+.product-sort{width:100%;height:48px}
+@media(max-width:900px){.category-showcase-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){
+ .category-showcase-section{margin-bottom:26px}
+ .category-showcase-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .category-showcase-image{aspect-ratio:1.12}
+ .category-showcase-name{font-size:13px;min-height:34px}
+ .product-search-row{display:flex!important;width:100%;margin:0 0 10px!important}
+ .product-toolbar{display:flex!important;width:100%;margin:0 0 18px!important;justify-content:flex-start!important}
+ .product-sort{max-width:100%}
+}
