@@ -694,6 +694,14 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
  <label class="wide">Customer note / care instructions (English)<textarea name="careInstructionsEn" rows="2" placeholder="A short useful note about the arrangement or care.">${esc(p.careInstructionsEn||"")}</textarea></label>
  <label>Fotografija proizvoda<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><span class="hint">Slika se automatski prilagođava veličini za web.</span></label>
  <label>URL / putanja fotografije<input name="image" value="${esc(p.image)}" placeholder="/api/media?id=..."></label>
+ <div class="wide product-video-admin">
+  <strong>Video prikaz proizvoda (opcionalno)</strong>
+  <p class="hint">Dodaj kratak MP4 ili WebM video buketa. Kupci ga mogu pogledati u detaljima proizvoda. Preporuka: 5–15 sekundi, najviše 20 MB.</p>
+  <label>Odaberi video<input name="videoFile" type="file" accept="video/mp4,video/webm"></label>
+  <label>URL / putanja videa<input name="video" value="${esc(p.video||"")}" placeholder="/api/media?id=..."></label>
+  <video class="product-video-preview" controls playsinline preload="metadata" ${p.video?"":"hidden"} src="${esc(p.video||"")}"></video>
+  <button type="button" class="small-btn danger" data-remove-product-video ${p.video?"":"hidden"}>Ukloni video iz proizvoda</button>
+ </div>
  <label class="wide">Alternativni tekst fotografije<input name="imageAlt" value="${esc(p.imageAlt||p.name||"")}" placeholder="Kratak opis fotografije radi pristupačnosti"></label>
  <label>Oznaka na kartici<input name="badge" list="productBadgeOptions" value="${esc(p.badge||"")}" placeholder="Bestseller, Novo, Preporuka cvjećara..."><datalist id="productBadgeOptions"><option value="Bestseller"><option value="Novo"><option value="Preporuka cvjećara"><option value="Sezonski izbor"><option value="Poklon favorit"></datalist><span class="hint">Oznaka se prikazuje na fotografiji proizvoda.</span></label>
  <label>Ključne riječi<input name="tags" value="${esc(Array.isArray(p.tags)?p.tags.join(", "):(p.tags||""))}" placeholder="ruže, roze, poklon"></label>
@@ -741,6 +749,10 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
  $("cancelProduct").onclick=()=>{clearProductDraft();releasePreviewUrl();form.remove();};
  const imageInput=form.querySelector('[name="imageFile"]');
  imageInput.onchange=()=>{const file=imageInput.files?.[0];if(!file)return;releasePreviewUrl();const preview=form.querySelector(".product-image-preview");let img=preview.querySelector("img");if(!img){img=document.createElement("img");img.id="productImagePreview";img.alt="Nova fotografija proizvoda";preview.append(img);}previewObjectUrl=URL.createObjectURL(file);img.src=previewObjectUrl;preview.hidden=false;};
+  const videoInput=form.querySelector('[name="videoFile"]'),videoPreview=form.querySelector(".product-video-preview"),videoUrlInput=form.querySelector('[name="video"]'),removeVideoButton=form.querySelector('[data-remove-product-video]');
+  let videoPreviewUrl=null;
+  videoInput.onchange=()=>{const file=videoInput.files?.[0];if(!file)return;if(!["video/mp4","video/webm"].includes(file.type)){videoInput.value="";showStatus("Odaberite MP4 ili WebM video.",true);return;}if(file.size>20*1024*1024){videoInput.value="";showStatus("Video može imati najviše 20 MB.",true);return;}if(videoPreviewUrl)URL.revokeObjectURL(videoPreviewUrl);videoPreviewUrl=URL.createObjectURL(file);videoPreview.src=videoPreviewUrl;videoPreview.hidden=false;removeVideoButton.hidden=false;};
+  removeVideoButton.onclick=()=>{videoInput.value="";videoUrlInput.value="";videoPreview.pause();videoPreview.removeAttribute("src");videoPreview.load();videoPreview.hidden=true;removeVideoButton.hidden=true;};
  form.onsubmit=async e=>{
   e.preventDefault();
   const submitButton=form.querySelector('button[type="submit"]');
@@ -777,8 +789,8 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
   const productCost=readNonNegative(fd.get("costPrice"),"Nabavna cijena",{optional:true});
   const stockQty=readNonNegative(stockRaw,"Količina na zalihi",{optional:true,integer:true});
   const lowStockThreshold=thresholdRaw===""?2:readNonNegative(thresholdRaw,"Prag niske zalihe",{integer:true});
-  const item={...p,variants,extras,longDescription:String(fd.get("longDescription")||"").trim(),longDescriptionEn:String(fd.get("longDescriptionEn")||"").trim(),details:String(fd.get("details")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),detailsEn:String(fd.get("detailsEn")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),careInstructions:String(fd.get("careInstructions")||"").trim(),careInstructionsEn:String(fd.get("careInstructionsEn")||"").trim(),id:String(fd.get("id")).trim(),nameEn:String(fd.get("nameEn")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),sku:String(fd.get("sku")||"").trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:productPrice,image:String(fd.get("image")||"").trim(),imageAlt:String(fd.get("imageAlt")||"").trim(),badge:String(fd.get("badge")||"").trim(),occasion:String(fd.get("occasion")||"").trim(),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),stockQty,lowStockThreshold,costPrice:productCost,availabilityStatus:["available","made-to-order","unavailable"].includes(String(fd.get("availabilityStatus")||""))?String(fd.get("availabilityStatus")):"available",sortOrder:Number(fd.get("sortOrder"))||99,internalNote:String(fd.get("internalNote")||"").trim(),featured:fd.has("featured"),available:fd.has("available")};
-   const file=fd.get("imageFile");if(file&&file.size){item.image=await uploadImage(file);item.studioCutout=null;item.studioSource=null;item.studioTransform=null;}
+  const item={...p,video:String(fd.get("video")||"").trim(),variants,extras,longDescription:String(fd.get("longDescription")||"").trim(),longDescriptionEn:String(fd.get("longDescriptionEn")||"").trim(),details:String(fd.get("details")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),detailsEn:String(fd.get("detailsEn")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),careInstructions:String(fd.get("careInstructions")||"").trim(),careInstructionsEn:String(fd.get("careInstructionsEn")||"").trim(),id:String(fd.get("id")).trim(),nameEn:String(fd.get("nameEn")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),sku:String(fd.get("sku")||"").trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:productPrice,image:String(fd.get("image")||"").trim(),imageAlt:String(fd.get("imageAlt")||"").trim(),badge:String(fd.get("badge")||"").trim(),occasion:String(fd.get("occasion")||"").trim(),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),stockQty,lowStockThreshold,costPrice:productCost,availabilityStatus:["available","made-to-order","unavailable"].includes(String(fd.get("availabilityStatus")||""))?String(fd.get("availabilityStatus")):"available",sortOrder:Number(fd.get("sortOrder"))||99,internalNote:String(fd.get("internalNote")||"").trim(),featured:fd.has("featured"),available:fd.has("available")};
+   const file=fd.get("imageFile");if(file&&file.size){item.image=await uploadImage(file);item.studioCutout=null;item.studioSource=null;item.studioTransform=null;}const videoFile=fd.get("videoFile");if(videoFile&&videoFile.size)item.video=await uploadVideo(videoFile);
    const list=[...(state.data.products||[])];const index=list.findIndex(x=>String(x.id)===String(item.id));if(index>=0&&(!id||String(item.id)!==String(id)))throw new Error("Ovaj interni ID već koristi drugi proizvod. Unesite jedinstvenu oznaku.");if(index>=0)list[index]=item;else list.push(item);
    await api("products","PUT",list);clearProductDraft();state.data.products=list;
    const categoriesNext=[...(state.data.categories||[])];
@@ -825,6 +837,14 @@ async function uploadImage(file){
  const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:JSON.stringify({contentType:optimized.type,base64})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||"Fotografija nije sačuvana.");return data.url;
 }
+async function uploadVideo(file){
+ if(!["video/mp4","video/webm"].includes(file.type))throw new Error("Video mora biti MP4 ili WebM.");
+ if(file.size>20*1024*1024)throw new Error("Video može imati najviše 20 MB.");
+ const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file);});
+ const response=await fetch("/api/admin?resource=video",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:JSON.stringify({contentType:file.type,base64})});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||"Video nije sačuvan.");return data.url;
+}
+
 function renderJsonForm(resource,targetId=null,onlyKeys=null){
  const box=$(targetId||resource+"Form"),data=state.data[resource]||{};
  const integrationKeys=["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"];
