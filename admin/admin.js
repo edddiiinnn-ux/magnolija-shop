@@ -572,6 +572,35 @@ function renderProducts(){
  list.querySelectorAll("button[data-preview]").forEach(button=>button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();previewProduct(button.dataset.preview);}));
 }
 
+
+/* Reliable product editor opening: capture the edit click before any other
+   admin navigation or row handler can swallow it (including mobile WebViews). */
+document.addEventListener("click",event=>{
+ const target=event.target instanceof Element?event.target:null;
+ const button=target?.closest("#productList button[data-edit]");
+ if(!button)return;
+ event.preventDefault();
+ event.stopPropagation();
+ event.stopImmediatePropagation();
+ const id=String(button.dataset.edit||"");
+ const product=(Array.isArray(state.data.products)?state.data.products:[]).find(item=>String(item.id)===id);
+ if(!product){
+  showStatus("Artikal nije pronađen u učitanom katalogu. Osvježi listu proizvoda.",true);
+  return;
+ }
+ try{
+  productForm(product.id);
+  const editor=$("productEditor");
+  if(editor){
+   editor.scrollIntoView({behavior:"smooth",block:"start"});
+   editor.querySelector('[name="price"]')?.focus({preventScroll:true});
+  }
+ }catch(error){
+  console.error("Magnolija product editor:",error);
+  showStatus("Uređivač artikla nije mogao biti otvoren: "+(error.message||error),true);
+ }
+},true);
+
 function catalogCategoryMatches(productCategory,selectedName){
  const categoryList=state.data.categories||[];
  const selected=categoryList.find(item=>item.name===selectedName);
