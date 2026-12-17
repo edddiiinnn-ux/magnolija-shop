@@ -161,7 +161,7 @@ async function init(){
   content=content&&typeof content==="object"?content:{};
   categories=Array.isArray(categories)?categories:[];collections=Array.isArray(collections)?collections:[];reviews=Array.isArray(reviews)?reviews:[];
   commerce=commerce||{};
-  renderFilters();renderProducts();
+  renderCategoryShowcase();renderFilters();renderProducts();
   applyHomepageLayout(layout);
   applyLanguage();
   setText("cityLabel",lang()==="en"?"Delivery city":"Grad dostave");
@@ -295,6 +295,21 @@ function categoryMatches(productCategory,selectedName){
  }
  return false;
 }
+
+function renderCategoryShowcase(){
+ const target=document.getElementById("categoryShowcaseGrid");if(!target)return;
+ const roots=(categories||[]).filter(c=>!c.parentId&&c.active!==false).sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999)).slice(0,6);
+ target.innerHTML=roots.map((category,index)=>{
+  const tile=index+1;
+  return '<button type="button" class="category-showcase-card" data-showcase-category="'+esc(category.id)+'" aria-label="'+esc(categoryName(category.name,category.nameEn))+'"><span class="category-showcase-image category-tile-'+tile+'" aria-hidden="true"></span><span class="category-showcase-name">'+esc(categoryName(category.name,category.nameEn))+'</span><span class="category-showcase-arrow" aria-hidden="true">↗</span></button>';
+ }).join("");
+ target.querySelectorAll("[data-showcase-category]").forEach(button=>button.addEventListener("click",()=>{
+  const category=roots.find(item=>item.id===button.dataset.showcaseCategory);if(!category)return;
+  activeCategory=category.name;collectionProductFilter=null;productsExpanded=false;
+  renderFilters();renderProducts();
+  document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth",block:"start"});
+ }));
+}
 function renderFilters(){
  const box=document.getElementById("categoryFilters");if(!box)return;
  const sorted=(categories||[]).filter(c=>c.active!==false).sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999));
@@ -341,31 +356,10 @@ function renderProducts(){
  const normalizeProductSearch=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs").trim();
  const searchTerm=normalizeProductSearch(productSearchQuery);
  let list=products.filter(p=>p.available!==false&&(activeCategory==="__wishlist__"?wishlist.includes(p.id):(activeCategory==="Svi proizvodi"||categoryMatches(p.category,activeCategory)))&&(!collectionProductFilter||collectionProductFilter.includes(p.id))&&(!searchTerm||normalizeProductSearch([productName(p),productDescription(p),p.category,p.categoryEn,p.nameEn,p.descriptionEn].filter(Boolean).join(" ")).includes(searchTerm)));
- if(sortMode==="price-asc")list.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
- if(sortMode==="price-desc")list.sort((a,b)=>(Number(b.price)||0)-(Number(a.price)||0));
- if(sortMode==="name")list.sort((a,b)=>productName(a).localeCompare(productName(b),lang()==="en"?"en":"bs"));
- if(sortMode==="default"){
-  if(activeCategory!=="Svi proizvodi"&&activeCategory!=="__wishlist__"){
-   const categoryRank=new Map((categories||[]).map((category,index)=>[category.name,index]));
-   list.sort((a,b)=>{
-    const featuredOrderA=Number(a.catalogFeaturedByCategory?.[activeCategory])||0;
-    const featuredOrderB=Number(b.catalogFeaturedByCategory?.[activeCategory])||0;
-    const featuredA=featuredOrderA>0,featuredB=featuredOrderB>0;
-    if(featuredA!==featuredB)return featuredA?-1:1;
-    if(featuredA&&featuredB&&featuredOrderA!==featuredOrderB)return featuredOrderA-featuredOrderB;
-    const rankA=categoryRank.has(a.category)?categoryRank.get(a.category):9999;
-    const rankB=categoryRank.has(b.category)?categoryRank.get(b.category):9999;
-    if(rankA!==rankB)return rankA-rankB;
-    return (Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||(Number(b.featured)-Number(a.featured));
-   });
-  }else list.sort((a,b)=>(Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||(Number(b.featured)-Number(a.featured)));
- }
- const target=document.getElementById("products");if(!target)return;
- const searchStatus=document.getElementById("productSearchStatus");
- const previewMode=activeCategory==="Svi proizvodi"&&!searchTerm&&!collectionProductFilter;
- const visibleList=previewMode&&!productsExpanded?list.slice(0,4):list;
+ const visibleList=previewMode&&!productsExpanded?list.slice(0,8):list;
+ setText("productsTitle",previewMode?(lang()==="en"?"Featured from our collection":"Izdvojeno iz ponude"):(activeCategory==="Svi proizvodi"?(lang()==="en"?"Our collection":"Naša ponuda"):categoryName(activeCategory)));
  const moreWrap=document.getElementById("productMoreWrap"),moreButton=document.getElementById("showMoreProducts"),moreText=document.getElementById("productMoreText");
- if(moreWrap&&moreButton){moreWrap.hidden=!(previewMode&&list.length>4);moreButton.textContent=productsExpanded?(lang()==="en"?"Show less":"Prikaži manje"):(lang()==="en"?"Explore full collection":"Pogledaj proširenu ponudu");if(moreText)moreText.textContent=lang()==="en"?(productsExpanded?"Showing all "+list.length+" products":"Showing 4 of "+list.length+" products"):(productsExpanded?"Prikazano svih "+list.length+" artikala":"Prikazujemo 4 od "+list.length+" artikala");}
+ if(moreWrap&&moreButton){moreWrap.hidden=!(previewMode&&list.length>4);moreButton.textContent=productsExpanded?(lang()==="en"?"Show less":"Prikaži manje"):(lang()==="en"?"Explore full collection":"Pogledaj proširenu ponudu");if(moreText)moreText.textContent=lang()==="en"?(productsExpanded?"Showing all "+list.length+" products":"Showing 4 of "+list.length+" products"):(productsExpanded?"Prikazano svih "+list.length+" artikala":"Prikazujemo 8 od "+list.length+" artikala");}
  if(searchStatus)searchStatus.textContent=searchTerm?(list.length?(lang()==="en"?"Found "+list.length+" products.":"Pronađeno "+list.length+" proizvoda."):(lang()==="en"?"No products match your search.":"Nema proizvoda koji odgovaraju pretrazi.")):"";
  target.innerHTML=visibleList.length?visibleList.map(p=>{
   const choices=(p.variants||[]).some(x=>x.active!==false)||(p.extras||[]).some(x=>x.active!==false);
