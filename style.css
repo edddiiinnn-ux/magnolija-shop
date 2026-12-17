@@ -3712,7 +3712,7 @@ main > section#dostava.banner .outline:hover{
 }
 
 /* Final category showcase: real catalogue photography, no duplicate category chip row */
-.category-showcase-image{background-image:linear-gradient(135deg,#eadfd3,#f7f0e8)!important;background-size:cover!important;background-position:center!important;position:relative;overflow:hidden}
+.category-showcase-image{background-image:linear-gradient(135deg,#eadfd3,#f7f0e8);background-size:cover!important;background-position:center!important;position:relative;overflow:hidden}
 .category-showcase-image.has-category-photo{background-size:cover!important;background-position:center!important}
 .product-toolbar .category-filters{display:none!important}
 .product-toolbar{justify-content:flex-end!important}
