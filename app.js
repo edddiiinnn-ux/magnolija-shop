@@ -299,14 +299,21 @@ function categoryMatches(productCategory,selectedName){
 function renderCategoryShowcase(){
  const target=document.getElementById("categoryShowcaseGrid");if(!target)return;
  const roots=(categories||[]).filter(c=>!c.parentId&&c.active!==false).sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999)).slice(0,6);
- target.innerHTML=roots.map((category,index)=>{
-  const tile=index+1;
-  return '<button type="button" class="category-showcase-card" data-showcase-category="'+esc(category.id)+'" aria-label="'+esc(categoryName(category.name,category.nameEn))+'"><span class="category-showcase-image category-tile-'+tile+'" aria-hidden="true"></span><span class="category-showcase-name">'+esc(categoryName(category.name,category.nameEn))+'</span><span class="category-showcase-arrow" aria-hidden="true">↗</span></button>';
+ target.innerHTML=roots.map(category=>{
+  const cover=products.find(product=>product.available!==false&&product.image&&categoryMatches(product.category,category.name));
+  return '<button type="button" class="category-showcase-card" data-showcase-category="'+esc(category.id)+'" aria-label="'+esc(categoryName(category.name,category.nameEn))+'"><span class="category-showcase-image" data-category-cover="'+esc(cover?.image||"")+'" aria-hidden="true"></span><span class="category-showcase-name">'+esc(categoryName(category.name,category.nameEn))+'</span><span class="category-showcase-arrow" aria-hidden="true">↗</span></button>';
  }).join("");
+ target.querySelectorAll("[data-category-cover]").forEach(image=>{
+  const src=image.dataset.categoryCover||"";
+  if(src.startsWith("/api/media?id=")||src.startsWith("/uploads/")){
+   image.style.backgroundImage='linear-gradient(180deg,rgba(35,48,38,.02),rgba(35,48,38,.08)),url("'+src.replace(/["\\\\]/g,"")+'")';
+   image.classList.add("has-category-photo");
+  }
+ });
  target.querySelectorAll("[data-showcase-category]").forEach(button=>button.addEventListener("click",()=>{
   const category=roots.find(item=>item.id===button.dataset.showcaseCategory);if(!category)return;
   activeCategory=category.name;collectionProductFilter=null;productsExpanded=false;
-  renderFilters();renderProducts();
+  renderProducts();
   document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth",block:"start"});
  }));
 }
