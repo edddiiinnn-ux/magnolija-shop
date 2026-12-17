@@ -3935,3 +3935,29 @@ main > section#dostava.banner .outline:hover{
 .product-video-viewer video{display:block;width:100%;max-height:85vh;object-fit:contain;background:#090909;border-radius:12px}
 .product-video-close{position:absolute;right:-10px;top:-45px;width:38px;height:38px;border:1px solid #fff8;border-radius:50%;background:#29392e;color:white;font-size:25px;cursor:pointer}
 @media(max-width:700px){.product-video-open{bottom:12px;padding:10px 14px;font-size:10px}.product-video-viewer{padding:12px}.product-video-close{right:0;top:-44px}}
+
+
+/* Premium storefront refinement — header, hero and app downloads */
+header.header .magnolija-app-actions{display:none!important}
+.footer-app-download{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin:26px auto 18px;padding:18px 20px;max-width:560px;border-top:1px solid rgba(226,216,204,.22);border-bottom:1px solid rgba(226,216,204,.22)}
+.footer-app-download-label{color:#d8c6b8;font:600 9px "DM Sans",sans-serif;letter-spacing:.2em}
+.footer-app-download-actions{display:flex;align-items:center;gap:10px}
+.footer-app-download #magnolijaInstallButton{position:static!important;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;margin:0;padding:9px 15px;border:1px solid #c9b6a7;border-radius:999px;background:transparent;color:#f8f2eb;box-shadow:none;font:600 10px "DM Sans",sans-serif}
+.footer-app-download #magnolijaInstallButton[hidden]{display:none!important}
+.footer-app-download #magnolijaInstallButton svg{width:15px;height:15px}
+.footer-app-download #magnolijaAndroidDownload{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:9px 15px;border:1px solid #c9b6a7;border-radius:999px;background:#f8f2eb;color:#29392e;text-decoration:none;font:600 10px "DM Sans",sans-serif;transition:background .2s,transform .2s}
+.footer-app-download #magnolijaAndroidDownload svg{width:15px;height:15px}
+.footer-app-download #magnolijaAndroidDownload:hover{background:#e9dcd0;transform:translateY(-1px)}
+.hero{gap:8%;padding-top:76px;padding-bottom:82px;background:radial-gradient(ellipse at 82% 44%,rgba(218,196,180,.2),transparent 38%),linear-gradient(110deg,#fbf8f4 0%,#fbf8f4 50%,#f3ebe3 100%)}
+.hero-copy{max-width:510px}
+.hero h1{letter-spacing:-.04em}
+.hero-photo{height:clamp(430px,42vw,540px);border-radius:3px 3px 76px 3px;outline:1px solid rgba(171,143,128,.42);outline-offset:9px;box-shadow:0 30px 75px rgba(49,37,30,.16);overflow:hidden}
+.hero-photo img{object-position:center 42%;filter:saturate(1.045) contrast(1.025)}
+.hero-photo::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(27,31,24,.03),transparent 55%,rgba(27,31,24,.13))}
+.hero-cinematic::before{background:linear-gradient(125deg,rgba(29,38,27,.08),transparent 42%,rgba(255,255,255,.1) 76%,transparent)}
+.hero-cinematic .hero-light-sweep{opacity:.45}
+.hero-cinematic img{animation:magnolijaHeroDrift 24s ease-in-out infinite alternate!important}
+.hero .photo-tag{left:18px;bottom:18px;padding:13px 19px;border-left:2px solid #b78585;background:rgba(251,248,244,.94);font-size:16px;box-shadow:0 10px 28px rgba(45,35,25,.12)}
+@media(max-width:900px){.hero{gap:6%;padding-left:7%;padding-right:7%}.hero-photo{height:440px}}
+@media(max-width:600px){.hero{padding:48px 6% 54px;gap:24px}.hero-photo{width:calc(100% - 14px);height:390px;margin:16px 7px 10px;border-radius:3px 3px 58px 3px;outline-offset:6px}.hero .photo-tag{left:12px;bottom:12px;padding:11px 14px;font-size:14px}.footer-app-download{gap:10px;flex-direction:column;margin:20px auto 14px;padding:16px 12px}.footer-app-download-actions{flex-wrap:wrap;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.hero-cinematic img,.hero-light-sweep{animation:none!important;transform:none!important}}
