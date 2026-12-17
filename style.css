@@ -3961,3 +3961,14 @@ header.header .magnolija-app-actions{display:none!important}
 @media(max-width:900px){.hero{gap:6%;padding-left:7%;padding-right:7%}.hero-photo{height:440px}}
 @media(max-width:600px){.hero{padding:48px 6% 54px;gap:24px}.hero-photo{width:calc(100% - 14px);height:390px;margin:16px 7px 10px;border-radius:3px 3px 58px 3px;outline-offset:6px}.hero .photo-tag{left:12px;bottom:12px;padding:11px 14px;font-size:14px}.footer-app-download{gap:10px;flex-direction:column;margin:20px auto 14px;padding:16px 12px}.footer-app-download-actions{flex-wrap:wrap;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.hero-cinematic img,.hero-light-sweep{animation:none!important;transform:none!important}}
+
+
+/* Compact app download link inside the footer description */
+.footer-app-mini{display:flex;align-items:center;gap:12px;margin-top:9px}
+.footer-app-mini #magnolijaAndroidDownload,
+.footer-app-mini #magnolijaInstallButton{position:static!important;display:inline!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;color:rgba(248,242,235,.72)!important;box-shadow:none!important;text-decoration:underline;text-decoration-color:rgba(216,198,184,.45);text-underline-offset:3px;font:400 10px "DM Sans",sans-serif!important;letter-spacing:.02em;cursor:pointer}
+.footer-app-mini #magnolijaInstallButton[hidden]{display:none!important}
+.footer-app-mini #magnolijaAndroidDownload svg,
+.footer-app-mini #magnolijaInstallButton svg{display:none!important}
+.footer-app-mini #magnolijaAndroidDownload:hover,
+.footer-app-mini #magnolijaInstallButton:hover{color:#fff!important}
