@@ -889,9 +889,9 @@ async function staticFile(path,request,env){
   const isVisualPreview=requestUrl.searchParams.has("visualPreview");
   if(!isVisualPreview&&!html.includes('src="/chat.js')){
    const headClose=html.toLowerCase().lastIndexOf("</head>");
-   if(headClose>=0)html=html.slice(0,headClose)+'<link rel="stylesheet" href="/chat.css?v=20261217-premium-chat-1">\n'+html.slice(headClose);
+   if(headClose>=0)html=html.slice(0,headClose)+'<link rel="stylesheet" href="/chat.css?v=20261217-premium-chat-2">\n'+html.slice(headClose);
    const chatBodyClose=html.toLowerCase().lastIndexOf("</body>");
-   if(chatBodyClose>=0)html=html.slice(0,chatBodyClose)+'<script defer src="/chat.js?v=20261217-premium-chat-1"></script>\n'+html.slice(chatBodyClose);
+   if(chatBodyClose>=0)html=html.slice(0,chatBodyClose)+'<script defer src="/chat.js?v=20261217-premium-chat-2"></script>\n'+html.slice(chatBodyClose);
   }
   if(!isVisualPreview&&!html.includes("/analytics.js")){
    const bodyClose=html.toLowerCase().lastIndexOf("</body>");
