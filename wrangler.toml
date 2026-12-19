@@ -13,7 +13,7 @@ bucket_name = "magnolija-media"
 preview_bucket_name = "magnolija-media-preview"
 
 [triggers]
-crons = ["0 8 * * *"]
+crons = ["0 8 * * *", "15 * * * *"]
 
 [[previews.d1_databases]]
 binding = "DB"

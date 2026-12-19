@@ -980,6 +980,16 @@ function printOrder(id){
  const page=`<!doctype html><html lang="bs"><head><meta charset="utf-8"><title>Narudžba ${esc(o.id.slice(0,8))} | Magnolija</title><style>body{font:14px Arial,sans-serif;color:#292929;max-width:760px;margin:35px auto;padding:0 20px}h1{font:26px Georgia,serif;color:#29392e;margin-bottom:4px}.muted{color:#777;font-size:12px}.head{display:flex;justify-content:space-between;border-bottom:2px solid #29392e;padding-bottom:18px}.block{margin:22px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}h2{font-size:15px;margin:0 0 8px}p{line-height:1.55;margin:3px 0}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #ddd;font-size:12px}th{background:#f5f1ec}.total{text-align:right;font-weight:bold;font-size:18px;margin-top:18px}.note{padding:12px;background:#f7f3ee;margin-top:14px;white-space:pre-wrap}@media print{body{margin:0 auto}}</style></head><body><div class="head"><div><h1>Cvjećara Magnolija</h1><div class="muted">Narudžba za pripremu i dostavu</div></div><div style="text-align:right"><strong>#${esc(o.id.slice(0,8).toUpperCase())}</strong><p>${esc(new Date(o.createdAt).toLocaleString("bs-BA"))}</p><p>Status: ${esc(o.status||"Novo")}</p></div></div><div class="grid block"><div><h2>Podaci kupca</h2><p>${esc(c.name||"")}</p><p>${esc(c.phone||"")}</p><p>${esc(c.email||"")}</p><p>${esc(c.address||"")}</p><p>Grad: ${esc(c.city||"")}</p></div><div><h2>Dostava i primalac</h2><p>${esc(delivery.date||"Po dogovoru")} ${esc(delivery.label||"")}</p><p>Primalac: ${esc(gift.recipientName||c.recipientName||"Nije naveden")}</p><p>Telefon: ${esc(gift.recipientPhone||c.recipientPhone||"Nije naveden")}</p><p>${(gift.anonymous||c.senderAnonymous)?"Anonimni pošiljalac":""}</p></div></div><div class="block"><h2>Proizvodi</h2><table><thead><tr><th>Proizvod</th><th>Količina</th><th>Iznos</th></tr></thead><tbody>${rows}</tbody></table><p class="muted">Plaćanje: ${esc(o.paymentMethod||"Pouzećem")}</p><p class="muted">Dostava: ${money(o.shipping)} · Popust: ${money(c.discount||0)}</p><div class="total">Ukupno: ${o.total===null?"Potvrđuje se":money(o.total)}</div></div>${gift.message?`<div class="note"><strong>Poruka za čestitku:</strong><br>${esc(gift.message)}</div>`:""}${o.dedication?`<div class="note"><strong>Napomena:</strong><br>${esc(o.dedication)}</div>`:""}<p class="muted" style="margin-top:28px">Hvala što ste odabrali Cvjećaru Magnolija.</p><script>window.onload=()=>window.print();</script></body></html>`;
  w.document.open();w.document.write(page);w.document.close();
 }
+function googleReviewStatus(o){
+ const c=o.customer||{};
+ if(c.reviewSentAt)return "Prihvaćeno za slanje (Resend)";
+ if(c.reviewFailedAt)return "Slanje nije potvrđeno – nema automatskog ponavljanja";
+ if(c.reviewAttemptedAt)return "Pokušaj evidentiran – provjeriti Resend";
+ if(c.reviewCancelledAt)return "Pristanak povučen";
+ if(c.reviewConsent!==true||!c.reviewConsentAt)return "Bez pristanka – ne šalje se";
+ if(c.reviewDueAt&&o.status==="Završeno")return "Čeka termin slanja";
+ return "Čeka završetak narudžbe";
+}
 function openOrderDetails(id){
  const o=(state.orders||[]).find(item=>item.id===id);if(!o)return;
  const c=o.customer||{},delivery=c.delivery||{},gift=c.gift||{};
@@ -989,6 +999,7 @@ function openOrderDetails(id){
  const modal=document.createElement("div");modal.className="order-modal-backdrop";modal.id="orderDetailsModal";
  modal.innerHTML='<article class="order-modal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"><header class="order-modal-head"><div><p class="eyebrow">DETALJI NARUDŽBE</p><h2 id="orderModalTitle">#'+esc(o.id.slice(0,8).toUpperCase())+'</h2><p>'+esc(new Date(o.createdAt).toLocaleString("bs-BA"))+' · <span class="order-modal-status">'+esc(o.status||"Novo")+'</span></p></div><button type="button" class="order-modal-close" aria-label="Zatvori">×</button></header><div class="order-modal-body">'+
  section("Kupac",'<div class="order-modal-grid">'+field("Ime i prezime",c.name)+field("Telefon",c.phone)+field("E-mail",c.email)+field("Grad",c.city)+field("Adresa",c.address)+field("Način plaćanja",o.paymentMethod||"Pouzećem")+'</div>')+
+ section("Google recenzija",'<div class="order-modal-grid">'+field("Pristanak",c.reviewConsent===true&&c.reviewConsentAt?"Da":"Ne")+field("Evidencija pristanka",c.reviewConsentAt?new Date(c.reviewConsentAt).toLocaleString("bs-BA",{timeZone:"Europe/Sarajevo"}):"—")+field("Status poziva",googleReviewStatus(o))+field("Najranije slanje",c.reviewDueAt?new Date(c.reviewDueAt).toLocaleString("bs-BA",{timeZone:"Europe/Sarajevo"}):"—")+field("Prihvaćeno za slanje",c.reviewSentAt?new Date(c.reviewSentAt).toLocaleString("bs-BA",{timeZone:"Europe/Sarajevo"}):"—")+'</div>'+(c.reviewConsent===true&&c.reviewConsentAt&&!c.reviewCancelledAt&&!c.reviewAttemptedAt&&!c.reviewSentAt?'<button type="button" class="secondary" data-cancel-review>Povuci pristanak na zahtjev kupca</button>':""))+
  section("Dostava i primalac",'<div class="order-modal-grid">'+field("Datum dostave",delivery.date)+field("Termin",delivery.label)+field("Primalac",gift.recipientName||c.recipientName)+field("Telefon primaoca",gift.recipientPhone||c.recipientPhone)+field("Pošiljalac",gift.anonymous||c.senderAnonymous?"Anoniman":"Naveden")+'</div>')+
  section("Naručeni proizvodi",'<div class="order-modal-table-wrap"><table class="order-modal-table"><thead><tr><th>Proizvod</th><th>Količina</th><th>Cijena/kom.</th><th>Iznos</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4">Nema stavki.</td></tr>')+'</tbody></table></div>')+
  '<div class="order-modal-total"><div><span>Dostava</span><strong>'+money(o.shipping)+'</strong></div><div><span>Popust</span><strong>'+money(c.discount||0)+'</strong></div><div class="grand"><span>Ukupno za naplatu</span><strong>'+(o.total===null?"Potvrđuje se":money(o.total))+'</strong></div></div>'+
@@ -996,6 +1007,8 @@ function openOrderDetails(id){
  (c.coupon?.code?section("Promotivni kod",'<p>'+esc(c.coupon.code)+'</p>'):"")+
  '</div><footer class="order-modal-footer"><button type="button" class="secondary" data-modal-print>Štampaj narudžbu</button><button type="button" class="primary" data-modal-close>Zatvori pregled</button></footer></article>';
  const close=()=>modal.remove();modal.addEventListener("click",e=>{if(e.target===modal||e.target.closest("[data-modal-close],.order-modal-close"))close();});
+ const cancelReview=modal.querySelector("[data-cancel-review]");
+ if(cancelReview)cancelReview.addEventListener("click",async()=>{if(!confirm("Želite li trajno zaustaviti poziv za ovu narudžbu?"))return;cancelReview.disabled=true;try{const result=await api("orders","PATCH",{id,cancelReview:true});c.reviewCancelledAt=result.cancelledAt;c.reviewDueAt=null;close();renderOrders();openOrderDetails(id);}catch(e){showStatus(e.message,true);cancelReview.disabled=false;}});
  modal.querySelector("[data-modal-print]").addEventListener("click",()=>printOrder(id));
  document.addEventListener("keydown",function escClose(e){if(e.key==="Escape"&&document.body.contains(modal)){close();document.removeEventListener("keydown",escClose);}});
  document.body.appendChild(modal);modal.querySelector(".order-modal-close").focus();
@@ -1053,8 +1066,8 @@ function renderOrders(){
   const previous=state.orders.find(o=>o.id===sel.dataset.order)?.status;
   sel.disabled=true;
   try{
-   await api("orders","PATCH",{id:sel.dataset.order,status:sel.value});
-   const order=state.orders.find(o=>o.id===sel.dataset.order);if(order)order.status=sel.value;newOrderIds.delete(sel.dataset.order);
+   const result=await api("orders","PATCH",{id:sel.dataset.order,status:sel.value});
+   const order=state.orders.find(o=>o.id===sel.dataset.order);if(order){order.status=sel.value;if(result.customer)order.customer=result.customer;}newOrderIds.delete(sel.dataset.order);
    updateStats();renderOrders();showStatus("Status narudžbe je promijenjen.");
   }catch(e){sel.value=previous||"Novo";showStatus(e.message,true);}
   finally{sel.disabled=false;}

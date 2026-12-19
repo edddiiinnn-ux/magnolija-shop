@@ -203,6 +203,7 @@ header.header .brand img{width:96px!important;height:96px!important;min-width:96
     <label><span id="cityLabel">Grad dostave</span><select id="customerCity" autocomplete="address-level2" required><option value="">Odaberite grad dostave</option><option value="Tuzla">Tuzla</option><option value="Kalesija">Kalesija</option></select><small class="delivery-city-note" id="deliveryCityNote">Dostava je trenutno dostupna samo u Tuzli i Kalesiji. Cijena dostave: 7 KM.</small></label>
     <label><span id="phoneLabel">Broj telefona</span><input id="customerPhone" placeholder="Broj telefona" autocomplete="tel" required maxlength="40" inputmode="tel"></label>
     <label><span id="emailLabel">E-mail za obavijesti (opcionalno)</span><input id="customerEmail" type="email" autocomplete="email" placeholder="vas@email.com" maxlength="160"></label>
+    <label class="payment-option"><input id="reviewConsent" type="checkbox" autocomplete="off"><span id="reviewConsentLabel">Želim primiti jedan e-mail s pozivom za iskrenu Google recenziju nakon isporuke (opcionalno, uz unesenu e-mail adresu). Pristanak mogu povući pozivom na 062 149 150.</span></label>
     <div class="delivery-schedule"><strong id="deliveryScheduleTitle">Zakazivanje dostave</strong><div class="delivery-fields"><label><span id="deliveryDateLabel">Datum dostave</span><input id="deliveryDate" type="date" required></label><label><span id="deliverySlotLabel">Termin dostave</span><select id="deliverySlot" required><option value="">Odaberite termin</option><option value="09-12">09:00–12:00</option><option value="12-15">12:00–15:00</option><option value="15-18">15:00–18:00</option></select></label></div><small id="deliveryScheduleNote">Odaberite datum i raspoloživi termin. Termin se potvrđuje nakon prijema narudžbe.</small></div>
     <div class="gift-fields"><strong id="giftDetailsTitle">Podaci o poklonu</strong><label><span id="recipientNameLabel">Ime primaoca (opcionalno)</span><input id="recipientName" maxlength="120" placeholder="Ime osobe kojoj šaljete cvijeće"></label><label><span id="recipientPhoneLabel">Telefon primaoca (opcionalno)</span><input id="recipientPhone" maxlength="40" placeholder="Kontakt primaoca"></label><label class="payment-option"><input id="senderAnonymous" type="checkbox"><span id="anonymousGiftLabel">Pošalji anonimno – ne otkrivaj moje ime primaocu</span></label><label><span id="giftMessageLabel">Poruka za čestitku</span><textarea id="giftMessage" rows="2" maxlength="500" placeholder="Tekst koji želite priložiti uz poklon"></textarea></label></div>
     
@@ -265,5 +266,5 @@ header.header .brand img{width:96px!important;height:96px!important;min-width:96
 </script>
 <script src="/preferences.js?v=1"></script>
 <script src="/analytics.js?v=2"></script>
-<script src="/app.js?v=20261219-local-seo-3"></script>
+<script src="/app.js?v=20261219-review-consent-1"></script>
 </body></html>

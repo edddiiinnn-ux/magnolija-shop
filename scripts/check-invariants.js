@@ -42,7 +42,7 @@ assert.match(worker,/CREATE TABLE IF NOT EXISTS admin_login_attempts/,"Admin log
 assert.match(worker,/julianday\(attempted_at\)>=julianday\(\x27now\x27,\x27-15 minutes\x27\)/,"Admin login must enforce a rolling failure window.");
 assert.ok(worker.includes('Number(recentAttempts?.total||0)>=10)return json({error:"Previše neuspješnih pokušaja. Pokušajte ponovo za 15 minuta."},429)'),"Admin login must block repeated failed attempts.");
 assert.match(worker,/DELETE FROM admin_login_attempts WHERE ip_hash=\?/,"Successful admin login must clear the IP failure counter.");
-assert.match(worker,/UPDATE orders SET status=\? WHERE id=\? AND status=\?/,"Order status updates must compare the previously read status to prevent stale concurrent writes.");
+assert.match(worker,/UPDATE orders SET status=\?, customer_json=CASE WHEN [^\n]+ WHERE id=\? AND status=\?/,"Order status updates must compare the previously read status to prevent stale concurrent writes.");
 assert.match(worker,/Narudžba je u međuvremenu promijenjena/,"Stale order status updates must return a conflict message.");
 assert.match(worker,/function validRasterImage\(base64,contentType,maxBytes\)/,"Uploaded images must be checked against their actual file signatures.");
 assert.match(worker,/validRasterImage\(body\.base64,body\.contentType,512000\)/,"Admin media uploads must enforce real 500 KB raster-image validation.");
@@ -61,7 +61,7 @@ assert.doesNotMatch(analyticsAdmin,/fetch\("\/api\/storefront\?resource=products
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
 assert.match(storefrontHtml,/style\.css\?v=20261217-magnolija-refined-finish-157/,"Storefront must use the current homepage delivery-banner stylesheet version.");
-assert.match(storefrontHtml,/app\.js\?v=20261219-local-seo-3/,"Storefront must use the current homepage preview script version.");
+assert.match(storefrontHtml,/app\.js\?v=20261219-review-consent-1/,"Storefront must use the current homepage preview script version.");
 assert.match(storefrontApp,/list\.slice\(0,8\)/,"Homepage catalogue must initially render only eight products.");
 assert.match(storefrontApp,/showMoreProducts/,"Homepage catalogue must provide an expandable full catalogue control.");
 assert.match(storefrontApp,/const movable=el\.closest\("\.home-info-reviews"\)\|\|el/,"Homepage layout must preserve the combined information and reviews wrapper.");
@@ -119,8 +119,8 @@ assert.equal(adminIds.length,new Set(adminIds).size,"Primary admin HTML must not
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="integrations"){'),"The integrations tab must lazily render its own settings form.");
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
-assert.ok(adminHtml.includes("admin.css?v=20261217-remember-login-140")&&adminHtml.includes("admin.js?v=20261217-product-edit-capture-155"),"Admin assets must use the current administration and BiRefNet Photo Studio versions.");
-assert.match(worker,/assetVersion=isCodeAsset\?"20261219-local-home-seo-3"/,"Worker must fetch the current storefront and admin scripts after the current asset rollout.");
+assert.ok(adminHtml.includes("admin.css?v=20261217-remember-login-140")&&adminHtml.includes("admin.js?v=20261219-review-consent-1"),"Admin assets must use the current administration and BiRefNet Photo Studio versions.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261219-review-consent-1"/,"Worker must fetch the current storefront and admin scripts after the current asset rollout.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
 assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must have a bounded request body.");
@@ -167,7 +167,7 @@ assert.ok(worker.includes('env.IMAGES.input(imageStream).transform({segment:"for
 assert.ok(mobileAdminCss.includes(".magnolia-apk-photo-only #panel-studio"),"Admin APK must have the simplified photo editor styles.");
 
 
-assert.ok(fs.readFileSync("wrangler.toml","utf8").includes('crons = ["0 8 * * *"]'),"Wrangler configuration must preserve the existing daily reminder schedule.");
+assert.ok(fs.readFileSync("wrangler.toml","utf8").includes('crons = ["0 8 * * *", "15 * * * *"]'),"Wrangler configuration must preserve the existing daily reminder schedule.");
 const androidGradle=fs.readFileSync("android/app/build.gradle","utf8");
 assert.ok(androidGradle.includes('"https://cvjecaramagnolija.com/admin?app=51"'),"Admin APK must open the simplified automatic bouquet editor mode.");
 assert.ok(admin.includes('const photoApk=!!window.MagnoliaNative&&Number(new URLSearchParams(location.search).get("app")||0)>=51;'),"Android admin login must open the photo studio directly in the simplified editor mode.");
