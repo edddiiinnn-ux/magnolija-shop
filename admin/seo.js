@@ -171,3 +171,12 @@ function renderSeoRecommendations(rows){
  const sorted=[...counts].sort((a,b)=>b[1]-a[1]);
  root.innerHTML="<h3>Prioritetne SEO preporuke</h3><p>Automatske preporuke na osnovu pravila, bez AI servisa. Ne mijenjaju proizvode.</p>"+(sorted.length?sorted.map(([issue,count])=>"<p>"+seoEscape(issue)+" — "+count+" proizvoda. Pregledajte označene proizvode prije izmjena.</p>").join(""):"<p>Nema upozorenja prema trenutnim pravilima.</p>");
 }
+
+/* Local SEO growth notes: no external requests or customer data. */
+(function initSeoGrowth(){
+ const field=$seo("seoGrowthNotes"),button=$seo("seoGrowthSave"),status=$seo("seoGrowthStatus");
+ if(!field||!button||!status)return;
+ const key="magnolija-seo-growth-notes-v1";
+ try{field.value=localStorage.getItem(key)||"";}catch{status.textContent="Lokalna pohrana nije dostupna.";}
+ button.addEventListener("click",()=>{try{localStorage.setItem(key,field.value.slice(0,20000));status.textContent="Evidencija sačuvana u ovom pregledniku.";}catch{status.textContent="Čuvanje nije uspjelo.";}});
+})();
