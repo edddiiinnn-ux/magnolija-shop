@@ -37,7 +37,7 @@ async function seoApi(method="GET",body){const response=await fetch("/api/admin?
 function seoEscape(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function renderSeoEditor(data){const root=$seo("seoEditor");if(!root)return;root.innerHTML=SEO_PAGES.map(page=>{const value={...SEO_DEFAULTS[page.path],...(data[page.path]||{})};return '<article class="seo-page-card" data-seo-path="'+page.path+'"><span class="seo-page-label">'+page.label+'</span><h3>'+page.label+'</h3><p class="seo-url">https://cvjecaramagnolija.com'+(page.path==="/"?"":page.path)+'</p><label>SEO naslov</label><input data-seo-title maxlength="120" value="'+seoEscape(value.title)+'" placeholder="Naslov stranice"><div class="seo-count"><span>Preporuka: približno 50–60 znakova</span><span data-title-count></span></div><label>SEO opis</label><textarea data-seo-description maxlength="320" placeholder="Kratak opis stranice">'+seoEscape(value.description)+'</textarea><div class="seo-count"><span>Preporuka: približno 140–160 znakova</span><span data-description-count></span></div><div class="seo-preview"><strong data-preview-title>'+seoEscape(value.title)+'</strong><span data-preview-description>'+seoEscape(value.description)+'</span></div></article>';}).join("");root.querySelectorAll(".seo-page-card").forEach(card=>{const title=card.querySelector("[data-seo-title]"),description=card.querySelector("[data-seo-description]");const update=()=>{card.querySelector("[data-title-count]").textContent=title.value.length+" znakova";card.querySelector("[data-description-count]").textContent=description.value.length+" znakova";card.querySelector("[data-preview-title]").textContent=title.value||"Naslov stranice";card.querySelector("[data-preview-description]").textContent=description.value||"Opis stranice";};title.addEventListener("input",update);description.addEventListener("input",update);update();});}
 async function loadSeo(){try{const data=await seoApi();renderSeoEditor(data||{});$seo("seoStatus").textContent="SEO postavke su učitane. Možete urediti dostupne stranice."; }catch(error){$seo("seoStatus").textContent=error.message;}}
-$seo("seoSave")?.addEventListener("click",async()=>{const data={};document.querySelectorAll(".seo-page-card").forEach(card=>{data[card.dataset.seoPath]={title:card.querySelector("[data-seo-title]").value.trim(),description:card.querySelector("[data-seo-description]").value.trim()};});if(Object.values(data).some(x=>!x.title||!x.description)){ $seo("seoStatus").textContent="Svaka stranica mora imati naslov i opis.";return;}try{await seoApi("PUT",data);$seo("seoStatus").textContent="SEO postavke su sačuvane i odmah se primjenjuju na javnim stranicama."; }catch(error){$seo("seoStatus").textContent=error.message;}});
+$seo("seoSave")?.addEventListener("click",async()=>{const data={};document.querySelectorAll("#seoEditor [data-seo-path]").forEach(card=>{data[card.dataset.seoPath]={title:card.querySelector("[data-seo-title]").value.trim(),description:card.querySelector("[data-seo-description]").value.trim()};});if(Object.values(data).some(x=>!x.title||!x.description)){ $seo("seoStatus").textContent="Svaka stranica mora imati naslov i opis.";return;}try{await seoApi("PUT",data);$seo("seoStatus").textContent="SEO postavke su sačuvane i odmah se primjenjuju na javnim stranicama."; }catch(error){$seo("seoStatus").textContent=error.message;}});
 document.querySelector('[data-tab="seo"]')?.addEventListener("click",loadSeo);
 window.MagnoliaLoadSeo=loadSeo;
 
@@ -45,7 +45,7 @@ window.MagnoliaLoadSeo=loadSeo;
 function auditCatalogueSeo(products){
  const normalize=v=>String(v??"").normalize("NFKC").trim().toLocaleLowerCase("bs").replace(/\s+/g," ");
  const counts=key=>{const m=new Map();for(const p of products){const v=normalize(p[key]);if(v)m.set(v,(m.get(v)||0)+1);}return m;};
- const names=counts("name"),descriptions=counts("description");
+ const names=counts("name"),descriptions=counts("description"),ids=counts("id");
  return products.map(p=>{
   const issues=[],name=String(p.name??"").trim(),desc=String(p.description??"").trim();
   if(!name)issues.push("Nedostaje naziv");
@@ -55,7 +55,8 @@ function auditCatalogueSeo(products){
   if(!String(p.image??"").trim())issues.push("Nedostaje fotografija");
   if(!String(p.imageAlt??"").trim())issues.push("Nedostaje ALT opis");
   if(!String(p.id??"").trim())issues.push("Nedostaje ID proizvoda");
-  return {id:String(p.id??""),name:name||"Bez naziva",issues};
+  if(p.id&&ids.get(normalize(p.id))>1)issues.push("Dupliran ID proizvoda");
+  return {id:String(p.id??""),name:name||"Bez naziva",issues,score:Math.max(0,100-issues.length*15)};
  });
 }
 async function runCatalogueSeoAudit(){
@@ -67,7 +68,8 @@ async function runCatalogueSeoAudit(){
   const data=await response.json();if(!Array.isArray(data))throw new Error("Neočekivan format kataloga.");
   const rows=auditCatalogueSeo(data.filter(p=>p&&typeof p==="object"));
   const flagged=rows.filter(p=>p.issues.length);
-  output.innerHTML="<p><strong>"+rows.length+"</strong> proizvoda pregledano · <strong>"+flagged.length+"</strong> za ručnu provjeru.</p><p>Ovo je provjera sadržaja, ne Google rangiranja ili indeksiranja.</p>"+flagged.map(p=>'<article class="seo-page-card"><h3>'+seoEscape(p.name)+'</h3><p>'+seoEscape(p.issues.join(" · "))+'</p>'+(p.id?'<a href="/proizvod/'+encodeURIComponent(p.id)+'" target="_blank" rel="noopener">Provjeri javnu stranicu ↗</a>':"")+'</article>').join("");
+  const average=rows.length?Math.round(rows.reduce((sum,p)=>sum+p.score,0)/rows.length):null;
+  output.innerHTML="<p>Interna ocjena sadržaja: "+(average===null?"Nema proizvoda":average+"/100")+"</p><p><strong>"+rows.length+"</strong> proizvoda pregledano · <strong>"+flagged.length+"</strong> za ručnu provjeru.</p><p>Ovo je provjera sadržaja, ne Google rangiranja ili indeksiranja.</p>"+rows.map(p=>'<article class="seo-page-card"><h3>'+seoEscape(p.name)+'</h3><p>'+seoEscape(p.score+"/100 · "+(p.issues.join(" · ")||"Bez upozorenja"))+'</p>'+(p.id?'<a href="/proizvod/'+encodeURIComponent(p.id)+'" target="_blank" rel="noopener">Provjeri javnu stranicu ↗</a>':"")+'</article>').join("");
  }catch(error){output.textContent=error.message;}finally{button.disabled=false;}
 }
 $seo("catalogueSeoRun")?.addEventListener("click",runCatalogueSeoAudit);
