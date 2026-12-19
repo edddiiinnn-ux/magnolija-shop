@@ -47,7 +47,7 @@ function auditCatalogueSeo(products){
  const counts=key=>{const m=new Map();for(const p of products){const v=normalize(p[key]);if(v)m.set(v,(m.get(v)||0)+1);}return m;};
  const names=counts("name"),descriptions=counts("description"),ids=counts("id");
  return products.map(p=>{
-  const issues=[],name=String(p.name??"").trim(),desc=String(p.description??"").trim();
+  const issues=[],name=String(p.name??"").trim(),desc=String(p.longDescription||p.description||"").trim();
   if(!name)issues.push("Nedostaje naziv");
   else if(names.get(normalize(name))>1)issues.push("Dupliran naziv");
   if(!desc)issues.push("Nedostaje opis");
@@ -75,7 +75,7 @@ async function runCatalogueSeoAudit(){
 $seo("catalogueSeoRun")?.addEventListener("click",runCatalogueSeoAudit);
 
 async function auditCatalogueSitemap(){
- const output=$seo("catalogueSitemapResults"),button=$seo("catalogueSitemapRun");if(!output||!button)return;
+ const output=$seo("catalogueSitemapCompareResults"),button=$seo("catalogueSitemapCompare");if(!output||!button)return;
  button.disabled=true;output.textContent="Provjeravam sitemap…";
  try{
   const [sitemap,catalogue]=await Promise.all([fetch("/sitemap.xml",{cache:"no-store"}),fetch("/api/storefront?resource=products",{cache:"no-store"})]);
@@ -85,7 +85,7 @@ async function auditCatalogueSitemap(){
   const urls=Array.from(xml.getElementsByTagNameNS("*","loc"),n=>n.textContent.trim());
   const unique=new Set(urls),base="https://cvjecaramagnolija.com";
   const products=await catalogue.json();if(!Array.isArray(products))throw new Error("Neočekivan format kataloga.");
-  const missing=products.filter(p=>p&&p.id!=null&&!unique.has(base+"/proizvod/"+encodeURIComponent(String(p.id))));
+  const missing=products.filter(p=>p&&p.available!==false&&/^[A-Za-z0-9_-]{1,100}$/.test(String(p.id??""))&&String(p.name??"").trim()&&String(p.longDescription||p.description||"").trim()&&!unique.has(base+"/proizvod/"+encodeURIComponent(String(p.id))));
   output.innerHTML="<p>URL-ova: "+urls.length+" · Duplikati: "+(urls.length-unique.size)+" · Katalog: "+(unique.has(base+"/ponuda/")?"prisutan":"nedostaje")+"</p><p>Proizvodi izvan sitemapa: "+missing.length+" (mogu biti namjerno isključeni; provjerite pojedinačno).</p>"+missing.map(p=>"<p>"+seoEscape(p.name||p.id)+"</p>").join("")+"<p>Ova provjera ne potvrđuje Google indeksiranje ni HTTP status pojedinačnih stranica.</p>";
  }catch(error){output.textContent=error.message;}finally{button.disabled=false;}
 }
@@ -151,3 +151,15 @@ async function loadServerSeoHistory(){
  }catch{renderSeoAuditHistory();}
 }
 document.querySelector('[data-tab="seo"]')?.addEventListener("click",loadServerSeoHistory);
+
+async function loadSeoDailyDashboard(){
+ const root=$seo("seoDailyDashboard");if(!root)return;
+ try{
+  const res=await fetch("/api/admin/seo-daily",{cache:"no-store",credentials:"include",headers:{Authorization:"Bearer "+((window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token")||"")}});
+  if(!res.ok)throw Error("Dnevna statistika nije dostupna.");
+  const rows=await res.json();if(!Array.isArray(rows))throw Error("Neispravan format.");
+  root.innerHTML="<h3>Dnevni SEO rezultati</h3><p>Izvor: D1 · kontrola sadržaja, ne Google rangiranje.</p>"+(rows.length?rows.map(x=>"<p>"+seoEscape(x.day)+" — "+seoEscape(x.total)+" proizvoda, "+seoEscape(x.warnings)+" upozorenja</p>").join(""):"<p>Čeka se prvo dnevno skeniranje.</p>");
+ }catch(e){root.textContent=e.message;}
+}
+document.querySelector('[data-tab="seo"]')?.addEventListener("click",loadSeoDailyDashboard);
+$seo("catalogueSitemapCompare")?.addEventListener("click",auditCatalogueSitemap);
