@@ -60,9 +60,9 @@ assert.match(analyticsAdmin,/fetch\("\/api\/admin\/analytics\?[\s\S]{0,500}Magno
 assert.doesNotMatch(analyticsAdmin,/fetch\("\/api\/storefront\?resource=products"/,"Analytics must not make a duplicate public catalogue request.");
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
-assert.match(storefrontHtml,/style\.css\?v=20261217-category-photo-150/,"Storefront must use the current homepage delivery-banner stylesheet version.");
-assert.match(storefrontHtml,/app\.js\?v=20261217-six-category-images-154/,"Storefront must use the current homepage preview script version.");
-assert.match(storefrontApp,/list\.slice\(0,8\)/,"Homepage catalogue must initially render only four products.");
+assert.match(storefrontHtml,/style\.css\?v=20261217-magnolija-refined-finish-157/,"Storefront must use the current homepage delivery-banner stylesheet version.");
+assert.match(storefrontHtml,/app\.js\?v=20261219-catalog-seo-1/,"Storefront must use the current homepage preview script version.");
+assert.match(storefrontApp,/list\.slice\(0,8\)/,"Homepage catalogue must initially render only eight products.");
 assert.match(storefrontApp,/showMoreProducts/,"Homepage catalogue must provide an expandable full catalogue control.");
 assert.match(storefrontApp,/const movable=el\.closest\("\.home-info-reviews"\)\|\|el/,"Homepage layout must preserve the combined information and reviews wrapper.");
 assert.match(storefrontCss,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,"Wide desktop catalogue must display four products per row.");
@@ -120,7 +120,7 @@ assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('else if(tab==="inte
 assert.ok(fs.readFileSync("admin/admin.js","utf8").includes('if(tab==="integrations")loadNotificationStatus();'),"Opening integrations must refresh the live email notification readiness status.");
 assert.ok(adminHtml.includes('id="emailNotificationStatus"'),"Integrations must show whether transactional email notifications are actually configured.");
 assert.ok(adminHtml.includes("admin.css?v=20261217-remember-login-140")&&adminHtml.includes("admin.js?v=20261217-product-edit-capture-155"),"Admin assets must use the current administration and BiRefNet Photo Studio versions.");
-assert.match(worker,/assetVersion=isCodeAsset\?"20261217-category-photo-150"/,"Worker must fetch the current storefront and admin scripts after the current asset rollout.");
+assert.match(worker,/assetVersion=isCodeAsset\?"20261219-catalog-seo-1"/,"Worker must fetch the current storefront and admin scripts after the current asset rollout.");
 assert.match(worker,/api\/admin\/notification-status[\s\S]{0,500}providerConfigured[\s\S]{0,300}senderConfigured/,"The authenticated status endpoint must report only email readiness booleans.");
 assert.match(worker,/async function readJsonObject\(request,maxBytes=16384\)/,"Public JSON endpoints must use a bounded JSON parser.");
 assert.match(worker,/readJsonObject\(request,32768\)/,"Order submissions must have a bounded request body.");
@@ -242,3 +242,4 @@ for(const file of ["index.html","gallery.html","cvjecara-tuzla.html","buketi-tuz
 assert.match(admin,/!\/\^\[0-9\]\{4\}-\[0-9\]\{2\}-\[0-9\]\{2\}\$\/\.test\(date\)/,"Finance expenses must accept valid YYYY-MM-DD dates.");
 assert.match(admin,/renderedAdminSections=new Set\(\)/,"Admin startup must defer rendering the full product list.");
 assert.match(admin,/if\(tab==="products"\)\{\s*renderProducts\(\);\s*renderCatalogFeaturedManager\(\);/,"The product list must render when its tab is opened.");
+

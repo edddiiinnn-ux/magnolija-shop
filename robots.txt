@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /admin.html
 Disallow: /api/
+Allow: /api/media?id=
+Allow: /api/storefront?resource=
 Sitemap: https://cvjecaramagnolija.com/sitemap.xml
+
