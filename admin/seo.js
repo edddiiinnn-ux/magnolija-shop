@@ -89,4 +89,31 @@ async function auditCatalogueSitemap(){
   output.innerHTML="<p>URL-ova: "+urls.length+" · Duplikati: "+(urls.length-unique.size)+" · Katalog: "+(unique.has(base+"/ponuda/")?"prisutan":"nedostaje")+"</p><p>Proizvodi izvan sitemapa: "+missing.length+" (mogu biti namjerno isključeni; provjerite pojedinačno).</p>"+missing.map(p=>"<p>"+seoEscape(p.name||p.id)+"</p>").join("")+"<p>Ova provjera ne potvrđuje Google indeksiranje ni HTTP status pojedinačnih stranica.</p>";
  }catch(error){output.textContent=error.message;}finally{button.disabled=false;}
 }
-$seo("catalogueSitemapRun")?.addEventListener("click",auditCatalogueSitemap);
+$seo("catalogueSitemapRun")?.addEventListener("click",auditPublicSeoUrls);
+
+async function auditPublicSeoUrls(){
+ const output=$seo("catalogueSitemapResults"),button=$seo("catalogueSitemapRun");if(!output||!button)return;
+ button.disabled=true;output.textContent="Provjeravam javne URL-ove…";
+ try{
+  const response=await fetch("/sitemap.xml",{cache:"no-store"});if(!response.ok)throw Error("Sitemap nije dostupan.");
+  const xml=new DOMParser().parseFromString(await response.text(),"application/xml");
+  if(xml.querySelector("parsererror"))throw Error("Neispravan sitemap.");
+  const urls=[...new Set(Array.from(xml.getElementsByTagNameNS("*","loc"),n=>n.textContent.trim()))].filter(v=>{try{return new URL(v).origin===location.origin;}catch{return false;}});
+  const results=[];let cursor=0;
+  async function scan(){while(cursor<urls.length){const url=urls[cursor++],issues=[];try{
+   const res=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(15000)});
+   if(!res.ok)issues.push("HTTP "+res.status);
+   else {const doc=new DOMParser().parseFromString(await res.text(),"text/html");
+    const canonical=doc.querySelector('link[rel="canonical"]')?.getAttribute("href");
+    if(!canonical)issues.push("Nedostaje canonical");else if(new URL(canonical,url).href!==url)issues.push("Canonical se razlikuje");
+    if(/noindex/i.test((doc.querySelector('meta[name="robots"]')?.content||"")+" "+(res.headers.get("X-Robots-Tag")||"")))issues.push("Noindex");
+    if(res.redirected)issues.push("Preusmjerenje");
+    if(!doc.title.trim())issues.push("Nedostaje naslov");
+   }
+  }catch{issues.push("Dohvat nije uspio");}results.push({url,issues});output.textContent="Provjereno "+results.length+"/"+urls.length;}}
+  await Promise.all(Array.from({length:Math.min(3,urls.length)},scan));
+  const bad=results.filter(x=>x.issues.length);
+  output.innerHTML="<p>Tehnička provjera: "+results.length+" URL-ova · "+bad.length+" upozorenja · "+seoEscape(new Date().toLocaleString("bs-BA"))+"</p>"+bad.map(x=>"<p>"+seoEscape(x.url)+" — "+seoEscape(x.issues.join(", "))+"</p>").join("")+"<p>Provjera javnih stranica; ne potvrđuje Google indeksiranje.</p>";
+ }catch(e){output.textContent=e.message;}finally{button.disabled=false;}
+}
+
