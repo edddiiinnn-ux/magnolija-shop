@@ -516,6 +516,24 @@ async function api(request,env,url,ctx){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  if(url.pathname==="/api/admin/seo-audit-history"){
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS seo_audit_history (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, total INTEGER NOT NULL, warnings INTEGER NOT NULL)").run();
+   if(request.method==="GET"){
+    const {results=[]}=await env.DB.prepare("SELECT created_at AS at,total,warnings FROM seo_audit_history ORDER BY created_at DESC LIMIT 90").all();
+    return json(results,200,{"Cache-Control":"no-store"});
+   }
+   if(request.method==="POST"){
+    const parsed=await readJsonObject(request,2048);if(!parsed.ok)return json({error:parsed.error},parsed.status);
+    const {total,warnings}=parsed.value;
+    if(!Number.isInteger(total)||total<1||total>10000||!Number.isInteger(warnings)||warnings<0||warnings>total)return json({error:"Neispravan rezultat provjere."},400);
+    await env.DB.batch([
+     env.DB.prepare("INSERT INTO seo_audit_history(id,created_at,total,warnings) VALUES(?,?,?,?)").bind(crypto.randomUUID(),new Date().toISOString(),total,warnings),
+     env.DB.prepare("DELETE FROM seo_audit_history WHERE id NOT IN (SELECT id FROM seo_audit_history ORDER BY created_at DESC,id DESC LIMIT 90)")
+    ]);
+    return json({ok:true},200,{"Cache-Control":"no-store"});
+   }
+   return json({error:"Metoda nije podržana."},405);
+  }
   if(url.pathname==="/api/admin/chat"){
    await ensureChatTables(env);
    if(request.method==="GET"){
