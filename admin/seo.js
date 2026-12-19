@@ -68,6 +68,7 @@ async function runCatalogueSeoAudit(){
   const data=await response.json();if(!Array.isArray(data))throw new Error("Neočekivan format kataloga.");
   const rows=auditCatalogueSeo(data.filter(p=>p&&typeof p==="object"));
   const flagged=rows.filter(p=>p.issues.length);
+  renderSeoRecommendations(rows);
   const average=rows.length?Math.round(rows.reduce((sum,p)=>sum+p.score,0)/rows.length):null;
   output.innerHTML="<p>Interna ocjena sadržaja: "+(average===null?"Nema proizvoda":average+"/100")+"</p><p><strong>"+rows.length+"</strong> proizvoda pregledano · <strong>"+flagged.length+"</strong> za ručnu provjeru.</p><p>Ovo je provjera sadržaja, ne Google rangiranja ili indeksiranja.</p>"+rows.map(p=>'<article class="seo-page-card"><h3>'+seoEscape(p.name)+'</h3><p>'+seoEscape(p.score+"/100 · "+(p.issues.join(" · ")||"Bez upozorenja"))+'</p>'+(p.id?'<a href="/proizvod/'+encodeURIComponent(p.id)+'" target="_blank" rel="noopener">Provjeri javnu stranicu ↗</a>':"")+'</article>').join("");
  }catch(error){output.textContent=error.message;}finally{button.disabled=false;}
@@ -163,3 +164,10 @@ async function loadSeoDailyDashboard(){
 }
 document.querySelector('[data-tab="seo"]')?.addEventListener("click",loadSeoDailyDashboard);
 $seo("catalogueSitemapCompare")?.addEventListener("click",auditCatalogueSitemap);
+
+function renderSeoRecommendations(rows){
+ const root=$seo("seoRecommendations");if(!root)return;
+ const counts=new Map();for(const row of rows)for(const issue of row.issues)counts.set(issue,(counts.get(issue)||0)+1);
+ const sorted=[...counts].sort((a,b)=>b[1]-a[1]);
+ root.innerHTML="<h3>Prioritetne SEO preporuke</h3><p>Automatske preporuke na osnovu pravila, bez AI servisa. Ne mijenjaju proizvode.</p>"+(sorted.length?sorted.map(([issue,count])=>"<p>"+seoEscape(issue)+" — "+count+" proizvoda. Pregledajte označene proizvode prije izmjena.</p>").join(""):"<p>Nema upozorenja prema trenutnim pravilima.</p>");
+}
