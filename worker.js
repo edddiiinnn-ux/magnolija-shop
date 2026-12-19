@@ -98,14 +98,18 @@ function publicStorefrontValue(resource,value){
  return value;
 }
 async function readPageOverrides(env){
- const {results=[]}=await env.DB.prepare("SELECT key,value FROM content WHERE key IN (?,?)").bind("seo","pageContent").all();
+ const {results=[]}=await env.DB.prepare("SELECT key,value FROM content WHERE key IN (?,?,?)").bind("seo","pageContent","content").all();
  const saved=new Map(results.map(row=>[row.key,row.value]));
  const read=(key)=>{
   const raw=saved.get(key);
   if(raw){try{return JSON.parse(raw)}catch{}}
   return structuredClone(DEFAULT_RESOURCES[key]??{});
  };
- return {seo:read("seo"),pageContent:read("pageContent")};
+ const seo=read("seo"),content=read("content");
+ if(!saved.has("seo")||(!seo["/"]&&!seo["/index.html"])){
+  seo["/"]={...DEFAULT_RESOURCES.seo["/"],...(content.seoTitle?{title:content.seoTitle}:{}),...(content.seoDescription?{description:content.seoDescription}:{})};
+ }
+ return {seo,pageContent:read("pageContent")};
 }
 async function writeResource(env,resource,value){
  await env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(resource,JSON.stringify(value),new Date().toISOString()).run();
@@ -849,6 +853,112 @@ async function api(request,env,url,ctx){
  return new Response("Not found",{status:404});
 }
 
+// Crawlable product pages are generated from the same D1 catalog as checkout.
+// Stable IDs keep URLs valid when a product name, photo or price is edited.
+const SHOP_ORIGIN="https://cvjecaramagnolija.com";
+const CATALOG_PATH="/ponuda/";
+const PRODUCT_PREFIX="/proizvod/";
+const validProductId=id=>/^[A-Za-z0-9_-]{1,100}$/.test(String(id??""));
+const productPath=product=>PRODUCT_PREFIX+encodeURIComponent(String(product.id));
+const publicProductName=product=>clean(product.name,180);
+const publicProductDescription=product=>clean(product.longDescription,3000)||clean(product.description,3000);
+const indexableProduct=product=>publicProductDescription(product).length>0;
+async function seoCatalog(env){
+ // Never advertise stale fallback products during a D1 outage.
+ const row=await env.DB.prepare("SELECT value FROM content WHERE key=?").bind("products").first();
+ if(!row?.value)throw new Error("Catalog is unavailable");
+ const products=JSON.parse(row.value);
+ if(!Array.isArray(products))throw new Error("Invalid catalog");
+ const seen=new Set();
+ return products.filter(p=>{
+  if(!p||p.available===false||!validProductId(p.id)||!publicProductName(p)||seen.has(String(p.id)))return false;
+  seen.add(String(p.id));return true;
+ }).sort((a,b)=>(Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||Number(Boolean(b.featured))-Number(Boolean(a.featured)));
+}
+function productImageUrl(product){
+ try{
+  const url=new URL(String(product.image||""),SHOP_ORIGIN);
+  if(url.origin!==SHOP_ORIGIN||(!url.pathname.startsWith("/uploads/")&&!url.pathname.startsWith("/assets/")&&!(url.pathname==="/api/media"&&/^[A-Za-z0-9-]{10,80}$/.test(url.searchParams.get("id")||""))))return "";
+  return url.href;
+ }catch{return "";}
+}
+const positivePrice=value=>Number.isFinite(Number(value))&&Number(value)>0?Number(value):null;
+function catalogPrice(product){
+ const variants=Array.isArray(product.variants)?product.variants.filter(v=>v&&v.active!==false):[];
+ const base=positivePrice(product.price);
+ const prices=variants.length?variants.map(v=>positivePrice(v.price)??base):[base];
+ const known=prices.filter(p=>p!==null);
+ return {variants,prices,low:known.length?Math.min(...known):null,high:known.length?Math.max(...known):null,complete:known.length===prices.length};
+}
+const catalogMoney=amount=>amount.toLocaleString("bs-BA",{maximumFractionDigits:2})+" KM";
+function priceText(pricing){
+ if(pricing.low===null)return "Cijena na upit";
+ if(!pricing.complete)return "Opcije od "+catalogMoney(pricing.low)+"; ostale na upit";
+ return pricing.low===pricing.high?catalogMoney(pricing.low):catalogMoney(pricing.low)+" – "+catalogMoney(pricing.high);
+}
+function productAvailability(product){
+ return product.availabilityStatus==="unavailable"?"Trenutno nedostupno":product.availabilityStatus==="made-to-order"?"Po narudžbi":"Dostupno za narudžbu";
+}
+const jsonLd=data=>JSON.stringify(data).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026");
+const catalogStyle=`
+:root{color-scheme:light;--ink:#302b28;--muted:#6c625d;--rose:#28372c;--paper:#fbf8f5;--line:#e7ded7}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.6}a{color:var(--rose)}.catalog-shell{max-width:1120px;margin:auto;padding:clamp(18px,4vw,40px)}.catalog-header{background:white;border-bottom:1px solid var(--line)}.catalog-nav{display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:space-between}.catalog-brand{font:600 25px Georgia,serif;color:var(--ink);text-decoration:none}.catalog-nav a:not(.catalog-brand){font-size:14px}.catalog-crumb{font-size:14px;color:var(--muted);margin:0 0 24px}.catalog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:20px}.catalog-card{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}.catalog-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#eee8e2}.catalog-card-body{padding:16px}.catalog-card h2{font-size:18px;line-height:1.35;margin:5px 0}.catalog-card a{text-decoration:none;color:var(--ink)}.catalog-category{font-size:13px;color:var(--muted)}.catalog-price{font-size:20px;font-weight:650;color:var(--ink)}.catalog-detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,60px);margin-bottom:45px}.catalog-hero{width:100%;height:auto;max-height:650px;object-fit:contain;background:white;border-radius:12px}.catalog-content h1,main>h1{font:500 clamp(28px,4vw,44px)/1.15 Georgia,serif;margin:8px 0 18px}.catalog-cta{display:inline-block;padding:13px 22px;border-radius:7px;background:var(--rose);color:white;font-weight:650;text-decoration:none;margin:10px 0}.catalog-footer{border-top:1px solid var(--line);background:white}.catalog-footer p{margin:5px 0}.catalog-variant-list li{margin:5px 0}.catalog-placeholder{min-height:160px;background:#eee8e2;display:grid;place-items:center;color:var(--muted)}@media(max-width:650px){.catalog-detail{grid-template-columns:1fr}.catalog-nav{gap:12px}.catalog-card h2{font-size:16px}}
+`;
+function catalogHtml({title,description,path,body,structured,image="",indexable=true},request){
+ const canonical=SHOP_ORIGIN+path;
+ const html='<!doctype html><html lang="bs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+htmlSafe(title)+'</title><meta name="description" content="'+htmlSafe(description)+'"><link rel="canonical" href="'+htmlSafe(canonical)+'">'+(indexable?'':'<meta name="robots" content="noindex,follow">')+'<meta property="og:type" content="website"><meta property="og:title" content="'+htmlSafe(title)+'"><meta property="og:description" content="'+htmlSafe(description)+'"><meta property="og:url" content="'+htmlSafe(canonical)+'">'+(image?'<meta property="og:image" content="'+htmlSafe(image)+'">':'')+'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+htmlSafe(title)+'"><meta name="twitter:description" content="'+htmlSafe(description)+'">'+(image?'<meta name="twitter:image" content="'+htmlSafe(image)+'">':'')+'<link rel="icon" href="/favicon.ico"><style>'+catalogStyle+'</style><script type="application/ld+json">'+jsonLd(structured)+'</script></head><body><header class="catalog-header"><nav class="catalog-shell catalog-nav" aria-label="Glavna navigacija"><a class="catalog-brand" href="/">Cvjećara Magnolija</a><a href="/ponuda/">Ponuda cvijeća</a><a href="/delivery.html">Dostava</a><a href="/cvjecara-tuzla.html">Kontakt i lokacija</a><a href="/#ponuda">Web shop / korpa</a></nav></header><main class="catalog-shell">'+body+'</main><footer class="catalog-footer"><div class="catalog-shell"><p><strong>Cvjećara Magnolija – Tuzla</strong></p><p><a href="/cvjecara-tuzla.html">Lokacija i kontakt</a> · <a href="/delivery.html">Uslovi dostave</a> · <a href="/terms.html">Uslovi kupovine</a></p></div></footer></body></html>';
+ return new Response(request.method==="HEAD"?null:html,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store",...SECURITY_HEADERS}});
+}
+function catalogCard(p){
+ const image=productImageUrl(p),name=publicProductName(p),path=productPath(p);
+ return '<article class="catalog-card"><a href="'+htmlSafe(path)+'">'+(image?'<img src="'+htmlSafe(image)+'" alt="'+htmlSafe(clean(p.imageAlt,250)||name)+'" loading="lazy" decoding="async">':'<div class="catalog-placeholder">Fotografija nije dostupna</div>')+'<div class="catalog-card-body"><span class="catalog-category">'+htmlSafe(clean(p.category,100))+'</span><h2>'+htmlSafe(name)+'</h2><p>'+htmlSafe(priceText(catalogPrice(p)))+'</p><small>'+htmlSafe(productAvailability(p))+'</small></div></a></article>';
+}
+function catalogBreadcrumb(name,path){
+ const items=[{"@type":"ListItem",position:1,name:"Cvjećara Magnolija",item:SHOP_ORIGIN+"/"},{"@type":"ListItem",position:2,name:"Ponuda cvijeća",item:SHOP_ORIGIN+CATALOG_PATH}];
+ if(path!==CATALOG_PATH)items.push({"@type":"ListItem",position:3,name,item:SHOP_ORIGIN+path});
+ return {"@type":"BreadcrumbList",itemListElement:items};
+}
+function renderCatalog(products,request){
+ const title="Ponuda cvijeća i poklona u Tuzli | Magnolija",description="Pregledajte aktuelnu ponudu buketa, ruža, cvjetnih aranžmana i poklona Cvjećare Magnolija. Naručite online uz lokalnu dostavu.";
+ const body='<p class="catalog-crumb"><a href="/">Početna</a> / Ponuda cvijeća</p><h1>Ponuda cvijeća i poklona</h1><p>Odaberite aranžman iz aktuelne ponude Cvjećare Magnolija u Tuzli. Na stranici proizvoda pronaći ćete cijenu, fotografiju i mogućnosti naručivanja.</p><p><a href="/#ponuda">Otvori web shop i korpu ↗</a> · <a href="/delivery.html">Informacije o dostavi</a></p><div class="catalog-grid">'+(products.length?products.map(catalogCard).join(""):"<p>Trenutno nema artikala u ponudi.</p>")+'</div>';
+ return catalogHtml({title,description,path:CATALOG_PATH,body,structured:{"@context":"https://schema.org","@graph":[catalogBreadcrumb("Ponuda cvijeća",CATALOG_PATH),{"@type":"ItemList",name:"Ponuda Cvjećare Magnolija",itemListElement:products.map((p,i)=>({"@type":"ListItem",position:i+1,url:SHOP_ORIGIN+productPath(p),name:publicProductName(p)}))}]}},request);
+}
+function renderProductPage(product,products,request){
+ const path=productPath(product),name=publicProductName(product),image=productImageUrl(product),category=clean(product.category,100);
+ const desc=publicProductDescription(product),care=clean(product.careInstructions,1500);
+ const details=Array.isArray(product.details)?product.details.map(x=>clean(x,400)).filter(Boolean):String(product.details||"").split("\n").map(x=>clean(x,400)).filter(Boolean);
+ const pricing=catalogPrice(product),availability=productAvailability(product),unavailable=product.availabilityStatus==="unavailable";
+ const title=name+" | Magnolija Tuzla",description=clean(desc||name+" – aktuelna ponuda Cvjećare Magnolija u Tuzli.",155);
+ const productData={"@type":"Product",name,url:SHOP_ORIGIN+path,sku:String(product.id),brand:{"@type":"Brand",name:"Cvjećara Magnolija"},...(category?{category}:{}),...(desc?{description:desc}:{}),...(image?{image:[image]}:{})};
+ // Only assert an offer when all selectable options have real prices.
+ // Made-to-order is not necessarily a preorder: omit an unverified availability assertion.
+ const offerAvailability=unavailable?"https://schema.org/OutOfStock":product.availabilityStatus==="made-to-order"?null:"https://schema.org/InStock";
+ if(pricing.complete&&pricing.low!==null&&offerAvailability){
+  const common={priceCurrency:"BAM",availability:offerAvailability,url:SHOP_ORIGIN+path};
+  productData.offers=pricing.low===pricing.high?{"@type":"Offer",price:pricing.low.toFixed(2),...common}:{"@type":"AggregateOffer",lowPrice:pricing.low.toFixed(2),highPrice:pricing.high.toFixed(2),offerCount:pricing.prices.length,...common};
+ }
+ const similar=products.filter(p=>String(p.id)!==String(product.id)&&p.category===product.category).slice(0,4);
+ const variantList=pricing.variants.length?'<h2>Varijante</h2><ul class="catalog-variant-list">'+pricing.variants.map((v,i)=>'<li>'+htmlSafe(clean(v.name,150)||"Varijanta "+(i+1))+': '+htmlSafe(pricing.prices[i]===null?"Cijena na upit":catalogMoney(pricing.prices[i]))+'</li>').join("")+'</ul>':"";
+ const choiceUrl="/?product="+encodeURIComponent(String(product.id))+"#ponuda";
+ const body='<p class="catalog-crumb"><a href="/">Početna</a> / <a href="/ponuda/">Ponuda</a> / '+htmlSafe(name)+'</p><article class="catalog-detail">'+(image?'<img class="catalog-hero" src="'+htmlSafe(image)+'" alt="'+htmlSafe(clean(product.imageAlt,250)||name)+'" fetchpriority="high" decoding="async">':'<div class="catalog-placeholder">Fotografija nije dostupna</div>')+'<div class="catalog-content"><span class="catalog-category">'+htmlSafe(category)+'</span><h1>'+htmlSafe(name)+'</h1><p class="catalog-price">'+htmlSafe(priceText(pricing))+'</p><p>'+htmlSafe(availability)+'</p>'+(desc?'<p>'+htmlSafe(desc)+'</p>':'')+(details.length?'<ul>'+details.map(x=>'<li>'+htmlSafe(x)+'</li>').join("")+'</ul>':"")+variantList+(care?'<h2>Njega i napomene</h2><p>'+htmlSafe(care)+'</p>':"")+(unavailable?'<a class="catalog-cta" href="/ponuda/">Pogledaj ostalu ponudu</a>':'<a class="catalog-cta" href="'+htmlSafe(choiceUrl)+'">Odaberi i naruči ↗</a>')+'<p>Datum i termin birate prilikom naručivanja. <a href="/delivery.html">Detalji lokalne dostave u Tuzli i Kalesiji</a>.</p><p><a href="/cvjecara-tuzla.html">Posjetite Cvjećaru Magnolija</a></p></div></article>'+(similar.length?'<section><h2>Slični proizvodi</h2><div class="catalog-grid">'+similar.map(catalogCard).join("")+'</div></section>':"");
+ return catalogHtml({title,description,path,body,image,indexable:indexableProduct(product),structured:{"@context":"https://schema.org","@graph":[productData,catalogBreadcrumb(name,path)]}},request);
+}
+async function catalogRoute(request,env,url){
+ if(!["GET","HEAD"].includes(request.method))return new Response("Method not allowed",{status:405,headers:{allow:"GET, HEAD",...SECURITY_HEADERS}});
+ if(url.pathname==="/ponuda")return Response.redirect(SHOP_ORIGIN+CATALOG_PATH,301);
+ const id=url.pathname.startsWith(PRODUCT_PREFIX)?url.pathname.slice(PRODUCT_PREFIX.length):null;
+ if(id!==null&&!validProductId(id))return new Response("Not found",{status:404,headers:SECURITY_HEADERS});
+ try{
+  const products=await seoCatalog(env);
+  if(id===null)return renderCatalog(products,request);
+  const product=products.find(p=>String(p.id)===id);
+  if(!product)return new Response("Proizvod nije pronađen. Pogledajte aktuelnu ponudu na /ponuda/.",{status:404,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store",...SECURITY_HEADERS}});
+  return renderProductPage(product,products,request);
+ }catch(error){
+  console.error("Magnolija catalog SEO",error);
+  return new Response("Ponuda trenutno nije dostupna. Pokušajte ponovo.",{status:503,headers:{"content-type":"text/plain; charset=utf-8","retry-after":"60","cache-control":"no-store",...SECURITY_HEADERS}});
+ }
+}
+
 const STATIC_PREFIXES=["/uploads/","/admin/","/data/","/assets/"];
 const STATIC_FILES=new Set(["/pages.js","/analytics.js","/commerce.js","/preferences.js","/index.html","/style.css","/app.js","/admin.html","/about.html","/delivery.html","/gallery.html","/terms.html","/services.html","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/services.js","/bouquet-builder.js","/bouquet-builder.css","/chat.js","/chat.css","/kreiraj-buket.html","/cvjetni-aranzmani-tuzla.html","/poklon-boxovi-tuzla.html","/cvijece-za-rodjendan-tuzla.html","/posebne-prilike-tuzla.html","/cvijece-za-godisnjicu-tuzla.html","/cvijece-za-dan-zaljubljenih-tuzla.html","/cvijece-za-8-mart-tuzla.html","/kako-odabrati-buket.html","/favicon.ico","/robots.txt","/sitemap.xml"]);
 async function staticFile(path,request,env){
@@ -859,7 +969,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261217-magnolija-sections-fix-159":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261219-catalog-seo-1":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isAdminAsset&&isCodeAsset?"no-store, max-age=0, must-revalidate":ext==="html"?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
@@ -873,19 +983,18 @@ async function staticFile(path,request,env){
   if(seoEntry&&typeof seoEntry==="object"){
    const seoTitle=String(seoEntry.title||"").trim().slice(0,120);
    const seoDescription=String(seoEntry.description||"").trim().slice(0,320);
-   const safe=value=>String(value).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-   if(seoTitle)html=html.replace(/<title[^>]*>[\s\S]*?<\/title>/i,"<title>"+safe(seoTitle)+"</title>");
-   if(seoDescription){
-    const meta='<meta name="description" content="'+safe(seoDescription)+'">';
-    if(/<meta\s+name=["']description["'][^>]*>/i.test(html))html=html.replace(/<meta\s+name=["']description["'][^>]*>/i,meta);
-    else html=html.replace(/<\/head>/i,meta+"\\n</head>");
-    html=html.replace(/(<meta\s+property=["']og:description["']\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoDescription)+"$2");
-    html=html.replace(/(<meta\s+name=["']twitter:description["']\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoDescription)+"$2");
-   }
-   if(seoTitle){
-    html=html.replace(/(<meta\s+property=["']og:title["']\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoTitle)+"$2");
-    html=html.replace(/(<meta\s+name=["']twitter:title["']\s+content=["'])[^"']*(["'][^>]*>)/i,"$1"+safe(seoTitle)+"$2");
-   }
+   const replaceMeta=(attribute,name,value,create=false)=>{
+    if(!value)return;
+    const pattern=new RegExp('<meta\\b(?=[^>]*\\b'+attribute+'=["\']'+name+'["\'])[^>]*>','i');
+    if(pattern.test(html))html=html.replace(pattern,tag=>/\bcontent=["'][^"']*["']/i.test(tag)?tag.replace(/\bcontent=["'][^"']*["']/i,()=> 'content="'+htmlSafe(value)+'"'):tag.slice(0,-1)+' content="'+htmlSafe(value)+'">');
+    else if(create)html=html.replace(/<\/head>/i,()=>'<meta '+attribute+'="'+name+'" content="'+htmlSafe(value)+'">\n</head>');
+   };
+   if(seoTitle)html=html.replace(/(<title[^>]*>)[\s\S]*?(<\/title>)/i,(_,opening,closing)=>opening+htmlSafe(seoTitle)+closing);
+   replaceMeta("name","description",seoDescription,true);
+   replaceMeta("property","og:description",seoDescription);
+   replaceMeta("name","twitter:description",seoDescription);
+   replaceMeta("property","og:title",seoTitle);
+   replaceMeta("name","twitter:title",seoTitle);
   }
   const pageOverrides=pageData.pageContent?.[cleanPath]||{};
   if(pageOverrides&&typeof pageOverrides==="object"){
@@ -922,13 +1031,16 @@ async function staticFile(path,request,env){
 export default {async fetch(request,env,ctx){
  const url=new URL(request.url);
  if(url.hostname==="www.cvjecaramagnolija.com"||url.hostname==="magnolija-shop.edddiiinnn.workers.dev")return Response.redirect("https://cvjecaramagnolija.com"+url.pathname+url.search,301);
+ if(url.pathname==="/ponuda"||url.pathname===CATALOG_PATH||url.pathname.startsWith(PRODUCT_PREFIX))return catalogRoute(request,env,url);
  if(url.pathname==="/robots.txt"){
-  const body="User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nSitemap: https://cvjecaramagnolija.com/sitemap.xml\n";
+  const body="User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /admin.html\nDisallow: /api/\nAllow: /api/media?id=\nAllow: /api/storefront?resource=\nSitemap: https://cvjecaramagnolija.com/sitemap.xml\n";
   return new Response(body,{headers:{"content-type":"text/plain; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
  if(url.pathname==="/sitemap.xml"){
   const paths=["/","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/kreiraj-buket.html","/cvjetni-aranzmani-tuzla.html","/poklon-boxovi-tuzla.html","/cvijece-za-rodjendan-tuzla.html","/posebne-prilike-tuzla.html","/cvijece-za-godisnjicu-tuzla.html","/cvijece-za-dan-zaljubljenih-tuzla.html","/cvijece-za-8-mart-tuzla.html","/kako-odabrati-buket.html","/about.html","/delivery.html","/gallery.html","/services.html","/terms.html"];
   const lastModified={"/":"2026-12-06","/cvjecara-tuzla.html":"2026-12-06","/buketi-tuzla.html":"2026-12-06","/ruze-tuzla.html":"2026-12-06","/kreiraj-buket.html":"2026-12-05","/cvjetni-aranzmani-tuzla.html":"2026-12-05","/poklon-boxovi-tuzla.html":"2026-12-05","/cvijece-za-rodjendan-tuzla.html":"2026-12-06","/posebne-prilike-tuzla.html":"2026-12-05","/cvijece-za-godisnjicu-tuzla.html":"2026-12-05","/cvijece-za-dan-zaljubljenih-tuzla.html":"2026-12-06","/cvijece-za-8-mart-tuzla.html":"2026-12-05","/kako-odabrati-buket.html":"2026-12-05","/delivery.html":"2026-12-06","/services.html":"2026-12-17","/terms.html":"2026-12-06"};
+  let dynamicPaths=[];try{dynamicPaths=[CATALOG_PATH,...(await seoCatalog(env)).filter(indexableProduct).map(productPath)];}catch(error){console.error("Magnolija sitemap catalog",error);return new Response("Sitemap temporarily unavailable",{status:503,headers:{"retry-after":"60","cache-control":"no-store"}});}
+  paths.push(...dynamicPaths);
   const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map((path,index)=>'<url><loc>https://cvjecaramagnolija.com'+path+'</loc>'+(lastModified[path]?'<lastmod>'+lastModified[path]+'</lastmod>':'')+'<changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority></url>').join("")+'</urlset>';
   return new Response(body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
