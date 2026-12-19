@@ -1106,6 +1106,21 @@ export default {async fetch(request,env,ctx){
  const url=new URL(request.url);
  if(url.hostname==="www.cvjecaramagnolija.com"||url.hostname==="magnolija-shop.edddiiinnn.workers.dev")return Response.redirect("https://cvjecaramagnolija.com"+url.pathname+url.search,301);
  if(url.pathname==="/ponuda"||url.pathname===CATALOG_PATH||url.pathname.startsWith(PRODUCT_PREFIX))return catalogRoute(request,env,url);
+ if(url.pathname==="/feeds/products.xml"){
+  if(!["GET","HEAD"].includes(request.method))return new Response(null,{status:405,headers:{allow:"GET, HEAD"}});
+  try{
+   const products=await seoCatalog(env);
+   const xml=value=>String(value??"").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+   const tag=(name,value)=>"<g:"+name+">"+xml(value)+"</g:"+name+">";
+   const items=products.flatMap(p=>{
+    const pricing=catalogPrice(p),image=productImageUrl(p),description=publicProductDescription(p);
+    if(!image||!description||!pricing.complete||pricing.low===null||pricing.low!==pricing.high||p.availabilityStatus==="unavailable")return [];
+    return ["<item>"+tag("id",p.id)+tag("title",publicProductName(p).slice(0,150))+tag("description",description)+tag("link",SHOP_ORIGIN+productPath(p))+tag("image_link",image)+tag("price",pricing.low.toFixed(2)+" BAM")+tag("availability","in_stock")+tag("condition","new")+tag("brand","Cvjećara Magnolija")+"</item>"];
+   });
+   const body='<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Cvjećara Magnolija</title><link>'+SHOP_ORIGIN+'</link><description>Aktuelna ponuda cvijeća u Tuzli</description>'+items.join("")+'</channel></rss>';
+   return new Response(request.method==="HEAD"?null:body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=300",...SECURITY_HEADERS}});
+  }catch(error){console.error("Magnolija product feed",error);return new Response("Feed temporarily unavailable",{status:503,headers:{"cache-control":"no-store","retry-after":"60"}});}
+ }
  if(url.pathname==="/robots.txt"){
   const body="User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /admin.html\nDisallow: /api/\nAllow: /api/media?id=\nAllow: /api/storefront?resource=\nSitemap: https://cvjecaramagnolija.com/sitemap.xml\n";
   return new Response(body,{headers:{"content-type":"text/plain; charset=utf-8","cache-control":"public, max-age=3600"}});
