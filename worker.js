@@ -1070,6 +1070,7 @@ export default {async fetch(request,env,ctx){
  return staticFile(url.pathname,request,env);
  },
  scheduled(controller,env,ctx){
+  ctx.waitUntil(runScheduledSeoAudit(env).catch(error=>console.error("Magnolija scheduled SEO audit",error)));
   ctx.waitUntil((async()=>{
    if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return;
    const leads=await readResource(env,"marketingLeads"),items=Array.isArray(leads)?leads:[];
@@ -1089,3 +1090,17 @@ export default {async fetch(request,env,ctx){
   })());
  }
 };
+
+async function runScheduledSeoAudit(env){
+ const products=await seoCatalog(env);
+ const eligible=products.filter(indexableProduct);
+ const total=eligible.length;
+ if(!total)return;
+ const warnings=eligible.filter(p=>!productImageUrl(p)||!String(p.imageAlt??"").trim()||publicProductDescription(p).length<60).length;
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS seo_catalogue_daily (day TEXT PRIMARY KEY,total INTEGER NOT NULL,warnings INTEGER NOT NULL,created_at TEXT NOT NULL)").run();
+ const now=new Date().toISOString();
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO seo_catalogue_daily(day,total,warnings,created_at) VALUES(?,?,?,?) ON CONFLICT(day) DO UPDATE SET total=excluded.total,warnings=excluded.warnings,created_at=excluded.created_at").bind(now.slice(0,10),total,warnings,now),
+  env.DB.prepare("DELETE FROM seo_catalogue_daily WHERE day NOT IN (SELECT day FROM seo_catalogue_daily ORDER BY day DESC LIMIT 90)")
+ ]);
+}
