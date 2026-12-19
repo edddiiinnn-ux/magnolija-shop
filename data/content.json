@@ -5,9 +5,9 @@
   "navDelivery": "Dostava",
   "cartButton": "Korpa",
   "heroEyebrow": "CVJEĆE ZA SVAKU PRIČU",
-  "heroTitleFirst": "Male pažnje.",
-  "heroTitleSecond": "Velike emocije.",
-  "heroDescription": "Buket koji izmami osmijeh, aranžman koji ostaje u sjećanju i detalji koji svaki trenutak čine posebnim.",
+  "heroTitleFirst": "Cvjećara",
+  "heroTitleSecond": "Magnolija Tuzla.",
+  "heroDescription": "Male pažnje. Velike emocije. Odaberite bukete, ruže i cvjetne aranžmane za posebne trenutke. Naručite online uz dostavu u Tuzli i Kalesiji.",
   "heroButton": "Istraži našu ponudu",
   "heroNote": "Svaki aranžman pripremamo s posebnom pažnjom.",
   "heroImage": "/uploads/magnolija-hero.webp.webp",
@@ -67,8 +67,8 @@
   "orderDedication": "Posveta",
   "orderNoDedication": "Nije navedena",
   "orderConfirmation": "Molim potvrdu dostupnosti proizvoda i termina dostave.",
-  "seoTitle": "Cvjećara Magnolija Tuzla | Buketi i dostava cvijeća",
-  "seoDescription": "Cvjećara Magnolija u Tuzli – naručite bukete, ruže i cvjetne aranžmane online. Dostava je trenutno dostupna samo u Tuzli i Kalesiji.",
+  "seoTitle": "Cvjećara Tuzla | Buketi i dostava Magnolija",
+  "seoDescription": "Cvjećara Magnolija u Tuzli – buketi, ruže i cvjetni aranžmani. Naručite online ili posjetite cvjećaru. Dostava u Tuzli i Kalesiji: 7 KM.",
   "grandTotalLabel": "Ukupno za plaćanje pouzećem",
   "paymentHeading": "Način plaćanja",
   "codLabel": "Pouzećem – gotovinom prilikom preuzimanja",
@@ -87,5 +87,8 @@
   "announcementEn": "Carefully selected flowers · Delivery in Tuzla and Kalesija",
   "deliveryTitleSecondEn": "in Tuzla and Kalesija.",
   "deliveryTextEn": "We currently deliver only in Tuzla and Kalesija. The delivery fee is 7 KM.",
-  "seoDescriptionEn": "Cvjećara Magnolija in Tuzla – order bouquets, roses and floral arrangements online. Local delivery is currently available only in Tuzla and Kalesija."
+  "seoDescriptionEn": "Cvjećara Magnolija in Tuzla – order bouquets, roses and floral arrangements online. Local delivery is currently available only in Tuzla and Kalesija.",
+  "heroTitleFirstEn": "Flower shop",
+  "heroTitleSecondEn": "Magnolija, Tuzla.",
+  "heroDescriptionEn": "Little gestures. Big feelings. Choose bouquets, roses and floral arrangements for special moments. Order online for local delivery in Tuzla and Kalesija."
 }
