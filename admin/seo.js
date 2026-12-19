@@ -27,24 +27,24 @@ const SEO_DEFAULTS={
 "/terms.html":{title:"Uslovi kupovine i dostave | Magnolija",description:"Informacije o naručivanju, plaćanju pouzećem i lokalnoj dostavi Cvjećare Magnolija: dostava je dostupna samo u Tuzli i Kalesiji i iznosi 7 KM."},
 "/cvijece-za-rodjendan-tuzla.html":{title:"Cvijeće za rođendan Tuzla | Rođendanski buketi – Magnolija",description:"Odaberite rođendanski buket ili cvjetni poklon iz ponude Cvjećare Magnolija u Tuzli i dogovorite dostavu."},
 "/cvijece-za-godisnjicu-tuzla.html":{title:"Cvijeće za godišnjicu Tuzla | Buketi – Magnolija",description:"Pronađite cvijeće i buket za godišnjicu u Cvjećari Magnolija Tuzla. Pregledajte ponudu i dogovorite dostavu."},
-"/cvijece-za-dan-zaljubljenih-tuzla.html":{title:"Cvijeće za Dan zaljubljenih Tuzla | Magnolija",description:"Izaberite cvijeće i buket za Dan zaljubljenih u Cvjećari Magnolija Tuzla. Naručite online i dogovorite dostavu."},
-"/cvijece-za-8-mart-tuzla.html":{title:"Cvijeće za 8. mart Tuzla | Magnolija",description:"Pronađite cvijeće, ruže i poklon za 8. mart u Cvjećari Magnolija Tuzla. Pregledajte ponudu i dogovorite dostavu."},
+"/cvijece-za-dan-zaljubljenih-tuzla.html":{title:"Valentinovo Tuzla – Cvijeće i buketi | Magnolija",description:"Izaberite cvijeće i buket za Dan zaljubljenih u Cvjećari Magnolija Tuzla. Naručite online i dogovorite dostavu."},
+"/cvijece-za-8-mart-tuzla.html":{title:"Buketi za 8. mart Tuzla | Cvjećara Magnolija",description:"Pronađite cvijeće, ruže i poklon za 8. mart u Cvjećari Magnolija Tuzla. Pregledajte ponudu i dogovorite dostavu."},
 "/posebne-prilike-tuzla.html":{title:"Cvijeće za posebne prilike Tuzla | Magnolija",description:"Buket za rođendan, godišnjicu, zahvalnicu ili posebnu priliku. Pogledajte ponudu Cvjećare Magnolija Tuzla."},
 "/kako-odabrati-buket.html":{title:"Kako odabrati buket cvijeća | Savjeti – Magnolija",description:"Saznajte kako odabrati buket prema prilici, bojama i poruci koju želite prenijeti uz cvijeće."}
 };
 const $seo=id=>document.getElementById(id);
-async function seoApi(method="GET",body){const response=await fetch("/api/admin?resource=seo",{method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+((window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token")||"")},credentials:"include",body:body?JSON.stringify(body):undefined});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"SEO postavke nisu dostupne.");return data;}
+async function seoApi(method="GET",body){const response=await fetch("/api/admin?resource=seo",{method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+((localStorage.getItem("magnolija-admin-token")||sessionStorage.getItem("magnolija-admin-token"))||"")},credentials:"include",body:body?JSON.stringify(body):undefined});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"SEO postavke nisu dostupne.");return data;}
 function seoEscape(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function renderSeoEditor(data){const root=$seo("seoEditor");if(!root)return;root.innerHTML=SEO_PAGES.map(page=>{const value={...SEO_DEFAULTS[page.path],...(data[page.path]||{})};return '<article class="seo-page-card" data-seo-path="'+page.path+'"><span class="seo-page-label">'+page.label+'</span><h3>'+page.label+'</h3><p class="seo-url">https://cvjecaramagnolija.com'+(page.path==="/"?"":page.path)+'</p><label>SEO naslov</label><input data-seo-title maxlength="120" value="'+seoEscape(value.title)+'" placeholder="Naslov stranice"><div class="seo-count"><span>Preporuka: približno 50–60 znakova</span><span data-title-count></span></div><label>SEO opis</label><textarea data-seo-description maxlength="320" placeholder="Kratak opis stranice">'+seoEscape(value.description)+'</textarea><div class="seo-count"><span>Preporuka: približno 140–160 znakova</span><span data-description-count></span></div><div class="seo-preview"><strong data-preview-title>'+seoEscape(value.title)+'</strong><span data-preview-description>'+seoEscape(value.description)+'</span></div></article>';}).join("");root.querySelectorAll(".seo-page-card").forEach(card=>{const title=card.querySelector("[data-seo-title]"),description=card.querySelector("[data-seo-description]");const update=()=>{card.querySelector("[data-title-count]").textContent=title.value.length+" znakova";card.querySelector("[data-description-count]").textContent=description.value.length+" znakova";card.querySelector("[data-preview-title]").textContent=title.value||"Naslov stranice";card.querySelector("[data-preview-description]").textContent=description.value||"Opis stranice";};title.addEventListener("input",update);description.addEventListener("input",update);update();});}
 async function loadSeo(){try{const data=await seoApi();renderSeoEditor(data||{});$seo("seoStatus").textContent="SEO postavke su učitane. Možete urediti dostupne stranice."; }catch(error){$seo("seoStatus").textContent=error.message;}}
 $seo("seoSave")?.addEventListener("click",async()=>{const data={};document.querySelectorAll("#seoEditor [data-seo-path]").forEach(card=>{data[card.dataset.seoPath]={title:card.querySelector("[data-seo-title]").value.trim(),description:card.querySelector("[data-seo-description]").value.trim()};});if(Object.values(data).some(x=>!x.title||!x.description)){ $seo("seoStatus").textContent="Svaka stranica mora imati naslov i opis.";return;}try{await seoApi("PUT",data);$seo("seoStatus").textContent="SEO postavke su sačuvane i odmah se primjenjuju na javnim stranicama."; }catch(error){$seo("seoStatus").textContent=error.message;}});
 document.querySelector('[data-tab="seo"]')?.addEventListener("click",loadSeo);
-window.MagnoliaLoadSeo=loadSeo;
+window.MagnoliaLoadSeo=()=>{loadSeo();loadServerSeoHistory();loadSeoDailyDashboard();};
 
 /* Read-only catalogue SEO audit; no automatic catalogue mutations. */
 function auditCatalogueSeo(products){
  const normalize=v=>String(v??"").normalize("NFKC").trim().toLocaleLowerCase("bs").replace(/\s+/g," ");
- const counts=key=>{const m=new Map();for(const p of products){const v=normalize(p[key]);if(v)m.set(v,(m.get(v)||0)+1);}return m;};
+ const counts=key=>{const m=new Map();for(const p of products){const v=normalize(key==="description"?(p.longDescription||p.description):p[key]);if(v)m.set(v,(m.get(v)||0)+1);}return m;};
  const names=counts("name"),descriptions=counts("description"),ids=counts("id");
  return products.map(p=>{
   const issues=[],name=String(p.name??"").trim(),desc=String(p.longDescription||p.description||"").trim();
@@ -139,7 +139,7 @@ function renderSeoAuditHistory(){
 renderSeoAuditHistory();
 
 async function seoHistoryApi(method="GET",body){
- const response=await fetch("/api/admin/seo-audit-history",{method,cache:"no-store",credentials:"include",headers:{"Content-Type":"application/json",Authorization:"Bearer "+((window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token")||"")},body:body?JSON.stringify(body):undefined});
+ const response=await fetch("/api/admin/seo-audit-history",{method,cache:"no-store",credentials:"include",headers:{"Content-Type":"application/json",Authorization:"Bearer "+((localStorage.getItem("magnolija-admin-token")||sessionStorage.getItem("magnolija-admin-token"))||"")},body:body?JSON.stringify(body):undefined});
  if(!response.ok)throw Error("Serverska historija nije dostupna.");
  return response.json();
 }
@@ -155,7 +155,7 @@ document.querySelector('[data-tab="seo"]')?.addEventListener("click",loadServerS
 async function loadSeoDailyDashboard(){
  const root=$seo("seoDailyDashboard");if(!root)return;
  try{
-  const res=await fetch("/api/admin/seo-daily",{cache:"no-store",credentials:"include",headers:{Authorization:"Bearer "+((window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token")||"")}});
+  const res=await fetch("/api/admin/seo-daily",{cache:"no-store",credentials:"include",headers:{Authorization:"Bearer "+((localStorage.getItem("magnolija-admin-token")||sessionStorage.getItem("magnolija-admin-token"))||"")}});
   if(!res.ok)throw Error("Dnevna statistika nije dostupna.");
   const rows=await res.json();if(!Array.isArray(rows))throw Error("Neispravan format.");
   root.innerHTML="<h3>Dnevni SEO rezultati</h3><p>Izvor: D1 · kontrola sadržaja, ne Google rangiranje.</p>"+(rows.length?rows.map(x=>"<p>"+seoEscape(x.day)+" — "+seoEscape(x.total)+" proizvoda, "+seoEscape(x.warnings)+" upozorenja</p>").join(""):"<p>Čeka se prvo dnevno skeniranje.</p>");
