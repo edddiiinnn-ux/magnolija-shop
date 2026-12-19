@@ -160,7 +160,7 @@ async function init(){
   content=content&&typeof content==="object"?content:{};
   categories=Array.isArray(categories)?categories:[];collections=Array.isArray(collections)?collections:[];reviews=Array.isArray(reviews)?reviews:[];
   commerce=commerce||{};
-  renderCategoryShowcase();renderFilters();renderProducts();renderBouquetSpecials();
+  renderCategoryShowcase();renderFilters();renderProducts();try{renderBouquetSpecials();}catch(error){console.error("Magnolija: posebne ponude nisu prikazane:",error);}
   applyHomepageLayout(layout);
   applyLanguage();
   setText("cityLabel",lang()==="en"?"Delivery city":"Grad dostave");
@@ -373,7 +373,7 @@ function selectDailyBouquet(catalogue,now=new Date()){
 }
 let renderedBouquetDay=null;
 function renderBouquetSpecials(){
- const section=byId("bouquetSpecials"),grid=byId("bouquetSpecialsGrid");
+ const section=document.getElementById("bouquetSpecials"),grid=document.getElementById("bouquetSpecialsGrid");
  if(!section||!grid)return;
  const english=lang()==="en";
  const mystery=products.find(p=>String(p.id)===MYSTERY_BOUQUET_ID&&p.available!==false&&p.availabilityStatus!=="unavailable");

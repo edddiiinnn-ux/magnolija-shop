@@ -14,7 +14,7 @@ const fixture=[
 ];
 let selected=[],buttons=[],heading="",language="bs";
 const section={hidden:true},grid={innerHTML:"",querySelectorAll(){buttons=[...this.innerHTML.matchAll(/data-bouquet-offer="([^"]+)"/g)].map(m=>({dataset:{bouquetOffer:m[1]},addEventListener(type,fn){this.click=fn;}}));return buttons;}};
-const context=vm.createContext({products:fixture,document:{addEventListener(){}},byId:id=>id==="bouquetSpecials"?section:grid,setText:(_,str)=>heading=str,lang:()=>language,money:n=>n+" KM",esc:s=>String(s??"").replace(/[&<>"']/g,"_"),productName:p=>p.name,catalogProductPath:id=>"/proizvod/"+id,addToCart:id=>selected.push(id)});
+const context=vm.createContext({products:fixture,document:{addEventListener(){},getElementById:id=>id==="bouquetSpecials"?section:grid},setText:(_,str)=>heading=str,lang:()=>language,money:n=>n+" KM",esc:s=>String(s??"").replace(/[&<>"']/g,"_"),productName:p=>p.name,catalogProductPath:id=>"/proizvod/"+id,addToCart:id=>selected.push(id)});
 vm.runInContext(block,context);const evaluate=src=>vm.runInContext(src,context);
 assert.notEqual(evaluate('selectDailyBouquet(products,new Date("2026-12-19T22:59:00Z")).id'),evaluate('selectDailyBouquet(products,new Date("2026-12-19T23:01:00Z")).id'),"Rotate at Sarajevo local midnight");
 assert.equal(evaluate('selectDailyBouquet(products,new Date("2026-12-19T12:00:00Z")).id'),evaluate('selectDailyBouquet([...products].reverse(),new Date("2026-12-19T12:00:00Z")).id'),"Independent of catalogue ordering");
