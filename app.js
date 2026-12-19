@@ -364,12 +364,8 @@ function bouquetDayKey(now=new Date()){
  const part=type=>Number(parts.find(p=>p.type===type)?.value);
  return Math.floor(Date.UTC(part("year"),part("month")-1,part("day"))/86400000);
 }
-function selectDailyBouquet(catalogue,now=new Date()){
- const eligible=catalogue.filter(p=>p&&p.id!==MYSTERY_BOUQUET_ID&&p.available!==false&&p.availabilityStatus!=="unavailable"&&p.category==="Buketi"&&/buket/i.test(p.name||"")&&!/box|kutij|medvjedi|poklon korp/i.test(p.name||"")&&Number.isFinite(Number(p.price))&&Number(p.price)>0&&p.image&&!(p.variants||[]).some(v=>v.active!==false));
- eligible.sort((a,b)=>String(a.id).localeCompare(String(b.id),"en",{numeric:true}));
- if(!eligible.length)return null;
- const day=bouquetDayKey(now);
- return eligible[((day%eligible.length)+eligible.length)%eligible.length];
+function selectDailyBouquet(catalogue){
+ return catalogue.find(p=>p&&String(p.id)===String(settings.dailyBouquetId||"")&&p.id!==MYSTERY_BOUQUET_ID&&p.available!==false&&p.availabilityStatus!=="unavailable")||null;
 }
 let renderedBouquetDay=null;
 function renderBouquetSpecials(){
@@ -389,7 +385,7 @@ function renderBouquetSpecials(){
   cards.push('<article class="bouquet-specials-card bouquet-specials-mystery"><div class="bouquet-specials-photo">'+image(mystery,english?"Illustrative example of a flower bouquet":"Primjer cvjetnog buketa")+'<span class="bouquet-specials-caption">'+(english?"Example photo":"Primjer buketa")+'</span></div><div class="bouquet-specials-copy"><h3>'+(english?"Mystery Bouquet":"Mystery Bouquet")+'</h3><p>'+(english?"Choose your budget. Our florist creates a surprise bouquet from available blooms. The photo is an example.":"Vi birate budžet, a mi kreiramo buket iznenađenja od raspoloživog cvijeća. Fotografija je primjer.")+'</p><strong class="bouquet-specials-price">'+esc(priceList)+'</strong>'+add(mystery,english?"Choose your budget":"Odaberi budžet")+link(mystery)+'</div></article>');
  }
  if(daily){
-  cards.push('<article class="bouquet-specials-card bouquet-specials-daily"><a class="bouquet-specials-photo" href="'+esc(catalogProductPath(daily.id))+'">'+image(daily,daily.imageAlt||productName(daily))+'</a><div class="bouquet-specials-copy"><h3>'+(english?"Bouquet of the day":"Buket dana")+'</h3><p class="bouquet-specials-name">'+esc(productName(daily))+'</p><p>'+(english?"A new recommendation every day.":"Svakog dana nova preporuka iz naše ponude.")+'</p><strong class="bouquet-specials-price">'+esc(money(daily.price))+'</strong>'+add(daily,english?"Add to cart":"Dodaj u korpu")+link(daily)+'</div></article>');
+  cards.push('<article class="bouquet-specials-card bouquet-specials-daily"><a class="bouquet-specials-photo" href="'+esc(catalogProductPath(daily.id))+'">'+image(daily,daily.imageAlt||productName(daily))+'</a><div class="bouquet-specials-copy"><h3>'+(english?"Bouquet of the day":"Buket dana")+'</h3><p class="bouquet-specials-name">'+esc(productName(daily))+'</p><p>'+(english?"Our florist’s special pick.":"Posebna preporuka naše cvjećare.")+'</p><strong class="bouquet-specials-price">'+esc(money(daily.price))+'</strong>'+add(daily,english?"Add to cart":"Dodaj u korpu")+link(daily)+'</div></article>');
  }
  section.hidden=!cards.length;
  setText("bouquetSpecialsTitle",english?"Special picks from Magnolija":"Posebno iz Magnolije");
