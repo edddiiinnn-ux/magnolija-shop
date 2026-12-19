@@ -73,3 +73,20 @@ async function runCatalogueSeoAudit(){
  }catch(error){output.textContent=error.message;}finally{button.disabled=false;}
 }
 $seo("catalogueSeoRun")?.addEventListener("click",runCatalogueSeoAudit);
+
+async function auditCatalogueSitemap(){
+ const output=$seo("catalogueSitemapResults"),button=$seo("catalogueSitemapRun");if(!output||!button)return;
+ button.disabled=true;output.textContent="Provjeravam sitemap…";
+ try{
+  const [sitemap,catalogue]=await Promise.all([fetch("/sitemap.xml",{cache:"no-store"}),fetch("/api/storefront?resource=products",{cache:"no-store"})]);
+  if(!sitemap.ok||!catalogue.ok)throw new Error("Sitemap ili katalog nije dostupan.");
+  const xml=new DOMParser().parseFromString(await sitemap.text(),"application/xml");
+  if(xml.querySelector("parsererror")||xml.documentElement.localName!=="urlset")throw new Error("Neispravan XML sitemap.");
+  const urls=Array.from(xml.getElementsByTagNameNS("*","loc"),n=>n.textContent.trim());
+  const unique=new Set(urls),base="https://cvjecaramagnolija.com";
+  const products=await catalogue.json();if(!Array.isArray(products))throw new Error("Neočekivan format kataloga.");
+  const missing=products.filter(p=>p&&p.id!=null&&!unique.has(base+"/proizvod/"+encodeURIComponent(String(p.id))));
+  output.innerHTML="<p>URL-ova: "+urls.length+" · Duplikati: "+(urls.length-unique.size)+" · Katalog: "+(unique.has(base+"/ponuda/")?"prisutan":"nedostaje")+"</p><p>Proizvodi izvan sitemapa: "+missing.length+" (mogu biti namjerno isključeni; provjerite pojedinačno).</p>"+missing.map(p=>"<p>"+seoEscape(p.name||p.id)+"</p>").join("")+"<p>Ova provjera ne potvrđuje Google indeksiranje ni HTTP status pojedinačnih stranica.</p>";
+ }catch(error){output.textContent=error.message;}finally{button.disabled=false;}
+}
+$seo("catalogueSitemapRun")?.addEventListener("click",auditCatalogueSitemap);
