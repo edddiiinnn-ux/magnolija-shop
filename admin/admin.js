@@ -304,7 +304,10 @@ async function loadNotificationStatus(){
   if(!response.ok)throw new Error(data.error||"Status e-mail obavijesti nije dostupan.");
   if(data.ready){
    node.classList.add("is-ready");
-   node.textContent="E-mail obavijesti su aktivne. Nove narudžbe stižu na podešenu adresu, a kupac dobija potvrdu ako je unio e-mail.";
+   node.textContent="E-mail obavijesti su konfigurirane. Testirajte stvarno slanje.";
+   const button=document.createElement("button");button.type="button";button.textContent="Pošalji testni e-mail";
+   button.onclick=async()=>{button.disabled=true;try{const r=await fetch("/api/admin/notification-test",{method:"POST",headers:authHeaders(),credentials:"same-origin"});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||"Test nije uspio.");showStatus("Resend je prihvatio testnu poruku. Provjerite poslovni Gmail.");}catch(e){showStatus(e.message,true);}finally{button.disabled=false;}};
+   node.append(document.createElement("br"),button);
   }else{
    node.classList.add("is-warning");
    const missing=[];

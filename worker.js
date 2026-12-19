@@ -621,6 +621,10 @@ async function api(request,env,url,ctx){
     return json({ok:false,error:"Greška pri prebacivanju fotografije: "+clean(error?.message||error,240),migrated},500);
    }
   }
+  if(url.pathname==="/api/admin/notification-test"&&request.method==="POST"){
+   const sent=await sendTransactionalEmail(env,{to:"cvjecaramagnolija2026@gmail.com",subject:"Magnolija – test e-mail obavijesti",text:"Ovo je probna poruka iz administracije. Nije kreirana narudžba.",html:"<p>Probna poruka Cvjećare Magnolija.</p>"});
+   return json({ok:sent,error:sent?undefined:"Resend nije prihvatio poruku."},sent?200:502);
+  }
   if(url.pathname==="/api/admin/notification-status"&&request.method==="GET"){
    const settings=await readResource(env,"settings");
    const providerConfigured=Boolean(env.RESEND_API_KEY),senderConfigured=Boolean(env.EMAIL_FROM),recipientConfigured=Boolean(clean(settings.notificationEmail||env.ADMIN_EMAIL,160));
