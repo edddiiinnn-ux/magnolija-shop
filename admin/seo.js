@@ -113,13 +113,14 @@ async function auditPublicSeoUrls(){
   }catch{issues.push("Dohvat nije uspio");}results.push({url,issues});output.textContent="Provjereno "+results.length+"/"+urls.length;}}
   await Promise.all(Array.from({length:Math.min(3,urls.length)},scan));
   const bad=results.filter(x=>x.issues.length);
-  saveSeoAuditHistory({at:new Date().toISOString(),total:results.length,warnings:bad.length});
+  await saveSeoAuditHistory({at:new Date().toISOString(),total:results.length,warnings:bad.length});
   output.innerHTML="<p>Tehnička provjera: "+results.length+" URL-ova · "+bad.length+" upozorenja · "+seoEscape(new Date().toLocaleString("bs-BA"))+"</p>"+bad.map(x=>"<p>"+seoEscape(x.url)+" — "+seoEscape(x.issues.join(", "))+"</p>").join("")+"<p>Provjera javnih stranica; ne potvrđuje Google indeksiranje.</p>";
  }catch(e){output.textContent=e.message;}finally{button.disabled=false;}
 }
 
 
-function saveSeoAuditHistory(entry){
+async function saveSeoAuditHistory(entry){
+ try{await seoHistoryApi("POST",{total:entry.total,warnings:entry.warnings});await loadServerSeoHistory();return;}catch{}
  try{
   const key="magnolija-seo-audit-history-v1";
   const old=JSON.parse(localStorage.getItem(key)||"[]");
@@ -136,3 +137,17 @@ function renderSeoAuditHistory(){
  }catch{root.textContent="Historija nije dostupna.";}
 }
 renderSeoAuditHistory();
+
+async function seoHistoryApi(method="GET",body){
+ const response=await fetch("/api/admin/seo-audit-history",{method,cache:"no-store",credentials:"include",headers:{"Content-Type":"application/json",Authorization:"Bearer "+((window.MagnoliaNative?localStorage:sessionStorage).getItem("magnolija-admin-token")||"")},body:body?JSON.stringify(body):undefined});
+ if(!response.ok)throw Error("Serverska historija nije dostupna.");
+ return response.json();
+}
+async function loadServerSeoHistory(){
+ const root=$seo("seoAuditHistory");if(!root)return;
+ try{
+  const data=await seoHistoryApi();if(!Array.isArray(data))throw Error("Neispravan format.");
+  root.innerHTML="<h3>Historija tehničkih provjera</h3><p>Izvor: D1 baza</p>"+(data.length?data.map(x=>"<p>"+seoEscape(new Date(x.at).toLocaleString("bs-BA"))+" — "+seoEscape(x.total)+" URL-ova, "+seoEscape(x.warnings)+" upozorenja</p>").join(""):"<p>Još nema serverskih skeniranja.</p>");
+ }catch{renderSeoAuditHistory();}
+}
+document.querySelector('[data-tab="seo"]')?.addEventListener("click",loadServerSeoHistory);
