@@ -4103,3 +4103,25 @@ header.header .magnolija-app-actions{display:none!important}
  .site-footer .footer-links{row-gap:10px}
  .site-footer .footer-copyright{margin-top:8px;padding-top:14px!important;font-size:9px}
 }
+
+/* Special bouquet offers: scoped to the new catalogue section. */
+.bouquet-specials[hidden]{display:none!important}
+.bouquet-specials{margin:24px 0 42px;text-align:left;color:#29392e}
+.bouquet-specials h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(24px,3vw,34px);font-weight:600;line-height:1.2;margin:0 0 15px}
+.bouquet-specials-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.bouquet-specials-card{display:grid;grid-template-columns:minmax(100px,33%) minmax(0,1fr);align-items:stretch;gap:16px;min-width:0;padding:14px;border:1px solid #e2d7ce;border-radius:20px;overflow:hidden;background:#fffaf6}
+.bouquet-specials-mystery{background:#f3e5e4;border-color:#e6cfcc}
+.bouquet-specials-daily{background:#edf1e9;border-color:#d9e2d4}
+.bouquet-specials-photo{position:relative;display:block;align-self:start;min-width:0;overflow:hidden;border-radius:13px;background:#fff}
+.bouquet-specials-photo img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+.bouquet-specials-caption{display:block;background:#fffaf6;padding:6px 4px;text-align:center;color:#655651;font-size:11px;line-height:1.2}
+.bouquet-specials-copy{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:8px}
+.bouquet-specials-copy h3{font-family:"Playfair Display",Georgia,serif;font-size:clamp(19px,2.1vw,25px);line-height:1.15;font-weight:600;margin:0;color:#29392e}
+.bouquet-specials-copy p{font-size:13px;line-height:1.45;color:#534b45;margin:0;overflow-wrap:anywhere}
+.bouquet-specials-copy .bouquet-specials-name{font-weight:700;color:#29392e}
+.bouquet-specials-price{font-size:16px;color:#29392e;line-height:1.35;margin-top:auto}
+.bouquet-specials .bouquet-specials-button{min-height:44px;max-width:100%;font-size:13px;line-height:1.2;white-space:normal;padding:10px 15px;justify-content:center}
+.bouquet-specials-detail{font-size:12px;line-height:1.4;color:#344b38;text-decoration:underline;text-underline-offset:3px}
+.bouquet-specials a:focus-visible,.bouquet-specials button:focus-visible{outline:2px solid #405941;outline-offset:3px}
+@media(max-width:820px){.bouquet-specials-grid{grid-template-columns:1fr;gap:12px}.bouquet-specials{margin:20px 0 32px}.bouquet-specials-card{grid-template-columns:minmax(92px,30%) minmax(0,1fr);gap:12px;padding:12px}.bouquet-specials-copy{gap:6px}}
+@media(max-width:360px){.bouquet-specials-card{grid-template-columns:minmax(80px,29%) minmax(0,1fr);gap:9px;padding:10px}.bouquet-specials-copy h3{font-size:18px}.bouquet-specials-copy p{font-size:12px}.bouquet-specials-price{font-size:14px}}

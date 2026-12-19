@@ -160,7 +160,7 @@ async function init(){
   content=content&&typeof content==="object"?content:{};
   categories=Array.isArray(categories)?categories:[];collections=Array.isArray(collections)?collections:[];reviews=Array.isArray(reviews)?reviews:[];
   commerce=commerce||{};
-  renderCategoryShowcase();renderFilters();renderProducts();
+  renderCategoryShowcase();renderFilters();renderProducts();renderBouquetSpecials();
   applyHomepageLayout(layout);
   applyLanguage();
   setText("cityLabel",lang()==="en"?"Delivery city":"Grad dostave");
@@ -357,6 +357,47 @@ function productRatingSummary(productId){
  const summary=ratingCache.get(productId);
  return summary?{count:summary.count,average:summary.total/summary.count}:null;
 }
+// Both offers use actual catalogue IDs and the existing order-price validation.
+const MYSTERY_BOUQUET_ID="mystery-bouquet";
+function bouquetDayKey(now=new Date()){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
+ const part=type=>Number(parts.find(p=>p.type===type)?.value);
+ return Math.floor(Date.UTC(part("year"),part("month")-1,part("day"))/86400000);
+}
+function selectDailyBouquet(catalogue,now=new Date()){
+ const eligible=catalogue.filter(p=>p&&p.id!==MYSTERY_BOUQUET_ID&&p.available!==false&&p.availabilityStatus!=="unavailable"&&p.category==="Buketi"&&/buket/i.test(p.name||"")&&!/box|kutij|medvjedi|poklon korp/i.test(p.name||"")&&Number.isFinite(Number(p.price))&&Number(p.price)>0&&p.image&&!(p.variants||[]).some(v=>v.active!==false));
+ eligible.sort((a,b)=>String(a.id).localeCompare(String(b.id),"en",{numeric:true}));
+ if(!eligible.length)return null;
+ const day=bouquetDayKey(now);
+ return eligible[((day%eligible.length)+eligible.length)%eligible.length];
+}
+let renderedBouquetDay=null;
+function renderBouquetSpecials(){
+ const section=byId("bouquetSpecials"),grid=byId("bouquetSpecialsGrid");
+ if(!section||!grid)return;
+ const english=lang()==="en";
+ const mystery=products.find(p=>String(p.id)===MYSTERY_BOUQUET_ID&&p.available!==false&&p.availabilityStatus!=="unavailable");
+ const variants=(mystery?.variants||[]).filter(v=>v.active!==false&&Number.isFinite(Number(v.price))&&Number(v.price)>0);
+ const daily=selectDailyBouquet(products);
+ const photo=p=>esc(String(p.image)+(String(p.image).includes("?")?"&":"?")+"v=20261205-20");
+ const image=(p,alt)=>p.image?'<img src="'+photo(p)+'" alt="'+esc(alt)+'" loading="lazy" decoding="async" width="160" height="180">':"";
+ const link=(p)=>'<a class="bouquet-specials-detail" href="'+esc(catalogProductPath(p.id))+'">'+(english?"Product details":"Detalji proizvoda")+' ↗</a>';
+ const add=(p,label)=>'<button class="primary bouquet-specials-button" type="button" data-bouquet-offer="'+esc(p.id)+'">'+esc(label)+'</button>';
+ const cards=[];
+ if(mystery&&variants.length){
+  const priceList=variants.map(v=>money(v.price)).join(" · ");
+  cards.push('<article class="bouquet-specials-card bouquet-specials-mystery"><div class="bouquet-specials-photo">'+image(mystery,english?"Illustrative example of a flower bouquet":"Primjer cvjetnog buketa")+'<span class="bouquet-specials-caption">'+(english?"Example photo":"Primjer buketa")+'</span></div><div class="bouquet-specials-copy"><h3>'+(english?"Mystery Bouquet":"Mystery Bouquet")+'</h3><p>'+(english?"Choose your budget. Our florist creates a surprise bouquet from available blooms. The photo is an example.":"Vi birate budžet, a mi kreiramo buket iznenađenja od raspoloživog cvijeća. Fotografija je primjer.")+'</p><strong class="bouquet-specials-price">'+esc(priceList)+'</strong>'+add(mystery,english?"Choose your budget":"Odaberi budžet")+link(mystery)+'</div></article>');
+ }
+ if(daily){
+  cards.push('<article class="bouquet-specials-card bouquet-specials-daily"><a class="bouquet-specials-photo" href="'+esc(catalogProductPath(daily.id))+'">'+image(daily,daily.imageAlt||productName(daily))+'</a><div class="bouquet-specials-copy"><h3>'+(english?"Bouquet of the day":"Buket dana")+'</h3><p class="bouquet-specials-name">'+esc(productName(daily))+'</p><p>'+(english?"A new recommendation every day.":"Svakog dana nova preporuka iz naše ponude.")+'</p><strong class="bouquet-specials-price">'+esc(money(daily.price))+'</strong>'+add(daily,english?"Add to cart":"Dodaj u korpu")+link(daily)+'</div></article>');
+ }
+ section.hidden=!cards.length;
+ setText("bouquetSpecialsTitle",english?"Special picks from Magnolija":"Posebno iz Magnolije");
+ grid.innerHTML=cards.join("");
+ grid.querySelectorAll("[data-bouquet-offer]").forEach(button=>button.addEventListener("click",()=>addToCart(button.dataset.bouquetOffer)));
+ renderedBouquetDay=bouquetDayKey();
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&products.length&&renderedBouquetDay!==bouquetDayKey())renderBouquetSpecials();});
 function renderProducts(){
  const normalizeProductSearch=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs").trim();
  const searchTerm=normalizeProductSearch(productSearchQuery);
@@ -750,6 +791,6 @@ document.getElementById("backToCart")?.addEventListener("click",()=>setCheckoutS
 document.getElementById("orderConfirmationClose")?.addEventListener("click",()=>document.getElementById("orderConfirmation")?.close());
 document.getElementById("closeCart")?.addEventListener("click",closeCart);
 const cartDialog=document.getElementById("cartPanel");cartDialog?.addEventListener("click",event=>{if(event.target===cartDialog)closeCart();});cartDialog?.addEventListener("keydown",event=>{if(event.key==="Escape")closeCart();});
-document.addEventListener("magnolija:preferences-change",()=>{if(!products.length)return;applyLanguage();renderFilters();renderProducts();renderCollections();renderReviews();setupReviews();updateCart();updateWishlistCount();refreshDeliveryAvailability();});
+document.addEventListener("magnolija:preferences-change",()=>{if(!products.length)return;applyLanguage();renderFilters();renderProducts();renderBouquetSpecials();renderCollections();renderReviews();setupReviews();updateCart();updateWishlistCount();refreshDeliveryAvailability();});
 init();
 
