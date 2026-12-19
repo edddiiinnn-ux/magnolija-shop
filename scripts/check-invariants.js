@@ -61,7 +61,7 @@ assert.doesNotMatch(analyticsAdmin,/fetch\("\/api\/storefront\?resource=products
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
 assert.match(storefrontHtml,/style\.css\?v=20261217-magnolija-refined-finish-157/,"Storefront must use the current homepage delivery-banner stylesheet version.");
-assert.match(storefrontHtml,/app\.js\?v=20261219-catalog-seo-1/,"Storefront must use the current homepage preview script version.");
+assert.match(storefrontHtml,/app\.js\?v=20261219-catalog-seo-2/,"Storefront must use the current homepage preview script version.");
 assert.match(storefrontApp,/list\.slice\(0,8\)/,"Homepage catalogue must initially render only eight products.");
 assert.match(storefrontApp,/showMoreProducts/,"Homepage catalogue must provide an expandable full catalogue control.");
 assert.match(storefrontApp,/const movable=el\.closest\("\.home-info-reviews"\)\|\|el/,"Homepage layout must preserve the combined information and reviews wrapper.");
@@ -243,3 +243,5 @@ assert.match(admin,/!\/\^\[0-9\]\{4\}-\[0-9\]\{2\}-\[0-9\]\{2\}\$\/\.test\(date\
 assert.match(admin,/renderedAdminSections=new Set\(\)/,"Admin startup must defer rendering the full product list.");
 assert.match(admin,/if\(tab==="products"\)\{\s*renderProducts\(\);\s*renderCatalogFeaturedManager\(\);/,"The product list must render when its tab is opened.");
 
+
+assert.match(storefrontApp,/const phone=document.getElementById\("phoneLink"\);if\(phone\)/,"Storefront must tolerate the optional phone link being absent.");
