@@ -172,11 +172,26 @@ function renderSeoRecommendations(rows){
  root.innerHTML="<h3>Prioritetne SEO preporuke</h3><p>Automatske preporuke na osnovu pravila, bez AI servisa. Ne mijenjaju proizvode.</p>"+(sorted.length?sorted.map(([issue,count])=>"<p>"+seoEscape(issue)+" — "+count+" proizvoda. Pregledajte označene proizvode prije izmjena.</p>").join(""):"<p>Nema upozorenja prema trenutnim pravilima.</p>");
 }
 
-/* Local SEO growth notes: no external requests or customer data. */
+/* Central SEO notes; preserve local draft until explicitly saved. */
 (function initSeoGrowth(){
  const field=$seo("seoGrowthNotes"),button=$seo("seoGrowthSave"),status=$seo("seoGrowthStatus");
  if(!field||!button||!status)return;
  const key="magnolija-seo-growth-notes-v1";
- try{field.value=localStorage.getItem(key)||"";}catch{status.textContent="Lokalna pohrana nije dostupna.";}
- button.addEventListener("click",()=>{try{localStorage.setItem(key,field.value.slice(0,20000));status.textContent="Evidencija sačuvana u ovom pregledniku.";}catch{status.textContent="Čuvanje nije uspjelo.";}});
+ let loaded=false;
+ button.disabled=true;
+ async function api(method="GET",body){
+  const res=await fetch("/api/admin/seo-growth-notes",{method,cache:"no-store",credentials:"include",headers:{"Content-Type":"application/json",Authorization:"Bearer "+(localStorage.getItem("magnolija-admin-token")||sessionStorage.getItem("magnolija-admin-token")||"")},body:body?JSON.stringify(body):undefined});
+  if(!res.ok)throw Error("Centralna evidencija nije dostupna.");
+  return res.json();
+ }
+ async function load(){
+  if(loaded)return;
+  field.readOnly=true;
+  try{const data=await api();field.value=data.updatedAt?data.notes:(localStorage.getItem(key)||"");loaded=true;button.disabled=false;field.readOnly=false;status.textContent=data.updatedAt?"Učitano iz D1: "+data.updatedAt:"Nova evidencija. Lokalni nacrt, ako postoji, spremite ručno.";}
+  catch(e){status.textContent=e.message+" Ponovo otvorite SEO sekciju.";}
+ }
+ document.querySelector('[data-tab="seo"]')?.addEventListener("click",load);
+ const previous=window.MagnoliaLoadSeo;
+ window.MagnoliaLoadSeo=()=>{previous?.();load();};
+ button.addEventListener("click",async()=>{if(!loaded)return;button.disabled=true;try{await api("PUT",{notes:field.value});status.textContent="Evidencija sačuvana u D1 bazi.";}catch(e){status.textContent=e.message;}finally{button.disabled=false;}});
 })();
