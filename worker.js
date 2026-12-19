@@ -113,7 +113,7 @@ async function readResource(env,resource,savedRow){
 function publicStorefrontValue(resource,value){
  if(resource==="products")return (Array.isArray(value)?value:[]).map(({costPrice,internalNote,stockQty,lowStockThreshold,studioCutout,studioSource,studioTransform,...publicProduct})=>publicProduct);
  if(resource==="settings"){
-  const publicKeys=["shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery","deliveryPriceTuzla","facebook","instagram","tiktok","mapsUrl","registeredBusinessName","businessAddress","companyProfileUrl","googleAnalyticsId","googleSiteVerification"];
+  const publicKeys=["dailyBouquetId","shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery","deliveryPriceTuzla","facebook","instagram","tiktok","mapsUrl","registeredBusinessName","businessAddress","companyProfileUrl","googleAnalyticsId","googleSiteVerification"];
   return Object.fromEntries(publicKeys.filter(key=>Object.prototype.hasOwnProperty.call(value||{},key)).map(key=>[key,value[key]]));
  }
  if(resource==="reviews")return (Array.isArray(value)?value:[]).filter(review=>review.approved===true);
