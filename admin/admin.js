@@ -869,6 +869,10 @@ function renderJsonForm(resource,targetId=null,onlyKeys=null){
    const selected=entries.filter(([key])=>keys.includes(key));selected.forEach(([key])=>used.add(key));
    return selected.length?`<section class="settings-group"><h3>${title}</h3><div class="settings-group-fields">${selected.map(fieldMarkup).join("")}</div></section>`:"";
   }).join("");
+  used.add("dailyBouquetId");
+  const chosen=String(data.dailyBouquetId||"");
+  const options=(state.data.products||[]).filter(p=>p.id!=="mystery-bouquet"&&(p.available!==false||String(p.id)===chosen)).map(p=>`<option value="${esc(p.id)}" ${String(p.id)===chosen?"selected":""}>${esc(p.name)} · ${esc(p.price)} KM</option>`).join("");
+  box.innerHTML+=`<section class="settings-group"><h3>BUKET DANA</h3><div class="settings-group-fields"><div class="field"><label>Odaberi artikal<select data-key="dailyBouquetId"><option value="">Ne prikazuj Buket dana</option>${options}</select></label><p class="hint">Odabrani artikal ostaje istaknut do sljedeće izmjene.</p></div></div></section>`;
   const other=entries.filter(([key])=>!used.has(key));
   if(other.length)box.innerHTML+=`<section class="settings-group"><h3>OSTALE POSTAVKE</h3><div class="settings-group-fields">${other.map(fieldMarkup).join("")}</div></section>`;
   return;
