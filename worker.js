@@ -516,6 +516,30 @@ async function api(request,env,url,ctx){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  if(url.pathname==="/api/admin/seo-daily"){
+   if(request.method!=="GET")return json({error:"Metoda nije podržana."},405);
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS seo_catalogue_daily (day TEXT PRIMARY KEY,total INTEGER NOT NULL,warnings INTEGER NOT NULL,created_at TEXT NOT NULL)").run();
+   const {results=[]}=await env.DB.prepare("SELECT day,total,warnings,created_at AS at FROM seo_catalogue_daily ORDER BY day DESC LIMIT 90").all();
+   return json(results,200,{"Cache-Control":"no-store"});
+  }
+  if(url.pathname==="/api/admin/seo-audit-history"){
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS seo_audit_history (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, total INTEGER NOT NULL, warnings INTEGER NOT NULL)").run();
+   if(request.method==="GET"){
+    const {results=[]}=await env.DB.prepare("SELECT created_at AS at,total,warnings FROM seo_audit_history ORDER BY created_at DESC LIMIT 90").all();
+    return json(results,200,{"Cache-Control":"no-store"});
+   }
+   if(request.method==="POST"){
+    const parsed=await readJsonObject(request,2048);if(!parsed.ok)return json({error:parsed.error},parsed.status);
+    const {total,warnings}=parsed.value;
+    if(!Number.isInteger(total)||total<1||total>10000||!Number.isInteger(warnings)||warnings<0||warnings>total)return json({error:"Neispravan rezultat provjere."},400);
+    await env.DB.batch([
+     env.DB.prepare("INSERT INTO seo_audit_history(id,created_at,total,warnings) VALUES(?,?,?,?)").bind(crypto.randomUUID(),new Date().toISOString(),total,warnings),
+     env.DB.prepare("DELETE FROM seo_audit_history WHERE id NOT IN (SELECT id FROM seo_audit_history ORDER BY created_at DESC,id DESC LIMIT 90)")
+    ]);
+    return json({ok:true},200,{"Cache-Control":"no-store"});
+   }
+   return json({error:"Metoda nije podržana."},405);
+  }
   if(url.pathname==="/api/admin/chat"){
    await ensureChatTables(env);
    if(request.method==="GET"){
@@ -1052,6 +1076,7 @@ export default {async fetch(request,env,ctx){
  return staticFile(url.pathname,request,env);
  },
  scheduled(controller,env,ctx){
+  ctx.waitUntil(runScheduledSeoAudit(env).catch(error=>console.error("Magnolija scheduled SEO audit",error)));
   ctx.waitUntil((async()=>{
    if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return;
    const leads=await readResource(env,"marketingLeads"),items=Array.isArray(leads)?leads:[];
@@ -1071,3 +1096,17 @@ export default {async fetch(request,env,ctx){
   })());
  }
 };
+
+async function runScheduledSeoAudit(env){
+ const products=await seoCatalog(env);
+ const eligible=products.filter(indexableProduct);
+ const total=eligible.length;
+ if(!total)return;
+ const warnings=eligible.filter(p=>!productImageUrl(p)||!String(p.imageAlt??"").trim()||publicProductDescription(p).length<60).length;
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS seo_catalogue_daily (day TEXT PRIMARY KEY,total INTEGER NOT NULL,warnings INTEGER NOT NULL,created_at TEXT NOT NULL)").run();
+ const now=new Date().toISOString();
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO seo_catalogue_daily(day,total,warnings,created_at) VALUES(?,?,?,?) ON CONFLICT(day) DO UPDATE SET total=excluded.total,warnings=excluded.warnings,created_at=excluded.created_at").bind(now.slice(0,10),total,warnings,now),
+  env.DB.prepare("DELETE FROM seo_catalogue_daily WHERE day NOT IN (SELECT day FROM seo_catalogue_daily ORDER BY day DESC LIMIT 90)")
+ ]);
+}
