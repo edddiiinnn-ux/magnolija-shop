@@ -540,6 +540,20 @@ async function api(request,env,url,ctx){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  if(url.pathname==="/api/admin/seo-growth-notes"){
+   if(!["GET","PUT"].includes(request.method))return json({error:"Metoda nije podržana."},405);
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS seo_growth_notes (id INTEGER PRIMARY KEY CHECK(id=1), notes TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+   if(request.method==="GET"){
+    const row=await env.DB.prepare("SELECT notes,updated_at AS updatedAt FROM seo_growth_notes WHERE id=1").first();
+    return json(row||{notes:"",updatedAt:null},200,{"Cache-Control":"no-store"});
+   }
+   const parsed=await readJsonObject(request,262144);if(!parsed.ok)return json({error:parsed.error},parsed.status);
+   const {notes}=parsed.value;
+   if(typeof notes!=="string"||notes.length>20000)return json({error:"Evidencija mora imati najviše 20000 znakova."},400);
+   const updatedAt=new Date().toISOString();
+   await env.DB.prepare("INSERT INTO seo_growth_notes(id,notes,updated_at) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET notes=excluded.notes,updated_at=excluded.updated_at").bind(notes,updatedAt).run();
+   return json({ok:true,updatedAt},200,{"Cache-Control":"no-store"});
+  }
   if(url.pathname==="/api/admin/seo-daily"){
    if(request.method!=="GET")return json({error:"Metoda nije podržana."},405);
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS seo_catalogue_daily (day TEXT PRIMARY KEY,total INTEGER NOT NULL,warnings INTEGER NOT NULL,created_at TEXT NOT NULL)").run();
