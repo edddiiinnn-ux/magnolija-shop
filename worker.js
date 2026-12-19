@@ -516,6 +516,12 @@ async function api(request,env,url,ctx){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  if(url.pathname==="/api/admin/seo-daily"){
+   if(request.method!=="GET")return json({error:"Metoda nije podržana."},405);
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS seo_catalogue_daily (day TEXT PRIMARY KEY,total INTEGER NOT NULL,warnings INTEGER NOT NULL,created_at TEXT NOT NULL)").run();
+   const {results=[]}=await env.DB.prepare("SELECT day,total,warnings,created_at AS at FROM seo_catalogue_daily ORDER BY day DESC LIMIT 90").all();
+   return json(results,200,{"Cache-Control":"no-store"});
+  }
   if(url.pathname==="/api/admin/seo-audit-history"){
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS seo_audit_history (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, total INTEGER NOT NULL, warnings INTEGER NOT NULL)").run();
    if(request.method==="GET"){
