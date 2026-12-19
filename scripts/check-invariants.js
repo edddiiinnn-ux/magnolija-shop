@@ -61,7 +61,7 @@ assert.doesNotMatch(analyticsAdmin,/fetch\("\/api\/storefront\?resource=products
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
 assert.match(storefrontHtml,/style\.css\?v=20261217-magnolija-refined-finish-157/,"Storefront must use the current homepage delivery-banner stylesheet version.");
-assert.match(storefrontHtml,/app\.js\?v=20261219-catalog-seo-2/,"Storefront must use the current homepage preview script version.");
+assert.match(storefrontHtml,/app\.js\?v=20261219-local-seo-3/,"Storefront must use the current homepage preview script version.");
 assert.match(storefrontApp,/list\.slice\(0,8\)/,"Homepage catalogue must initially render only eight products.");
 assert.match(storefrontApp,/showMoreProducts/,"Homepage catalogue must provide an expandable full catalogue control.");
 assert.match(storefrontApp,/const movable=el\.closest\("\.home-info-reviews"\)\|\|el/,"Homepage layout must preserve the combined information and reviews wrapper.");
@@ -249,3 +249,13 @@ assert.match(storefrontApp,/const phone=document.getElementById\("phoneLink"\);i
 assert.match(storefrontHtml,/<h1><span id="heroTitleFirst">Cvjećara<\/span><br><em id="heroTitleSecond">Magnolija Tuzla\.<\/em><\/h1>/,"The homepage must expose its local main heading without JavaScript.");
 assert.equal(deliveryContent.heroTitleFirst,"Cvjećara","Fallback homepage content must preserve the local H1.");
 assert.equal(deliveryContent.heroTitleSecond,"Magnolija Tuzla.","Fallback homepage content must preserve the city and brand.");
+
+// Local SEO: canonical Google profile identity survives the runtime storefront update.
+const profileMapUrl="https://maps.google.com/maps?cid=2512492122287260145";
+const localSchema=JSON.parse(storefrontHtml.match(/<script type="application\/ld\+json" id="magnolijaStructuredData">([\s\S]*?)<\/script>/)[1]);
+assert.equal(localSchema.hasMap,profileMapUrl);
+assert.ok(localSchema.sameAs.includes(profileMapUrl));
+assert.match(storefrontHtml,/<img id="heroImage" src="\/uploads\/magnolija-hero\.webp\.webp"/,"Do not replace the original hero asset in static HTML.");
+assert.ok(fs.readFileSync("app.js","utf8").includes("data.hasMap=mapsUrl;data.sameAs="),"Runtime must retain the exact Maps profile in structured data.");
+assert.ok(fs.readFileSync("cvjecara-tuzla.html","utf8").includes(profileMapUrl),"Local landing page must use the verified business profile.");
+assert.ok(fs.readFileSync("cvjecara-tuzla.html","utf8").includes("https://search.google.com/local/writereview?placeid=ChIJ-X_VwWBTWUcR8UHmAUYq3iI"));
