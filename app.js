@@ -42,6 +42,7 @@ function applyLanguage(){
   const english=content[key+"En"]??tr(key,originalBosnianText.get(id)??"");
   setText(id,lang()==="en"?english:bosnian);
  });
+ setText("reviewConsentLabel",lang()==="en"?"I agree to receive one email inviting me to leave an honest Google review after delivery (optional, with an email address). I can withdraw consent by calling +387 62 149 150.":"Želim primiti jedan e-mail s pozivom za iskrenu Google recenziju nakon isporuke (opcionalno, uz unesenu e-mail adresu). Pristanak mogu povući pozivom na 062 149 150.");
  setText("bouquetPromoEyebrow",txt("bouquetPromoEyebrow",lang()==="en"?"SPECIAL OFFER":"POSEBNA PONUDA"));
  setText("bouquetPromoTitle",txt("bouquetPromoTitle",lang()==="en"?"5% off every bouquet":"5% popusta na svaki buket"));
  const promoText=document.getElementById("bouquetPromoText");
@@ -719,7 +720,7 @@ async function submitOrder(){
  const items=cart.map(x=>({id:String(x.id),qty:x.qty,variantId:x.variantId||null,extras:x.extras||[]}));
  const button=byId("sendOrder"),status=byId("orderStatus");
  orderSending=true;button.disabled=true;button.textContent="Šaljem narudžbu…";status.textContent="Provjeravam dostupnost, cijene i termin dostave…";status.classList.remove("success");
- const payload={name,phone,address,city,email:emailInput?.value.trim()||"",dedication,items,deliveryDate:byId("deliveryDate")?.value||"",deliverySlot:byId("deliverySlot")?.value||"",senderAnonymous:byId("senderAnonymous")?.checked===true,recipientName:byId("recipientName")?.value.trim()||"",recipientPhone:byId("recipientPhone")?.value.trim()||"",giftMessage:byId("giftMessage")?.value.trim()||"",couponCode:appliedCoupon?.code||byId("couponCode")?.value.trim().toUpperCase()||"",paymentMethod,displayCurrency:prefs?.getCurrency?.()||"KM",checkoutRequestId:getCheckoutRequestId()};
+ const payload={name,phone,address,city,email:emailInput?.value.trim()||"",reviewConsent:!!emailInput?.value.trim()&&byId("reviewConsent")?.checked===true,dedication,items,deliveryDate:byId("deliveryDate")?.value||"",deliverySlot:byId("deliverySlot")?.value||"",senderAnonymous:byId("senderAnonymous")?.checked===true,recipientName:byId("recipientName")?.value.trim()||"",recipientPhone:byId("recipientPhone")?.value.trim()||"",giftMessage:byId("giftMessage")?.value.trim()||"",couponCode:appliedCoupon?.code||byId("couponCode")?.value.trim().toUpperCase()||"",paymentMethod,displayCurrency:prefs?.getCurrency?.()||"KM",checkoutRequestId:getCheckoutRequestId()};
  try{
   const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const data=await response.json();if(!response.ok){if(response.status<500)clearCheckoutRequestId();throw new Error(data.error||"Narudžbu nije moguće poslati.");}
@@ -734,7 +735,7 @@ async function submitOrder(){
   if(confirmationTotal)confirmationTotal.textContent="Ukupno: "+totalText;
   gaTrack("purchase",{transaction_id:String(data.id),currency:"BAM",...(Number.isFinite(Number(data.total))?{value:Number(data.total)}:{}),shipping:Number(data.shipping)||0,coupon:payload.couponCode||undefined,items:gaItems(items)});
   status.textContent="Narudžba je zaprimljena: "+data.id.slice(0,8).toUpperCase();
-  status.classList.add("success");cart=[];appliedCoupon=null;saveCart();closeCart();
+  status.classList.add("success");if(byId("reviewConsent"))byId("reviewConsent").checked=false;cart=[];appliedCoupon=null;saveCart();closeCart();
   if(confirmation&&!confirmation.open)confirmation.showModal();
   if(byId("couponStatus"))byId("couponStatus").textContent="";
  }catch(error){status.textContent=error.message;status.classList.remove("success");}

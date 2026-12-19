@@ -19,13 +19,37 @@ function validRasterImage(base64,contentType,maxBytes){
 const isDateKey=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||"")))return false;const date=new Date(String(value)+"T00:00:00.000Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;};
 const isBouquetProduct = product => { const category=String(product?.category||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs"); const name=String(product?.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("bs"); return category==="buketi"||category==="ruze"||category.includes("buket za")||category.includes("vjencani buket")||name.includes("buket"); };
 const htmlSafe=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-async function sendTransactionalEmail(env,{to,subject,text,html}){
+async function sendTransactionalEmail(env,{to,subject,text,html,idempotencyKey}){
  if(!env.RESEND_API_KEY||!env.EMAIL_FROM||!to)return false;
  try{
-  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:env.EMAIL_FROM,to:Array.isArray(to)?to:[to],subject,text,html})});
-  if(!response.ok)console.error("Magnolija email provider returned",response.status,(await response.text()).slice(0,300));
+  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json",...(idempotencyKey?{"Idempotency-Key":idempotencyKey}:{})},body:JSON.stringify({from:env.EMAIL_FROM,to:Array.isArray(to)?to:[to],subject,text,html})});
+  if(!response.ok)console.error("Magnolija email provider returned",response.status);
   return response.ok;
- }catch(error){console.error("Magnolija email notification failed",error);return false;}
+ }catch{console.error("Magnolija email notification failed");return false;}
+}
+// Only new orders with a recorded, explicit opt-in can enter this queue.
+const REVIEW_CRON="15 * * * *";
+const GOOGLE_REVIEW_URL="https://search.google.com/local/writereview?placeid=ChIJ-X_VwWBTWUcR8UHmAUYq3iI";
+const REVIEW_PENDING="json_type(customer_json,'$.reviewConsent')='true' AND json_extract(customer_json,'$.reviewConsentAt') IS NOT NULL AND json_extract(customer_json,'$.reviewCancelledAt') IS NULL AND json_extract(customer_json,'$.reviewAttemptedAt') IS NULL AND json_extract(customer_json,'$.reviewSentAt') IS NULL";
+const REVIEW_ELIGIBLE="status='Završeno' AND "+REVIEW_PENDING+" AND json_extract(customer_json,'$.reviewDueAt')<=?";
+function reviewConsentFields(body,email,now){return email&&body.reviewConsent===true?{reviewConsent:true,reviewConsentAt:now,reviewConsentVersion:1}:{reviewConsent:false};}
+function reviewStatusStatement(env,id,previous,status,now){
+ const due=status==="Završeno"?new Date(Date.parse(now)+86400000).toISOString():null;
+ return env.DB.prepare("UPDATE orders SET status=?, customer_json=CASE WHEN "+REVIEW_PENDING+" THEN json_set(customer_json,'$.reviewDueAt',?) ELSE customer_json END WHERE id=? AND status=?").bind(status,due,id,previous);
+}
+async function runScheduledReviewEmails(env,now=new Date().toISOString()){
+ if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return;
+ const {results=[]}=await env.DB.prepare("SELECT id,customer_json FROM orders WHERE "+REVIEW_ELIGIBLE+" ORDER BY json_extract(customer_json,'$.reviewDueAt') LIMIT 10").bind(now).all();
+ for(const row of results){
+  const customer=JSON.parse(row.customer_json),email=clean(customer.email,160);
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))continue;
+  // Durable claim before contacting Resend. Never retry an ambiguous delivery.
+  const claim=await env.DB.prepare("UPDATE orders SET customer_json=json_set(customer_json,'$.reviewAttemptedAt',?) WHERE id=? AND "+REVIEW_ELIGIBLE+" AND customer_json=?").bind(now,row.id,now,row.customer_json).run();
+  if(!claim.meta?.changes)continue;
+  const sent=await sendTransactionalEmail(env,{to:email,idempotencyKey:"google-review/"+row.id,subject:"Podijelite svoje iskustvo | Cvjećara Magnolija",text:"Hvala što ste naručili cvijeće kod nas. Ako želite, podijelite svoje iskreno iskustvo na Googleu: "+GOOGLE_REVIEW_URL+"\n\nRecenzija je potpuno dobrovoljna; svako mišljenje je dobrodošlo. Ovo je jednokratna poruka za koju ste dali pristanak prilikom naručivanja. Za pitanja ili povlačenje pristanka kontaktirajte nas na 062 149 150.\n\nCvjećara Magnolija",html:"<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#302c27;line-height:1.6'><h2>Hvala na povjerenju!</h2><p>Ako želite, podijelite svoje iskreno iskustvo s Cvjećarom Magnolija na Googleu.</p><p><a href='"+GOOGLE_REVIEW_URL+"' style='display:inline-block;background:#29392e;color:white;padding:12px 18px;border-radius:6px;text-decoration:none'>Ostavite Google recenziju</a></p><p>Recenzija je potpuno dobrovoljna; svako mišljenje je dobrodošlo.</p><p>Ovo je jednokratna poruka za koju ste dali pristanak prilikom naručivanja. Za pitanja ili povlačenje pristanka kontaktirajte nas na 062 149 150.</p><p>Cvjećara Magnolija</p></div>"});
+  const field=sent?"$.reviewSentAt":"$.reviewFailedAt";
+  await env.DB.prepare("UPDATE orders SET customer_json=json_set(customer_json,?,?) WHERE id=? AND json_extract(customer_json,'$.reviewAttemptedAt')=?").bind(field,new Date().toISOString(),row.id,now).run();
+ }
 }
 const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("=","").replaceAll("+","-").replaceAll("/","_");
 const unb64url = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4)),c=>c.charCodeAt(0));
@@ -361,8 +385,8 @@ async function api(request,env,url,ctx){
   const gift={anonymous:body.senderAnonymous===true,recipientName:clean(body.recipientName,120),recipientPhone:clean(body.recipientPhone,40),message:clean(body.giftMessage,500)};
   const email=clean(body.email,160).toLowerCase();
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"Unesite ispravnu e-mail adresu ili ostavite polje prazno."},400);
-  const customer={name,phone,address,city,shippingZone:normalizedCity==="tuzla"?"Tuzla":"Kalesija",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1))),...(checkoutRequestId?{checkoutRequestId,checkoutRequestHash}:{})};
   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+  const customer={...reviewConsentFields(body,email,createdAt),name,phone,address,city,shippingZone:normalizedCity==="tuzla"?"Tuzla":"Kalesija",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1))),...(checkoutRequestId?{checkoutRequestId,checkoutRequestHash}:{})};
   let orderResult;
   if(appliedCoupon){
    const couponStorageRow=await env.DB.prepare("SELECT value FROM content WHERE key='coupons'").first();
@@ -815,11 +839,18 @@ async function api(request,env,url,ctx){
    return json({ok:true,resource:items});
   }
   if(request.method==="PATCH"&&resource==="orders"){
-   const body=await request.json();if(!/^[a-zA-Z0-9-]{8,80}$/.test(body.id||"")||!STATUSES.has(body.status))return json({error:"Neispravan status narudžbe."},400);
+   const body=await request.json();if(!/^[a-zA-Z0-9-]{8,80}$/.test(body.id||""))return json({error:"Neispravna narudžba."},400);
+   if(body.cancelReview===true){
+    const cancelledAt=new Date().toISOString();
+    const cancelled=await env.DB.prepare("UPDATE orders SET customer_json=json_set(customer_json,'$.reviewCancelledAt',?,'$.reviewDueAt',NULL) WHERE id=? AND "+REVIEW_PENDING).bind(cancelledAt,body.id).run();
+    if(!cancelled.meta?.changes)return json({error:"Poziv nije na čekanju ili je već obrađen."},409);
+    return json({ok:true,cancelledAt});
+   }
+   if(!STATUSES.has(body.status))return json({error:"Neispravan status narudžbe."},400);
    const existing=await env.DB.prepare("SELECT customer_json,status FROM orders WHERE id=?").bind(body.id).first();
    if(!existing)return json({error:"Narudžba nije pronađena."},404);
    if(existing.status===body.status)return json({ok:true,unchanged:true});
-   const result=await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status=?").bind(body.status,body.id,existing.status).run();
+   const result=await reviewStatusStatement(env,body.id,existing.status,body.status,new Date().toISOString()).run();
    if(!result.meta?.changes)return json({error:"Narudžba je u međuvremenu promijenjena. Osvježite listu i pokušajte ponovo."},409);
    {
     try{
@@ -827,7 +858,8 @@ async function api(request,env,url,ctx){
      if(recipient)ctx.waitUntil(sendTransactionalEmail(env,{to:recipient,subject:"Ažuriranje narudžbe – "+body.status+" | Cvjećara Magnolija",text:"Status vaše narudžbe "+body.id+" je promijenjen u: "+body.status+". Za dodatne informacije kontaktirajte Cvjećaru Magnolija na 062 149 150.",html:"<p>Poštovani,</p><p>status vaše narudžbe <b>#"+htmlSafe(body.id.slice(0,8))+"</b> je ažuriran:</p><p style='font-size:18px'><b>"+htmlSafe(body.status)+"</b></p><p>Za dodatne informacije kontaktirajte Cvjećaru Magnolija na 062 149 150.</p><p>Hvala na povjerenju.</p>"}));
     }catch(error){console.error("Magnolija status email failed",error);}
    }
-   return json({ok:true});
+   const updated=await env.DB.prepare("SELECT customer_json FROM orders WHERE id=?").bind(body.id).first();
+   return json({ok:true,customer:JSON.parse(updated.customer_json)});
   }
   if(request.method==="POST"&&resource==="image"){
    const body=await request.json();
@@ -997,7 +1029,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261219-local-home-seo-3":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261219-review-consent-1":"";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main"+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isAdminAsset&&isCodeAsset?"no-store, max-age=0, must-revalidate":ext==="html"?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
@@ -1080,6 +1112,7 @@ export default {async fetch(request,env,ctx){
  return staticFile(url.pathname,request,env);
  },
  scheduled(controller,env,ctx){
+  if(controller.cron===REVIEW_CRON){ctx.waitUntil(runScheduledReviewEmails(env));return;}
   ctx.waitUntil(runScheduledSeoAudit(env).catch(error=>console.error("Magnolija scheduled SEO audit",error)));
   ctx.waitUntil((async()=>{
    if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return;
