@@ -113,7 +113,26 @@ async function auditPublicSeoUrls(){
   }catch{issues.push("Dohvat nije uspio");}results.push({url,issues});output.textContent="Provjereno "+results.length+"/"+urls.length;}}
   await Promise.all(Array.from({length:Math.min(3,urls.length)},scan));
   const bad=results.filter(x=>x.issues.length);
+  saveSeoAuditHistory({at:new Date().toISOString(),total:results.length,warnings:bad.length});
   output.innerHTML="<p>Tehnička provjera: "+results.length+" URL-ova · "+bad.length+" upozorenja · "+seoEscape(new Date().toLocaleString("bs-BA"))+"</p>"+bad.map(x=>"<p>"+seoEscape(x.url)+" — "+seoEscape(x.issues.join(", "))+"</p>").join("")+"<p>Provjera javnih stranica; ne potvrđuje Google indeksiranje.</p>";
  }catch(e){output.textContent=e.message;}finally{button.disabled=false;}
 }
 
+
+function saveSeoAuditHistory(entry){
+ try{
+  const key="magnolija-seo-audit-history-v1";
+  const old=JSON.parse(localStorage.getItem(key)||"[]");
+  const history=[entry,...(Array.isArray(old)?old:[])].slice(0,90);
+  localStorage.setItem(key,JSON.stringify(history));
+  renderSeoAuditHistory();
+ }catch{const root=$seo("seoAuditHistory");if(root)root.textContent="Lokalna historija nije dostupna.";}
+}
+function renderSeoAuditHistory(){
+ const root=$seo("seoAuditHistory");if(!root)return;
+ try{
+  const data=JSON.parse(localStorage.getItem("magnolija-seo-audit-history-v1")||"[]");
+  root.innerHTML="<h3>Historija tehničkih provjera</h3><p>Sačuvano u ovom pregledniku, ne u D1 bazi.</p>"+(Array.isArray(data)&&data.length?data.map(x=>"<p>"+seoEscape(new Date(x.at).toLocaleString("bs-BA"))+" — "+seoEscape(x.total)+" URL-ova, "+seoEscape(x.warnings)+" upozorenja</p>").join(""):"<p>Još nema skeniranja.</p>");
+ }catch{root.textContent="Historija nije dostupna.";}
+}
+renderSeoAuditHistory();
