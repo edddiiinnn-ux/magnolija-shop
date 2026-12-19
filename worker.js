@@ -991,9 +991,21 @@ function catalogBreadcrumb(name,path){
  if(path!==CATALOG_PATH)items.push({"@type":"ListItem",position:3,name,item:SHOP_ORIGIN+path});
  return {"@type":"BreadcrumbList",itemListElement:items};
 }
+const PRICE_COLLECTIONS=[
+ {slug:"pokloni-do-50-km",title:"Cvijeće i pokloni do 50 KM u Tuzli",description:"Odaberite cvjetni poklon do 50 KM. Prikazane cijene odnose se na artikle bez dostave i dodataka.",match:p=>p.high<=50},
+ {slug:"cvijece-50-100-km",title:"Cvijeće i pokloni od 50 do 100 KM u Tuzli",description:"Pronađite cvjetni poklon u budžetu iznad 50 do 100 KM, bez dostave i dodataka.",match:p=>p.low>50&&p.high<=100}
+];
+const collectionPath=c=>"/kolekcije/"+c.slug+"/";
+function collectionProducts(products,c){return products.filter(p=>{const price=catalogPrice(p);return indexableProduct(p)&&productImageUrl(p)&&p.availabilityStatus!=="unavailable"&&price.complete&&price.low!==null&&c.match(price);});}
+function collectionLinks(products){return PRICE_COLLECTIONS.filter(c=>collectionProducts(products,c).length>=3).map(c=>'<a href="'+collectionPath(c)+'">'+htmlSafe(c.title)+'</a>').join(" · ");}
+function renderCollection(c,products,request){
+ const items=collectionProducts(products,c),path=collectionPath(c);
+ const body='<p class="catalog-crumb"><a href="/ponuda/">Ponuda</a> / '+htmlSafe(c.title)+'</p><h1>'+htmlSafe(c.title)+'</h1><p>'+htmlSafe(c.description)+'</p><p><a href="/delivery.html">Uslovi lokalne dostave</a> · <a href="/ponuda/">Svi proizvodi</a></p><div class="catalog-grid">'+items.map(catalogCard).join("")+'</div>';
+ return catalogHtml({title:c.title+" | Magnolija",description:c.description,path,body,indexable:items.length>=3,structured:{"@context":"https://schema.org","@graph":[catalogBreadcrumb(c.title,path),{"@type":"ItemList",itemListElement:items.map((p,i)=>({"@type":"ListItem",position:i+1,url:SHOP_ORIGIN+productPath(p),name:publicProductName(p)}))}]}},request);
+}
 function renderCatalog(products,request){
  const title="Ponuda cvijeća i poklona u Tuzli | Magnolija",description="Pregledajte aktuelnu ponudu buketa, ruža, cvjetnih aranžmana i poklona Cvjećare Magnolija. Naručite online uz lokalnu dostavu.";
- const body='<p class="catalog-crumb"><a href="/">Početna</a> / Ponuda cvijeća</p><h1>Ponuda cvijeća i poklona</h1><p>Odaberite aranžman iz aktuelne ponude Cvjećare Magnolija u Tuzli. Na stranici proizvoda pronaći ćete cijenu, fotografiju i mogućnosti naručivanja.</p><p><a href="/#ponuda">Otvori web shop i korpu ↗</a> · <a href="/delivery.html">Informacije o dostavi</a></p><div class="catalog-grid">'+(products.length?products.map(catalogCard).join(""):"<p>Trenutno nema artikala u ponudi.</p>")+'</div>';
+ const body='<p class="catalog-crumb"><a href="/">Početna</a> / Ponuda cvijeća</p><h1>Ponuda cvijeća i poklona</h1><p>Odaberite aranžman iz aktuelne ponude Cvjećare Magnolija u Tuzli. Na stranici proizvoda pronaći ćete cijenu, fotografiju i mogućnosti naručivanja.</p><p><a href="/#ponuda">Otvori web shop i korpu ↗</a> · <a href="/delivery.html">Informacije o dostavi</a></p>'+ (collectionLinks(products)?'<p>'+collectionLinks(products)+'</p>':'') +'<div class="catalog-grid">'+(products.length?products.map(catalogCard).join(""):"<p>Trenutno nema artikala u ponudi.</p>")+'</div>';
  return catalogHtml({title,description,path:CATALOG_PATH,body,structured:{"@context":"https://schema.org","@graph":[catalogBreadcrumb("Ponuda cvijeća",CATALOG_PATH),{"@type":"ItemList",name:"Ponuda Cvjećare Magnolija",itemListElement:products.map((p,i)=>({"@type":"ListItem",position:i+1,url:SHOP_ORIGIN+productPath(p),name:publicProductName(p)}))}]}},request);
 }
 function renderProductPage(product,products,request){
@@ -1121,6 +1133,12 @@ export default {async fetch(request,env,ctx){
    return new Response(request.method==="HEAD"?null:body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=300",...SECURITY_HEADERS}});
   }catch(error){console.error("Magnolija product feed",error);return new Response("Feed temporarily unavailable",{status:503,headers:{"cache-control":"no-store","retry-after":"60"}});}
  }
+ if(url.pathname.startsWith("/kolekcije/")){
+  if(!["GET","HEAD"].includes(request.method))return new Response(null,{status:405,headers:{allow:"GET, HEAD"}});
+  const c=PRICE_COLLECTIONS.find(c=>collectionPath(c)===url.pathname);
+  if(!c)return new Response("Not found",{status:404});
+  try{return renderCollection(c,await seoCatalog(env),request);}catch{return new Response("Collection temporarily unavailable",{status:503,headers:{"cache-control":"no-store","retry-after":"60"}});}
+ }
  if(url.pathname==="/robots.txt"){
   const body="User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /admin.html\nDisallow: /api/\nAllow: /api/media?id=\nAllow: /api/storefront?resource=\nSitemap: https://cvjecaramagnolija.com/sitemap.xml\n";
   return new Response(body,{headers:{"content-type":"text/plain; charset=utf-8","cache-control":"public, max-age=3600"}});
@@ -1128,7 +1146,7 @@ export default {async fetch(request,env,ctx){
  if(url.pathname==="/sitemap.xml"){
   const paths=["/","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/kreiraj-buket.html","/cvjetni-aranzmani-tuzla.html","/poklon-boxovi-tuzla.html","/cvijece-za-rodjendan-tuzla.html","/posebne-prilike-tuzla.html","/cvijece-za-godisnjicu-tuzla.html","/cvijece-za-dan-zaljubljenih-tuzla.html","/cvijece-za-8-mart-tuzla.html","/kako-odabrati-buket.html","/about.html","/delivery.html","/gallery.html","/services.html","/terms.html"];
   const lastModified={"/":"2026-12-19","/cvjecara-tuzla.html":"2026-12-06","/buketi-tuzla.html":"2026-12-06","/ruze-tuzla.html":"2026-12-06","/kreiraj-buket.html":"2026-12-05","/cvjetni-aranzmani-tuzla.html":"2026-12-05","/poklon-boxovi-tuzla.html":"2026-12-05","/cvijece-za-rodjendan-tuzla.html":"2026-12-06","/posebne-prilike-tuzla.html":"2026-12-05","/cvijece-za-godisnjicu-tuzla.html":"2026-12-05","/cvijece-za-dan-zaljubljenih-tuzla.html":"2026-12-06","/cvijece-za-8-mart-tuzla.html":"2026-12-05","/kako-odabrati-buket.html":"2026-12-05","/delivery.html":"2026-12-06","/services.html":"2026-12-17","/terms.html":"2026-12-06"};
-  let dynamicPaths=[];try{dynamicPaths=[CATALOG_PATH,...(await seoCatalog(env)).filter(indexableProduct).map(productPath)];}catch(error){console.error("Magnolija sitemap catalog",error);return new Response("Sitemap temporarily unavailable",{status:503,headers:{"retry-after":"60","cache-control":"no-store"}});}
+  let dynamicPaths=[];try{const products=await seoCatalog(env);dynamicPaths=[CATALOG_PATH,...products.filter(indexableProduct).map(productPath),...PRICE_COLLECTIONS.filter(c=>collectionProducts(products,c).length>=3).map(collectionPath)];}catch(error){console.error("Magnolija sitemap catalog",error);return new Response("Sitemap temporarily unavailable",{status:503,headers:{"retry-after":"60","cache-control":"no-store"}});}
   paths.push(...dynamicPaths);
   const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map((path,index)=>'<url><loc>https://cvjecaramagnolija.com'+path+'</loc>'+(lastModified[path]?'<lastmod>'+lastModified[path]+'</lastmod>':'')+'<changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority></url>').join("")+'</urlset>';
   return new Response(body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=3600"}});
