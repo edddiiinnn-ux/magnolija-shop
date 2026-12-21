@@ -8,10 +8,10 @@ db.exec("CREATE TABLE orders(id TEXT PRIMARY KEY, created_at TEXT,status TEXT,cu
 const insert=db.prepare("INSERT INTO content VALUES(?,?,?)");
 for(const [key,value] of Object.entries({products:[{id:"1",name:"Test",price:35,category:"Buketi"},{id:"B27",name:"Na upit",price:0}],settings:{currency:"KM",deliveryPriceTuzla:7},commerce:{deliveryEnabled:false},coupons:[{code:"TEST",active:true,type:"fixed",value:5,usedCount:0,usageLimit:10}]}))insert.run(key,JSON.stringify(value),"");
 function wrap(sql,args=[]){return {bind(...next){return wrap(sql,next)},first:async()=>db.prepare(sql).get(...args),all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>({meta:db.prepare(sql).run(...args)}),execute:()=>({meta:db.prepare(sql).run(...args)})};}
-const env={DB:{prepare:sql=>wrap(sql),batch:async statements=>{db.exec("BEGIN");try{const results=statements.map(s=>s.execute());db.exec("COMMIT");return results;}catch(e){db.exec("ROLLBACK");throw e;}}},RESEND_API_KEY:"test",EMAIL_FROM:"test@example.invalid"};
+const env={DB:{prepare:sql=>wrap(sql),batch:async statements=>{db.exec("BEGIN");try{const results=statements.map(s=>s.execute());db.exec("COMMIT");return results;}catch(e){db.exec("ROLLBACK");throw e;}}},RESEND_API_KEY:"test",EMAIL_FROM:"test@example.invalid",ADMIN_EMAIL:"admin@example.invalid"};
 const emails=[],originalFetch=globalThis.fetch;
 globalThis.fetch=async (url,options)=>{if(String(url).includes("/index.html?v="))return new Response(readFileSync(new URL("../index.html",import.meta.url),"utf8"),{headers:{"content-type":"text/html"}});if(String(url).includes("resend.com"))emails.push(JSON.parse(options.body));return new Response("{}",{status:200});};
-const ctx={waitUntil(){}};
+const tasks=[];const ctx={waitUntil(p){tasks.push(p);}};const finishTasks=async()=>{await Promise.all(tasks.splice(0));};
 const admin=await tokenFor("test-only");
 const req=async(path,method="GET",body,token)=>worker.fetch(new Request("https://cvjecaramagnolija.com"+path,{method,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:body===undefined?undefined:JSON.stringify(body)}),env,ctx);
 const row=id=>db.prepare("SELECT * FROM orders WHERE id=?").get(id);
@@ -26,16 +26,25 @@ try {
  assert.ok(emails.some(x=>x.to.includes("test@example.invalid")&&x.text.includes(b.bank.reference)&&x.text.includes(b.bank.proofUrl)));
  const replay=await req("/api/orders","POST",payload);assert.equal(replay.status,200);assert.equal((await replay.json()).bank.proofUrl,b.bank.proofUrl);assert.equal(JSON.parse(db.prepare("SELECT value FROM content WHERE key='coupons'").get().value)[0].usedCount,1);
  const currentFetch=globalThis.fetch;
- globalThis.fetch=async(url,opts)=>{if(String(url).includes("/index.html?v=")){const stale=readFileSync(new URL("../index.html",import.meta.url),"utf8").replace(/<section class="bank-account-preview"[\s\S]*?<\/section>/,"").replace("20261221-bank-transfer-4","20261221-bank-transfer-2");return new Response(stale,{headers:{"content-type":"text/html"}});}return currentFetch(url,opts);};
- const staleHome=await (await req("/")).text();assert.ok(staleHome.includes('<strong id="bankPreviewAccount">'+b.bank.account+'</strong>'));assert.ok(staleHome.includes('/app.js?v=20261221-bank-transfer-4'));globalThis.fetch=currentFetch;
+ globalThis.fetch=async(url,opts)=>{if(String(url).includes("/index.html?v=")){const stale=readFileSync(new URL("../index.html",import.meta.url),"utf8").replace(/<section class="bank-account-preview"[\s\S]*?<\/section>/,"").replace("20261221-bank-transfer-5","20261221-bank-transfer-2");return new Response(stale,{headers:{"content-type":"text/html"}});}return currentFetch(url,opts);};
+ const staleHome=await (await req("/")).text();assert.ok(staleHome.includes('<strong id="bankPreviewAccount">'+b.bank.account+'</strong>'));assert.ok(staleHome.includes('/app.js?v=20261221-bank-transfer-5'));globalThis.fetch=currentFetch;
  const home=await req("/");assert.equal(home.status,200);const html=await home.text();assert.match(html,/<section class="bank-account-preview" id="bankAccountPreview" hidden/);assert.ok(html.includes('<strong id="bankPreviewAccount">'+b.bank.account+'</strong>'));assert.ok(html.includes('Ne uplaćujte još.'));assert.ok(!html.includes(b.bank.proofUrl));
  const [id,token]=new URL(b.bank.proofUrl).hash.slice(1).split(".");
  const png="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j0K0AAAAASUVORK5CYII=";
  const proof={id,token,contentType:"image/png",base64:png};
+ const report=(payload={id,token})=>req("/api/payment-report","POST",payload);
+ assert.equal((await report({id,token:"0".repeat(64)})).status,403);
+ assert.equal((await report()).status,200);await finishTasks();
+ assert.equal(customer(id).paymentStatus,"Kupac prijavio uplatu – čeka provjeru");
+ assert.ok(customer(id).paymentReportedAt);assert.equal(customer(id).paymentConfirmedAt,undefined);
+ const again=await report();assert.equal(again.status,200);assert.equal((await again.json()).alreadyReported,true);await finishTasks();
+ assert.equal(emails.filter(x=>x.to.includes("admin@example.invalid")&&x.subject.includes("Kupac je prijavio")).length,1);
+ const recent=await req("/api/admin?resource=recentOrders","GET",undefined,admin);assert.equal(recent.status,200);assert.ok((await recent.json()).some(o=>o.id===id&&o.customer.paymentReportedAt));
+
  assert.equal((await req("/api/payment-proof","POST",{...proof,token:"0".repeat(64)})).status,403);
  assert.equal((await req("/api/payment-proof","POST",{...proof,contentType:"text/html"})).status,400);
  assert.equal((await req("/api/payment-proof","POST",{...proof,base64:"AAAA"})).status,400);
- assert.equal((await req("/api/payment-proof","POST",proof)).status,201);
+ assert.equal((await req("/api/payment-proof","POST",proof)).status,201);await finishTasks();assert.equal(emails.filter(x=>x.subject.includes("Kupac je priložio")).length,1);
  assert.equal(customer(id).paymentStatus,"Potvrda priložena – čeka provjeru");assert.equal(customer(id).paymentConfirmedAt,undefined);
  assert.equal((await req("/api/payment-proof","POST",proof)).status,409);
  assert.equal((await req("/api/admin?resource=paymentProof","POST",{id})).status,401);
@@ -43,10 +52,20 @@ try {
  const patch=(body,auth=admin)=>req("/api/admin?resource=orders","PATCH",{id,...body},auth);
  assert.equal((await patch({status:"Poslano"})).status,409);assert.equal((await patch({confirmPayment:true,verifiedAmount:37},"invalid")).status,401);
  assert.equal((await patch({confirmPayment:true,verifiedAmount:36})).status,400);assert.equal((await patch({confirmPayment:true,verifiedAmount:37})).status,200);
+ await finishTasks();
+ assert.equal(emails.filter(x=>x.to.includes("test@example.invalid")&&x.subject.includes("Uplata potvrđena")).length,1);
  assert.equal(customer(id).paymentStatus,"Uplata potvrđena");assert.equal(customer(id).paymentVerifiedAmount,37);assert.equal((await patch({confirmPayment:true,verifiedAmount:37})).status,409);
+ assert.equal((await report()).status,409);
+ await finishTasks();assert.equal(emails.filter(x=>x.subject.includes("Uplata potvrđena")).length,1);
  assert.equal((await patch({status:"Poslano"})).status,200);
- const unknown=await (await req("/api/orders","POST",order("Virman","B27"))).json();assert.equal(unknown.total,null);assert.equal(unknown.bank.amount,null);assert.equal(row(unknown.id).total,null);
- const privatePage=await req("/potvrda-uplate/");assert.equal(privatePage.status,200);assert.equal(privatePage.headers.get("cache-control"),"no-store");assert.match(privatePage.headers.get("x-robots-tag"),/noindex/);
+ const unknown=await (await req("/api/orders","POST",order("Virman","B27"))).json();assert.equal(unknown.total,null);assert.equal(unknown.bank.amount,null);assert.equal(row(unknown.id).total,null);assert.notEqual(unknown.bank.reference,b.bank.reference);
+ const [uid,utoken]=new URL(unknown.bank.proofUrl).hash.slice(1).split(".");
+ assert.equal((await req("/api/payment-proof","POST",{id:uid,token:utoken,contentType:"image/png",base64:png})).status,201);
+ assert.ok(customer(uid).paymentReportedAt);assert.equal(customer(uid).paymentConfirmedAt,undefined);
+ assert.equal((await report({id:uid,token:utoken})).status,200);
+ db.prepare("UPDATE orders SET created_at=? WHERE id=?").run("2000-01-01T00:00:00.000Z",uid);
+ assert.equal((await report({id:uid,token:utoken})).status,403);await finishTasks();
+ const privatePage=await req("/potvrda-uplate/");assert.equal(privatePage.status,200);assert.equal(privatePage.headers.get("cache-control"),"no-store");assert.match(privatePage.headers.get("x-robots-tag"),/noindex/);assert.match(await privatePage.text(),/Izvršio\/la sam uplatu/);
  assert.equal(db.prepare("SELECT count(*) n FROM orders").get().n,3);assert.equal(row(cashData.id).status,"Novo");
- console.log("Bank transfer: COD, server price, coupon, retry, private proof, MIME, duplicate, admin-only manual confirmation, unpaid dispatch guard, price on request passed.");
+ console.log("Bank transfer: COD, server price, coupon, retry, private report and proof, expiry, duplicate notification, email, MIME, admin-only manual confirmation, unpaid dispatch guard, price on request passed.");
 }finally{globalThis.fetch=originalFetch;db.close();}

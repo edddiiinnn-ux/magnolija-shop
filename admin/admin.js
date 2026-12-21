@@ -533,7 +533,15 @@ async function loadAnalytics(){
  }catch(error){if(status)status.textContent="Analitika nije učitana: "+(error.message||error);}
  finally{if(button)button.disabled=false;}
 }
+const awaitingPayment=o=>o.paymentMethod==="Virman"&&o.status!=="Otkazano"&&!o.customer?.paymentConfirmedAt;
+const reportedPayment=o=>awaitingPayment(o)&&!!(o.customer?.paymentReportedAt||o.customer?.paymentProofAt);
+function updatePaymentCounter(){
+ const rows=state.orders||[],pending=rows.filter(awaitingPayment).length,reported=rows.filter(reportedPayment).length;
+ const tab=document.querySelector('[data-tab="orders"]');
+ if(tab){let badge=tab.querySelector(".payment-pending-count");if(!badge){badge=document.createElement("span");badge.className="payment-pending-count order-notification-count";tab.append(badge);}badge.hidden=!pending;badge.textContent=pending?"Uplate: "+pending:"";badge.title=reported+" prijavljenih čeka provjeru";}
+}
 function updateStats(){
+ updatePaymentCounter();
  $("statProducts").textContent=state.data.products?.length||0;
  $("statOrders").textContent=state.orders.length;
  $("statNew").textContent=state.orders.filter(o=>o.status==="Novo").length;
@@ -886,7 +894,7 @@ document.querySelectorAll(".save-json").forEach(btn=>btn.onclick=async()=>{
 });
 function clearOrderNotification(){
  orderNotificationCount=0;
- const badge=document.querySelector('[data-tab="orders"] .order-notification-count');
+ const badge=document.querySelector('[data-tab="orders"] .order-notification-count:not(.payment-pending-count)');
  if(badge){badge.textContent="";badge.hidden=true;}
  const alert=$("orderNotification");if(alert)alert.hidden=true;
  document.title="Administracija | Cvjećara Magnolija";
@@ -923,7 +931,7 @@ function notifyNewOrders(incoming){
  orderNotificationCount+=incoming.length;
  const badge=document.querySelector('[data-tab="orders"]');
  if(badge){
-  let count=badge.querySelector(".order-notification-count");
+  let count=badge.querySelector(".order-notification-count:not(.payment-pending-count)");
   if(!count){count=document.createElement("span");count.className="order-notification-count";badge.append(count);}
   count.textContent=String(orderNotificationCount);count.hidden=false;
  }
@@ -950,8 +958,9 @@ async function loadOrders(){
   // Poll only the newest 50 orders. Keep the initial full 500-order history
   // in memory so search, filters, dashboard and reports remain unchanged.
   const fresh=await api("recentOrders");
-  const incoming=knownOrderIds===null?[]:fresh.filter(o=>!knownOrderIds.has(o.id));
+  const incoming=knownOrderIds===null?[]:fresh.slice(0,50).filter(o=>!knownOrderIds.has(o.id));
   const byId=new Map((state.orders||[]).map(order=>[order.id,order]));
+  const reports=fresh.filter(o=>{const previous=byId.get(o.id);return previous&&reportedPayment(o)&&(o.customer?.paymentReportedAt!==previous.customer?.paymentReportedAt||o.customer?.paymentProofAt!==previous.customer?.paymentProofAt);});
   fresh.forEach(order=>byId.set(order.id,order));
   state.orders=[...byId.values()].sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
   if(knownOrderIds===null)knownOrderIds=new Set();
@@ -960,6 +969,7 @@ async function loadOrders(){
   if(state.tab==="dashboard")renderDashboard();
   if(state.tab==="business")renderBusinessCenter();
   if(incoming.length)notifyNewOrders(incoming);
+  if(reports.length){const message=reports.length+" prijavljena uplata čeka provjeru računa. "+reports.map(o=>o.customer?.paymentReference||o.id.slice(0,8)).join(", ");showStatus(message);if(orderSoundEnabled&&!incoming.length)playOrderAlertSound();}
  })();
  orderLoadPromise=request;
  try{return await request;}
@@ -1003,7 +1013,7 @@ function openOrderDetails(id){
  const modal=document.createElement("div");modal.className="order-modal-backdrop";modal.id="orderDetailsModal";
  modal.innerHTML='<article class="order-modal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"><header class="order-modal-head"><div><p class="eyebrow">DETALJI NARUDŽBE</p><h2 id="orderModalTitle">#'+esc(o.id.slice(0,8).toUpperCase())+'</h2><p>'+esc(new Date(o.createdAt).toLocaleString("bs-BA"))+' · <span class="order-modal-status">'+esc(o.status||"Novo")+'</span></p></div><button type="button" class="order-modal-close" aria-label="Zatvori">×</button></header><div class="order-modal-body">'+
  section("Kupac",'<div class="order-modal-grid">'+field("Ime i prezime",c.name)+field("Telefon",c.phone)+field("E-mail",c.email)+field("Grad",c.city)+field("Adresa",c.address)+field("Način plaćanja",o.paymentMethod||"Pouzećem")+'</div>')+
- (o.paymentMethod==="Virman"?section("Uplata na poslovni račun",'<div class="order-modal-grid">'+field("Status uplate",c.paymentStatus||"Čeka uplatu")+field("Referenca",c.paymentReference)+field("Potvrda priložena",c.paymentProofAt?new Date(c.paymentProofAt).toLocaleString("bs-BA"):"Ne")+field("Ručna potvrda",c.paymentConfirmedAt?new Date(c.paymentConfirmedAt).toLocaleString("bs-BA"):"Ne")+field("Primljeni iznos",c.paymentVerifiedAmount?money(c.paymentVerifiedAmount):"—")+'</div>'+(c.paymentProofAt?'<button class="secondary" type="button" data-payment-proof>Preuzmi potvrdu (privatno)</button>':"")+(!c.paymentConfirmedAt&&o.status!=="Otkazano"?'<p>Provjerite stvarni promet na poslovnom računu. Priložena slika nije dokaz da su sredstva primljena.</p><button class="primary" type="button" data-confirm-payment>Ručno potvrdi primljenu uplatu</button>':"")):"")+
+ (o.paymentMethod==="Virman"?section("Uplata na poslovni račun",'<div class="order-modal-grid">'+field("Status uplate",c.paymentStatus||"Čeka uplatu")+field("Referenca",c.paymentReference)+field("Kupac prijavio uplatu",c.paymentReportedAt?new Date(c.paymentReportedAt).toLocaleString("bs-BA"):"Ne")+field("Potvrda priložena",c.paymentProofAt?new Date(c.paymentProofAt).toLocaleString("bs-BA"):"Ne")+field("Ručna potvrda",c.paymentConfirmedAt?new Date(c.paymentConfirmedAt).toLocaleString("bs-BA"):"Ne")+field("Primljeni iznos",c.paymentVerifiedAmount?money(c.paymentVerifiedAmount):"—")+'</div>'+(c.paymentProofAt?'<button class="secondary" type="button" data-payment-proof>Preuzmi potvrdu (privatno)</button>':"")+(!c.paymentConfirmedAt&&o.status!=="Otkazano"?'<p>Provjerite stvarni promet na poslovnom računu. Priložena slika nije dokaz da su sredstva primljena.</p><button class="primary" type="button" data-confirm-payment>Ručno potvrdi primljenu uplatu</button>':"")):"")+
  section("Google recenzija",'<div class="order-modal-grid">'+field("Pristanak",c.reviewConsent===true&&c.reviewConsentAt?"Da":"Ne")+field("Evidencija pristanka",c.reviewConsentAt?new Date(c.reviewConsentAt).toLocaleString("bs-BA",{timeZone:"Europe/Sarajevo"}):"—")+field("Status poziva",googleReviewStatus(o))+field("Najranije slanje",c.reviewDueAt?new Date(c.reviewDueAt).toLocaleString("bs-BA",{timeZone:"Europe/Sarajevo"}):"—")+field("Prihvaćeno za slanje",c.reviewSentAt?new Date(c.reviewSentAt).toLocaleString("bs-BA",{timeZone:"Europe/Sarajevo"}):"—")+'</div>'+(c.reviewConsent===true&&c.reviewConsentAt&&!c.reviewCancelledAt&&!c.reviewAttemptedAt&&!c.reviewSentAt?'<button type="button" class="secondary" data-cancel-review>Povuci pristanak na zahtjev kupca</button>':""))+
  section("Dostava i primalac",'<div class="order-modal-grid">'+field("Datum dostave",delivery.date)+field("Termin",delivery.label)+field("Primalac",gift.recipientName||c.recipientName)+field("Telefon primaoca",gift.recipientPhone||c.recipientPhone)+field("Pošiljalac",gift.anonymous||c.senderAnonymous?"Anoniman":"Naveden")+'</div>')+
  section("Naručeni proizvodi",'<div class="order-modal-table-wrap"><table class="order-modal-table"><thead><tr><th>Proizvod</th><th>Količina</th><th>Cijena/kom.</th><th>Iznos</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4">Nema stavki.</td></tr>')+'</tbody></table></div>')+
@@ -1015,7 +1025,7 @@ function openOrderDetails(id){
  const proofButton=modal.querySelector("[data-payment-proof]");
  if(proofButton)proofButton.addEventListener("click",async()=>{proofButton.disabled=true;try{const proof=await api("paymentProof","POST",{id});if(!["image/jpeg","image/png"].includes(proof.contentType))throw Error("Neispravan format potvrde.");const file=new Blob([Uint8Array.from(atob(proof.base64),c=>c.charCodeAt(0))],{type:"application/octet-stream"}),url=URL.createObjectURL(file),a=document.createElement("a");a.href=url;a.download="potvrda-"+id.slice(0,8)+(proof.contentType==="image/png"?".png":".jpg");a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){showStatus(e.message,true);}finally{proofButton.disabled=false;}});
  const confirmPayment=modal.querySelector("[data-confirm-payment]");
- if(confirmPayment)confirmPayment.addEventListener("click",async()=>{const input=prompt("Unesite stvarni iznos u KM koji ste provjerili na bankovnom računu:",o.total===null?"":Number(o.total).toFixed(2));if(input===null)return;const amount=Number(input.trim().replace(",","."));if(!Number.isFinite(amount)||amount<=0){showStatus("Unesite ispravan iznos.",true);return;}if(!confirm("Potvrđujete da je "+amount.toFixed(2)+" KM stvarno primljeno na poslovnom računu?"))return;confirmPayment.disabled=true;try{const result=await api("orders","PATCH",{id,confirmPayment:true,verifiedAmount:amount});o.customer=result.customer;close();renderOrders();openOrderDetails(id);}catch(e){showStatus(e.message,true);confirmPayment.disabled=false;}});
+ if(confirmPayment)confirmPayment.addEventListener("click",async()=>{const input=prompt("Unesite stvarni iznos u KM koji ste provjerili na bankovnom računu:",o.total===null?"":Number(o.total).toFixed(2));if(input===null)return;const amount=Number(input.trim().replace(",","."));if(!Number.isFinite(amount)||amount<=0){showStatus("Unesite ispravan iznos.",true);return;}if(!confirm("Potvrđujete da je "+amount.toFixed(2)+" KM stvarno primljeno na poslovnom računu?"))return;confirmPayment.disabled=true;try{const result=await api("orders","PATCH",{id,confirmPayment:true,verifiedAmount:amount});o.customer=result.customer;close();updatePaymentCounter();renderOrders();openOrderDetails(id);showStatus(result.emailSent?"Uplata potvrđena; e-mail kupcu poslan.":result.emailAvailable?"Uplata potvrđena, ali e-mail nije poslan. Kontaktirajte kupca.":"Uplata potvrđena; kupac nije unio e-mail.");}catch(e){showStatus(e.message,true);confirmPayment.disabled=false;}});
  const cancelReview=modal.querySelector("[data-cancel-review]");
  if(cancelReview)cancelReview.addEventListener("click",async()=>{if(!confirm("Želite li trajno zaustaviti poziv za ovu narudžbu?"))return;cancelReview.disabled=true;try{const result=await api("orders","PATCH",{id,cancelReview:true});c.reviewCancelledAt=result.cancelledAt;c.reviewDueAt=null;close();renderOrders();openOrderDetails(id);}catch(e){showStatus(e.message,true);cancelReview.disabled=false;}});
  modal.querySelector("[data-modal-print]").addEventListener("click",()=>printOrder(id));
@@ -1031,17 +1041,18 @@ function renderOrders(){
  if(citySelect){const selected=citySelect.value||"all",cities=[...new Set(all.map(o=>String(o.customer?.city||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"bs"));citySelect.innerHTML='<option value="all">Svi gradovi</option>'+cities.map(city=>'<option value="'+esc(city)+'">'+esc(city)+'</option>').join("");citySelect.value=cities.includes(selected)?selected:"all";}
  const filtered=all.filter(o=>{
   const c=o.customer||{},d=c.delivery||{},g=c.gift||{},created=String(o.createdAt||"").slice(0,10);
-  if(statusFilter!=="all"&&o.status!==statusFilter)return false;
+  if(statusFilter==="bank-pending"?(!awaitingPayment(o)||reportedPayment(o)):statusFilter==="bank-reported"?!reportedPayment(o):statusFilter!=="all"&&o.status!==statusFilter)return false;
   if(cityFilter!=="all"&&String(c.city||"").trim()!==cityFilter)return false;
   if(dateFrom&&created<dateFrom)return false;
   if(dateTo&&created>dateTo)return false;
   if(!query)return true;
-  const haystack=[o.id,o.createdAt,o.status,c.name,c.phone,c.email,c.address,c.city,d.date,d.label,g.recipientName,g.recipientPhone,g.message,o.dedication,...(o.items||[]).flatMap(i=>[i.name,i.variantName,...(i.extras||[]).map(x=>x.name)])].join(" ").toLocaleLowerCase("bs");
+  const haystack=[o.id,o.createdAt,o.status,c.name,c.phone,c.email,c.address,c.city,c.paymentReference,c.paymentStatus,d.date,d.label,g.recipientName,g.recipientPhone,g.message,o.dedication,...(o.items||[]).flatMap(i=>[i.name,i.variantName,...(i.extras||[]).map(x=>x.name)])].join(" ").toLocaleLowerCase("bs");
   return haystack.includes(query);
  });
  filtered.sort((a,b)=>{if(sort==="oldest")return new Date(a.createdAt)-new Date(b.createdAt);if(sort==="delivery")return String(a.customer?.delivery?.date||"9999-99-99").localeCompare(String(b.customer?.delivery?.date||"9999-99-99"))||new Date(b.createdAt)-new Date(a.createdAt);if(sort==="amount")return Number(b.total||0)-Number(a.total||0);return new Date(b.createdAt)-new Date(a.createdAt);});
+ updatePaymentCounter();
  const summary=$("orderSummary");
- if(summary)summary.innerHTML='<span>Prikazano <strong>'+filtered.length+'</strong> od <strong>'+all.length+'</strong> narudžbi</span><span>Nove: <strong>'+all.filter(o=>o.status==="Novo").length+'</strong></span><span>Na obradi: <strong>'+all.filter(o=>["Potvrđeno","U pripremi","Poslano"].includes(o.status)).length+'</strong></span><span>Završene: <strong>'+all.filter(o=>o.status==="Završeno").length+'</strong></span><span>Otkazane: <strong>'+all.filter(o=>o.status==="Otkazano").length+'</strong></span><span>E-mail adrese: <strong>'+all.filter(o=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(o.customer?.email||""))).length+' / '+all.length+'</strong></span>';
+ if(summary)summary.innerHTML='<span>Čeka uplatu: <strong>'+all.filter(o=>awaitingPayment(o)&&!reportedPayment(o)).length+'</strong></span><span>Prijavljeno – čeka provjeru: <strong>'+all.filter(reportedPayment).length+'</strong></span><span>Prikazano <strong>'+filtered.length+'</strong> od <strong>'+all.length+'</strong> narudžbi</span><span>Nove: <strong>'+all.filter(o=>o.status==="Novo").length+'</strong></span><span>Na obradi: <strong>'+all.filter(o=>["Potvrđeno","U pripremi","Poslano"].includes(o.status)).length+'</strong></span><span>Završene: <strong>'+all.filter(o=>o.status==="Završeno").length+'</strong></span><span>Otkazane: <strong>'+all.filter(o=>o.status==="Otkazano").length+'</strong></span><span>E-mail adrese: <strong>'+all.filter(o=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(o.customer?.email||""))).length+' / '+all.length+'</strong></span>';
  if(!filtered.length){box.innerHTML='<div class="empty">'+(all.length?'Nema narudžbi koje odgovaraju odabranom pretraživanju ili statusu.':'Još nema evidentiranih narudžbi. Nove narudžbe će se prikazati ovdje.')+'</div>';return;}
  const visibleOrders=filtered.slice(0,orderRenderLimit);
  box.innerHTML=visibleOrders.map(o=>{
@@ -1055,6 +1066,7 @@ function renderOrders(){
    "Dostava: "+esc(delivery.date||"Po dogovoru")+" "+esc(delivery.label||""),
    "Dostava: "+money(o.shipping)+" · Popust: "+money(o.customer?.discount||0)+" · Ukupno: "+(o.total===null?"potvrđuje se":money(o.total)),
    "Plaćanje: "+esc(o.paymentMethod==="Virman"?"Uplata na račun · "+(o.customer?.paymentStatus||"Čeka uplatu"):o.paymentMethod||"Pouzećem"),
+   o.paymentMethod==="Virman"&&o.customer?.paymentReference?"Referenca: "+esc(o.customer.paymentReference):"",
    o.customer?.recipientName?"Primalac: "+esc(o.customer.recipientName):"",
    o.customer?.recipientPhone?"Telefon primaoca: "+esc(o.customer.recipientPhone):"",
    gift.anonymous?"Anonimni pošiljalac":"",
@@ -1090,7 +1102,7 @@ function exportFilteredOrdersCsv(){
  const dateFrom=$("orderDateFrom")?.value||"",dateTo=$("orderDateTo")?.value||"",sort=$("orderSort")?.value||"newest";
  const filtered=(state.orders||[]).filter(o=>{
   const c=o.customer||{},d=c.delivery||{},g=c.gift||{},created=String(o.createdAt||"").slice(0,10);
-  if(statusFilter!=="all"&&o.status!==statusFilter)return false;
+  if(statusFilter==="bank-pending"?(!awaitingPayment(o)||reportedPayment(o)):statusFilter==="bank-reported"?!reportedPayment(o):statusFilter!=="all"&&o.status!==statusFilter)return false;
   if(cityFilter!=="all"&&String(c.city||"").trim()!==cityFilter)return false;
   if(dateFrom&&created<dateFrom)return false;
   if(dateTo&&created>dateTo)return false;
