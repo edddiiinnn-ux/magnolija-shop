@@ -42,7 +42,14 @@ function applyLanguage(){
   const english=content[key+"En"]??tr(key,originalBosnianText.get(id)??"");
   setText(id,lang()==="en"?english:bosnian);
  });
- setText("bankPaymentLabel",lang()==="en"?"Bank transfer (NLB Bank)":"Uplata na poslovni račun (NLB Banka)");
+ setText("bankPaymentLabel",lang()==="en"?"Bank transfer – mobile or internet banking (NLB Bank)":"Uplata na račun – mobilno ili internet bankarstvo (NLB Banka)");
+ setText("cartBankNotice",lang()==="en"?"Cash on delivery or mobile banking. Choose at checkout.":"Pouzećem ili uplatom preko mobilnog bankarstva. Na blagajni odaberite način plaćanja.");
+ setText("bankHelpTitle",lang()==="en"?"How to pay using mobile banking?":"Kako platiti mobilnim bankarstvom?");
+ setText("bankHelpStep1",lang()==="en"?"Choose bank transfer and place your order.":"Odaberite uplatu na račun i pošaljite narudžbu.");
+ setText("bankHelpStep2",lang()==="en"?"Open your own bank app and select a domestic transfer in BAM. You do not need an NLB account.":"Otvorite aplikaciju svoje banke i izaberite novo domaće plaćanje u KM (BAM). Ne morate biti klijent NLB banke.");
+ setText("bankHelpStep3",lang()==="en"?"Enter the beneficiary, account, amount and unique reference shown after ordering. Verify all details before confirming.":"Unesite primaoca, broj računa, iznos i svrhu s jedinstvenom referencom koju dobijete nakon narudžbe. Provjerite podatke prije potvrde naloga.");
+ setText("bankHelpStep4",lang()==="en"?"Optionally attach a receipt using the private link. The florist verifies receipt of funds.":"Nakon uplate, po želji priložite sliku potvrde preko privatnog linka. Cvjećara provjerava sredstva na računu.");
+ setText("bankHelpNote",lang()==="en"?"For prices on request, wait for the confirmed total before paying.":"Ako je cijena na upit, sačekajte potvrdu konačnog iznosa prije uplate.");
  setText("cardPaymentNote",lang()==="en"?"Payment details and reference are provided after ordering. Contact us first for international transfer instructions. Card payment is unavailable.":"Instrukcije za uplatu i referencu dobit ćete nakon narudžbe. Za međunarodne uplate prvo zatražite devizne instrukcije. Kartično plaćanje nije dostupno.");
  setText("reviewConsentLabel",lang()==="en"?"I agree to receive one email inviting me to leave an honest Google review after delivery (optional, with an email address). I can withdraw consent by calling +387 62 149 150.":"Želim primiti jedan e-mail s pozivom za iskrenu Google recenziju nakon isporuke (opcionalno, uz unesenu e-mail adresu). Pristanak mogu povući pozivom na 062 149 150.");
  setText("bouquetPromoEyebrow",txt("bouquetPromoEyebrow",lang()==="en"?"SPECIAL OFFER":"POSEBNA PONUDA"));
@@ -774,6 +781,7 @@ async function submitOrder(){
   if(confirmationTotal)confirmationTotal.textContent="Ukupno: "+totalText;
   const bankBox=byId("bankConfirmation"),bank=data.bank;
   if(bankBox){
+   setText("bankCopyStatus","");
    bankBox.hidden=!bank;
    if(bank){
     setText("bankBeneficiary",bank.beneficiary);setText("bankName",bank.bank);setText("bankAccount",bank.account);setText("bankAddress",bank.address);setText("bankReference","Narudžba "+bank.reference);
@@ -795,6 +803,14 @@ document.querySelectorAll('[data-marketing-kind="reminder"] input[name="date"],[
 document.getElementById("openCart")?.addEventListener("click",openCart);
 document.getElementById("goToCheckout")?.addEventListener("click",()=>{gaTrack("begin_checkout",{currency:"BAM",value:currentSubtotal().subtotal,items:gaItems(cart)});setCheckoutStep("checkout");});
 document.getElementById("backToCart")?.addEventListener("click",()=>setCheckoutStep("cart"));
+for(const [buttonId,valueId] of [["copyBankAccount","bankAccount"],["copyBankReference","bankReference"]]){
+ document.getElementById(buttonId)?.addEventListener("click",async()=>{
+  const value=document.getElementById(valueId)?.textContent?.trim();
+  if(!value)return;
+  try{await navigator.clipboard.writeText(value);setText("bankCopyStatus",lang()==="en"?"Copied.":"Kopirano.");}
+  catch{setText("bankCopyStatus",lang()==="en"?"Copy this value manually: "+value:"Ručno kopirajte ovaj podatak: "+value);}
+ });
+}
 document.getElementById("orderConfirmationClose")?.addEventListener("click",()=>document.getElementById("orderConfirmation")?.close());
 document.getElementById("closeCart")?.addEventListener("click",closeCart);
 const cartDialog=document.getElementById("cartPanel");cartDialog?.addEventListener("click",event=>{if(event.target===cartDialog)closeCart();});cartDialog?.addEventListener("keydown",event=>{if(event.key==="Escape")closeCart();});
