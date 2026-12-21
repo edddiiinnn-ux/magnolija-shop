@@ -76,7 +76,7 @@ async function sign(value,secret){
 }
 async function tokenFor(secret,remember=false){
  const lifetime=remember?30*24*60*60*1000:12*60*60*1000;
- const payload=b64url(new TextEncoder().encode(JSON.stringify({exp:Date.now()+lifetime,scope:"admin"})));
+ const payload=b64url(new TextEncoder().encode(JSON.stringify({exp:Date.now()+lifetime,scope:"admin",jti:crypto.randomUUID()})));
  return payload+"."+await sign(payload,secret);
 }
 async function sha256(value){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");}
@@ -90,12 +90,15 @@ async function authorized(request,env){
  if(!auth?.password_hash)return false;
  const h=request.headers.get("authorization")||"";
  const token=h.startsWith("Bearer ")?h.slice(7):"";
- const [payload,signature]=token.split(".");
- if(!payload||!signature)return false;
+ const parts=token.split(".");
+ if(parts.length!==2||token.length>2048)return false;
+ const [payload,signature]=parts;
+ if(!/^[A-Za-z0-9_-]+$/.test(payload)||!/^[A-Za-z0-9_-]{43}$/.test(signature))return false;
  try{
-  if(await sign(payload,auth.password_hash)!==signature)return false;
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(auth.password_hash),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+  if(!await crypto.subtle.verify("HMAC",key,unb64url(signature),new TextEncoder().encode(payload)))return false;
   const data=JSON.parse(new TextDecoder().decode(unb64url(payload)));
-  return data.scope==="admin"&&data.exp>Date.now();
+  return data.scope==="admin"&&Number.isFinite(data.exp)&&data.exp>Date.now()&&data.exp<=Date.now()+30*86400000;
  }catch{return false;}
 }
 const DEFAULT_RESOURCES={
@@ -106,6 +109,48 @@ const activeDeliverySlots = commerce => {
  const configured=Array.isArray(commerce?.slots)?commerce.slots.filter(slot=>slot&&slot.active!==false&&clean(slot.id,40)&&clean(slot.label,60)):[];
  return configured.length?configured:DEFAULT_RESOURCES.commerce.slots;
 };
+// Both manual and scheduled backups use the same concurrency guard and size limits.
+async function createContentBackup(env,label){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_backups (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, label TEXT NOT NULL, resource_count INTEGER NOT NULL, size_bytes INTEGER NOT NULL)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_backup_items (backup_id TEXT NOT NULL, resource TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(backup_id,resource), FOREIGN KEY(backup_id) REFERENCES admin_backups(id) ON DELETE CASCADE)").run();
+ const backupResources=[...EDITABLE].filter(key=>key!=="marketingLeads");
+    const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+    // Capture a coherent snapshot: reject the backup if any editable resource changes while it is read.
+    const readRawRows=()=>env.DB.prepare("SELECT key,value FROM content WHERE key IN ("+backupResources.map(()=>"?").join(",")+")").bind(...backupResources).all();
+    const rawBefore=await readRawRows();
+    const values=await Promise.all(backupResources.map(async resource=>({resource,value:await readResource(env,resource)})));
+    const prepared=values.map(item=>({resource:item.resource,value:JSON.stringify(item.value)}));
+    const rawAfter=await readRawRows();
+    const beforeByKey=new Map((rawBefore.results||[]).map(row=>[row.key,row.value]));
+    const afterByKey=new Map((rawAfter.results||[]).map(row=>[row.key,row.value]));
+    if(backupResources.some(key=>beforeByKey.has(key)!==afterByKey.has(key)||beforeByKey.get(key)!==afterByKey.get(key)))return json({error:"Podaci su se promijenili tokom pripreme sigurnosne kopije. Kopija nije napravljena; osvježite administraciju i pokušajte ponovo."},409);
+    const sizeBytes=prepared.reduce((sum,item)=>sum+new TextEncoder().encode(item.value).byteLength,0);
+    if(prepared.some(item=>new TextEncoder().encode(item.value).byteLength>1500000)||sizeBytes>12000000)return json({error:"Sigurnosna kopija je prevelika. Provjerite veličinu sadržaja i pokušajte ponovo."},413);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_restore_guard (id TEXT PRIMARY KEY, ok INTEGER NOT NULL, created_at TEXT NOT NULL)").run();
+    const guardId=crypto.randomUUID(),predicates=[],guardBindings=[guardId];
+    for(const key of backupResources){
+     if(afterByKey.has(key)){predicates.push("EXISTS(SELECT 1 FROM content WHERE key=? AND value=?)");guardBindings.push(key,afterByKey.get(key));}
+     else{predicates.push("NOT EXISTS(SELECT 1 FROM content WHERE key=?)");guardBindings.push(key);}
+    }
+    const guardStatement=env.DB.prepare("INSERT INTO admin_restore_guard(id,ok,created_at) VALUES(?,CASE WHEN "+predicates.join(" AND ")+" THEN 1 ELSE 0 END,?)").bind(...guardBindings,createdAt);
+    const guardExists="EXISTS(SELECT 1 FROM admin_restore_guard WHERE id=? AND ok=1)";
+    const batchResults=await env.DB.batch([
+     guardStatement,
+     env.DB.prepare("INSERT INTO admin_backups(id,created_at,label,resource_count,size_bytes) SELECT ?,?,?,?,? WHERE "+guardExists).bind(id,createdAt,label,prepared.length,sizeBytes,guardId),
+     ...prepared.map(item=>env.DB.prepare("INSERT INTO admin_backup_items(backup_id,resource,value) SELECT ?,?,? WHERE "+guardExists).bind(id,item.resource,item.value,guardId)),
+     env.DB.prepare("SELECT ok FROM admin_restore_guard WHERE id=?").bind(guardId),
+     env.DB.prepare("DELETE FROM admin_restore_guard WHERE id=?").bind(guardId)
+    ]);
+    const guardResult=batchResults[batchResults.length-2]?.results?.[0];
+    if(Number(guardResult?.ok)!==1)return json({error:"Podaci su se promijenili tokom pravljenja kopije. Kopija nije sačuvana; osvježite i pokušajte ponovo."},409);
+    await env.DB.prepare("DELETE FROM admin_backups WHERE id NOT IN (SELECT id FROM admin_backups ORDER BY created_at DESC LIMIT 20)").run();
+    await env.DB.prepare("DELETE FROM admin_backup_items WHERE backup_id NOT IN (SELECT id FROM admin_backups)").run();
+    return json({ok:true,id,createdAt,label,resourceCount:prepared.length,sizeBytes});
+}
+async function scheduledContentBackup(env){
+ const result=await createContentBackup(env,"Automatska dnevna kopija sadržaja");
+ if(!result.ok)console.error("Magnolija scheduled backup failed",result.status);
+}
 async function readResource(env,resource,savedRow){
  const saved=savedRow===undefined?await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first():savedRow;
  if(saved?.value){try{
@@ -284,7 +329,7 @@ async function api(request,env,url,ctx){
   const row=await env.DB.prepare("SELECT content_type,data_base64 FROM media WHERE id=?").bind(id).first();
   if(!row)return new Response("Not found",{status:404});
   const bytes=Uint8Array.from(atob(row.data_base64),c=>c.charCodeAt(0));
-  return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"no-store, max-age=0, must-revalidate",...SECURITY_HEADERS}});
+  return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public, max-age=3600, must-revalidate",...SECURITY_HEADERS}});
  }
  if(url.pathname==="/api/delivery/availability"&&request.method==="GET"){
   const date=clean(url.searchParams.get("date"),10),valid=isDateKey(date);
@@ -738,38 +783,7 @@ async function api(request,env,url,ctx){
    if(request.method==="POST"){
     const body=await request.json().catch(()=>({}));
     const label=clean(body.label||"Ručna sigurnosna kopija",100)||"Ručna sigurnosna kopija";
-    const id=crypto.randomUUID(),createdAt=new Date().toISOString();
-    // Capture a coherent snapshot: reject the backup if any editable resource changes while it is read.
-    const readRawRows=()=>env.DB.prepare("SELECT key,value FROM content WHERE key IN ("+backupResources.map(()=>"?").join(",")+")").bind(...backupResources).all();
-    const rawBefore=await readRawRows();
-    const values=await Promise.all(backupResources.map(async resource=>({resource,value:await readResource(env,resource)})));
-    const prepared=values.map(item=>({resource:item.resource,value:JSON.stringify(item.value)}));
-    const rawAfter=await readRawRows();
-    const beforeByKey=new Map((rawBefore.results||[]).map(row=>[row.key,row.value]));
-    const afterByKey=new Map((rawAfter.results||[]).map(row=>[row.key,row.value]));
-    if(backupResources.some(key=>beforeByKey.has(key)!==afterByKey.has(key)||beforeByKey.get(key)!==afterByKey.get(key)))return json({error:"Podaci su se promijenili tokom pripreme sigurnosne kopije. Kopija nije napravljena; osvježite administraciju i pokušajte ponovo."},409);
-    const sizeBytes=prepared.reduce((sum,item)=>sum+new TextEncoder().encode(item.value).byteLength,0);
-    if(prepared.some(item=>new TextEncoder().encode(item.value).byteLength>1500000)||sizeBytes>12000000)return json({error:"Sigurnosna kopija je prevelika. Provjerite veličinu sadržaja i pokušajte ponovo."},413);
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_restore_guard (id TEXT PRIMARY KEY, ok INTEGER NOT NULL, created_at TEXT NOT NULL)").run();
-    const guardId=crypto.randomUUID(),predicates=[],guardBindings=[guardId];
-    for(const key of backupResources){
-     if(afterByKey.has(key)){predicates.push("EXISTS(SELECT 1 FROM content WHERE key=? AND value=?)");guardBindings.push(key,afterByKey.get(key));}
-     else{predicates.push("NOT EXISTS(SELECT 1 FROM content WHERE key=?)");guardBindings.push(key);}
-    }
-    const guardStatement=env.DB.prepare("INSERT INTO admin_restore_guard(id,ok,created_at) VALUES(?,CASE WHEN "+predicates.join(" AND ")+" THEN 1 ELSE 0 END,?)").bind(...guardBindings,createdAt);
-    const guardExists="EXISTS(SELECT 1 FROM admin_restore_guard WHERE id=? AND ok=1)";
-    const batchResults=await env.DB.batch([
-     guardStatement,
-     env.DB.prepare("INSERT INTO admin_backups(id,created_at,label,resource_count,size_bytes) SELECT ?,?,?,?,? WHERE "+guardExists).bind(id,createdAt,label,prepared.length,sizeBytes,guardId),
-     ...prepared.map(item=>env.DB.prepare("INSERT INTO admin_backup_items(backup_id,resource,value) SELECT ?,?,? WHERE "+guardExists).bind(id,item.resource,item.value,guardId)),
-     env.DB.prepare("SELECT ok FROM admin_restore_guard WHERE id=?").bind(guardId),
-     env.DB.prepare("DELETE FROM admin_restore_guard WHERE id=?").bind(guardId)
-    ]);
-    const guardResult=batchResults[batchResults.length-2]?.results?.[0];
-    if(Number(guardResult?.ok)!==1)return json({error:"Podaci su se promijenili tokom pravljenja kopije. Kopija nije sačuvana; osvježite i pokušajte ponovo."},409);
-    await env.DB.prepare("DELETE FROM admin_backups WHERE id NOT IN (SELECT id FROM admin_backups ORDER BY created_at DESC LIMIT 20)").run();
-    await env.DB.prepare("DELETE FROM admin_backup_items WHERE backup_id NOT IN (SELECT id FROM admin_backups)").run();
-    return json({ok:true,id,createdAt,label,resourceCount:prepared.length,sizeBytes});
+    return createContentBackup(env,label);
    }
    return json({error:"Metoda nije podržana."},405);
   }
@@ -1108,10 +1122,13 @@ function renderProductPage(product,products,request){
  // Rotate related products in stable catalogue order so deeper products receive internal links too.
  const categoryProducts=products.filter(p=>p.category===product.category);
  const currentIndex=categoryProducts.findIndex(p=>String(p.id)===String(product.id));
- const similar=categoryProducts.slice(currentIndex+1).concat(categoryProducts.slice(0,currentIndex)).slice(0,4);
+ const sameCategory=categoryProducts.slice(currentIndex+1).concat(categoryProducts.slice(0,currentIndex)).slice(0,4);
+ const otherProducts=products.filter(p=>p.category!==product.category);
+ const offset=Math.max(0,products.findIndex(p=>String(p.id)===String(product.id)))%Math.max(1,otherProducts.length);
+ const similar=sameCategory.concat(otherProducts.slice(offset).concat(otherProducts.slice(0,offset)).slice(0,2));
  const variantList=pricing.variants.length?'<h2>Varijante</h2><ul class="catalog-variant-list">'+pricing.variants.map((v,i)=>'<li>'+htmlSafe(clean(v.name,150)||"Varijanta "+(i+1))+': '+htmlSafe(pricing.prices[i]===null?"Cijena na upit":catalogMoney(pricing.prices[i]))+'</li>').join("")+'</ul>':"";
  const choiceUrl="/?product="+encodeURIComponent(String(product.id))+"#ponuda";
- const body='<p class="catalog-crumb"><a href="/">Početna</a> / <a href="/ponuda/">Ponuda</a> / '+htmlSafe(name)+'</p><article class="catalog-detail">'+(image?'<img class="catalog-hero" src="'+htmlSafe(image)+'" alt="'+htmlSafe(clean(product.imageAlt,250)||name)+'" fetchpriority="high" decoding="async">':'<div class="catalog-placeholder">Fotografija nije dostupna</div>')+'<div class="catalog-content"><span class="catalog-category">'+htmlSafe(category)+'</span><h1>'+htmlSafe(name)+'</h1><p class="catalog-price">'+htmlSafe(priceText(pricing))+'</p><p>'+htmlSafe(availability)+'</p>'+(desc?'<p>'+htmlSafe(desc)+'</p>':'')+(details.length?'<ul>'+details.map(x=>'<li>'+htmlSafe(x)+'</li>').join("")+'</ul>':"")+variantList+(care?'<h2>Njega i napomene</h2><p>'+htmlSafe(care)+'</p>':"")+(unavailable?'<a class="catalog-cta" href="/ponuda/">Pogledaj ostalu ponudu</a>':'<a class="catalog-cta" href="'+htmlSafe(choiceUrl)+'">Odaberi i naruči ↗</a>')+'<p>Datum i termin birate prilikom naručivanja. <a href="/delivery.html">Detalji lokalne dostave u Tuzli i Kalesiji</a>.</p><p><a href="/cvjecara-tuzla.html">Posjetite Cvjećaru Magnolija</a></p></div></article>'+(similar.length?'<section><h2>Slični proizvodi</h2><div class="catalog-grid">'+similar.map(catalogCard).join("")+'</div></section>':"");
+ const body='<p class="catalog-crumb"><a href="/">Početna</a> / <a href="/ponuda/">Ponuda</a> / '+htmlSafe(name)+'</p><article class="catalog-detail">'+(image?'<img class="catalog-hero" src="'+htmlSafe(image)+'" alt="'+htmlSafe(clean(product.imageAlt,250)||name)+'" fetchpriority="high" decoding="async">':'<div class="catalog-placeholder">Fotografija nije dostupna</div>')+'<div class="catalog-content"><span class="catalog-category">'+htmlSafe(category)+'</span><h1>'+htmlSafe(name)+'</h1><p class="catalog-price">'+htmlSafe(priceText(pricing))+'</p><p>'+htmlSafe(availability)+'</p>'+(desc?'<p>'+htmlSafe(desc)+'</p>':'')+(details.length?'<ul>'+details.map(x=>'<li>'+htmlSafe(x)+'</li>').join("")+'</ul>':"")+variantList+(care?'<h2>Njega i napomene</h2><p>'+htmlSafe(care)+'</p>':"")+(unavailable?'<a class="catalog-cta" href="/ponuda/">Pogledaj ostalu ponudu</a>':'<a class="catalog-cta" href="'+htmlSafe(choiceUrl)+'">Odaberi i naruči ↗</a>')+'<p>Datum i termin birate prilikom naručivanja. <a href="/delivery.html">Detalji lokalne dostave u Tuzli i Kalesiji</a>. Plaćanje je moguće pouzećem ili uplatom na poslovni račun. Za uplatu iz inostranstva <a href="/terms.html">provjerite upute</a>.</p><p><a href="/cvjecara-tuzla.html">Posjetite Cvjećaru Magnolija</a></p></div></article>'+(similar.length?'<section><h2>Slični proizvodi</h2><div class="catalog-grid">'+similar.map(catalogCard).join("")+'</div></section>':"");
  return catalogHtml({title,description,path,body,image,indexable:indexableProduct(product),structured:{"@context":"https://schema.org","@graph":[productData.offers?productData:{"@type":"WebPage",name,url:SHOP_ORIGIN+path,description,isPartOf:{"@id":SHOP_ORIGIN+"/#website"}},catalogBreadcrumb(name,path)]}},request);
 }
 async function catalogRoute(request,env,url){
@@ -1141,7 +1158,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261221-bank-transfer-5":"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261221-magnolija360-1":"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isAdminAsset&&isCodeAsset?"no-store, max-age=0, must-revalidate":(ext==="html"||cleanPath==="/app.js")?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
@@ -1157,7 +1174,7 @@ async function staticFile(path,request,env){
     html=html.replace('</head>',()=>'<style>.bank-account-preview[hidden]{display:none!important}.bank-account-preview{margin:8px 0 12px;padding:14px;border:1px solid #ded4c8;border-radius:8px;background:#fffaf5;color:#29392e;font-size:13px;line-height:1.55}.bank-account-preview h4{margin:0 0 8px;font-size:14px}.bank-account-preview p{margin:4px 0;overflow-wrap:anywhere}.bank-preview-copy-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bank-preview-copy-row strong{font-size:17px;letter-spacing:.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.bank-account-preview small{display:block;margin-top:6px;color:#6e5545}.bank-account-preview #bankPreviewCopyStatus:empty{display:none}</style></head>');
    }
    html=html.replace("Priloži potvrdu / Upload receipt","Izvršio/la sam uplatu / Report payment");
-   html=html.replace(/src="\/app\.js(?:\?v=[^"]*)?"/, 'src="/app.js?v=20261221-bank-transfer-5"');
+   html=html.replace(/src="\/app\.js(?:\?v=[^"]*)?"/, 'src="/app.js?v=20261221-magnolija360-1"');
    html=html.replace('<strong id="bankPreviewBank"></strong>',()=>'<strong id="bankPreviewBank">'+htmlSafe(BANK_NAME)+'</strong>')
     .replace('<span id="bankPreviewBeneficiary"></span>',()=>'<span id="bankPreviewBeneficiary">'+htmlSafe(BANK_BENEFICIARY)+'</span>')
     .replace('<strong id="bankPreviewAccount"></strong>',()=>'<strong id="bankPreviewAccount">'+htmlSafe(BANK_ACCOUNT)+'</strong>');
@@ -1276,6 +1293,7 @@ export default {async fetch(request,env,ctx){
  scheduled(controller,env,ctx){
   if(controller.cron===REVIEW_CRON){ctx.waitUntil(runScheduledReviewEmails(env));return;}
   ctx.waitUntil(runScheduledSeoAudit(env).catch(error=>console.error("Magnolija scheduled SEO audit",error)));
+  ctx.waitUntil(scheduledContentBackup(env).catch(error=>console.error("Magnolija scheduled backup",error)));
   ctx.waitUntil((async()=>{
    if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return;
    const leads=await readResource(env,"marketingLeads"),items=Array.isArray(leads)?leads:[];

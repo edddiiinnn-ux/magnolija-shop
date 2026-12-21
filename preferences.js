@@ -27,7 +27,7 @@
     codLabel:"Cash on delivery – pay when your order arrives",nameLabel:"Full name",namePlaceholder:"Your name",
     addressLabel:"Delivery address",addressPlaceholder:"Street, number, city",phoneLabel:"Phone number",phonePlaceholder:"Phone number",
     dedicationLabel:"A note for the florist",dedicationPlaceholder:"Write a message you'd like us to include…",
-    sendOrderButton:"Place order – cash on delivery",checkoutNote:"Cash on delivery: pay in cash when your order arrives. The florist will contact you to confirm.",
+    sendOrderButton:"Place order",checkoutNote:"Your order is recorded immediately. Bank transfers are confirmed only after manual verification.",
     emptyCartAlert:"Your shopping bag is empty.",requiredFieldsAlert:"Please enter your full name, delivery address and phone number.",
     removeItemLabel:"Remove",freeShippingLabel:"Free",priceToConfirmLabel:"Price to be confirmed",
     deliveryScheduleTitle:"Schedule delivery",deliveryDateLabel:"Delivery date",deliverySlotLabel:"Delivery time slot",

@@ -29,7 +29,7 @@
     termsOrdersTitle:"Orders and confirmation",
     termsOrdersText:"An order submitted through the web shop is automatically recorded in the Cvjećara Magnolija system and appears in the admin portal. It is considered confirmed only after the team checks product availability, price and delivery time and contacts the customer.",
     termsPaymentTitle:"Payment",
-    termsPaymentText:"Payment is cash on delivery. Online card payments are not currently available.",
+    termsPaymentText:"Payment is cash on delivery or bank transfer. Online card payments are not currently available.",
     termsDeliveryTitle:"Delivery and prices",
     termsDeliveryText:"Delivery is currently available only in Tuzla and Kalesija. The delivery fee is 7 KM. Delivery to other cities and municipalities is not available at this time. Photos are illustrative; due to seasonal flower availability, colours and some details may vary while we aim to maintain the overall look and value of each arrangement.",
     termsChangesTitle:"Changes and special requests",
@@ -119,8 +119,8 @@
       const feeText=isEnglish()
         ? "Delivery is currently available only in Tuzla and Kalesija. The delivery fee is "+localFee+" KM. We confirm the address and delivery time before fulfilment."
         : "Dostava je trenutno dostupna samo u Tuzli i Kalesiji. Cijena dostave iznosi "+localFee+" KM. Adresu i termin potvrđujemo prije realizacije.";
-      if(page==="delivery")setText("deliveryPriceText",feeText);
-      if(page==="terms"){setText("termsDeliveryText",feeText+" Iznos dostave prikazuje se u završnom obračunu narudžbe.");setText("termsPaymentText",isEnglish()?"Payment is cash on delivery or bank transfer. Card payment is unavailable.":"Plaćanje je moguće pouzećem ili uplatom na poslovni račun. Online kartično plaćanje trenutno nije dostupno.");}
+      if(page==="delivery"){setText("deliveryPriceText",feeText);setText("deliveryPaymentNote",isEnglish()?"Pay cash on delivery or by bank transfer with the unique order reference. For transfers from abroad, contact us for confirmed payment instructions.":"Plaćanje je moguće pouzećem ili uplatom na poslovni račun uz jedinstvenu referencu narudžbe. Za uplate iz inostranstva kontaktirajte nas radi potvrđenih instrukcija.");}
+      if(page==="terms"){setText("termsDeliveryText",feeText+(isEnglish()?" The delivery fee is shown at checkout.":" Iznos dostave prikazuje se u završnom obračunu narudžbe."));setText("termsPaymentText",isEnglish()?"Payment is cash on delivery or bank transfer. Card payment is unavailable.":"Plaćanje je moguće pouzećem ili uplatom na poslovni račun. Online kartično plaćanje trenutno nije dostupno.");}
     }
     if(page==="about")setText("aboutStoryHeading",isEnglish()?"Our story":"Naša priča");
     setText("pageWelcome",t("pageWelcome","DOBRO DOŠLI U MAGNOLIJU"));
