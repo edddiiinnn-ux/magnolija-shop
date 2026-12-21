@@ -1120,13 +1120,18 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261221-bank-transfer-2":"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261221-bank-transfer-3":"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isAdminAsset&&isCodeAsset?"no-store, max-age=0, must-revalidate":(ext==="html"||cleanPath==="/app.js")?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
  let output=upstream.body;
  if(ext==="html"&&!cleanPath.startsWith("/admin/")&&cleanPath!=="/admin.html"){
   let html=await upstream.text();
+  if(cleanPath==="/index.html"){
+   html=html.replace('<strong id="bankPreviewBank"></strong>',()=>'<strong id="bankPreviewBank">'+htmlSafe(BANK_NAME)+'</strong>')
+    .replace('<span id="bankPreviewBeneficiary"></span>',()=>'<span id="bankPreviewBeneficiary">'+htmlSafe(BANK_BENEFICIARY)+'</span>')
+    .replace('<strong id="bankPreviewAccount"></strong>',()=>'<strong id="bankPreviewAccount">'+htmlSafe(BANK_ACCOUNT)+'</strong>');
+  }
   html=html.replace('<div class="footer-brand"><span id="footerShopName">Cvjećara Magnolija</span></div><p id="footerTagline">Cvijeće koje govori umjesto vas.</p><div class="footer-contact"><span id="footerAddress">Tuzla, Bosna i Hercegovina</span><span id="footerHours">Po dogovoru</span></div>',"");
   const pageData=await readPageOverrides(env).catch(()=>({seo:{},pageContent:{}}));
   const seoSettings=pageData.seo;
