@@ -1,6 +1,23 @@
 const SECURITY_HEADERS = { "x-content-type-options":"nosniff", "x-frame-options":"SAMEORIGIN", "content-security-policy":"frame-ancestors 'self'", "x-permitted-cross-domain-policies":"none", "referrer-policy":"strict-origin-when-cross-origin", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000; includeSubDomains" };
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS };
 const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent"]);
+const BANK_METHOD="Virman";
+const BANK_ACCOUNT="1320202030188708";
+const BANK_BENEFICIARY="TRGOVINSKA RADNJA CVJEĆARA MAGNOLIJA, VL. IMAMOVIĆ SEDINA, TUZLA";
+const BANK_ADDRESS="Ismeta Mujezinovića 39, Tuzla";
+const BANK_NAME="NLB Banka";
+const bankReference=id=>id.replace(/-/g,"").slice(0,12).toUpperCase();
+const bankToken=(id,checkoutId)=>sha256("magnolija-payment-proof-v1:"+id+":"+checkoutId);
+async function bankDetails(id,total,customer){
+ if(!customer.checkoutRequestId)return null;
+ return {bank:BANK_NAME,beneficiary:BANK_BENEFICIARY,address:BANK_ADDRESS,account:BANK_ACCOUNT,reference:bankReference(id),amount:total,currency:"BAM",proofUrl:"https://cvjecaramagnolija.com/potvrda-uplate/#"+id+"."+await bankToken(id,customer.checkoutRequestId)};
+}
+async function bankOrderFields(id,total,customer){
+ return customer.paymentStatus?{paymentMethod:BANK_METHOD,paymentStatus:customer.paymentStatus,bank:await bankDetails(id,total,customer)}:{paymentMethod:"Pouzećem"};
+}
+async function ensurePaymentProofs(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS payment_proofs (order_id TEXT PRIMARY KEY, content_type TEXT NOT NULL, base64 TEXT NOT NULL, created_at TEXT NOT NULL, FOREIGN KEY(order_id) REFERENCES orders(id))").run();
+}
 const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno","Otkazano"]);
 const json = (data,status=200,extraHeaders={})=>new Response(JSON.stringify(data),{status,headers:{...JSON_HEADERS,...extraHeaders}});
 
@@ -297,6 +314,24 @@ async function api(request,env,url,ctx){
   const discount=coupon.type==="fixed"?Math.min(discountBase,Math.max(0,Number(coupon.value)||0)):Math.min(discountBase,discountBase*Math.min(100,Math.max(0,Number(coupon.value)||0))/100);
     return json({ok:true,code,type:coupon.type,value:Number(coupon.value)||0,discount:Math.round(discount*100)/100});
  }
+ if(url.pathname==="/api/payment-proof"&&request.method==="POST"){
+  const parsed=await readJsonObject(request,660000);if(!parsed.ok)return json({error:parsed.error},parsed.status);
+  const {id,token,contentType,base64}=parsed.value;
+  if(typeof id!=="string"||!/^[a-f0-9-]{36}$/.test(id)||typeof token!=="string"||!/^[a-f0-9]{64}$/.test(token))return json({error:"Privatni link nije važeći."},403);
+  const order=await env.DB.prepare("SELECT payment_method,customer_json,status,created_at FROM orders WHERE id=?").bind(id).first();
+  const c=order?JSON.parse(order.customer_json):{};
+  if(!order||order.payment_method!==BANK_METHOD||!c.checkoutRequestId||token!==await bankToken(id,c.checkoutRequestId)||Date.now()-Date.parse(order.created_at)>30*86400000)return json({error:"Privatni link nije važeći ili je istekao."},403);
+  if(order.status==="Otkazano"||c.paymentConfirmedAt)return json({error:"Narudžba je otkazana ili je uplata već provjerena."},409);
+  if(!["image/jpeg","image/png"].includes(contentType)||!validRasterImage(base64,contentType,480000))return json({error:"Priložite JPG ili PNG sliku do 480 KB."},400);
+  await ensurePaymentProofs(env);
+  const now=new Date().toISOString();
+  const result=await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO payment_proofs(order_id,content_type,base64,created_at) SELECT id,?,?,? FROM orders WHERE id=? AND payment_method=? AND status<>'Otkazano' AND json_extract(customer_json,'$.paymentConfirmedAt') IS NULL").bind(contentType,base64,now,id,BANK_METHOD),
+   env.DB.prepare("UPDATE orders SET customer_json=json_set(customer_json,'$.paymentProofAt',?,'$.paymentStatus','Potvrda priložena – čeka provjeru') WHERE id=? AND payment_method=? AND status<>'Otkazano' AND json_extract(customer_json,'$.paymentConfirmedAt') IS NULL AND json_extract(customer_json,'$.paymentProofAt') IS NULL AND EXISTS(SELECT 1 FROM payment_proofs WHERE order_id=?)").bind(now,id,BANK_METHOD,id)
+  ]);
+  if(!result[0]?.meta?.changes)return json({error:"Potvrda je već priložena ili je narudžba zatvorena. Kontaktirajte cvjećaru ako je potrebna izmjena."},409);
+  return json({ok:true,message:"Potvrda je priložena. Uplata još nije potvrđena."},201);
+ }
  if(url.pathname==="/api/orders"&&request.method==="POST"){
   const parsed=await readJsonObject(request,32768);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value;
   if(clean(body.website,100))return json({ok:true});
@@ -309,7 +344,7 @@ async function api(request,env,url,ctx){
    if(previous){
     let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}
     if(savedCustomer.checkoutRequestHash!==checkoutRequestHash)return json({error:"Podaci narudžbe su promijenjeni. Ponovo provjerite korpu i pokušajte poslati novu narudžbu."},409);
-    return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0},200,{"X-Idempotent-Replay":"true"});
+    return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0,...await bankOrderFields(previous.id,previous.total,savedCustomer)},200,{"X-Idempotent-Replay":"true"});
    }
   }
   const name=clean(body.name,120),phone=clean(body.phone,40),address=clean(body.address,300),city=clean(body.city,80),dedication=clean(body.dedication,1000);
@@ -318,7 +353,8 @@ async function api(request,env,url,ctx){
   if(!["tuzla","kalesija"].includes(normalizedCity))return json({error:"Trenutno dostavljamo isključivo na području Tuzle i Kalesije. Odaberite Tuzlu ili Kalesiju kao grad dostave."},400);
   const [products,settings,commerce,coupons]=await Promise.all(["products","settings","commerce","coupons"].map(key=>readResource(env,key)));
   const requestedPayment=clean(body.paymentMethod||"Pouzećem",40);
-  if(requestedPayment!=="Pouzećem")return json({error:"Online kartično plaćanje još nije aktivirano. Odaberite plaćanje pouzećem dok Monri/WSPay ne dostavi produkcijske podatke."},409);
+  if(!["Pouzećem",BANK_METHOD].includes(requestedPayment))return json({error:"Odaberite pouzeće ili uplatu na račun."},409);
+  if(requestedPayment===BANK_METHOD&&!checkoutRequestId)return json({error:"Osvježite stranicu i ponovite narudžbu."},400);
   const items=[];
   for(const entry of body.items){
    const legacyProductIds={"buket-crveni":"10"};
@@ -386,7 +422,7 @@ async function api(request,env,url,ctx){
   const email=clean(body.email,160).toLowerCase();
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"Unesite ispravnu e-mail adresu ili ostavite polje prazno."},400);
   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
-  const customer={...reviewConsentFields(body,email,createdAt),name,phone,address,city,shippingZone:normalizedCity==="tuzla"?"Tuzla":"Kalesija",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1))),...(checkoutRequestId?{checkoutRequestId,checkoutRequestHash}:{})};
+  const customer={...reviewConsentFields(body,email,createdAt),name,phone,address,city,shippingZone:normalizedCity==="tuzla"?"Tuzla":"Kalesija",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1))),...(checkoutRequestId?{checkoutRequestId,checkoutRequestHash}:{}),...(requestedPayment===BANK_METHOD?{paymentStatus:"Čeka uplatu",paymentReference:bankReference(id)}:{})};
   let orderResult;
   if(appliedCoupon){
    const couponStorageRow=await env.DB.prepare("SELECT value FROM content WHERE key='coupons'").first();
@@ -396,34 +432,38 @@ async function api(request,env,url,ctx){
    const couponUpdate=env.DB.prepare("UPDATE content SET value=?,updated_at=? WHERE key='coupons' AND value=? AND (?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?) AND (?='' OR NOT EXISTS(SELECT 1 FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=?))")
     .bind(nextCouponsJson,createdAt,couponStorageRow.value,deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity,checkoutRequestId,checkoutRequestId);
    const guardedOrderInsert=env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM content WHERE key='coupons' AND value=?) AND (?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?) AND (?='' OR NOT EXISTS(SELECT 1 FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=?))")
-    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8),nextCouponsJson,deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity,checkoutRequestId,checkoutRequestId);
+    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,requestedPayment,subtotal,shipping,total,clean(settings.currency||"KM",8),nextCouponsJson,deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity,checkoutRequestId,checkoutRequestId);
    const batchResults=await env.DB.batch([couponUpdate,guardedOrderInsert]);
    if(Number(batchResults[0]?.meta?.changes||0)!==1||Number(batchResults[1]?.meta?.changes||0)!==1){
     if(checkoutRequestId){
      const previous=await env.DB.prepare("SELECT id,status,customer_json,subtotal,shipping,total FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=? LIMIT 1").bind(checkoutRequestId).first();
-     if(previous){let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}if(savedCustomer.checkoutRequestHash===checkoutRequestHash)return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0},200,{"X-Idempotent-Replay":"true"});}
+     if(previous){let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}if(savedCustomer.checkoutRequestHash===checkoutRequestHash)return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0,...await bankOrderFields(previous.id,previous.total,savedCustomer)},200,{"X-Idempotent-Replay":"true"});}
     }
     return json({error:"Promotivni kod ili termin dostave je upravo promijenjen. Provjerite podatke i pokušajte ponovo."},409);
    }
    orderResult=batchResults[1];
   }else{
    orderResult=await env.DB.prepare("INSERT INTO orders(id,created_at,status,customer_json,items_json,dedication,payment_method,subtotal,shipping,total,currency) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (?=0 OR (SELECT COUNT(*) FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?) < ?) AND (?='' OR NOT EXISTS(SELECT 1 FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=?))")
-    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,"Pouzećem",subtotal,shipping,total,clean(settings.currency||"KM",8),deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity,checkoutRequestId,checkoutRequestId).run();
+    .bind(id,createdAt,"Novo",JSON.stringify(customer),JSON.stringify(items),dedication,requestedPayment,subtotal,shipping,total,clean(settings.currency||"KM",8),deliveryCapacity?1:0,delivery.date,delivery.slotId,deliveryCapacity,checkoutRequestId,checkoutRequestId).run();
   }
   if(Number(orderResult.meta?.changes||0)!==1){
    if(checkoutRequestId){
     const previous=await env.DB.prepare("SELECT id,status,customer_json,subtotal,shipping,total FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=? LIMIT 1").bind(checkoutRequestId).first();
-    if(previous){let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}if(savedCustomer.checkoutRequestHash===checkoutRequestHash)return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0},200,{"X-Idempotent-Replay":"true"});}
+    if(previous){let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}if(savedCustomer.checkoutRequestHash===checkoutRequestHash)return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0,...await bankOrderFields(previous.id,previous.total,savedCustomer)},200,{"X-Idempotent-Replay":"true"});}
    }
    return json({error:"Termin je upravo popunjen. Odaberite drugi termin dostave."},409);
   }
+  const bank=requestedPayment===BANK_METHOD?await bankDetails(id,total,customer):null;
+  const paymentText=bank?"Uplata na račun – čeka provjeru":"Pouzećem";
+  const bankInstructions=bank?(total===null?"Cijena je na upit. Ne uplaćujte dok vam cvjećara ne potvrdi konačan iznos.":"Uplatite "+total.toFixed(2)+" KM na poslovni račun.")+"\nPrimalac: "+bank.beneficiary+"\nBanka: "+bank.bank+"\nRačun: "+bank.account+"\nAdresa: "+bank.address+"\nSvrha: Narudžba "+bank.reference+"\nZa uplatu iz inostranstva prvo zatražite potvrđene devizne instrukcije od cvjećare (062 149 150).\nPrivatni link za prilaganje potvrde: "+bank.proofUrl+"\nUplata se smatra primljenom tek nakon ručne provjere.":"";
+  const bankHtml=bank?"<p>"+htmlSafe(bankInstructions.split("\nPrivatni link")[0]).replaceAll("\n","<br>")+"</p><p><a href='"+htmlSafe(bank.proofUrl)+"'>Privatno priložite potvrdu uplate</a></p><p>Uplata se smatra primljenom tek nakon ručne provjere.</p>":"";
   const orderLines=items.map(item=>htmlSafe(item.name)+" × "+item.qty).join("<br>");
   const adminRecipient=clean(settings.notificationEmail||env.ADMIN_EMAIL,160);
-  const orderText="Nova narudžba "+id+"\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nGrad: "+city+"\nTrošak dostave: "+shipping+" KM\nDostava: "+(delivery?.date||"Po dogovoru")+" "+(delivery?.label||"")+"\nUkupno: "+(total===null?"potvrđuje se":total+" KM");
-  const notifications=[sendTransactionalEmail(env,{to:adminRecipient,subject:"Nova narudžba #"+id.slice(0,8)+" – Cvjećara Magnolija",text:orderText,html:"<h2>Nova narudžba</h2><p><b>Broj:</b> "+htmlSafe(id)+"</p><p><b>Kupac:</b> "+htmlSafe(name)+"</p><p><b>Telefon:</b> "+htmlSafe(phone)+"</p><p><b>Adresa:</b> "+htmlSafe(address)+"</p><p><b>Grad:</b> "+htmlSafe(city)+"</p><p><b>Trošak dostave:</b> "+shipping+" KM</p><p><b>Dostava:</b> "+htmlSafe((delivery?.date||"Po dogovoru")+" "+(delivery?.label||""))+"</p><p><b>Proizvodi:</b><br>"+orderLines+"</p><p><b>Ukupno:</b> "+htmlSafe(total===null?"Potvrđuje se":total+" KM")+"</p>"})];
-  if(email){const customerText="Poštovani/a "+name+",\n\nZaprimili smo vašu narudžbu #"+id.slice(0,8).toUpperCase()+".\n\n"+items.map(item=>item.name+" × "+item.qty+" — "+(item.unitPrice===null?"cijena se potvrđuje":(item.unitPrice*item.qty).toFixed(2)+" KM")).join("\n")+"\n\nMeđuzbir: "+(subtotal===null?"potvrđuje se":subtotal.toFixed(2)+" KM")+"\nPopust: "+discount.toFixed(2)+" KM\nDostava: "+shipping.toFixed(2)+" KM\nUkupno: "+(total===null?"potvrđuje se":total.toFixed(2)+" KM")+"\nTermin dostave: "+(delivery.date||"Po dogovoru")+" "+(delivery.label||"")+"\nNačin plaćanja: pouzećem\n\nJavit ćemo vam se radi potvrde detalja. Hvala na povjerenju!\nCvjećara Magnolija";const customerHtml="<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#302c27;line-height:1.6'><h2 style='color:#29392e'>Hvala na narudžbi, "+htmlSafe(name)+"!</h2><p>Vaša narudžba je zaprimljena i čeka potvrdu našeg tima.</p><p><b>Broj narudžbe:</b> #"+htmlSafe(id.slice(0,8).toUpperCase())+"</p><table style='width:100%;border-collapse:collapse'><tbody>"+items.map(item=>"<tr><td style='padding:9px 0;border-bottom:1px solid #eee'>"+htmlSafe(item.name)+" × "+item.qty+"</td><td style='text-align:right;border-bottom:1px solid #eee'>"+(item.unitPrice===null?"Na upit":(item.unitPrice*item.qty).toFixed(2)+" KM")+"</td></tr>").join("")+"</tbody></table><p>Međuzbir: "+(subtotal===null?"Potvrđuje se":subtotal.toFixed(2)+" KM")+"<br>Popust: "+discount.toFixed(2)+" KM<br>Dostava: "+shipping.toFixed(2)+" KM<br><b>Ukupno: "+(total===null?"Potvrđuje se":total.toFixed(2)+" KM")+"</b></p><p><b>Dostava:</b> "+htmlSafe((delivery.date||"Po dogovoru")+" "+(delivery.label||""))+"<br><b>Plaćanje:</b> pouzećem</p><p>Javit ćemo vam se radi potvrde detalja i dostave.</p><p>Srdačno,<br><b>Cvjećara Magnolija</b></p></div>";notifications.push(sendTransactionalEmail(env,{to:email,subject:"Potvrda narudžbe #"+id.slice(0,8).toUpperCase()+" – Cvjećara Magnolija",text:customerText,html:customerHtml}));}
+  const orderText="Nova narudžba "+id+"\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nGrad: "+city+"\nTrošak dostave: "+shipping+" KM\nDostava: "+(delivery?.date||"Po dogovoru")+" "+(delivery?.label||"")+"\nUkupno: "+(total===null?"potvrđuje se":total+" KM")+"\nPlaćanje: "+paymentText;
+  const notifications=[sendTransactionalEmail(env,{to:adminRecipient,subject:"Nova narudžba #"+id.slice(0,8)+" – Cvjećara Magnolija",text:orderText,html:"<h2>Nova narudžba</h2><p><b>Broj:</b> "+htmlSafe(id)+"</p><p><b>Kupac:</b> "+htmlSafe(name)+"</p><p><b>Telefon:</b> "+htmlSafe(phone)+"</p><p><b>Adresa:</b> "+htmlSafe(address)+"</p><p><b>Grad:</b> "+htmlSafe(city)+"</p><p><b>Trošak dostave:</b> "+shipping+" KM</p><p><b>Dostava:</b> "+htmlSafe((delivery?.date||"Po dogovoru")+" "+(delivery?.label||""))+"</p><p><b>Proizvodi:</b><br>"+orderLines+"</p><p><b>Ukupno:</b> "+htmlSafe(total===null?"Potvrđuje se":total+" KM")+"</p><p>Plaćanje: "+htmlSafe(paymentText)+"</p>"})];
+  if(email){const customerText="Poštovani/a "+name+",\n\nZaprimili smo vašu narudžbu #"+id.slice(0,8).toUpperCase()+".\n\n"+items.map(item=>item.name+" × "+item.qty+" — "+(item.unitPrice===null?"cijena se potvrđuje":(item.unitPrice*item.qty).toFixed(2)+" KM")).join("\n")+"\n\nMeđuzbir: "+(subtotal===null?"potvrđuje se":subtotal.toFixed(2)+" KM")+"\nPopust: "+discount.toFixed(2)+" KM\nDostava: "+shipping.toFixed(2)+" KM\nUkupno: "+(total===null?"potvrđuje se":total.toFixed(2)+" KM")+"\nTermin dostave: "+(delivery.date||"Po dogovoru")+" "+(delivery.label||"")+"\nNačin plaćanja: "+paymentText+"\n"+bankInstructions+"\n\nJavit ćemo vam se radi potvrde detalja. Hvala na povjerenju!\nCvjećara Magnolija";const customerHtml="<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#302c27;line-height:1.6'><h2 style='color:#29392e'>Hvala na narudžbi, "+htmlSafe(name)+"!</h2><p>Vaša narudžba je zaprimljena i čeka potvrdu našeg tima.</p><p><b>Broj narudžbe:</b> #"+htmlSafe(id.slice(0,8).toUpperCase())+"</p><table style='width:100%;border-collapse:collapse'><tbody>"+items.map(item=>"<tr><td style='padding:9px 0;border-bottom:1px solid #eee'>"+htmlSafe(item.name)+" × "+item.qty+"</td><td style='text-align:right;border-bottom:1px solid #eee'>"+(item.unitPrice===null?"Na upit":(item.unitPrice*item.qty).toFixed(2)+" KM")+"</td></tr>").join("")+"</tbody></table><p>Međuzbir: "+(subtotal===null?"Potvrđuje se":subtotal.toFixed(2)+" KM")+"<br>Popust: "+discount.toFixed(2)+" KM<br>Dostava: "+shipping.toFixed(2)+" KM<br><b>Ukupno: "+(total===null?"Potvrđuje se":total.toFixed(2)+" KM")+"</b></p><p><b>Dostava:</b> "+htmlSafe((delivery.date||"Po dogovoru")+" "+(delivery.label||""))+"<br><b>Plaćanje:</b> "+htmlSafe(paymentText)+"</p>"+bankHtml+"<p>Javit ćemo vam se radi potvrde detalja i dostave.</p><p>Srdačno,<br><b>Cvjećara Magnolija</b></p></div>";notifications.push(sendTransactionalEmail(env,{to:email,subject:"Potvrda narudžbe #"+id.slice(0,8).toUpperCase()+" – Cvjećara Magnolija",text:customerText,html:customerHtml}));}
   ctx.waitUntil(Promise.all(notifications));
-  return json({ok:true,id,status:"Novo",subtotal,discount,shipping,total,delivery,loyaltyPoints:customer.loyaltyPointsPending},201);
+  return json({ok:true,id,status:"Novo",subtotal,discount,shipping,total,delivery,loyaltyPoints:customer.loyaltyPointsPending,...await bankOrderFields(id,total,customer)},201);
  }
  if(url.pathname==="/api/marketing-leads"&&request.method==="POST"){
   const parsed=await readJsonObject(request,16384);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value;
@@ -781,6 +821,15 @@ async function api(request,env,url,ctx){
    return json({days,totals:totals||{},daily:daily.results||[],pages:pages.results||[],products:products.results||[],referrers:referrers.results||[],orders:orders||{}});
   }
   const resource=url.searchParams.get("resource");
+  if(request.method==="POST"&&resource==="paymentProof"){
+   const parsed=await readJsonObject(request,1024);if(!parsed.ok)return json({error:parsed.error},parsed.status);
+   const id=clean(parsed.value.id,36);
+   if(!/^[a-f0-9-]{36}$/.test(id))return json({error:"Neispravna narudžba."},400);
+   await ensurePaymentProofs(env);
+   const proof=await env.DB.prepare("SELECT content_type,base64,created_at FROM payment_proofs WHERE order_id=?").bind(id).first();
+   if(!proof)return json({error:"Potvrda nije priložena."},404);
+   return json({contentType:proof.content_type,base64:proof.base64,createdAt:proof.created_at});
+  }
   if(request.method==="GET"&&resource==="bootstrap"){
    const resourceNames=[...EDITABLE];
    const [storedRows,orderRows]=await Promise.all([
@@ -854,6 +903,17 @@ async function api(request,env,url,ctx){
   }
   if(request.method==="PATCH"&&resource==="orders"){
    const body=await request.json();if(!/^[a-zA-Z0-9-]{8,80}$/.test(body.id||""))return json({error:"Neispravna narudžba."},400);
+   if(body.confirmPayment===true){
+    const existing=await env.DB.prepare("SELECT payment_method,status,total,customer_json FROM orders WHERE id=?").bind(body.id).first();
+    if(!existing||existing.payment_method!==BANK_METHOD||existing.status==="Otkazano")return json({error:"Nema aktivne narudžbe za uplatu."},409);
+    const amount=body.verifiedAmount;
+    if(typeof amount!=="number"||!Number.isFinite(amount)||amount<=0||Math.abs(amount-Math.round(amount*100)/100)>1e-8||(existing.total!==null&&Math.abs(amount-existing.total)>0.001))return json({error:"Unesite stvarni iznos primljen na računu; mora odgovarati ukupnom iznosu narudžbe."},400);
+    const confirmedAt=new Date().toISOString();
+    const result=await env.DB.prepare("UPDATE orders SET customer_json=json_set(customer_json,'$.paymentStatus','Uplata potvrđena','$.paymentConfirmedAt',?,'$.paymentVerifiedAmount',?) WHERE id=? AND payment_method=? AND status<>'Otkazano' AND json_extract(customer_json,'$.paymentConfirmedAt') IS NULL").bind(confirmedAt,amount,body.id,BANK_METHOD).run();
+    if(!result.meta?.changes)return json({error:"Uplata je već potvrđena ili je narudžba zatvorena."},409);
+    const updated=await env.DB.prepare("SELECT customer_json FROM orders WHERE id=?").bind(body.id).first();
+    return json({ok:true,customer:JSON.parse(updated.customer_json)});
+   }
    if(body.cancelReview===true){
     const cancelledAt=new Date().toISOString();
     const cancelled=await env.DB.prepare("UPDATE orders SET customer_json=json_set(customer_json,'$.reviewCancelledAt',?,'$.reviewDueAt',NULL) WHERE id=? AND "+REVIEW_PENDING).bind(cancelledAt,body.id).run();
@@ -861,9 +921,10 @@ async function api(request,env,url,ctx){
     return json({ok:true,cancelledAt});
    }
    if(!STATUSES.has(body.status))return json({error:"Neispravan status narudžbe."},400);
-   const existing=await env.DB.prepare("SELECT customer_json,status FROM orders WHERE id=?").bind(body.id).first();
+   const existing=await env.DB.prepare("SELECT customer_json,status,payment_method FROM orders WHERE id=?").bind(body.id).first();
    if(!existing)return json({error:"Narudžba nije pronađena."},404);
    if(existing.status===body.status)return json({ok:true,unchanged:true});
+   if(existing.payment_method===BANK_METHOD&&["Poslano","Završeno"].includes(body.status)&&!JSON.parse(existing.customer_json).paymentConfirmedAt)return json({error:"Prvo ručno potvrdite primljenu uplatu na poslovnom računu."},409);
    const result=await reviewStatusStatement(env,body.id,existing.status,body.status,new Date().toISOString()).run();
    if(!result.meta?.changes)return json({error:"Narudžba je u međuvremenu promijenjena. Osvježite listu i pokušajte ponovo."},409);
    {
@@ -1059,7 +1120,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261219-review-consent-1-manual-1":"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261221-bank-transfer-1":"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isAdminAsset&&isCodeAsset?"no-store, max-age=0, must-revalidate":ext==="html"?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
@@ -1160,6 +1221,15 @@ export default {async fetch(request,env,ctx){
   const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+paths.map((path,index)=>'<url><loc>https://cvjecaramagnolija.com'+path+'</loc>'+(lastModified[path]?'<lastmod>'+lastModified[path]+'</lastmod>':'')+'<changefreq>'+(index===0||index===3?"weekly":"monthly")+'</changefreq><priority>'+(index===0?"1.0":index===2?"0.7":"0.5")+'</priority>'+(productImages.has(path)?'<image:image><image:loc>'+htmlSafe(productImages.get(path))+'</image:loc></image:image>':'')+'</url>').join("")+'</urlset>';
   return new Response(body,{headers:{"content-type":"application/xml; charset=utf-8","cache-control":"public, max-age=3600"}});
  }
+ if(url.pathname==="/potvrda-uplate/"){
+  if(!["GET","HEAD"].includes(request.method))return new Response(null,{status:405,headers:{allow:"GET, HEAD"}});
+  const page=`<!doctype html><html lang="bs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Potvrda uplate | Cvjećara Magnolija</title><link rel="stylesheet" href="/style.css"><style>main{max-width:520px;margin:35px auto;padding:24px;line-height:1.6}label,input,button{display:block;margin:12px 0}input{max-width:100%}</style></head><body><main><p class="eyebrow">CVJEĆARA MAGNOLIJA</p><h1>Priložite potvrdu uplate</h1><p>Ovaj privatni link služi samo za jednu narudžbu. Priložite JPG ili PNG do 480 KB. Sakrijte nepotrebne privatne podatke, ali ostavite iznos, datum i svrhu uplate. / Upload a JPG or PNG up to 480 KB. Hide unrelated private data; keep amount, date and payment reference.</p><form id="proof"><label for="file">Potvrda / Receipt</label><input id="file" type="file" accept="image/jpeg,image/png" required><button class="primary" type="submit">Pošalji potvrdu / Send receipt</button></form><p id="result" role="status" aria-live="polite"></p><p>Prilaganje nije potvrda primljene uplate. / Upload does not confirm receipt of funds.</p><a href="/">Cvjećara Magnolija</a></main><script>
+  const form=document.getElementById("proof"),result=document.getElementById("result"),button=form.querySelector("button"),[id,token]=location.hash.slice(1).split(".");
+  if(!/^[a-f0-9-]{36}$/.test(id||"")||!/^[a-f0-9]{64}$/.test(token||"")){form.hidden=true;result.textContent="Privatni link nije važeći / Invalid private link.";}
+  form.addEventListener("submit",async e=>{e.preventDefault();const f=document.getElementById("file").files[0];if(!f||!["image/jpeg","image/png"].includes(f.type)||f.size>480000){result.textContent="Odaberite JPG ili PNG do 480 KB.";return;}button.disabled=true;try{const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=reject;r.readAsDataURL(f);});const response=await fetch("/api/payment-proof",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,token,contentType:f.type,base64})});const data=await response.json();if(!response.ok)throw Error(data.error);result.textContent=data.message+" / Receipt uploaded; funds not yet confirmed.";form.reset();form.hidden=true;}catch(e){result.textContent=e.message||"Slanje nije uspjelo.";button.disabled=false;}});
+  </script></body></html>`;
+  return new Response(request.method==="HEAD"?null:page,{headers:{...SECURITY_HEADERS,"content-type":"text/html; charset=utf-8","cache-control":"no-store","referrer-policy":"no-referrer","x-robots-tag":"noindex, nofollow","content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}});
+ }
  if(url.pathname==="/admin/index.html")return Response.redirect(new URL("/admin",url),301);
  if(url.pathname==="/admin"||url.pathname==="/admin/"){
   return staticFile("/admin.html",request,env);
@@ -1203,3 +1273,4 @@ async function runScheduledSeoAudit(env){
   env.DB.prepare("DELETE FROM seo_catalogue_daily WHERE day NOT IN (SELECT day FROM seo_catalogue_daily ORDER BY day DESC LIMIT 90)")
  ]);
 }
+
