@@ -128,7 +128,25 @@ header.header .brand img{width:96px!important;height:96px!important;min-width:96
 .hero.hero-white-magnolia .hero-white-photo{border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important;background:transparent!important;height:auto!important;min-height:0!important;aspect-ratio:797/772;overflow:hidden!important;animation:none!important}
 .hero.hero-white-magnolia .hero-white-photo:before,.hero.hero-white-magnolia .hero-white-photo:after{display:none!important}
 .hero.hero-white-magnolia .hero-white-photo img{display:block;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important;animation:none!important;mix-blend-mode:normal!important;mask-image:none!important}
-@media(max-width:600px){.hero.hero-white-magnolia .hero-white-photo{width:100%!important;margin:0!important}}
+/* Compact, balanced composition for the transparent magnolia hero. */
+.hero.hero-white-magnolia{min-height:0!important;padding-top:26px!important;padding-bottom:26px!important;gap:clamp(20px,2.2vw,36px)!important}
+.hero.hero-white-magnolia::before{opacity:.28}
+.hero.hero-white-magnolia .hero-copy{max-width:550px;padding:24px 0!important}
+.hero.hero-white-magnolia .hero-note{margin-top:24px}
+.hero.hero-white-magnolia .hero-white-photo{width:100%!important;aspect-ratio:auto;height:clamp(410px,40vw,590px)!important;overflow:visible!important;margin:0!important}
+.hero.hero-white-magnolia .hero-white-photo img{transform:translateX(-2%) scale(1.13)!important;max-width:none!important}
+@media(min-width:761px){
+ .hero.hero-white-magnolia:not([data-template="centered"]){grid-template-columns:minmax(0, .93fr) minmax(0,1.17fr)}
+ .hero.hero-white-magnolia[data-template="image-left"]{grid-template-columns:minmax(0,1.17fr) minmax(0,.93fr)}
+}
+@media(max-width:760px){
+ .hero.hero-white-magnolia{display:flex;flex-direction:column;align-items:center;padding:30px 6% 22px!important;gap:14px!important}
+ .hero.hero-white-magnolia::before{opacity:.18}
+ .hero.hero-white-magnolia .hero-copy{width:100%;max-width:550px!important;padding:0!important}
+ .hero.hero-white-magnolia .hero-note{margin-top:16px}
+ .hero.hero-white-magnolia .hero-white-photo{width:min(100%,500px)!important;height:auto!important;aspect-ratio:1050/825;margin:0 auto!important}
+ .hero.hero-white-magnolia .hero-white-photo img{transform:scale(1.06)!important}
+}
 </style></head>
 <body>
 <dialog id="magnolijaInstallHelp"><h2><span data-static-en="Install Magnolija" data-static-bs="Instaliraj Magnoliju">Instaliraj Magnoliju</span></h2><p id="magnolijaInstallHelpText">Dodaj Magnoliju na početni ekran svog uređaja.</p><button type="button" id="magnolijaInstallHelpClose"><span data-static-en="OK" data-static-bs="U redu">U redu</span></button></dialog>
