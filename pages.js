@@ -128,6 +128,9 @@
     setText("deliveryPriceHeading",isEnglish()?"Delivery price":"Cijena dostave");
     setText("deliveryAreaHeading",isEnglish()?"Delivery area":"Područje dostave");
     setText("deliveryStepsHeading",isEnglish()?"How to order":"Kako naručiti");
+    setText("deliveryContact",isEnglish()?"Contact us ↗":"Kontaktirajte nas ↗");
+    const steps=$("deliveryStepsText")?.nextElementSibling;
+    if(steps&&steps.tagName==="P")steps.textContent=isEnglish()?"Before submitting, check the recipient’s name, address and phone number. Your order is confirmed after Magnolija verifies availability, price and delivery time.":"Prije slanja provjerite ime primaoca, adresu i broj telefona. Narudžba se smatra potvrđenom nakon što Magnolija provjeri dostupnost proizvoda, cijenu i termin dostave.";
     setText("termsEyebrow",t("termsEyebrow","VAŽNE INFORMACIJE"));
     setText("termsOrdersHeading",isEnglish()?"Orders and confirmation":"Narudžbe i potvrda");
     setText("termsPaymentHeading",isEnglish()?"Payment":"Plaćanje");
@@ -138,14 +141,16 @@
     const titleKey=page==="about"?"aboutTitle":page==="delivery"?"deliveryTitle":page==="terms"?"termsTitle":page==="services"?"servicesTitle":"galleryTitle";
     const title=isEnglish()?(pages[titleKey+"En"]||PAGE_EN[titleKey]||pages[titleKey]||"Cvjećara Magnolija"):(pages[titleKey]||"Cvjećara Magnolija");
     const seoTitles={about:"Cvjećara Magnolija Tuzla | O nama",delivery:"Dostava cvijeća Tuzla i Kalesija | Magnolija",gallery:"Galerija buketa i cvijeća | Magnolija Tuzla",services:"Cvjetne dekoracije događaja | Magnolija Tuzla",terms:"Uslovi kupovine i dostave | Magnolija"};
-    document.title=seoTitles[page]||title+" | Cvjećara Magnolija";
+    const englishTitles={about:"About Magnolija Florist in Tuzla",delivery:"Flower delivery in Tuzla and Kalesija | Magnolija",gallery:"Flower and bouquet gallery | Magnolija Tuzla",services:"Floral event decorations | Magnolija Tuzla",terms:"Purchase and delivery terms | Magnolija"};
+    document.documentElement.lang=isEnglish()?"en":"bs";
+    document.title=(isEnglish()?englishTitles[page]:seoTitles[page])||title+" | Cvjećara Magnolija";
   }
 
   function renderGallery(items) {
     const target=$("galleryGrid");
     if(!target)return;
     const visible=(Array.isArray(items)?items:[]).filter(item=>item.available!==false).sort((a,b)=>(Number(a.sortOrder)||999)-(Number(b.sortOrder)||999));
-    target.innerHTML=visible.length?visible.map(item=>'<figure class="gallery-card"><img src="'+esc(item.image||"")+'" alt="'+esc(item.alt||item.caption||"Cvjetni aranžman Cvjećare Magnolija")+'" loading="lazy">'+(item.caption?'<figcaption>'+esc(item.caption)+'</figcaption>':'')+'</figure>').join(""):'<div class="empty">Galerija će uskoro biti dopunjena novim fotografijama.</div>';
+    target.innerHTML=visible.length?visible.map(item=>'<figure class="gallery-card"><img src="'+esc(item.image||"")+'" alt="'+esc(item.alt||item.caption||"Cvjetni aranžman Cvjećare Magnolija")+'" loading="lazy">'+(item.caption?'<figcaption>'+esc(item.caption)+'</figcaption>':'')+'</figure>').join(""):'<div class="empty">'+(isEnglish()?"New photographs will be added to the gallery soon.":"Galerija će uskoro biti dopunjena novim fotografijama.")+'</div>';
   }
 
   async function init() {
@@ -158,7 +163,7 @@
     } catch(error) {
       console.error("Magnolija page content",error);
       const target=$("pageLoadError");
-      if(target)target.textContent="Sadržaj trenutno nije moguće učitati. Pokušajte ponovo kasnije.";
+      if(target)target.textContent=isEnglish()?"Content is currently unavailable. Please try again later.":"Sadržaj trenutno nije moguće učitati. Pokušajte ponovo kasnije.";
     }
   }
   document.addEventListener("magnolija:preferences-change",async()=>{
