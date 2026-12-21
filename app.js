@@ -232,8 +232,8 @@ async function init(){
   console.error("Magnolija: inicijalizacija web shopa nije uspjela:",e);
   const target=document.getElementById("products");
   if(target&&!target.querySelector(".product-card")){
-   target.innerHTML='<div class="empty" role="alert"><p>Ponudu trenutno ne možemo učitati. Vaše narudžbe i podaci nisu pogođeni. Provjerite internet vezu i pokušajte ponovo.</p><button type="button" id="retryStorefrontLoad" class="secondary">Pokušaj ponovo</button></div>';
-   document.getElementById("retryStorefrontLoad")?.addEventListener("click",event=>{const button=event.currentTarget;button.disabled=true;button.textContent="Učitavam…";init();});
+   target.innerHTML='<div class="empty" role="alert"><p>'+(lang()==="en"?"We cannot load the collection right now. Your orders and data are unaffected. Check your internet connection and try again.":"Ponudu trenutno ne možemo učitati. Vaše narudžbe i podaci nisu pogođeni. Provjerite internet vezu i pokušajte ponovo.")+'</p><button type="button" id="retryStorefrontLoad" class="secondary">'+(lang()==="en"?"Try again":"Pokušaj ponovo")+'</button></div>';
+   document.getElementById("retryStorefrontLoad")?.addEventListener("click",event=>{const button=event.currentTarget;button.disabled=true;button.textContent=(lang()==="en"?"Loading…":"Učitavam…");init();});
   }
  }
 }
@@ -596,7 +596,7 @@ function updateCart(){
    .sort((x,y)=>Number(y.featured===true)-Number(x.featured===true)||Number(x.sortOrder||999)-Number(y.sortOrder||999)).slice(0,2);
   if(suggestions.length){
    const box=document.createElement("section");box.className="smart-cart-suggestions";
-   box.innerHTML='<p class="smart-cart-eyebrow">JOŠ MALO PAŽNJE</p><h3>Upotpunite svoj poklon</h3><div class="smart-cart-products">'+suggestions.map(p=>'<article class="smart-cart-product"><img src="'+esc(p.image||"")+'" alt="'+esc(productName(p))+'" loading="lazy"><div><strong>'+esc(productName(p))+'</strong><small>'+money(p.price)+'</small></div><button type="button" data-smart-add="'+esc(p.id)+'" aria-label="Dodaj '+esc(productName(p))+'">+</button></article>').join("")+'</div>';
+   box.innerHTML='<p class="smart-cart-eyebrow">'+(lang()==="en"?"A LITTLE EXTRA CARE":"JOŠ MALO PAŽNJE")+'</p><h3>'+(lang()==="en"?"Complete your gift":"Upotpunite svoj poklon")+'</h3><div class="smart-cart-products">'+suggestions.map(p=>'<article class="smart-cart-product"><img src="'+esc(p.image||"")+'" alt="'+esc(productName(p))+'" loading="lazy"><div><strong>'+esc(productName(p))+'</strong><small>'+money(p.price)+'</small></div><button type="button" data-smart-add="'+esc(p.id)+'" aria-label="Dodaj '+esc(productName(p))+'">+</button></article>').join("")+'</div>';
    cartTarget.append(box);
    box.querySelectorAll("[data-smart-add]").forEach(button=>button.addEventListener("click",()=>addToCart(button.dataset.smartAdd)));
   }
@@ -642,7 +642,7 @@ function setupDeliveryFields(){
  slotSelect.disabled=false;
  slotSelect.required=true;
  const note=document.getElementById("deliveryScheduleNote");
- if(note)note.textContent="Izaberite termin dostave. Raspoloživost se potvrđuje prilikom slanja narudžbe.";
+ if(note)note.textContent=(lang()==="en"?"Choose a delivery time. Availability is confirmed when you place your order.":"Izaberite termin dostave. Raspoloživost se potvrđuje prilikom slanja narudžbe.");
 }
 let deliveryAvailabilityRequest=0;
 async function refreshDeliveryAvailability(){
@@ -659,7 +659,7 @@ async function refreshDeliveryAvailability(){
  // Prikaži termine odmah; mrežni poziv ih smije samo ažurirati, nikad ostaviti prazne.
  renderSlots(fallbackSlots.map(slot=>({...slot,available:true})));
  slotSelect.disabled=false;
- if(note)note.textContent="Odaberite jedan od ponuđenih termina dostave.";
+ if(note)note.textContent=(lang()==="en"?"Choose one of the available delivery times.":"Odaberite jedan od ponuđenih termina dostave.");
  try{
   const response=await fetch("/api/delivery/availability?date="+encodeURIComponent(requestedDate),{cache:"no-store"});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Termine trenutno nije moguće provjeriti.");
@@ -668,7 +668,7 @@ async function refreshDeliveryAvailability(){
    if(requestId===deliveryAvailabilityRequest&&dateInput.value===requestedDate&&note)note.textContent=data.slots.some(slot=>slot.available)?tr("dateAvailable","Prikazani su samo raspoloživi termini. Termin se konačno rezerviše nakon slanja narudžbe."):tr("dateNone","Za ovaj datum nema slobodnih termina. Odaberite drugi datum.");
   }
  }catch(error){
-  if(requestId===deliveryAvailabilityRequest&&dateInput.value===requestedDate&&note)note.textContent="Raspoloživost trenutno nije moguće prikazati. Odabrani termin će se provjeriti prilikom slanja narudžbe.";
+  if(requestId===deliveryAvailabilityRequest&&dateInput.value===requestedDate&&note)note.textContent=(lang()==="en"?"Availability cannot be displayed right now. Your chosen time will be checked when you place your order.":"Raspoloživost trenutno nije moguće prikazati. Odabrani termin će se provjeriti prilikom slanja narudžbe.");
  }
 }
 function isBouquetProduct(product){
@@ -687,16 +687,16 @@ function validateCoupon(){
  const code=String(input.value||"").trim().toUpperCase();
  const totals=currentSubtotal();
  if(!code){appliedCoupon=null;status.textContent="Unesite promotivni kod.";updateCart();return;}
- if(totals.unknown){status.textContent="Kod se može aktivirati nakon potvrde svih cijena.";return;}
+ if(totals.unknown){status.textContent=(lang()==="en"?"The code can be applied once all prices are confirmed.":"Kod se može aktivirati nakon potvrde svih cijena.");return;}
  if(code==="MAGNOLIJA5"){
-  if(totals.eligibleSubtotal<=0){appliedCoupon=null;updateCart();status.textContent="Kod MAGNOLIJA5 važi samo za bukete.";return;}
+  if(totals.eligibleSubtotal<=0){appliedCoupon=null;updateCart();status.textContent=(lang()==="en"?"The MAGNOLIJA5 code applies only to bouquets.":"Kod MAGNOLIJA5 važi samo za bukete.");return;}
   const discount=Math.round(totals.eligibleSubtotal*0.05*100)/100;
   appliedCoupon={code:"MAGNOLIJA5",type:"bouquet_percent",value:5,discount};
   updateCart();
-  status.textContent="Kod MAGNOLIJA5 je aktiviran. Uštedjeli ste: "+money(discount);
+  status.textContent=(lang()==="en"?"MAGNOLIJA5 applied. You saved: ":"Kod MAGNOLIJA5 je aktiviran. Uštedjeli ste: ")+money(discount);
   return;
  }
- appliedCoupon=null;updateCart();status.textContent="Promotivni kod nije važeći.";
+ appliedCoupon=null;updateCart();status.textContent=(lang()==="en"?"The promotional code is invalid.":"Promotivni kod nije važeći.");
 }
 window.validateCoupon=validateCoupon;
 // Pouzdano hvatanje klika na dugme za kupon, nezavisno od init() i inline handlera.
@@ -724,7 +724,7 @@ function renderGiftHighlights(){
  });
  section.hidden=layout?.sections?.giftHighlights?.visible===false||giftProducts.length===0;
  if(!giftProducts.length){target.innerHTML="";return;}
- target.innerHTML=giftProducts.slice(0,3).map(p=>'<article class="gift-highlight-card"><img src="'+esc(p.image||"")+'" alt="'+esc(productName(p))+'" loading="lazy"><div><span class="eyebrow">PAŽNJA KOJA SE PAMTI</span><h3>'+esc(productName(p))+'</h3><p>'+(Number(p.price)>0?esc(money(p.price)):"Cijena na upit")+'</p><button type="button" class="outline" data-gift-product="'+esc(p.id)+'">Pogledaj poklon ↗</button></div></article>').join("");
+ target.innerHTML=giftProducts.slice(0,3).map(p=>'<article class="gift-highlight-card"><img src="'+esc(p.image||"")+'" alt="'+esc(productName(p))+'" loading="lazy"><div><span class="eyebrow">'+(lang()==="en"?"A GIFT TO REMEMBER":"PAŽNJA KOJA SE PAMTI")+'</span><h3>'+esc(productName(p))+'</h3><p>'+(Number(p.price)>0?esc(money(p.price)):"Cijena na upit")+'</p><button type="button" class="outline" data-gift-product="'+esc(p.id)+'">'+(lang()==="en"?"View gift ↗":"Pogledaj poklon ↗")+'</button></div></article>').join("");
  target.querySelectorAll("[data-gift-product]").forEach(button=>button.onclick=()=>{const product=products.find(p=>p.id===button.dataset.giftProduct);if(!product)return;activeCategory=product.category;collectionProductFilter=[button.dataset.giftProduct];renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});});
  const allButton=document.getElementById("giftHighlightsAll");
  if(allButton)allButton.onclick=()=>{activeCategory="Pokloni i gift box";collectionProductFilter=null;renderFilters();renderProducts();document.getElementById("ponuda")?.scrollIntoView({behavior:"smooth"});};
@@ -742,7 +742,7 @@ function renderReviews(){
 }
 async function submitMarketingLead(event){
  event.preventDefault();const form=event.currentTarget,fd=new FormData(form),status=form.querySelector(".marketing-status"),kind=form.dataset.marketingKind;
- status.textContent="Šaljem upit…";const body=Object.fromEntries(fd.entries());body.kind=kind;body.consent=fd.get("consent")==="on";body.recurring=fd.get("recurring")==="on";
+ status.textContent=(lang()==="en"?"Sending your request…":"Šaljem upit…");const body=Object.fromEntries(fd.entries());body.kind=kind;body.consent=fd.get("consent")==="on";body.recurring=fd.get("recurring")==="on";
  try{const response=await fetch("/api/marketing-leads",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw new Error(result.error||"Upit nije poslan.");form.reset();status.textContent=result.message||"Hvala! Upit je zaprimljen.";}
  catch(error){status.textContent=error.message;}
 }
@@ -768,7 +768,7 @@ async function submitOrder(){
  if(phone.replace(/\D/g,"").length<6){byId("customerPhone").focus();alert(tr("phoneValidation","Unesite ispravan broj telefona."));return;}
  if(commerce.deliveryEnabled!==false&&(!byId("deliveryDate").value||!byId("deliverySlot").value)){alert(tr("chooseDate","Odaberite datum i termin dostave."));return;}
  const paymentMethod=document.querySelector('input[name="paymentMethod"]:checked')?.value||"Pouzećem";
- if(!["Pouzećem","Virman"].includes(paymentMethod)){alert("Odaberite pouzeće ili uplatu na račun.");return;}
+ if(!["Pouzećem","Virman"].includes(paymentMethod)){alert((lang()==="en"?"Choose cash on delivery or bank transfer.":"Odaberite pouzeće ili uplatu na račun."));return;}
  const items=cart.map(x=>({id:String(x.id),qty:x.qty,variantId:x.variantId||null,extras:x.extras||[]}));
  const button=byId("sendOrder"),status=byId("orderStatus");
  orderSending=true;button.disabled=true;button.textContent=(lang()==="en"?"Submitting your order…":"Šaljem narudžbu…");status.textContent=(lang()==="en"?"Checking availability, prices and delivery time…":"Provjeravam dostupnost, cijene i termin dostave…");status.classList.remove("success");
