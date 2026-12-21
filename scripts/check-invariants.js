@@ -255,7 +255,7 @@ const profileMapUrl="https://maps.google.com/maps?cid=2512492122287260145";
 const localSchema=JSON.parse(storefrontHtml.match(/<script type="application\/ld\+json" id="magnolijaStructuredData">([\s\S]*?)<\/script>/)[1]);
 assert.equal(localSchema.hasMap,profileMapUrl);
 assert.ok(localSchema.sameAs.includes(profileMapUrl));
-assert.match(storefrontHtml,/<img id="heroImage" src="\/uploads\/magnolija-white\.webp"/,"The homepage must preload and display the approved white magnolia hero asset.");
+assert.match(storefrontHtml,/<img id="heroImage" src="\/uploads\/magnolija-white\.webp\.jpg"/,"The homepage must preload and display the approved white magnolia hero asset.");
 assert.ok(fs.readFileSync("app.js","utf8").includes("data.hasMap=mapsUrl;data.sameAs="),"Runtime must retain the exact Maps profile in structured data.");
 assert.ok(fs.readFileSync("cvjecara-tuzla.html","utf8").includes(profileMapUrl),"Local landing page must use the verified business profile.");
 assert.ok(fs.readFileSync("cvjecara-tuzla.html","utf8").includes("https://search.google.com/local/writereview?placeid=ChIJ-X_VwWBTWUcR8UHmAUYq3iI"));
