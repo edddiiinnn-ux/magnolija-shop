@@ -10,7 +10,7 @@ for(const [key,value] of Object.entries({products:[{id:"1",name:"Test",price:35,
 function wrap(sql,args=[]){return {bind(...next){return wrap(sql,next)},first:async()=>db.prepare(sql).get(...args),all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>({meta:db.prepare(sql).run(...args)}),execute:()=>({meta:db.prepare(sql).run(...args)})};}
 const env={DB:{prepare:sql=>wrap(sql),batch:async statements=>{db.exec("BEGIN");try{const results=statements.map(s=>s.execute());db.exec("COMMIT");return results;}catch(e){db.exec("ROLLBACK");throw e;}}},RESEND_API_KEY:"test",EMAIL_FROM:"test@example.invalid"};
 const emails=[],originalFetch=globalThis.fetch;
-globalThis.fetch=async (url,options)=>{if(String(url).includes("resend.com"))emails.push(JSON.parse(options.body));return new Response("{}",{status:200});};
+globalThis.fetch=async (url,options)=>{if(String(url).includes("/index.html?v="))return new Response(readFileSync(new URL("../index.html",import.meta.url),"utf8"),{headers:{"content-type":"text/html"}});if(String(url).includes("resend.com"))emails.push(JSON.parse(options.body));return new Response("{}",{status:200});};
 const ctx={waitUntil(){}};
 const admin=await tokenFor("test-only");
 const req=async(path,method="GET",body,token)=>worker.fetch(new Request("https://cvjecaramagnolija.com"+path,{method,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:body===undefined?undefined:JSON.stringify(body)}),env,ctx);
@@ -25,6 +25,7 @@ try {
  assert.equal(b.total,37);assert.equal(b.bank.amount,37);assert.equal(b.bank.account,"1320202030188708");assert.equal(customer(b.id).paymentStatus,"Čeka uplatu");assert.equal(row(b.id).payment_method,"Virman");
  assert.ok(emails.some(x=>x.to.includes("test@example.invalid")&&x.text.includes(b.bank.reference)&&x.text.includes(b.bank.proofUrl)));
  const replay=await req("/api/orders","POST",payload);assert.equal(replay.status,200);assert.equal((await replay.json()).bank.proofUrl,b.bank.proofUrl);assert.equal(JSON.parse(db.prepare("SELECT value FROM content WHERE key='coupons'").get().value)[0].usedCount,1);
+ const home=await req("/");assert.equal(home.status,200);const html=await home.text();assert.match(html,/<section class="bank-account-preview" id="bankAccountPreview" hidden/);assert.ok(html.includes('<strong id="bankPreviewAccount">'+b.bank.account+'</strong>'));assert.ok(html.includes('Ne uplaćujte još.'));assert.ok(!html.includes(b.bank.proofUrl));
  const [id,token]=new URL(b.bank.proofUrl).hash.slice(1).split(".");
  const png="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j0K0AAAAASUVORK5CYII=";
  const proof={id,token,contentType:"image/png",base64:png};
