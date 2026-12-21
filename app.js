@@ -202,7 +202,7 @@ async function init(){
   const structured=document.getElementById("magnolijaStructuredData");if(structured){try{const data=JSON.parse(structured.textContent);data.hasMap=mapsUrl;data.sameAs=[...new Set([mapsUrl,settings.facebook,settings.instagram||"https://www.instagram.com/cvjecara.magnolija/",settings.tiktok].filter(Boolean))];const phoneNumber=String(settings.phone||"").replace(/[^\d+]/g,"");data.telephone=phoneNumber.startsWith("0")?"+387"+phoneNumber.slice(1):phoneNumber||data.telephone;data.name=settings.shopName||data.name;structured.textContent=JSON.stringify(data);}catch{}}
   const wa="https://wa.me/"+(settings.whatsapp||"38762149150");const waLink=document.getElementById("whatsappLink");if(waLink){setText("whatsappLink",txt("footerWhatsappLabel","WhatsApp"));waLink.href=wa;}
   const deliveryButton=document.getElementById("deliveryButton");if(deliveryButton){deliveryButton.href="#ponuda";deliveryButton.textContent=lang()==="en"?"Browse flowers":"Pogledajte ponudu";}
-  const hero=document.getElementById("heroImage");if(hero&&content.heroImage)hero.src=content.heroImage;if(hero&&content.heroImageAlt)hero.alt=content.heroImageAlt;
+  const hero=document.getElementById("heroImage");if(hero&&!hero.closest(".hero-white-magnolia")&&content.heroImage)hero.src=content.heroImage;if(hero&&!hero.closest(".hero-white-magnolia")&&content.heroImageAlt)hero.alt=content.heroImageAlt;
   updateShareMetadata();
   const sort=document.getElementById("productSort");if(sort){sort.onchange=()=>{sortMode=sort.value;renderProducts();};}
   const productSearch=document.getElementById("productSearch");if(productSearch)productSearch.addEventListener("input",()=>{productSearchQuery=productSearch.value;renderProducts();});
