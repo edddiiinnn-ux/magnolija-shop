@@ -120,7 +120,7 @@
         ? "Delivery is currently available only in Tuzla and Kalesija. The delivery fee is "+localFee+" KM. We confirm the address and delivery time before fulfilment."
         : "Dostava je trenutno dostupna samo u Tuzli i Kalesiji. Cijena dostave iznosi "+localFee+" KM. Adresu i termin potvrđujemo prije realizacije.";
       if(page==="delivery")setText("deliveryPriceText",feeText);
-      if(page==="terms")setText("termsDeliveryText",feeText+" Iznos dostave prikazuje se u završnom obračunu narudžbe.");
+      if(page==="terms"){setText("termsDeliveryText",feeText+" Iznos dostave prikazuje se u završnom obračunu narudžbe.");setText("termsPaymentText",isEnglish()?"Payment is cash on delivery or bank transfer. Card payment is unavailable.":"Plaćanje je moguće pouzećem ili uplatom na poslovni račun. Online kartično plaćanje trenutno nije dostupno.");}
     }
     if(page==="about")setText("aboutStoryHeading",isEnglish()?"Our story":"Naša priča");
     setText("pageWelcome",t("pageWelcome","DOBRO DOŠLI U MAGNOLIJU"));

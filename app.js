@@ -42,6 +42,8 @@ function applyLanguage(){
   const english=content[key+"En"]??tr(key,originalBosnianText.get(id)??"");
   setText(id,lang()==="en"?english:bosnian);
  });
+ setText("bankPaymentLabel",lang()==="en"?"Bank transfer (NLB Bank)":"Uplata na poslovni račun (NLB Banka)");
+ setText("cardPaymentNote",lang()==="en"?"Payment details and reference are provided after ordering. Contact us first for international transfer instructions. Card payment is unavailable.":"Instrukcije za uplatu i referencu dobit ćete nakon narudžbe. Za međunarodne uplate prvo zatražite devizne instrukcije. Kartično plaćanje nije dostupno.");
  setText("reviewConsentLabel",lang()==="en"?"I agree to receive one email inviting me to leave an honest Google review after delivery (optional, with an email address). I can withdraw consent by calling +387 62 149 150.":"Želim primiti jedan e-mail s pozivom za iskrenu Google recenziju nakon isporuke (opcionalno, uz unesenu e-mail adresu). Pristanak mogu povući pozivom na 062 149 150.");
  setText("bouquetPromoEyebrow",txt("bouquetPromoEyebrow",lang()==="en"?"SPECIAL OFFER":"POSEBNA PONUDA"));
  setText("bouquetPromoTitle",txt("bouquetPromoTitle",lang()==="en"?"5% off every bouquet":"5% popusta na svaki buket"));
@@ -177,7 +179,7 @@ async function init(){
   const defaultMapsUrl="https://maps.google.com/maps?cid=2512492122287260145";const mapsUrl=settings.mapsUrl||defaultMapsUrl;const footerMaps=document.getElementById("footerMapsLink");if(footerMaps){footerMaps.href=mapsUrl;footerMaps.hidden=false;footerMaps.target="_blank";footerMaps.rel="noopener";}
   const footerCompany=document.getElementById("footerCompanyLink");if(footerCompany){footerCompany.href=settings.companyProfileUrl||"#";footerCompany.hidden=!settings.companyProfileUrl;}
   setText("brandTagline",((lang()==="en"?(settings.taglineEn||settings.tagline):settings.tagline)||"").toLocaleUpperCase(lang()==="en"?"en":"bs-BA"));
-  ["announcement","navProducts","navAbout","navDelivery","heroEyebrow","heroTitleFirst","heroTitleSecond","heroDescription","heroButton","heroNote","heroPhotoTag","introEyebrow","introTitleFirst","introTitleSecond","introText","productsEyebrow","productsTitle","productsSideText","deliveryEyebrow","deliveryTitleFirst","deliveryTitleSecond","deliveryText","deliveryButton","footerTagline","cartTitle","subtotalLabel","shippingLabel","grandTotalLabel","paymentHeading","codLabel","nameLabel","addressLabel","phoneLabel","dedicationLabel"].forEach(k=>setText(k,txt(k)));setText("checkoutNote","Narudžba se odmah evidentira u administraciji. Plaćanje je pouzećem — gotovinom prilikom preuzimanja.");
+  ["announcement","navProducts","navAbout","navDelivery","heroEyebrow","heroTitleFirst","heroTitleSecond","heroDescription","heroButton","heroNote","heroPhotoTag","introEyebrow","introTitleFirst","introTitleSecond","introText","productsEyebrow","productsTitle","productsSideText","deliveryEyebrow","deliveryTitleFirst","deliveryTitleSecond","deliveryText","deliveryButton","footerTagline","cartTitle","subtotalLabel","shippingLabel","grandTotalLabel","paymentHeading","codLabel","nameLabel","addressLabel","phoneLabel","dedicationLabel"].forEach(k=>setText(k,txt(k)));setText("grandTotalLabel",lang()==="en"?"Total to pay":"Ukupno za plaćanje");setText("checkoutNote",lang()==="en"?"Orders are recorded immediately. Bank transfers require manual verification.":"Narudžba se odmah evidentira. Uplata na račun potvrđuje se nakon ručne provjere.");
   const cartButton=document.getElementById("openCart");if(cartButton){const label=cartButton.querySelector(".cart-label");if(label)label.textContent=txt("cartButton","Korpa");}
   setText("sendOrder","Pošalji narudžbu direktno cvjećari");
   const phone=document.getElementById("phoneLink");if(phone){setText("phoneLink",settings.phone||"");phone.href="tel:"+(settings.phone||"").replace(/\s/g,"");}
@@ -753,7 +755,7 @@ async function submitOrder(){
  if(phone.replace(/\D/g,"").length<6){byId("customerPhone").focus();alert(tr("phoneValidation","Unesite ispravan broj telefona."));return;}
  if(commerce.deliveryEnabled!==false&&(!byId("deliveryDate").value||!byId("deliverySlot").value)){alert(tr("chooseDate","Odaberite datum i termin dostave."));return;}
  const paymentMethod=document.querySelector('input[name="paymentMethod"]:checked')?.value||"Pouzećem";
- if(paymentMethod!=="Pouzećem"){alert("Online kartično plaćanje još nije aktivirano. Molimo odaberite plaćanje pouzećem.");return;}
+ if(!["Pouzećem","Virman"].includes(paymentMethod)){alert("Odaberite pouzeće ili uplatu na račun.");return;}
  const items=cart.map(x=>({id:String(x.id),qty:x.qty,variantId:x.variantId||null,extras:x.extras||[]}));
  const button=byId("sendOrder"),status=byId("orderStatus");
  orderSending=true;button.disabled=true;button.textContent="Šaljem narudžbu…";status.textContent="Provjeravam dostupnost, cijene i termin dostave…";status.classList.remove("success");
@@ -770,6 +772,15 @@ async function submitOrder(){
   if(confirmationText)confirmationText.textContent="Narudžba je uspješno zaprimljena. Naš tim će je pregledati i kontaktirati vas radi potvrde detalja dostave.";
   if(confirmationNumber)confirmationNumber.textContent="Broj narudžbe: "+data.id.slice(0,8).toUpperCase();
   if(confirmationTotal)confirmationTotal.textContent="Ukupno: "+totalText;
+  const bankBox=byId("bankConfirmation"),bank=data.bank;
+  if(bankBox){
+   bankBox.hidden=!bank;
+   if(bank){
+    setText("bankBeneficiary",bank.beneficiary);setText("bankName",bank.bank);setText("bankAccount",bank.account);setText("bankAddress",bank.address);setText("bankReference","Narudžba "+bank.reference);
+    setText("bankInstructionText",bank.amount===null?"Cijena na upit – ne uplaćujte dok cvjećara ne potvrdi iznos. / Do not transfer until we confirm the final price.":"Iznos za uplatu / Amount: "+Number(bank.amount).toFixed(2)+" KM (BAM).");
+    byId("proofLink").href=bank.proofUrl;
+   }else byId("proofLink").removeAttribute("href");
+  }
   gaTrack("purchase",{transaction_id:String(data.id),currency:"BAM",...(Number.isFinite(Number(data.total))?{value:Number(data.total)}:{}),shipping:Number(data.shipping)||0,coupon:payload.couponCode||undefined,items:gaItems(items)});
   status.textContent="Narudžba je zaprimljena: "+data.id.slice(0,8).toUpperCase();
   status.classList.add("success");if(byId("reviewConsent"))byId("reviewConsent").checked=false;cart=[];appliedCoupon=null;saveCart();closeCart();
@@ -789,4 +800,5 @@ document.getElementById("closeCart")?.addEventListener("click",closeCart);
 const cartDialog=document.getElementById("cartPanel");cartDialog?.addEventListener("click",event=>{if(event.target===cartDialog)closeCart();});cartDialog?.addEventListener("keydown",event=>{if(event.key==="Escape")closeCart();});
 document.addEventListener("magnolija:preferences-change",()=>{if(!products.length)return;applyLanguage();renderFilters();renderProducts();renderBouquetSpecials();renderCollections();renderReviews();setupReviews();updateCart();updateWishlistCount();refreshDeliveryAvailability();});
 init();
+
 

@@ -68,7 +68,7 @@ const DEFAULT_PAGES_EN={
  deliveryNoteEn:"Delivery is arranged only within Tuzla and Kalesija after the order is confirmed. For urgent orders and special time requests, please contact us first.",
  termsTitleEn:"Terms of purchase",termsLeadEn:"Important information before placing your order.",
  termsOrdersTitleEn:"Orders and confirmation",termsOrdersTextEn:"An order submitted through the website is prepared as a WhatsApp message. It is considered accepted only after Cvjećara Magnolija confirms product availability, price and delivery time.",
- termsPaymentTitleEn:"Payment",termsPaymentTextEn:"Payment is cash on delivery. Online card payments are not currently available.",
+ termsPaymentTitleEn:"Payment",termsPaymentTextEn:"Payment is cash on delivery or by bank transfer; transfers require manual verification. Card payments are unavailable.",
  termsDeliveryTitleEn:"Delivery and prices",termsDeliveryTextEn:"Delivery is currently available only in Tuzla and Kalesija and costs 7 KM. Delivery to other cities and municipalities is not available at this time. The delivery time is confirmed before fulfilment.",
  termsChangesTitleEn:"Changes and special requests",termsChangesTextEn:"To change or cancel an order, please contact us by phone or WhatsApp as soon as possible. Changes depend on whether preparation or delivery has already begun.",
  termsContactTitleEn:"Contact",termsContactTextEn:"For questions about orders, delivery or special requests, contact us on 062 149 150 or via WhatsApp.",
@@ -1003,6 +1003,7 @@ function openOrderDetails(id){
  const modal=document.createElement("div");modal.className="order-modal-backdrop";modal.id="orderDetailsModal";
  modal.innerHTML='<article class="order-modal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle"><header class="order-modal-head"><div><p class="eyebrow">DETALJI NARUDŽBE</p><h2 id="orderModalTitle">#'+esc(o.id.slice(0,8).toUpperCase())+'</h2><p>'+esc(new Date(o.createdAt).toLocaleString("bs-BA"))+' · <span class="order-modal-status">'+esc(o.status||"Novo")+'</span></p></div><button type="button" class="order-modal-close" aria-label="Zatvori">×</button></header><div class="order-modal-body">'+
  section("Kupac",'<div class="order-modal-grid">'+field("Ime i prezime",c.name)+field("Telefon",c.phone)+field("E-mail",c.email)+field("Grad",c.city)+field("Adresa",c.address)+field("Način plaćanja",o.paymentMethod||"Pouzećem")+'</div>')+
+ (o.paymentMethod==="Virman"?section("Uplata na poslovni račun",'<div class="order-modal-grid">'+field("Status uplate",c.paymentStatus||"Čeka uplatu")+field("Referenca",c.paymentReference)+field("Potvrda priložena",c.paymentProofAt?new Date(c.paymentProofAt).toLocaleString("bs-BA"):"Ne")+field("Ručna potvrda",c.paymentConfirmedAt?new Date(c.paymentConfirmedAt).toLocaleString("bs-BA"):"Ne")+field("Primljeni iznos",c.paymentVerifiedAmount?money(c.paymentVerifiedAmount):"—")+'</div>'+(c.paymentProofAt?'<button class="secondary" type="button" data-payment-proof>Preuzmi potvrdu (privatno)</button>':"")+(!c.paymentConfirmedAt&&o.status!=="Otkazano"?'<p>Provjerite stvarni promet na poslovnom računu. Priložena slika nije dokaz da su sredstva primljena.</p><button class="primary" type="button" data-confirm-payment>Ručno potvrdi primljenu uplatu</button>':"")):"")+
  section("Google recenzija",'<div class="order-modal-grid">'+field("Pristanak",c.reviewConsent===true&&c.reviewConsentAt?"Da":"Ne")+field("Evidencija pristanka",c.reviewConsentAt?new Date(c.reviewConsentAt).toLocaleString("bs-BA",{timeZone:"Europe/Sarajevo"}):"—")+field("Status poziva",googleReviewStatus(o))+field("Najranije slanje",c.reviewDueAt?new Date(c.reviewDueAt).toLocaleString("bs-BA",{timeZone:"Europe/Sarajevo"}):"—")+field("Prihvaćeno za slanje",c.reviewSentAt?new Date(c.reviewSentAt).toLocaleString("bs-BA",{timeZone:"Europe/Sarajevo"}):"—")+'</div>'+(c.reviewConsent===true&&c.reviewConsentAt&&!c.reviewCancelledAt&&!c.reviewAttemptedAt&&!c.reviewSentAt?'<button type="button" class="secondary" data-cancel-review>Povuci pristanak na zahtjev kupca</button>':""))+
  section("Dostava i primalac",'<div class="order-modal-grid">'+field("Datum dostave",delivery.date)+field("Termin",delivery.label)+field("Primalac",gift.recipientName||c.recipientName)+field("Telefon primaoca",gift.recipientPhone||c.recipientPhone)+field("Pošiljalac",gift.anonymous||c.senderAnonymous?"Anoniman":"Naveden")+'</div>')+
  section("Naručeni proizvodi",'<div class="order-modal-table-wrap"><table class="order-modal-table"><thead><tr><th>Proizvod</th><th>Količina</th><th>Cijena/kom.</th><th>Iznos</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4">Nema stavki.</td></tr>')+'</tbody></table></div>')+
@@ -1011,6 +1012,10 @@ function openOrderDetails(id){
  (c.coupon?.code?section("Promotivni kod",'<p>'+esc(c.coupon.code)+'</p>'):"")+
  '</div><footer class="order-modal-footer"><button type="button" class="secondary" data-modal-print>Štampaj narudžbu</button><button type="button" class="primary" data-modal-close>Zatvori pregled</button></footer></article>';
  const close=()=>modal.remove();modal.addEventListener("click",e=>{if(e.target===modal||e.target.closest("[data-modal-close],.order-modal-close"))close();});
+ const proofButton=modal.querySelector("[data-payment-proof]");
+ if(proofButton)proofButton.addEventListener("click",async()=>{proofButton.disabled=true;try{const proof=await api("paymentProof","POST",{id});if(!["image/jpeg","image/png"].includes(proof.contentType))throw Error("Neispravan format potvrde.");const file=new Blob([Uint8Array.from(atob(proof.base64),c=>c.charCodeAt(0))],{type:"application/octet-stream"}),url=URL.createObjectURL(file),a=document.createElement("a");a.href=url;a.download="potvrda-"+id.slice(0,8)+(proof.contentType==="image/png"?".png":".jpg");a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){showStatus(e.message,true);}finally{proofButton.disabled=false;}});
+ const confirmPayment=modal.querySelector("[data-confirm-payment]");
+ if(confirmPayment)confirmPayment.addEventListener("click",async()=>{const input=prompt("Unesite stvarni iznos u KM koji ste provjerili na bankovnom računu:",o.total===null?"":Number(o.total).toFixed(2));if(input===null)return;const amount=Number(input.trim().replace(",","."));if(!Number.isFinite(amount)||amount<=0){showStatus("Unesite ispravan iznos.",true);return;}if(!confirm("Potvrđujete da je "+amount.toFixed(2)+" KM stvarno primljeno na poslovnom računu?"))return;confirmPayment.disabled=true;try{const result=await api("orders","PATCH",{id,confirmPayment:true,verifiedAmount:amount});o.customer=result.customer;close();renderOrders();openOrderDetails(id);}catch(e){showStatus(e.message,true);confirmPayment.disabled=false;}});
  const cancelReview=modal.querySelector("[data-cancel-review]");
  if(cancelReview)cancelReview.addEventListener("click",async()=>{if(!confirm("Želite li trajno zaustaviti poziv za ovu narudžbu?"))return;cancelReview.disabled=true;try{const result=await api("orders","PATCH",{id,cancelReview:true});c.reviewCancelledAt=result.cancelledAt;c.reviewDueAt=null;close();renderOrders();openOrderDetails(id);}catch(e){showStatus(e.message,true);cancelReview.disabled=false;}});
  modal.querySelector("[data-modal-print]").addEventListener("click",()=>printOrder(id));
@@ -1049,7 +1054,7 @@ function renderOrders(){
    itemLines,
    "Dostava: "+esc(delivery.date||"Po dogovoru")+" "+esc(delivery.label||""),
    "Dostava: "+money(o.shipping)+" · Popust: "+money(o.customer?.discount||0)+" · Ukupno: "+(o.total===null?"potvrđuje se":money(o.total)),
-   "Plaćanje: "+esc(o.paymentMethod||"Pouzećem"),
+   "Plaćanje: "+esc(o.paymentMethod==="Virman"?"Uplata na račun · "+(o.customer?.paymentStatus||"Čeka uplatu"):o.paymentMethod||"Pouzećem"),
    o.customer?.recipientName?"Primalac: "+esc(o.customer.recipientName):"",
    o.customer?.recipientPhone?"Telefon primaoca: "+esc(o.customer.recipientPhone):"",
    gift.anonymous?"Anonimni pošiljalac":"",
@@ -1270,3 +1275,4 @@ function csv(rows){
  });
  loadAdminState();
 })();
+
