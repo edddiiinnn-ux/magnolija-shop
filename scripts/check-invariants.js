@@ -268,3 +268,10 @@ assert.ok(storefrontApp.includes("navigator.clipboard.writeText(value)"),"Copy b
 
 assert.ok(storefrontHtml.includes('id="bankAccountPreview" hidden')&&storefrontHtml.includes('id="copyBankPreviewAccount"'),"Pre-order account preview must be hidden by default and copyable.");
 assert.ok(storefrontApp.includes("preview.hidden=!chosen")&&worker.includes("htmlSafe(BANK_ACCOUNT)"),"Pre-order account must use the server account and show only when bank transfer is selected.");
+
+// Opening status must live inside the hero, not add a row to the mobile header.
+assert.equal((storefrontHtml.match(/id="shopHoursStatus"/g)||[]).length,1);
+assert.ok(storefrontHtml.indexOf('id="heroDescription"')<storefrontHtml.indexOf('id="shopHoursStatus"')&&storefrontHtml.indexOf('id="shopHoursStatus"')<storefrontHtml.indexOf('id="heroButton"'),"Opening status must follow the hero description and precede its CTA.");
+assert.ok(!storefrontHtml.slice(storefrontHtml.indexOf("<header"),storefrontHtml.indexOf("<main>")).includes("shopHoursStatus"),"Header must remain free from the opening-hours strip.");
+assert.match(storefrontApp,/hero\.textContent=heroHoursMessage\(status\)/);
+assert.match(storefrontApp,/\["cartHoursStatus","checkoutHoursStatus"\]/);
