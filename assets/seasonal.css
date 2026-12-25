@@ -1,0 +1,80 @@
+/* Original seasonal art direction; no third-party fonts, images, animations or services.
+   The existing authentic Magnolija photograph remains at the centre of each composition. */
+[data-seasonal="original"]{--s-paper:#f6f0e9;--s-wash:#e4e9dd;--s-ink:#29392e;--s-accent:#a78968;--s-bar:#29392e;--s-bar-ink:#fff}
+[data-seasonal="new-year"]{--s-paper:#101c36;--s-wash:#243a59;--s-ink:#fff4d9;--s-accent:#eac570;--s-bar:#101c36;--s-bar-ink:#fff4d9}
+[data-seasonal="valentine"]{--s-paper:#fae7e9;--s-wash:#e9b5bd;--s-ink:#681b37;--s-accent:#bf657a;--s-bar:#681b37;--s-bar-ink:#fff}
+[data-seasonal="womens-day"]{--s-paper:#fff3e6;--s-wash:#f3d5d6;--s-ink:#36573e;--s-accent:#cb7d87;--s-bar:#36573e;--s-bar-ink:#fff}
+[data-seasonal="eid"]{--s-paper:#123d35;--s-wash:#225b48;--s-ink:#fff4d9;--s-accent:#d8b66b;--s-bar:#123d35;--s-bar-ink:#fff4d9}
+[data-seasonal="christmas"]{--s-paper:#172f28;--s-wash:#315342;--s-ink:#fff5e5;--s-accent:#dfb777;--s-bar:#172f28;--s-bar-ink:#fff5e5}
+[data-seasonal="prom"]{--s-paper:#251c42;--s-wash:#514173;--s-ink:#f8edff;--s-accent:#d1bce8;--s-bar:#251c42;--s-bar-ink:#fff}
+[data-seasonal="graduation"]{--s-paper:#e9eff7;--s-wash:#cdd9ea;--s-ink:#1b3152;--s-accent:#a9833f;--s-bar:#1b3152;--s-bar-ink:#fff}
+[data-seasonal="wedding"]{--s-paper:#fbf6ee;--s-wash:#e9ded0;--s-ink:#655341;--s-accent:#b99b72;--s-bar:#655341;--s-bar-ink:#fff}
+[data-seasonal="teacher"]{--s-paper:#f7eddb;--s-wash:#dfd8be;--s-ink:#3e5140;--s-accent:#a0714c;--s-bar:#3e5140;--s-bar-ink:#fff}
+[data-seasonal="mother"]{--s-paper:#fff0ec;--s-wash:#ebc7c5;--s-ink:#753c50;--s-accent:#be8292;--s-bar:#753c50;--s-bar-ink:#fff}
+html[data-seasonal] .topline,html[data-seasonal] .catalog-header{background:var(--s-bar)!important;color:var(--s-bar-ink)!important}
+html[data-seasonal] .catalog-header a{color:var(--s-bar-ink)!important}
+html[data-seasonal] header.header{border-bottom:2px solid var(--s-accent)!important}
+html[data-seasonal] .header .cart-button{background:var(--s-bar)!important;color:var(--s-bar-ink)!important}
+html[data-seasonal] .hero.hero-white-magnolia,.seasonal-card-art,.seasonal-scene{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(112deg,var(--s-paper) 10%,var(--s-wash) 100%)!important;color:var(--s-ink)!important}
+html[data-seasonal] .hero.hero-white-magnolia::before,html[data-seasonal] .hero.hero-white-magnolia::after{display:none!important}
+html[data-seasonal] .hero.hero-white-magnolia .hero-copy{z-index:3;position:relative}
+html[data-seasonal] .hero.hero-white-magnolia .hero-white-photo{z-index:2;position:relative}
+html[data-seasonal] .hero.hero-white-magnolia .hero-white-photo img{filter:drop-shadow(0 16px 16px #0003)!important}
+html[data-seasonal] .hero.hero-white-magnolia :is(h1,h1 span,h1 em,.hero-text,.hero-note,.hero-note span,#heroEyebrow){color:var(--s-ink)!important;text-shadow:none!important}
+html[data-seasonal] .hero.hero-white-magnolia #heroEyebrow{background:transparent!important;border:1px solid var(--s-accent)!important}
+html[data-seasonal] .hero.hero-white-magnolia .primary{background:var(--s-ink)!important;color:var(--s-paper)!important;border-color:var(--s-ink)!important}
+html[data-seasonal] .hero.hero-white-magnolia .primary span{color:inherit!important}
+html[data-seasonal] .hero.hero-white-magnolia .hero-note{border-color:var(--s-accent)!important}
+html[data-seasonal] .intro em,html[data-seasonal] .products-section .eyebrow{color:var(--s-bar)!important}
+html[data-seasonal] footer{border-top:3px solid var(--s-accent)!important}
+.seasonal-ornaments{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 78% 61%,var(--s-accent) 0%,transparent 65%);background-size:70% 100%;background-position:right;background-repeat:no-repeat}
+.seasonal-ornaments i,.seasonal-ornaments b{position:absolute;display:block;pointer-events:none;opacity:.8;--size:clamp(16px,3vw,52px);width:var(--size);height:var(--size);left:var(--x);top:var(--y);transform:rotate(var(--angle,0deg))}
+.seasonal-ornaments i:nth-child(1){--x:65%;--y:12%;--angle:-20deg}
+.seasonal-ornaments i:nth-child(2){--x:90%;--y:19%;--angle:22deg;--size:clamp(22px,6vw,95px)}
+.seasonal-ornaments i:nth-child(3){--x:76%;--y:70%;--angle:33deg}
+.seasonal-ornaments i:nth-child(4){--x:52%;--y:58%;--angle:-12deg}
+.seasonal-ornaments i:nth-child(5){--x:94%;--y:79%;--angle:40deg}
+.seasonal-ornaments i:nth-child(6){--x:82%;--y:9%;--angle:-40deg;--size:clamp(10px,1.6vw,25px)}
+.seasonal-ornaments i:nth-child(7){--x:61%;--y:87%;--angle:32deg;--size:clamp(12px,2vw,32px)}
+.seasonal-ornaments i:nth-child(8){--x:97%;--y:46%;--angle:-8deg}
+.seasonal-ornaments b:nth-of-type(1){--x:60%;--y:5%;--size:clamp(160px,30vw,470px);border:1px solid var(--s-accent);border-radius:50% 50% 46% 46%;opacity:.45}
+.seasonal-ornaments b:nth-of-type(2){--x:63%;--y:9%;--size:clamp(140px,26vw,420px);border:1px solid var(--s-accent);border-radius:50% 50% 46% 46%;opacity:.35}
+/* Individual compositions: hand-authored geometric holiday ornaments. */
+[data-seasonal="new-year"] .seasonal-ornaments i{background:repeating-conic-gradient(from 8deg,var(--s-accent) 0deg 2deg,transparent 2deg 24deg);mask-image:radial-gradient(circle,transparent 9%,#000 12%,#000 74%,transparent 75%);border-radius:50%}
+[data-seasonal="new-year"] .seasonal-ornaments i:nth-child(even){background:var(--s-accent);clip-path:polygon(50% 0,57% 42%,100% 50%,57% 58%,50% 100%,43% 58%,0 50%,43% 42%);mask:none}
+[data-seasonal="valentine"] .seasonal-ornaments i{background:var(--s-accent);clip-path:polygon(50% 90%,7% 46%,0 28%,8% 10%,28% 4%,50% 20%,72% 4%,92% 10%,100% 28%,93% 46%);opacity:.52}
+[data-seasonal="valentine"] .seasonal-ornaments b{border:2px solid #fff7}
+[data-seasonal="womens-day"] .seasonal-ornaments i{background:linear-gradient(90deg,#0000 42%,#607b54 43% 54%,#0000 55%) bottom/100% 65% no-repeat,radial-gradient(ellipse at 50% 35%,#df7090 0 31%,transparent 33%) top/100% 70% no-repeat,radial-gradient(ellipse at 75% 78%,#77926b 0 21%,transparent 23%)}
+[data-seasonal="womens-day"] .seasonal-ornaments b{border-radius:8% 75% 12% 75%;border-color:#8da18b;transform:rotate(-18deg)}
+[data-seasonal="eid"] .seasonal-ornaments i{background:linear-gradient(90deg,#0000 8%,var(--s-accent) 8% 12%,#0000 12% 88%,var(--s-accent) 88% 92%,#0000 92%),linear-gradient(0deg,#0000 15%,var(--s-accent) 15% 20%,#0000 20% 85%,var(--s-accent) 85% 90%,#0000 90%),radial-gradient(ellipse,#fff4d9 2%,#d8b66b66 38%,transparent 62%);clip-path:polygon(50% 0,90% 20%,90% 80%,50% 100%,10% 80%,10% 20%)}
+[data-seasonal="eid"] .seasonal-ornaments i:nth-child(2){clip-path:none;background:transparent;border-radius:50%;box-shadow:-12px 5px 0 0 var(--s-accent);transform:rotate(-27deg)}
+[data-seasonal="eid"] .seasonal-ornaments b{border-radius:50% 50% 0 0;border-bottom:0}
+[data-seasonal="christmas"] .seasonal-ornaments i{background:repeating-conic-gradient(from 45deg,#fff4e6 0deg 7deg,transparent 7deg 45deg);clip-path:polygon(50% 0,60% 35%,85% 15%,65% 40%,100% 50%,65% 60%,85% 85%,60% 65%,50% 100%,40% 65%,15% 85%,35% 60%,0 50%,35% 40%,15% 15%,40% 35%)}
+[data-seasonal="christmas"] .seasonal-ornaments i:nth-child(even){background:radial-gradient(circle at 44% 36%,#fff4e6 0 4%,#dca691 5% 10%,#9c2c39 11% 57%,transparent 60%);clip-path:none}
+[data-seasonal="christmas"] .seasonal-ornaments b{border:5px double #a6b89a;border-radius:50%}
+[data-seasonal="prom"] .seasonal-ornaments i{background:linear-gradient(135deg,#fff,var(--s-accent),transparent);clip-path:polygon(50% 0,59% 39%,100% 50%,59% 61%,50% 100%,41% 61%,0 50%,41% 39%)}
+[data-seasonal="prom"] .seasonal-ornaments b{border-radius:0;transform:rotate(45deg);border:1px solid var(--s-accent)}
+[data-seasonal="graduation"] .seasonal-ornaments i{background:linear-gradient(135deg,#1b3152,#526f94);clip-path:polygon(50% 8%,100% 34%,77% 47%,77% 69%,50% 82%,23% 69%,23% 47%,0 34%)}
+[data-seasonal="graduation"] .seasonal-ornaments i:nth-child(even){background:linear-gradient(90deg,#f8f3df 0 42%,#a9833f 43% 55%,#f8f3df 56%);clip-path:inset(24% 0 round 30%);transform:rotate(-35deg)}
+[data-seasonal="graduation"] .seasonal-ornaments b{border-radius:2%;transform:rotate(-8deg)}
+[data-seasonal="wedding"] .seasonal-ornaments i{background:radial-gradient(circle at 30% 27%,white 8%,#fff9f2 13%,#c6ae96 54%,transparent 57%);border-radius:50%}
+[data-seasonal="wedding"] .seasonal-ornaments i:nth-child(2),[data-seasonal="wedding"] .seasonal-ornaments i:nth-child(4){background:transparent;border:5px double #b99b72;box-shadow:0 4px 10px #89734955}
+[data-seasonal="wedding"] .seasonal-ornaments b{border:2px double #fff;border-radius:50% 50% 0 0}
+[data-seasonal="teacher"] .seasonal-ornaments i{background:linear-gradient(90deg,#c9a678 0 47%,#795d40 48% 52%,#ebd6b7 53%);clip-path:polygon(0 19%,50% 29%,100% 19%,100% 77%,50% 88%,0 77%)}
+[data-seasonal="teacher"] .seasonal-ornaments i:nth-child(even){background:radial-gradient(ellipse at 32% 26%,#80966c 0 24%,transparent 26%),radial-gradient(ellipse at 66% 61%,#798b64 0 24%,transparent 26%),linear-gradient(115deg,transparent 47%,#526c45 48% 52%,transparent 53%);clip-path:none}
+[data-seasonal="teacher"] .seasonal-ornaments b{border-radius:10px;transform:rotate(12deg)}
+[data-seasonal="mother"] .seasonal-ornaments i{background:repeating-radial-gradient(ellipse at 50% 50%,#e9b3c0 0 8%,#d38ba0 9% 15%,#f7dbe2 16% 25%);clip-path:polygon(50% 0,65% 14%,85% 10%,88% 30%,100% 45%,87% 60%,91% 83%,71% 85%,50% 100%,34% 85%,12% 89%,10% 69%,0 50%,13% 34%,12% 12%,33% 16%)}
+[data-seasonal="mother"] .seasonal-ornaments b{border:2px dotted #fff;border-radius:48% 52% 58% 42%}
+[data-seasonal-motion="on"] .seasonal-ornaments i:nth-child(2n){animation:seasonal-float 8s ease-in-out infinite alternate}
+[data-seasonal-motion="on"] .seasonal-ornaments i:nth-child(3n){animation-delay:-4s}
+@keyframes seasonal-float{from{transform:translateY(0) rotate(var(--angle,0deg))}to{transform:translateY(-9px) rotate(calc(var(--angle,0deg) + 7deg))}}
+@media(prefers-reduced-motion:reduce){.seasonal-ornaments i{animation:none!important}}
+@media(max-width:760px){html[data-seasonal] .hero.hero-white-magnolia .seasonal-ornaments{top:38%;background-size:100% 100%;background-position:center}html[data-seasonal] .hero.hero-white-magnolia .hero-copy{z-index:4}html[data-seasonal] .hero.hero-white-magnolia .hero-white-photo{max-width:500px}html[data-seasonal] .hero.hero-white-magnolia h1{overflow-wrap:anywhere}}
+/* Studio cards use the exact palette and ornament artwork, plus the current brand photograph. */
+.seasonal-card-art{aspect-ratio:16/10;border-radius:10px 10px 0 0;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:12px}
+.seasonal-card-art .seasonal-ornaments{background-size:100% 100%}
+.seasonal-card-art img{width:100%;height:100%;max-height:155px;object-fit:contain;position:relative;z-index:2;filter:drop-shadow(0 4px 6px #0002)}
+.seasonal-card-art .seasonal-card-title{position:relative;z-index:3;line-height:1.14;font:600 clamp(16px,1.5vw,24px)/1.13 Georgia,serif;overflow-wrap:anywhere}
+.seasonal-card-art .seasonal-ornaments i{width:calc(var(--size)*.45);height:calc(var(--size)*.45)}
+.seasonal-card-art .seasonal-ornaments b{width:calc(var(--size)*.42);height:calc(var(--size)*.42)}
+.seasonal-card-art[data-seasonal="original"] .seasonal-ornaments{display:none}
