@@ -165,6 +165,20 @@ header.header .brand img{width:96px!important;height:96px!important;min-width:96
 .google-reviews-excerpts li .google-reviews-stars{font-size:11px}
 .shop-reviews-heading{margin:18px 0 0}
 </style>
+<style id="magnolija-mobile-header-fix">
+@media(max-width:760px){
+ html body header.header{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;grid-auto-rows:auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;gap:8px!important}
+ html body header.header > .brand{grid-column:1!important;grid-row:1!important;width:100%!important;min-width:0!important}
+ html body header.header > .brand > span{min-width:0;overflow-wrap:anywhere}
+ html body header.header > .header-actions{grid-column:1!important;grid-row:2!important;position:static!important;inset:auto!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;gap:6px!important}
+ html body header.header > .header-actions > .store-preferences{flex:0 0 auto!important;position:static!important}
+ html body header.header > .header-actions > #openCart,
+ html body header.header > .header-actions > #showWishlist{position:static!important;inset:auto!important;transform:none!important;z-index:auto!important;flex:0 0 auto!important;min-height:44px!important;box-shadow:none!important}
+ html body header.header > .header-actions > #openCart{width:auto!important;min-width:0!important;padding:0 12px!important;white-space:nowrap!important}
+ html body header.header > .header-actions > #showWishlist{min-width:44px!important;width:auto!important;padding:0 8px!important}
+ html body header.header > nav{grid-column:1!important;grid-row:3!important;position:static!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important}
+}
+</style>
 </head>
 <body>
 <dialog id="magnolijaInstallHelp"><h2><span data-static-en="Install Magnolija" data-static-bs="Instaliraj Magnoliju">Instaliraj Magnoliju</span></h2><p id="magnolijaInstallHelpText">Dodaj Magnoliju na početni ekran svog uređaja.</p><button type="button" id="magnolijaInstallHelpClose"><span data-static-en="OK" data-static-bs="U redu">U redu</span></button></dialog>
