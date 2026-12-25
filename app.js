@@ -637,9 +637,20 @@ function hoursMessage(status){
  const date=next?(en?next.date:next.date.split("-").reverse().join(".")+"."):"";
  return en?"Closed now · Order online 24/7. "+(next?"Processing resumes "+date+" at "+next.time+" (Sarajevo time).":"Processing during opening hours."):"Trenutno zatvoreno · Naručite online 24/7. "+(next?"Obrada od "+date+" u "+next.time+" (vrijeme u BiH).":"Obrada tokom radnog vremena.");
 }
+function heroHoursMessage(status){
+ const en=lang()==="en";
+ if(!status)return en?"Opening hours":"Radno vrijeme cvjećare";
+ if(status.open)return en?"Open until "+status.closesAt:"Otvoreno do "+status.closesAt;
+ const next=status.nextOpening;
+ if(!next)return en?"Currently closed":"Trenutno zatvoreno";
+ const date=next.date===status.date?(en?"today":"danas"):new Intl.DateTimeFormat(en?"en-GB":"bs-BA",{timeZone:"UTC",day:"numeric",month:"short",...(next.date.slice(0,4)!==status.date?.slice(0,4)?{year:"numeric"}:{})}).format(new Date(next.date+"T00:00:00Z"));
+ return en?"Closed · Opens "+date+" at "+next.time:"Zatvoreno · Otvaramo "+date+" u "+next.time;
+}
 function renderBusinessHours(){
- const status=commerce.businessStatus;
- for(const id of ["shopHoursStatus","cartHoursStatus","checkoutHoursStatus"]){
+ const status=commerce.businessStatus,hero=document.getElementById("shopHoursStatus"),caption=document.getElementById("heroHoursCaption");
+ if(hero){hero.textContent=heroHoursMessage(status);hero.dataset.open=status?String(status.open):"unknown";}
+ if(caption)caption.textContent=lang()==="en"?"Online orders accepted 24/7.":"Online narudžbe primamo 24/7.";
+ for(const id of ["cartHoursStatus","checkoutHoursStatus"]){
   const node=document.getElementById(id);if(node){node.textContent=hoursMessage(status);node.dataset.open=status?String(status.open):"unknown";}
  }
  const week=commerce.businessHours?.week,footer=document.getElementById("dynamicFooterHours");
