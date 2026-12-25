@@ -83,11 +83,12 @@ async function auditCatalogueSitemap(){
   if(!sitemap.ok||!catalogue.ok)throw new Error("Sitemap ili katalog nije dostupan.");
   const xml=new DOMParser().parseFromString(await sitemap.text(),"application/xml");
   if(xml.querySelector("parsererror")||xml.documentElement.localName!=="urlset")throw new Error("Neispravan XML sitemap.");
-  const urls=Array.from(xml.getElementsByTagNameNS("*","loc"),n=>n.textContent.trim());
+  const urls=Array.from(xml.getElementsByTagNameNS("http://www.sitemaps.org/schemas/sitemap/0.9","loc"),n=>n.textContent.trim());
+  const imageCount=xml.getElementsByTagNameNS("http://www.google.com/schemas/sitemap-image/1.1","loc").length;
   const unique=new Set(urls),base="https://cvjecaramagnolija.com";
   const products=await catalogue.json();if(!Array.isArray(products))throw new Error("Neočekivan format kataloga.");
   const missing=products.filter(p=>p&&p.available!==false&&/^[A-Za-z0-9_-]{1,100}$/.test(String(p.id??""))&&String(p.name??"").trim()&&String(p.longDescription||p.description||"").trim()&&!unique.has(base+"/proizvod/"+encodeURIComponent(String(p.id))));
-  output.innerHTML="<p>URL-ova: "+urls.length+" · Duplikati: "+(urls.length-unique.size)+" · Katalog: "+(unique.has(base+"/ponuda/")?"prisutan":"nedostaje")+"</p><p>Proizvodi izvan sitemapa: "+missing.length+" (mogu biti namjerno isključeni; provjerite pojedinačno).</p>"+missing.map(p=>"<p>"+seoEscape(p.name||p.id)+"</p>").join("")+"<p>Ova provjera ne potvrđuje Google indeksiranje ni HTTP status pojedinačnih stranica.</p>";
+  output.innerHTML="<p>URL-ova: "+urls.length+" · Fotografije u sitemapu: "+imageCount+" · Duplikati: "+(urls.length-unique.size)+" · Katalog: "+(unique.has(base+"/ponuda/")?"prisutan":"nedostaje")+"</p><p>Proizvodi izvan sitemapa: "+missing.length+" (mogu biti namjerno isključeni; provjerite pojedinačno).</p>"+missing.map(p=>"<p>"+seoEscape(p.name||p.id)+"</p>").join("")+"<p>Ova provjera ne potvrđuje Google indeksiranje ni HTTP status pojedinačnih stranica.</p>";
  }catch(error){output.textContent=error.message;}finally{button.disabled=false;}
 }
 $seo("catalogueSitemapRun")?.addEventListener("click",auditPublicSeoUrls);
@@ -99,7 +100,7 @@ async function auditPublicSeoUrls(){
   const response=await fetch("/sitemap.xml",{cache:"no-store"});if(!response.ok)throw Error("Sitemap nije dostupan.");
   const xml=new DOMParser().parseFromString(await response.text(),"application/xml");
   if(xml.querySelector("parsererror"))throw Error("Neispravan sitemap.");
-  const urls=[...new Set(Array.from(xml.getElementsByTagNameNS("*","loc"),n=>n.textContent.trim()))].filter(v=>{try{return new URL(v).origin===location.origin;}catch{return false;}});
+  const urls=[...new Set(Array.from(xml.getElementsByTagNameNS("http://www.sitemaps.org/schemas/sitemap/0.9","loc"),n=>n.textContent.trim()))].filter(v=>{try{return new URL(v).origin===location.origin;}catch{return false;}});
   const results=[];let cursor=0;
   async function scan(){while(cursor<urls.length){const url=urls[cursor++],issues=[];try{
    const res=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(15000)});
