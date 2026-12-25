@@ -83,14 +83,16 @@ html[data-seasonal] footer{border-top:3px solid var(--s-accent)!important}
 @media(max-width:1100px){
  html[data-seasonal] header.header{flex-wrap:wrap!important;gap:8px 12px!important;justify-content:space-between!important;height:auto!important;min-height:0!important;max-height:none!important;align-content:flex-start!important;overflow:visible!important}
  html[data-seasonal] header.header .brand{min-width:0!important;flex:0 1 auto!important}
- html[data-seasonal] header.header nav{order:3!important;flex:1 0 100%!important;width:100%!important;max-width:100%!important;min-width:0!important;justify-content:flex-start!important;overflow-x:auto!important}
+ html[data-seasonal] header.header nav{order:3!important;flex:1 0 100%!important;width:100%!important;max-width:100%!important;min-width:0!important;justify-content:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important}
  html[data-seasonal] header.header .header-actions{margin-left:auto!important;position:static!important;min-width:0!important;max-width:100%!important;flex:0 0 auto!important;gap:6px!important}
  html[data-seasonal] header.header .cart-button{position:static!important;inset:auto!important;transform:none!important;flex:0 0 auto!important}
  html[data-seasonal] header.header .wishlist-button{flex:0 0 auto!important}
 }
 @media(max-width:640px){
- html[data-seasonal] header.header .brand{flex:1 0 100%!important}
- html[data-seasonal] header.header .header-actions{flex:1 0 100%!important;justify-content:flex-end!important;margin:0!important}
+ html[data-seasonal] header.header{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;grid-auto-rows:auto!important}
+ html[data-seasonal] header.header .brand{grid-column:1!important;grid-row:1!important;width:100%!important;flex:1 0 100%!important}
+ html[data-seasonal] header.header .header-actions{grid-column:1!important;grid-row:2!important;width:100%!important;flex:1 0 100%!important;justify-content:flex-end!important;margin:0!important}
+ html[data-seasonal] header.header nav{grid-column:1!important;grid-row:3!important}
  html[data-seasonal] header.header .wishlist-label{display:none!important}
  html[data-seasonal] header.header .cart-button .cart-label{display:inline!important}
  html[data-seasonal] header.header .wishlist-button{padding-inline:9px!important;width:auto!important}
