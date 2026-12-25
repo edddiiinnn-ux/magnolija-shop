@@ -6,7 +6,7 @@ const ADMIN_TOKEN_KEY = "magnolija-admin-token";
 const readAdminToken = () => window.MagnoliaNative ? localStorage.getItem(ADMIN_TOKEN_KEY) : (localStorage.getItem(ADMIN_TOKEN_KEY) || sessionStorage.getItem(ADMIN_TOKEN_KEY));
 const saveAdminToken = (token,remember=false) => { if(window.MagnoliaNative || remember){localStorage.setItem(ADMIN_TOKEN_KEY,token);sessionStorage.removeItem(ADMIN_TOKEN_KEY);}else{sessionStorage.setItem(ADMIN_TOKEN_KEY,token);localStorage.removeItem(ADMIN_TOKEN_KEY);} };
 const clearAdminToken = () => { localStorage.removeItem(ADMIN_TOKEN_KEY); sessionStorage.removeItem(ADMIN_TOKEN_KEY); };
-const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent"];
+const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent","seasonal"];
 const state = { data:{}, orders:[], tab:"dashboard", search:"", filter:"all" };
 window.MagnoliaAdminGetSnapshot = () => ({ resources: state.data, orders: state.orders });
 window.MagnoliaAdminUpdateResource = (name,value) => { if(resources.includes(name))state.data[name]=value; };
@@ -345,6 +345,7 @@ function renderAdminSection(tab){
  renderedAdminSections.add(tab);
 }
 let studioModulePromise=null;
+let seasonalModulePromise=null;
 function switchTab(tab){
  state.tab=tab;
  if(tab==="orders")clearOrderNotification();
@@ -352,6 +353,10 @@ function switchTab(tab){
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
  renderAdminSection(tab);
  if(tab==="integrations")loadNotificationStatus();
+ if(tab==="seasonal"){
+  if(!seasonalModulePromise)seasonalModulePromise=import("./seasonal-studio.js?v=1").catch(error=>{seasonalModulePromise=null;throw error;});
+  seasonalModulePromise.then(module=>module.openSeasonalStudio()).catch(error=>showStatus("Seasonal Studio: "+error.message,true));
+ }
  if(tab==="studio"&&!studioModulePromise){
   studioModulePromise=import("./studio.js?v=20261217-restore-brush-139").catch(error=>{
    studioModulePromise=null;
@@ -1287,4 +1292,5 @@ function csv(rows){
  });
  loadAdminState();
 })();
+
 

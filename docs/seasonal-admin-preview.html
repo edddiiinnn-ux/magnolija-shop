@@ -1,0 +1,31 @@
+<!doctype html><html lang="bs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Magnolija Seasonal Studio — test administracije</title><link rel="stylesheet" href="/admin/admin.css"><link rel="stylesheet" href="/assets/seasonal.css"><link rel="stylesheet" href="/admin/seasonal-studio.css"><style>body{background:#f7f4ee}main{max-width:1250px;margin:auto;padding:20px}#panel-seasonal{display:block!important}.review-notice{padding:12px;border:1px solid #d7cfb5;border-radius:10px;background:#fff8e7;line-height:1.5;margin-bottom:20px}.review-notice a{color:#29392e}</style></head><body><main><div class="review-notice"><strong>Izolirana testna administracija.</strong> Ova demonstracija koristi stvarni Seasonal Studio, ali promjene se čuvaju samo u memoriji ove stranice i nestaju pri osvježavanju. Nema veze s produkcijskim podacima ni aktivacijom u prodavnici. <a href="/docs/seasonal-preview.html">Vizuelni pregled tema</a></div><div id="reviewAdmin"></div></main><script type="module">
+import {DEFAULT_SEASONAL,validateSeasonal} from "/assets/seasonal-themes.js";
+let memory=structuredClone(DEFAULT_SEASONAL),version=1;
+const originalFetch=window.fetch.bind(window);
+const resp=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json",ETag:'"demo-'+version+'"'}});
+window.fetch=async(input,init={})=>{
+ const url=new URL(input instanceof Request?input.url:input,location.href);
+ if(url.origin===location.origin&&url.pathname==="/api/admin"&&url.searchParams.get("resource")==="seasonal"){
+  if(init.method==="PUT"){
+   if(new Headers(init.headers).get("If-Match")!=='"demo-'+version+'"')return resp({error:"Osvježite podatke."},409);
+   try{memory=validateSeasonal(JSON.parse(init.body));version++;return resp({ok:true});}catch(error){return resp({error:error.message},400);}
+  }
+  return resp(memory);
+ }
+ return originalFetch(input,init);
+};
+try{
+ const r=await originalFetch("/admin.html");if(!r.ok)throw Error("Administracija nije dostupna.");
+ const doc=new DOMParser().parseFromString(await r.text(),"text/html"),panel=doc.getElementById("panel-seasonal");
+ if(!panel)throw Error("Seasonal Studio nije dostupan.");
+ document.getElementById("reviewAdmin").append(panel);
+ // The Netlify preview is static. Route only the demo iframe to the isolated visual review.
+ const frame=document.getElementById("seasonalPreviewFrame");
+ new MutationObserver(()=>{
+  const src=frame.getAttribute("src");if(!src)return;
+  const url=new URL(src,location.href);if(url.pathname!=="/"||!url.searchParams.has("seasonalPreview"))return;
+  const target=new URL("/docs/seasonal-preview.html",location.origin);target.searchParams.set("theme",url.searchParams.get("seasonalPreview"));target.searchParams.set("embedded","1");frame.src=target;
+ }).observe(frame,{attributes:true,attributeFilter:["src"]});
+ const studio=await import("/admin/seasonal-studio.js");await studio.openSeasonalStudio();
+}catch(error){document.getElementById("reviewAdmin").textContent=error.message;}
+</script></body></html>

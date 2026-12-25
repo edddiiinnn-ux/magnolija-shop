@@ -15,7 +15,7 @@ const PRODUCT_EN_DEFAULTS={
 const productName=p=>lang()==="en"?(p?.nameEn||PRODUCT_EN_DEFAULTS[p?.id]?.[0]||p?.name||""):(p?.name||"");
 const productDescription=p=>lang()==="en"?(p?.descriptionEn||PRODUCT_EN_DEFAULTS[p?.id]?.[1]||p?.description||""):(p?.description||"");
 const categoryName=(name,english="")=>lang()==="en"?(categories.find(c=>c.name===name)?.nameEn||english||({"Buketi":"Bouquets","Cvjetni box":"Flower boxes","Aranžmani":"Arrangements"}[name]||name)):name;
-const setText=(id,value)=>{const el=document.getElementById(id);if(el&&value!==undefined&&value!==null)el.textContent=value;};
+const setText=(id,value)=>{const el=document.getElementById(id);const seasonal=window.MagnolijaSeasonalCopy?.[lang()]?.[id];if(el&&seasonal!==undefined)el.textContent=seasonal;else if(el&&value!==undefined&&value!==null)el.textContent=value;};
 
 const dateInSarajevo=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const originalBosnianText=new Map();
@@ -110,6 +110,7 @@ function updateShareMetadata(){
 function gaTrack(eventName,params={}){if(typeof window.gtag==="function")window.gtag("event",eventName,params);}
 function gaItems(cartItems){return cartItems.map(item=>{const product=products.find(p=>p.id===item.id);if(!product)return null;const unit=productUnitPrice(product,item);const variant=(product.variants||[]).find(v=>v.id===item.variantId);return {item_id:String(product.id),item_name:productName(product),...(variant?{item_variant:lang()==="en"?(variant.nameEn||variant.name):variant.name}:{}),price:unit===null?0:unit,quantity:Number(item.qty)||1};}).filter(Boolean);}
 function initGoogleIntegrations(storeSettings){
+ if(window.MagnolijaSeasonalPreview)return;
  const verification=String(storeSettings.googleSiteVerification||"").trim();
  let meta=document.querySelector('meta[name="google-site-verification"]');
  if(verification){if(!meta){meta=document.createElement("meta");meta.name="google-site-verification";document.head.appendChild(meta);}meta.content=verification;}
@@ -832,5 +833,6 @@ document.getElementById("closeCart")?.addEventListener("click",closeCart);
 const cartDialog=document.getElementById("cartPanel");cartDialog?.addEventListener("click",event=>{if(event.target===cartDialog)closeCart();});cartDialog?.addEventListener("keydown",event=>{if(event.key==="Escape")closeCart();});
 document.addEventListener("magnolija:preferences-change",()=>{if(!products.length)return;applyLanguage();renderFilters();renderProducts();renderBouquetSpecials();renderCollections();renderReviews();setupReviews();updateCart();updateWishlistCount();refreshDeliveryAvailability();});
 init();
+
 
 
