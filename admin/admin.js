@@ -352,6 +352,7 @@ function switchTab(tab){
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
  renderAdminSection(tab);
  if(tab==="integrations")loadNotificationStatus();
+ if(tab==="seasonal")loadSeasonalStudio();
  if(tab==="studio"&&!studioModulePromise){
   studioModulePromise=import("./studio.js?v=20261217-restore-brush-139").catch(error=>{
    studioModulePromise=null;
@@ -865,7 +866,7 @@ function renderJsonForm(resource,targetId=null,onlyKeys=null){
   const isImage=["logo","heroImage"].includes(key),isLong=typeof value==="string"&&(value.length>90||/Text|Description|Story|Promise|Values|Lead|delivery|terms/i.test(key));
   return `<div class="field ${isLong?"wide":""}"><label>${esc(label)}${isImage?'<span class="hint"> · putanja ili URL fotografije</span>':""}${isLong?'<textarea data-key="'+esc(key)+'" rows="3">'+esc(value)+'</textarea>':'<input data-key="'+esc(key)+'" value="'+esc(value)+'" '+(typeof value==="number"?'type="number" step="any"':(["email","notificationEmail"].includes(key)?'type="email"':(["companyProfileUrl","mapsUrl","facebook","instagram","tiktok"].includes(key)?'type="url"':'')) )+'>'}</label></div>`;
  };
- let entries=Object.entries(data).filter(([key])=>(!onlyKeys||onlyKeys.includes(key))&&!key.endsWith("En")&&!(resource==="settings"&&(["shipping","freeShippingFrom"].includes(key)||(!targetId&&integrationKeys.includes(key))||(!targetId&&key==="deliveryPriceOther"))));
+ let entries=Object.entries(data).filter(([key])=>(!onlyKeys||onlyKeys.includes(key))&&!key.endsWith("En")&&!(resource==="content"&&key.startsWith("seasonal"))&&!(resource==="settings"&&(["shipping","freeShippingFrom"].includes(key)||(!targetId&&integrationKeys.includes(key))||(!targetId&&key==="deliveryPriceOther"))));
  if(resource==="settings"&&!targetId){
   const groups=[
    ["KONTAKT I PODACI TRGOVINE",["shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery"]],
@@ -1288,3 +1289,59 @@ function csv(rows){
  loadAdminState();
 })();
 
+
+
+// Seasonal Studio saves only its own fields, using fresh content + existing optimistic concurrency.
+let seasonalSelected="original",seasonalLoaded=false,seasonalBusy=false,seasonalLoadGeneration=0;
+const seasonal=()=>window.MagnolijaSeasonal;
+function seasonalStatus(message,error=false){const node=$("seasonalStatus");if(node){node.textContent=message;node.style.color=error?"#a02626":"";}}
+function updateSeasonalPreview(){
+ const frame=$("seasonalPreviewFrame");if(!frame||!seasonal()?.valid(seasonalSelected))return;
+ const params=new URLSearchParams({seasonalPreview:seasonalSelected,seasonalMotion:$("seasonalMotion").checked?"on":"off",previewRefresh:String(Date.now())});
+ frame.src="/?"+params;
+}
+function renderSeasonalCards(){
+ const grid=$("seasonalCards");if(!grid||!seasonal())return;grid.replaceChildren();
+ for(const t of Object.values(seasonal().catalog)){
+  const button=document.createElement("button");button.type="button";button.className="seasonal-card";button.setAttribute("aria-pressed",String(t.id===seasonalSelected));button.dataset.id=t.id;
+  const thumb=document.createElement("div");thumb.className="seasonal-swatch";thumb.dataset.theme=t.id;
+  const motif=document.createElement("span");motif.textContent=t.motif+" "+(t.id==="original"?"Magnolija":t.bs);const photo=document.createElement("img");photo.src=t.image;photo.alt="";photo.loading="lazy";
+  thumb.append(motif,photo);const label=document.createElement("strong");label.textContent=t.bs;button.append(thumb,label);grid.append(button);
+  button.addEventListener("click",()=>{seasonalSelected=t.id;grid.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));updateSeasonalPreview();});
+ }
+}
+function syncSeasonal(c,initial=false){
+ const s=seasonal().normalize(c),now=seasonal().resolve(c);if(initial)seasonalSelected=s.scheduled||s.active;
+ $("seasonalCurrent").textContent="Aktivna tema: "+seasonal().catalog[now.id].bs+" · Osnovna tema: "+seasonal().catalog[s.active].bs;
+ $("seasonalScheduleInfo").textContent=s.scheduled&&s.start&&s.end?"Zakazano: "+seasonal().catalog[s.scheduled].bs+" · "+s.start+" – "+s.end:"Nema zakazane teme.";
+ $("seasonalMotion").checked=s.motion;$("seasonalStart").value=s.start;$("seasonalEnd").value=s.end;
+ renderSeasonalCards();updateSeasonalPreview();
+}
+async function loadSeasonalStudio(){
+ if(!seasonal()){seasonalStatus("Modul nije učitan. Osvježite administraciju.",true);return;}
+ if(seasonalBusy)return;
+ const generation=++seasonalLoadGeneration;seasonalLoaded=false;
+ try{const c=await api("content");if(generation!==seasonalLoadGeneration)return;state.data.content=c;seasonalLoaded=true;syncSeasonal(c,true);seasonalStatus("");}
+ catch(e){seasonalStatus(e.message,true);}
+}
+async function saveSeasonal(action){
+ if(!seasonalLoaded||seasonalBusy)return;
+ const theme=action==="reset"?"original":seasonalSelected,motion=$("seasonalMotion").checked?"on":"off",start=$("seasonalStart").value,end=$("seasonalEnd").value;
+ if(action==="schedule"&&(theme==="original"||!seasonal().isDate(start)||!seasonal().isDate(end)||start>end||end<seasonal().dateString(new Date()))){seasonalStatus("Odaberi prazničnu temu i ispravan datumski raspon koji nije završen.",true);return;}
+ seasonalBusy=true;const buttons=["seasonalActivate","seasonalReset","seasonalSchedule","seasonalCancelSchedule"].map($);buttons.forEach(b=>b.disabled=true);
+ try{
+  const current=await api("content");const next={...current,seasonalAnimations:motion};
+  if(action==="activate"||action==="reset"){next.seasonalTheme=theme;next.seasonalScheduledTheme="";next.seasonalStart="";next.seasonalEnd="";}
+  if(action==="schedule"){next.seasonalScheduledTheme=theme;next.seasonalStart=start;next.seasonalEnd=end;}
+  if(action==="cancel"){next.seasonalScheduledTheme="";next.seasonalStart="";next.seasonalEnd="";}
+  await api("content","PUT",next);state.data.content=next;seasonalSelected=theme;syncSeasonal(next);seasonalStatus("Postavke su sačuvane za sve posjetioce.");
+ }catch(e){seasonalStatus(e.message,true);}finally{seasonalBusy=false;buttons.forEach(b=>b.disabled=false);}
+}
+$("seasonalActivate")?.addEventListener("click",()=>saveSeasonal("activate"));
+$("seasonalReset")?.addEventListener("click",()=>saveSeasonal("reset"));
+$("seasonalSchedule")?.addEventListener("click",()=>saveSeasonal("schedule"));
+$("seasonalCancelSchedule")?.addEventListener("click",()=>saveSeasonal("cancel"));
+$("seasonalMotion")?.addEventListener("change",updateSeasonalPreview);
+$("seasonalPreviewRefresh")?.addEventListener("click",updateSeasonalPreview);
+$("seasonalDesktop")?.addEventListener("click",()=>$("seasonalPreviewFrame").dataset.device="desktop");
+$("seasonalMobile")?.addEventListener("click",()=>$("seasonalPreviewFrame").dataset.device="mobile");

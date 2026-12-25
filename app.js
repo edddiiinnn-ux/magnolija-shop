@@ -203,6 +203,7 @@ async function init(){
   const wa="https://wa.me/"+(settings.whatsapp||"38762149150");const waLink=document.getElementById("whatsappLink");if(waLink){setText("whatsappLink",txt("footerWhatsappLabel","WhatsApp"));waLink.href=wa;}
   const deliveryButton=document.getElementById("deliveryButton");if(deliveryButton){deliveryButton.href="#ponuda";deliveryButton.textContent=lang()==="en"?"Browse flowers":"Pogledajte ponudu";}
   const hero=document.getElementById("heroImage");if(hero&&!hero.closest(".hero-white-magnolia")&&content.heroImage)hero.src=content.heroImage;if(hero&&!hero.closest(".hero-white-magnolia")&&content.heroImageAlt)hero.alt=content.heroImageAlt;
+  window.MagnolijaSeasonal?.apply(content,lang());
   updateShareMetadata();
   const sort=document.getElementById("productSort");if(sort){sort.onchange=()=>{sortMode=sort.value;renderProducts();};}
   const productSearch=document.getElementById("productSearch");if(productSearch)productSearch.addEventListener("input",()=>{productSearchQuery=productSearch.value;renderProducts();});
@@ -830,7 +831,7 @@ for(const [buttonId,valueId,statusId] of [["copyBankPreviewAccount","bankPreview
 document.getElementById("orderConfirmationClose")?.addEventListener("click",()=>document.getElementById("orderConfirmation")?.close());
 document.getElementById("closeCart")?.addEventListener("click",closeCart);
 const cartDialog=document.getElementById("cartPanel");cartDialog?.addEventListener("click",event=>{if(event.target===cartDialog)closeCart();});cartDialog?.addEventListener("keydown",event=>{if(event.key==="Escape")closeCart();});
-document.addEventListener("magnolija:preferences-change",()=>{if(!products.length)return;applyLanguage();renderFilters();renderProducts();renderBouquetSpecials();renderCollections();renderReviews();setupReviews();updateCart();updateWishlistCount();refreshDeliveryAvailability();});
+document.addEventListener("magnolija:preferences-change",()=>{if(!products.length)return;applyLanguage();window.MagnolijaSeasonal?.apply(content,lang());renderFilters();renderProducts();renderBouquetSpecials();renderCollections();renderReviews();setupReviews();updateCart();updateWishlistCount();refreshDeliveryAvailability();});
 init();
 
 
