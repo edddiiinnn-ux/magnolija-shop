@@ -253,6 +253,9 @@ function applyHomepageLayout(config){
    moved.add(movable);
    main.appendChild(movable);
   });
+  // Keep the small visitor-service panel next to the hero without changing CMS section order.
+  const hero=main.querySelector(selectors.hero),visit=main.querySelector(".visit-services");
+  if(hero&&visit)hero.after(visit);
   // Sve upravljive sekcije slijede redoslijed iz administracije, uz očuvanje grupisanih sekcija.
  }
  for(const [key,selector] of Object.entries(selectors)){
@@ -643,7 +646,10 @@ function heroHoursMessage(status){
  if(status.open)return en?"Open until "+status.closesAt:"Otvoreno do "+status.closesAt;
  const next=status.nextOpening;
  if(!next)return en?"Currently closed":"Trenutno zatvoreno";
- const date=next.date===status.date?(en?"today":"danas"):new Intl.DateTimeFormat(en?"en-GB":"bs-BA",{timeZone:"UTC",day:"numeric",month:"short",...(next.date.slice(0,4)!==status.date?.slice(0,4)?{year:"numeric"}:{})}).format(new Date(next.date+"T00:00:00Z"));
+ const tomorrow=new Date(status.date+"T00:00:00Z");tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
+ const [y,m,d]=next.date.split("-");
+ const numeric=en?d+"/"+m+(y!==status.date.slice(0,4)?"/"+y:""):d+"."+m+"."+(y!==status.date.slice(0,4)?y+".":"");
+ const date=next.date===status.date?(en?"today":"danas"):next.date===tomorrow.toISOString().slice(0,10)?(en?"tomorrow":"sutra"):numeric;
  return en?"Closed · Opens "+date+" at "+next.time:"Zatvoreno · Otvaramo "+date+" u "+next.time;
 }
 function renderBusinessHours(){

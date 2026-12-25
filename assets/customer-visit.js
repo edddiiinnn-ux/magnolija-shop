@@ -36,11 +36,13 @@ export function visitInformation(hours,now=new Date()){
 }
 
 function dateLabel(date,lang){
- return new Intl.DateTimeFormat(lang==="en"?"en-GB":"bs-BA",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(new Date(date+"T00:00:00Z"));
+ const [y,m,d]=date.split("-");
+ const weekday=new Date(date+"T00:00:00Z").getUTCDay();
+ return lang==="en"?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][weekday]+", "+d+"/"+m+"/"+y:["ned","pon","uto","sri","čet","pet","sub"][weekday]+", "+d+"."+m+"."+y+".";
 }
 export function visitCopy(info,lang="bs"){
  const en=lang==="en",s=info.status,n=s?.nextOpening;
- const next=n?(n.date===s.date?(en?"today":"danas"):dateLabel(n.date,lang))+(en?" at ":" u ")+n.time:"";
+ const next=n?(n.date===s.date?(en?"today":"danas"):n.date===addDays(s.date,1)?(en?"tomorrow":"sutra"):dateLabel(n.date,lang))+(en?" at ":" u ")+n.time:"";
  let countdown="";
  if(!s?.open&&info.remaining!==null){
   const minutes=info.remaining,days=Math.floor(minutes/1440),hours=Math.floor(minutes%1440/60),mins=minutes%60;
