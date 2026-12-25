@@ -97,3 +97,8 @@ html[data-seasonal] footer{border-top:3px solid var(--s-accent)!important}
  html[data-seasonal] header.header .cart-button .cart-label{display:inline!important}
  html[data-seasonal] header.header .wishlist-button{padding-inline:9px!important;width:auto!important}
 }
+
+/* Seasonal hero must override storefront inline stylesheet and runtime background. */
+html[data-seasonal]:not([data-seasonal="original"]) body .hero.hero-white-magnolia{background:linear-gradient(112deg,var(--s-paper) 10%,var(--s-wash) 100%)!important;background-color:var(--s-paper)!important;background-image:linear-gradient(112deg,var(--s-paper) 10%,var(--s-wash) 100%)!important}
+html:is([data-seasonal="new-year"],[data-seasonal="eid"],[data-seasonal="christmas"],[data-seasonal="prom"]) .hero .seasonal-ornaments{background-image:radial-gradient(ellipse at 78% 61%,var(--s-accent) 0%,transparent 60%);opacity:.65}
+html[data-seasonal]:not([data-seasonal="original"]) .hero .hero-hours :is(.shop-hours-countdown,.shop-hours-note){color:var(--s-ink)!important}
