@@ -24,3 +24,5 @@ Novi odjeljak **Izgled i sadržaj → Magnolija Seasonal Studio** prikazuje jeda
 `npm run check:js` uključuje postojeće invariant, katalog/SEO i bank transfer testove te `scripts/check-seasonal.js` (11 tema, dvojezični sadržaj, jedinstvene palete, raspored Sarajevo, neispravni i preklapajući termini, autentikacija, ETag, D1 SQLite, izoliran pregled i originalni reset).
 
 Prije produkcijske aktivacije ručno provjeriti: odabir svih 11 kartica; desktop/mobilni iframe; BS/EN preklapanje; animacije i prefers-reduced-motion; ručnu aktivaciju; raspored i povratak originalne; naručivanje testnog artikla. Lokalni Chromium binary nije bio dostupan pa stvarna vizuelna provjera u browseru nije potvrđena u ovoj sesiji.
+
+Izdvojeni Netlify deploy preview sadrži dvije dodatne stranice: `/docs/seasonal-preview.html` za svih 11 naslovnih dizajna (BS/EN, desktop/mobilni) i `/docs/seasonal-admin-preview.html` za interaktivnu demonstraciju stvarnog administracijskog modula. Druga stranica koristi isključivo memorijske testne podatke, nikada produkcijski API; Cloudflare ne poslužuje /docs/ putanju. 
