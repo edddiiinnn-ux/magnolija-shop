@@ -242,7 +242,7 @@ async function checkChatRateLimit(request,env,limit){
 }
 
 async function api(request,env,url,ctx){
- if(url.pathname==="/api/mobile-admin/events"&&["GET","DELETE"].includes(request.method))return mobileEvents(request,env,url);
+ if(url.pathname==="/api/mobile-admin/events"&&["GET","DELETE","POST"].includes(request.method))return mobileEvents(request,env,url);
  if(url.pathname==="/api/chat"&&request.method==="POST"){
   const parsed=await readJsonObject(request,8192);if(!parsed.ok)return json({error:parsed.error},parsed.status);
   const body=parsed.value,action=clean(body.action,20),message=clean(body.message,2000),now=new Date().toISOString();

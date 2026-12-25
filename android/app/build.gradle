@@ -33,10 +33,10 @@ android {
             buildConfigField 'String', 'START_URL', '"https://cvjecaramagnolija.com/admin?app=51"'
             buildConfigField 'boolean', 'IS_ADMIN', 'true'
             // Optional Firebase Android client configuration, not a service-account secret.
-            resValue 'string', 'google_app_id', System.getenv('FIREBASE_ADMIN_APP_ID') ?: ''
-            resValue 'string', 'gcm_defaultSenderId', System.getenv('FIREBASE_ADMIN_SENDER_ID') ?: ''
-            resValue 'string', 'google_api_key', System.getenv('FIREBASE_ADMIN_API_KEY') ?: ''
-            resValue 'string', 'project_id', System.getenv('FIREBASE_ADMIN_PROJECT_ID') ?: ''
+            resValue 'string', 'google_app_id', System.getenv('FIREBASE_ADMIN_APP_ID') ?: '1:63423784897:android:e482735841102793707140'
+            resValue 'string', 'gcm_defaultSenderId', System.getenv('FIREBASE_ADMIN_SENDER_ID') ?: '63423784897'
+            resValue 'string', 'google_api_key', System.getenv('FIREBASE_ADMIN_API_KEY') ?: 'AIzaSyAF6dc6x9qmeG4DIz9HBJgsyzWG5ImGr_0'
+            resValue 'string', 'project_id', System.getenv('FIREBASE_ADMIN_PROJECT_ID') ?: 'magnolija-admin'
         }
     }
     sourceSets {

@@ -7,7 +7,8 @@ const response = (data,status=200) => new Response(JSON.stringify(data),{status,
 async function tables(env){
  await env.DB.batch([
   env.DB.prepare("CREATE TABLE IF NOT EXISTS mobile_admin_devices (id TEXT PRIMARY KEY, fcm TEXT NOT NULL DEFAULT '', auth_version TEXT NOT NULL, expires INTEGER NOT NULL)"),
-  env.DB.prepare("CREATE TABLE IF NOT EXISTS mobile_admin_events (seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, created INTEGER NOT NULL)")
+  env.DB.prepare("CREATE TABLE IF NOT EXISTS mobile_admin_events (seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, created INTEGER NOT NULL)"),
+  env.DB.prepare("CREATE TABLE IF NOT EXISTS mobile_admin_tests (id TEXT PRIMARY KEY, last_test INTEGER NOT NULL)")
  ]);
 }
 async function authVersion(env){
@@ -30,7 +31,7 @@ export async function registerMobile(request,env){
  const latest=await env.DB.prepare("SELECT COALESCE(MAX(seq),0) AS seq FROM mobile_admin_events").first();
  await env.DB.batch([
   env.DB.prepare("DELETE FROM mobile_admin_devices WHERE expires<=? OR auth_version<>?").bind(now,version),
-  env.DB.prepare("INSERT INTO mobile_admin_devices(id,fcm,auth_version,expires) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET fcm=excluded.fcm,auth_version=excluded.auth_version,expires=excluded.expires").bind(id,body.fcm,version,payload.exp)
+  env.DB.prepare("INSERT INTO mobile_admin_devices(id,fcm,auth_version,expires) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET fcm=excluded.fcm,auth_version=excluded.auth_version,expires=excluded.expires").bind(id,body.fcm,version,Math.max(payload.exp,now+180*86400000))
  ]);
  return response({ok:true,newDevice:!old,cursor:Number(latest.seq),pushConfigured:!!env.FIREBASE_SERVICE_ACCOUNT_JSON});
 }
@@ -45,6 +46,25 @@ export async function mobileEvents(request,env,url){
  if(!device)return response({error:"Sesija je istekla."},401);
  const cursor=Number(url.searchParams.get("after")||0);
  if(!Number.isSafeInteger(cursor)||cursor<0)return response({error:"Neispravan redni broj."},400);
+ if(request.method==="POST"){
+  const body=await request.json().catch(()=>null);
+  if(body?.action==="refresh"&&typeof body.fcm==="string"&&body.fcm.length<=4096){
+   await env.DB.prepare("UPDATE mobile_admin_devices SET fcm=?,expires=? WHERE id=?").bind(body.fcm,Date.now()+180*86400000,id).run();
+   return response({ok:true,pushConfigured:!!env.FIREBASE_SERVICE_ACCOUNT_JSON});
+  }
+  if(body?.action==="test"){
+   if(!env.FIREBASE_SERVICE_ACCOUNT_JSON)return response({error:"Firebase server nije povezan."},503);
+   const row=await env.DB.prepare("SELECT fcm FROM mobile_admin_devices WHERE id=?").bind(id).first();
+   if(!row?.fcm)return response({error:"Uređaj nema FCM token."},409);
+   const now=Date.now();
+   const allowed=await env.DB.prepare("INSERT INTO mobile_admin_tests(id,last_test) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET last_test=excluded.last_test WHERE last_test<? RETURNING id").bind(id,now,now-15000).first();
+   if(!allowed)return response({error:"Sačekajte 15 sekundi prije ponovnog testa."},429);
+   const auth=await accessToken(env);
+   const res=await sendPush(auth,row.fcm,"test",now);
+   return response({ok:res.ok},res.ok?200:502);
+  }
+  return response({error:"Neispravna radnja."},400);
+ }
  const {results=[]}=await env.DB.prepare("SELECT seq,kind FROM mobile_admin_events WHERE seq>? AND created>? ORDER BY seq LIMIT 100").bind(cursor,Date.now()-7*86400000).all();
  return response({events:results});
 }
@@ -62,19 +82,23 @@ async function accessToken(env){
  const data=await res.json();
  return cached={project:sa.project_id,token:data.access_token,exp:Date.now()+Number(data.expires_in)*1000};
 }
+async function sendPush(auth,token,kind,seq){
+ return fetch("https://fcm.googleapis.com/v1/projects/"+encodeURIComponent(auth.project)+"/messages:send",{method:"POST",headers:{Authorization:"Bearer "+auth.token,"Content-Type":"application/json"},body:JSON.stringify({message:{token,data:{type:"admin_event",kind,seq:String(seq)},android:{priority:"HIGH",ttl:"86400s"}}})});
+}
 export async function queueMobileEvent(env,kind){
  try{
   if(!["order","chat"].includes(kind))return;
   await tables(env);
   const now=Date.now();
-  await env.DB.batch([env.DB.prepare("INSERT INTO mobile_admin_events(kind,created) VALUES(?,?)").bind(kind,now),env.DB.prepare("DELETE FROM mobile_admin_events WHERE created<?").bind(now-7*86400000)]);
+  const event=await env.DB.prepare("INSERT INTO mobile_admin_events(kind,created) VALUES(?,?) RETURNING seq").bind(kind,now).first();
+  await env.DB.prepare("DELETE FROM mobile_admin_events WHERE created<?").bind(now-7*86400000).run();
   if(!env.FIREBASE_SERVICE_ACCOUNT_JSON)return;
   const version=await authVersion(env);
   const {results=[]}=await env.DB.prepare("SELECT id,fcm FROM mobile_admin_devices WHERE auth_version=? AND expires>? AND fcm<>'' LIMIT 100").bind(version,now).all();
   if(!results.length)return;
   const auth=await accessToken(env);
   await Promise.allSettled(results.map(async device=>{
-   const res=await fetch("https://fcm.googleapis.com/v1/projects/"+encodeURIComponent(auth.project)+"/messages:send",{method:"POST",headers:{Authorization:"Bearer "+auth.token,"Content-Type":"application/json"},body:JSON.stringify({message:{token:device.fcm,data:{type:"admin_event"},android:{priority:"HIGH",ttl:"86400s"}}})});
+   const res=await sendPush(auth,device.fcm,kind,event.seq);
    if(res.status===404)await env.DB.prepare("UPDATE mobile_admin_devices SET fcm='' WHERE id=? AND fcm=?").bind(device.id,device.fcm).run();
    if(!res.ok)console.warn("Magnolija FCM",res.status);
   }));

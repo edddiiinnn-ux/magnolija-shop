@@ -202,6 +202,11 @@ class MainActivity : Activity() {
                         .setPositiveButton("Android postavke") { _, _ ->
                             val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
                             try { startActivity(i) } catch (_: Exception) {}
+                        }.setNeutralButton("Test push") { _, _ ->
+                            alertsExecutor.execute {
+                                val result = try { AdminAlerts.test(applicationContext) } catch (_: Exception) { "Test nije uspio." }
+                                runOnUiThread { Toast.makeText(this@MainActivity, result, Toast.LENGTH_LONG).show() }
+                            }
                         }.setNegativeButton("Zatvori", null).show()
                 }
             }
