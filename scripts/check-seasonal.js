@@ -5,6 +5,8 @@ import worker from "../worker.js";
 import {THEMES,THEME_IDS,DEFAULT_SEASONAL,validateSeasonal,resolveSeasonal,sarajevoDay,seasonalHTML,themeCopy} from "../assets/seasonal-themes.js";
 const home=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 assert.equal(THEME_IDS.length,11);
+assert.equal(themeCopy("original"),null);
+assert.equal(THEMES.original.copy,null);
 assert.equal(seasonalHTML(home,resolveSeasonal(DEFAULT_SEASONAL)),home);
 const colors=new Set();
 for(const id of THEME_IDS){
