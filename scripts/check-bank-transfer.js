@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-const source=readFileSync(new URL("../worker.js",import.meta.url),"utf8").replace('"./assets/seasonal-themes.js"',JSON.stringify(new URL("../assets/seasonal-themes.js",import.meta.url).href));
+const source=readFileSync(new URL("../worker.js",import.meta.url),"utf8").replace('"./assets/seasonal-themes.js"',JSON.stringify(new URL("../assets/seasonal-themes.js",import.meta.url).href)).replace('"./assets/business-hours.js"',JSON.stringify(new URL("../assets/business-hours.js",import.meta.url).href));
 const {default:worker,tokenFor}=await import("data:text/javascript;base64,"+Buffer.from(source+"\nexport {tokenFor};").toString("base64"));
 const db=new DatabaseSync(":memory:");
 db.exec("CREATE TABLE orders(id TEXT PRIMARY KEY, created_at TEXT,status TEXT,customer_json TEXT,items_json TEXT,dedication TEXT,payment_method TEXT,subtotal REAL,shipping REAL,total REAL,currency TEXT); CREATE TABLE content(key TEXT PRIMARY KEY,value TEXT,updated_at TEXT); CREATE TABLE admin_auth(id INTEGER PRIMARY KEY,password_hash TEXT); INSERT INTO admin_auth VALUES(1,'test-only');");
@@ -67,6 +67,25 @@ try {
  assert.equal((await report({id:uid,token:utoken})).status,403);await finishTasks();
  const privatePage=await req("/potvrda-uplate/");assert.equal(privatePage.status,200);assert.equal(privatePage.headers.get("cache-control"),"no-store");assert.match(privatePage.headers.get("x-robots-tag"),/noindex/);assert.match(await privatePage.text(),/Izvršio\/la sam uplatu/);
  assert.equal(db.prepare("SELECT count(*) n FROM orders").get().n,3);assert.equal(row(cashData.id).status,"Novo");
+ // Exercise authenticated business-hours persistence, server-side checkout and confirmation.
+ const hoursModule=await import("../assets/business-hours.js");
+ const today=hoursModule.localClock().date,closed=hoursModule.addDays(today,1),opened=hoursModule.addDays(today,2);
+ const cfg={deliveryEnabled:true,slots:[{id:"09-12",label:"09:00–12:00"}],businessHours:{...hoursModule.DEFAULT_HOURS,exceptions:{[closed]:null,[opened]:["10:00","11:00"]}},maxOrdersPerSlot:1};
+ const adminResource=await req("/api/admin?resource=commerce","GET",undefined,admin),etag=adminResource.headers.get("etag");
+ const save=body=>worker.fetch(new Request("https://cvjecaramagnolija.com/api/admin?resource=commerce",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+admin,"If-Match":etag},body:JSON.stringify(body)}),env,ctx);
+ assert.equal((await save({...cfg,businessHours:{week:[]}})).status,400);
+ assert.equal((await save(cfg)).status,200);assert.equal((await save(cfg)).status,409);
+ const oldCount=db.prepare("SELECT count(*) n FROM orders").get().n;
+ const denied=await req("/api/orders","POST",order("Pouzećem","1",{deliveryDate:closed,deliverySlot:"09-12",language:"en"}));assert.equal(denied.status,409);assert.equal((await denied.json()).code,"DELIVERY_HOURS");
+ assert.equal(db.prepare("SELECT count(*) n FROM orders").get().n,oldCount);
+ const scheduled=order("Pouzećem","1",{deliveryDate:opened,deliverySlot:"09-12",language:"en"});
+ const accepted=await req("/api/orders","POST",scheduled);assert.equal(accepted.status,201);
+ const acceptedData=await accepted.json();assert.equal(acceptedData.delivery.label,"10:00–11:00");assert.equal(acceptedData.processing.timezone,"Europe/Sarajevo");
+ assert.deepEqual(customer(acceptedData.id).processing,acceptedData.processing);
+ const retry=await req("/api/orders","POST",scheduled);assert.equal(retry.status,200);assert.deepEqual((await retry.json()).processing,acceptedData.processing);
+ assert.equal((await req("/api/orders","POST",order("Pouzećem","1",{deliveryDate:opened,deliverySlot:"09-12"}))).status,409);
+ await finishTasks();assert.ok(emails.some(x=>x.to.includes("test@example.invalid")&&x.text.includes(hoursModule.processingMessage(acceptedData.processing,"en"))));
+ console.log("Business hours admin CAS, closed-day rejection, clipped slot, order capacity, idempotent replay and EN email passed.");
  console.log("Bank transfer: COD, server price, coupon, retry, private report and proof, expiry, duplicate notification, email, MIME, admin-only manual confirmation, unpaid dispatch guard, price on request passed.");
 }finally{globalThis.fetch=originalFetch;db.close();}
 

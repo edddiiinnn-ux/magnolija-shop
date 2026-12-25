@@ -176,6 +176,7 @@ async function init(){
   content=content&&typeof content==="object"?content:{};
   categories=Array.isArray(categories)?categories:[];collections=Array.isArray(collections)?collections:[];reviews=Array.isArray(reviews)?reviews:[];
   commerce=commerce||{};
+  renderBusinessHours();startBusinessHoursRefresh();
   renderCategoryShowcase();renderFilters();renderProducts();try{renderBouquetSpecials();}catch(error){console.error("Magnolija: posebne ponude nisu prikazane:",error);}
   applyHomepageLayout(layout);
   applyLanguage();
@@ -624,9 +625,43 @@ function updateCart(){
 }
 function removeCartItem(index){cart.splice(index,1);saveCart();}
 function changeCartQuantity(index,delta){const item=cart[index];if(!item)return;item.qty=Math.max(1,Math.min(20,item.qty+delta));saveCart();}
-function openCart(){const panel=document.getElementById("cartPanel"),details=document.getElementById("checkoutDetails"),next=document.getElementById("goToCheckout");if(!panel)return;if(details)details.hidden=true;if(next)next.hidden=false;document.body.classList.remove("checkout-is-open");panel.hidden=false;panel.classList.remove("checkout-fullscreen");panel.classList.add("open");document.body.classList.add("cart-is-open");panel.scrollTop=0;}
-function setCheckoutStep(step){const details=document.getElementById("checkoutDetails"),next=document.getElementById("goToCheckout"),panel=document.getElementById("cartPanel");if(!details||!next||!panel)return;if(step==="checkout"){if(!cart.some(item=>products.some(p=>p.id===item.id)))return;if(details.parentElement!==document.body)document.body.appendChild(details);details.hidden=false;next.hidden=true;document.body.classList.add("checkout-is-open");requestAnimationFrame(()=>{details.scrollTop=0;document.getElementById("customerName")?.focus({preventScroll:true});});}else{details.hidden=true;next.hidden=false;document.body.classList.remove("checkout-is-open");panel.scrollTop=0;}}
+function openCart(){refreshBusinessHours();const panel=document.getElementById("cartPanel"),details=document.getElementById("checkoutDetails"),next=document.getElementById("goToCheckout");if(!panel)return;if(details)details.hidden=true;if(next)next.hidden=false;document.body.classList.remove("checkout-is-open");panel.hidden=false;panel.classList.remove("checkout-fullscreen");panel.classList.add("open");document.body.classList.add("cart-is-open");panel.scrollTop=0;}
+function setCheckoutStep(step){const details=document.getElementById("checkoutDetails"),next=document.getElementById("goToCheckout"),panel=document.getElementById("cartPanel");if(!details||!next||!panel)return;if(step==="checkout"){refreshBusinessHours();refreshDeliveryAvailability();if(!cart.some(item=>products.some(p=>p.id===item.id)))return;if(details.parentElement!==document.body)document.body.appendChild(details);details.hidden=false;next.hidden=true;document.body.classList.add("checkout-is-open");requestAnimationFrame(()=>{details.scrollTop=0;document.getElementById("customerName")?.focus({preventScroll:true});});}else{details.hidden=true;next.hidden=false;document.body.classList.remove("checkout-is-open");panel.scrollTop=0;}}
 function closeCart(){const panel=document.getElementById("cartPanel"),details=document.getElementById("checkoutDetails");if(!panel)return;if(details)details.hidden=true;panel.classList.remove("open","checkout-fullscreen");panel.hidden=true;document.body.classList.remove("cart-is-open","checkout-is-open");}
+let hoursRefreshTimer=null,hoursRefreshing=false,confirmedDelivery=null;
+function hoursMessage(status){
+ const en=lang()==="en";
+ if(!status)return en?"Order online 24/7. Orders are processed during opening hours.":"Naručite online 24/7. Narudžbe obrađujemo tokom radnog vremena.";
+ if(status.open)return en?"Open until "+status.closesAt+" · Order online 24/7.":"Otvoreno do "+status.closesAt+" · Naručite online 24/7.";
+ const next=status.nextOpening;
+ const date=next?(en?next.date:next.date.split("-").reverse().join(".")+"."):"";
+ return en?"Closed now · Order online 24/7. "+(next?"Processing resumes "+date+" at "+next.time+" (Sarajevo time).":"Processing during opening hours."):"Trenutno zatvoreno · Naručite online 24/7. "+(next?"Obrada od "+date+" u "+next.time+" (vrijeme u BiH).":"Obrada tokom radnog vremena.");
+}
+function renderBusinessHours(){
+ const status=commerce.businessStatus;
+ for(const id of ["shopHoursStatus","cartHoursStatus","checkoutHoursStatus"]){
+  const node=document.getElementById(id);if(node){node.textContent=hoursMessage(status);node.dataset.open=status?String(status.open):"unknown";}
+ }
+ const week=commerce.businessHours?.week,footer=document.getElementById("dynamicFooterHours");
+ if(footer&&Array.isArray(week)&&week.length===7){
+  const days=lang()==="en"?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]:["Ned","Pon","Uto","Sri","Čet","Pet","Sub"];
+  footer.textContent="";
+  const groups=[];
+  for(const i of [1,2,3,4,5,6,0]){const label=week[i]?.join("–")||(lang()==="en"?"closed":"zatvoreno"),last=groups.at(-1);if(last?.label===label)last.days.push(days[i]);else groups.push({label,days:[days[i]]});}
+  for(const group of groups){const line=document.createElement("strong");line.textContent=group.days[0]+(group.days.length>1?"–"+group.days.at(-1):"")+": "+group.label;footer.append(line);}
+ }
+}
+async function refreshBusinessHours(){
+ if(hoursRefreshing||document.hidden)return;hoursRefreshing=true;
+ try{const r=await fetch("/api/storefront?resource=commerce",{cache:"no-store",signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();const latest=await r.json();if(latest.businessStatus){commerce={...commerce,...latest};renderBusinessHours();}}
+ catch{commerce.businessStatus=null;renderBusinessHours();}
+ finally{hoursRefreshing=false;}
+}
+function startBusinessHoursRefresh(){
+ if(hoursRefreshTimer)return;
+ hoursRefreshTimer=setInterval(()=>{if(!document.hidden){refreshBusinessHours();if(document.body.classList.contains("checkout-is-open"))refreshDeliveryAvailability();}},60000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshBusinessHours();if(document.body.classList.contains("checkout-is-open"))refreshDeliveryAvailability();}});
+}
 function setupDeliveryFields(){
  const dateInput=document.getElementById("deliveryDate"),slotSelect=document.getElementById("deliverySlot"),wrap=document.querySelector(".delivery-schedule");
  if(!dateInput||!slotSelect)return;
@@ -634,13 +669,8 @@ function setupDeliveryFields(){
  const today=dateInSarajevo(),advance=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45));
  const max=new Date(Date.now()+advance*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
  dateInput.min=today;dateInput.max=max;if(!dateInput.value)dateInput.value=today;
- const defaults=[["09-12","09:00–12:00"],["12-15","12:00–15:00"],["15-18","15:00–18:00"]];
- const hasSelectable=[...slotSelect.options].some(option=>option.value);
- if(!hasSelectable){
-  slotSelect.replaceChildren(new Option(tr("deliverySlotPlaceholder","Odaberite termin"),""));
-  defaults.forEach(([id,label])=>slotSelect.add(new Option(label,id)));
- }
- slotSelect.disabled=false;
+ slotSelect.replaceChildren(new Option(tr("deliverySlotPlaceholder","Odaberite termin"),""));
+ slotSelect.disabled=true;
  slotSelect.required=true;
  const note=document.getElementById("deliveryScheduleNote");
  if(note)note.textContent=(lang()==="en"?"Choose a delivery time. Availability is confirmed when you place your order.":"Izaberite termin dostave. Raspoloživost se potvrđuje prilikom slanja narudžbe.");
@@ -650,26 +680,25 @@ async function refreshDeliveryAvailability(){
  const dateInput=document.getElementById("deliveryDate"),slotSelect=document.getElementById("deliverySlot"),note=document.getElementById("deliveryScheduleNote");
  if(!dateInput||!slotSelect||!dateInput.value)return;
  const requestedDate=dateInput.value,requestId=++deliveryAvailabilityRequest,selected=slotSelect.value;
- const configuredSlots=Array.isArray(commerce?.slots)?commerce.slots.filter(slot=>slot&&slot.active!==false&&slot.id&&slot.label):[];
- const fallbackSlots=configuredSlots.length?configuredSlots:[{id:"09-12",label:"09:00–12:00"},{id:"12-15",label:"12:00–15:00"},{id:"15-18",label:"15:00–18:00"}];
- const renderSlots=slots=>{
-  if(requestId!==deliveryAvailabilityRequest||dateInput.value!==requestedDate)return;
-  slotSelect.innerHTML='<option value="">'+esc(tr("deliverySlotPlaceholder","Odaberite termin"))+'</option>'+slots.map(slot=>'<option value="'+esc(slot.id)+'" '+(slot.available===false?"disabled":"")+'>'+esc(slot.label)+(slot.remaining!==undefined?' · '+(slot.available?(lang()==="en"?slot.remaining+" available":slot.remaining+" slobodno"):(lang()==="en"?"FULL":"POPUNJENO")):'')+'</option>').join("");
-  if(selected&&slots.some(slot=>slot.id===selected&&slot.available!==false))slotSelect.value=selected;
- };
- // Prikaži termine odmah; mrežni poziv ih smije samo ažurirati, nikad ostaviti prazne.
- renderSlots(fallbackSlots.map(slot=>({...slot,available:true})));
- slotSelect.disabled=false;
- if(note)note.textContent=(lang()==="en"?"Choose one of the available delivery times.":"Odaberite jedan od ponuđenih termina dostave.");
+ if(commerce.deliveryEnabled===false)return;
+ confirmedDelivery=null;
+ slotSelect.disabled=true;
+ if(note)note.textContent=lang()==="en"?"Checking available delivery times…":"Provjeravamo raspoložive termine…";
  try{
-  const response=await fetch("/api/delivery/availability?date="+encodeURIComponent(requestedDate),{cache:"no-store"});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||"Termine trenutno nije moguće provjeriti.");
-  if(Array.isArray(data.slots)&&data.slots.length){
-   renderSlots(data.slots);
-   if(requestId===deliveryAvailabilityRequest&&dateInput.value===requestedDate&&note)note.textContent=data.slots.some(slot=>slot.available)?tr("dateAvailable","Prikazani su samo raspoloživi termini. Termin se konačno rezerviše nakon slanja narudžbe."):tr("dateNone","Za ovaj datum nema slobodnih termina. Odaberite drugi datum.");
-  }
- }catch(error){
-  if(requestId===deliveryAvailabilityRequest&&dateInput.value===requestedDate&&note)note.textContent=(lang()==="en"?"Availability cannot be displayed right now. Your chosen time will be checked when you place your order.":"Raspoloživost trenutno nije moguće prikazati. Odabrani termin će se provjeriti prilikom slanja narudžbe.");
+  const response=await fetch("/api/delivery/availability?date="+encodeURIComponent(requestedDate),{cache:"no-store",signal:AbortSignal.timeout(8000)});
+  const data=await response.json();if(!response.ok||!Array.isArray(data.slots))throw Error();
+  if(requestId!==deliveryAvailabilityRequest||dateInput.value!==requestedDate)return;
+  if(data.businessStatus){commerce.businessStatus=data.businessStatus;renderBusinessHours();}
+  slotSelect.replaceChildren(new Option(tr("deliverySlotPlaceholder","Odaberite termin"),""));
+  for(const slot of data.slots){const option=new Option(slot.label+" · "+(slot.available?(lang()==="en"?slot.remaining+" available":slot.remaining+" slobodno"):(lang()==="en"?"FULL":"POPUNJENO")),slot.id);option.disabled=!slot.available;slotSelect.add(option);}
+  if(selected&&data.slots.some(s=>s.id===selected&&s.available))slotSelect.value=selected;
+  confirmedDelivery={date:requestedDate,ids:data.slots.filter(s=>s.available).map(s=>s.id)};
+  slotSelect.disabled=!confirmedDelivery.ids.length;
+  if(note)note.textContent=confirmedDelivery.ids.length?(lang()==="en"?"Delivery times follow our opening hours and are reserved when you submit your order.":"Termini prate radno vrijeme cvjećare i rezervišu se slanjem narudžbe."):(lang()==="en"?"No delivery times are available on this date. Please choose another date.":"Za ovaj datum nema raspoloživih termina. Odaberite drugi datum.");
+ }catch{
+  if(requestId!==deliveryAvailabilityRequest||dateInput.value!==requestedDate)return;
+  slotSelect.replaceChildren(new Option(tr("deliverySlotPlaceholder","Odaberite termin"),""));slotSelect.disabled=true;
+  if(note)note.textContent=lang()==="en"?"Unable to check delivery times. Change the date or reopen checkout to try again.":"Termine trenutno nije moguće provjeriti. Promijenite datum ili ponovo otvorite blagajnu.";
  }
 }
 function isBouquetProduct(product){
@@ -767,16 +796,16 @@ async function submitOrder(){
  const emailInput=byId("customerEmail");
  if(emailInput?.value.trim()&&!emailInput.checkValidity()){emailInput.focus();emailInput.reportValidity();alert("Provjerite format e-mail adrese ili ostavite polje prazno.");return;}
  if(phone.replace(/\D/g,"").length<6){byId("customerPhone").focus();alert(tr("phoneValidation","Unesite ispravan broj telefona."));return;}
- if(commerce.deliveryEnabled!==false&&(!byId("deliveryDate").value||!byId("deliverySlot").value)){alert(tr("chooseDate","Odaberite datum i termin dostave."));return;}
+ if(commerce.deliveryEnabled!==false&&(!confirmedDelivery||confirmedDelivery.date!==byId("deliveryDate").value||!confirmedDelivery.ids.includes(byId("deliverySlot").value))){alert(tr("chooseDate","Odaberite datum i termin dostave."));return;}
  const paymentMethod=document.querySelector('input[name="paymentMethod"]:checked')?.value||"Pouzećem";
  if(!["Pouzećem","Virman"].includes(paymentMethod)){alert((lang()==="en"?"Choose cash on delivery or bank transfer.":"Odaberite pouzeće ili uplatu na račun."));return;}
  const items=cart.map(x=>({id:String(x.id),qty:x.qty,variantId:x.variantId||null,extras:x.extras||[]}));
  const button=byId("sendOrder"),status=byId("orderStatus");
  orderSending=true;button.disabled=true;button.textContent=(lang()==="en"?"Submitting your order…":"Šaljem narudžbu…");status.textContent=(lang()==="en"?"Checking availability, prices and delivery time…":"Provjeravam dostupnost, cijene i termin dostave…");status.classList.remove("success");
- const payload={name,phone,address,city,email:emailInput?.value.trim()||"",reviewConsent:!!emailInput?.value.trim()&&byId("reviewConsent")?.checked===true,dedication,items,deliveryDate:byId("deliveryDate")?.value||"",deliverySlot:byId("deliverySlot")?.value||"",senderAnonymous:byId("senderAnonymous")?.checked===true,recipientName:byId("recipientName")?.value.trim()||"",recipientPhone:byId("recipientPhone")?.value.trim()||"",giftMessage:byId("giftMessage")?.value.trim()||"",couponCode:appliedCoupon?.code||byId("couponCode")?.value.trim().toUpperCase()||"",paymentMethod,displayCurrency:prefs?.getCurrency?.()||"KM",checkoutRequestId:getCheckoutRequestId()};
+ const payload={language:lang(),name,phone,address,city,email:emailInput?.value.trim()||"",reviewConsent:!!emailInput?.value.trim()&&byId("reviewConsent")?.checked===true,dedication,items,deliveryDate:byId("deliveryDate")?.value||"",deliverySlot:byId("deliverySlot")?.value||"",senderAnonymous:byId("senderAnonymous")?.checked===true,recipientName:byId("recipientName")?.value.trim()||"",recipientPhone:byId("recipientPhone")?.value.trim()||"",giftMessage:byId("giftMessage")?.value.trim()||"",couponCode:appliedCoupon?.code||byId("couponCode")?.value.trim().toUpperCase()||"",paymentMethod,displayCurrency:prefs?.getCurrency?.()||"KM",checkoutRequestId:getCheckoutRequestId()};
  try{
   const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-  const data=await response.json();if(!response.ok){if(response.status<500)clearCheckoutRequestId();throw new Error(data.error||"Narudžbu nije moguće poslati.");}
+  const data=await response.json();if(!response.ok){if(response.status<500)clearCheckoutRequestId();if(data.code==="DELIVERY_HOURS")refreshDeliveryAvailability();throw new Error(data.error||"Narudžbu nije moguće poslati.");}
   clearCheckoutRequestId();
   const totalText=data.total===null?(lang()==="en"?"To be confirmed":"Potvrđuje se"):money(data.total)+(prefs?.getCurrency?.()==="EUR"?" ("+moneyKM(data.total)+")":"");
   const confirmation=document.getElementById("orderConfirmation");
@@ -784,6 +813,7 @@ async function submitOrder(){
   const confirmationNumber=document.getElementById("orderConfirmationNumber");
   const confirmationTotal=document.getElementById("orderConfirmationTotal");
   if(confirmationText)confirmationText.textContent=(lang()==="en"?"Your order has been received. Our team will review it and contact you to confirm delivery details.":"Narudžba je uspješno zaprimljena. Naš tim će je pregledati i kontaktirati vas radi potvrde detalja dostave.");
+  setText("orderProcessingNotice",hoursMessage(data.processing));
   if(confirmationNumber)confirmationNumber.textContent=(lang()==="en"?"Order number: ":"Broj narudžbe: ")+data.id.slice(0,8).toUpperCase();
   if(confirmationTotal)confirmationTotal.textContent=(lang()==="en"?"Total: ":"Ukupno: ")+totalText;
   const bankBox=byId("bankConfirmation"),bank=data.bank;
@@ -831,7 +861,7 @@ for(const [buttonId,valueId,statusId] of [["copyBankPreviewAccount","bankPreview
 document.getElementById("orderConfirmationClose")?.addEventListener("click",()=>document.getElementById("orderConfirmation")?.close());
 document.getElementById("closeCart")?.addEventListener("click",closeCart);
 const cartDialog=document.getElementById("cartPanel");cartDialog?.addEventListener("click",event=>{if(event.target===cartDialog)closeCart();});cartDialog?.addEventListener("keydown",event=>{if(event.key==="Escape")closeCart();});
-document.addEventListener("magnolija:preferences-change",()=>{if(!products.length)return;applyLanguage();renderFilters();renderProducts();renderBouquetSpecials();renderCollections();renderReviews();setupReviews();updateCart();updateWishlistCount();refreshDeliveryAvailability();});
+document.addEventListener("magnolija:preferences-change",()=>{if(!products.length)return;applyLanguage();renderBusinessHours();renderFilters();renderProducts();renderBouquetSpecials();renderCollections();renderReviews();setupReviews();updateCart();updateWishlistCount();refreshDeliveryAvailability();});
 init();
 
 

@@ -1,3 +1,4 @@
+import {safeHours,validateHours,slotRange} from "../assets/business-hours.js?v=hours-1";
 import { resourceVersionHeaders, captureResourceVersions } from "./resource-versions.js?v=20261206-resource-cas-40";
 (() => {
   const $ = id => document.getElementById(id);
@@ -255,6 +256,15 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
     $("loyaltyRate").value=Number(commerce.loyaltyPointsPer10??1);
     const slots=Array.isArray(commerce.slots)?commerce.slots:[];
     $("deliverySlotsText").value=slots.map(s=>[s.id,s.label,s.active===false?"ne":"da"].join("|")).join("\n");
+    const hours=safeHours(commerce.businessHours),days=["Nedjelja","Ponedjeljak","Utorak","Srijeda","Četvrtak","Petak","Subota"];
+    const target=$("businessWeek");if(target){target.replaceChildren();for(const i of [1,2,3,4,5,6,0]){
+     const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;align-items:center";
+     row.innerHTML='<label class="commerce-check"><input type="checkbox" id="hoursOpen'+i+'"> '+days[i]+'</label><label>Otvaranje<input type="time" id="hoursStart'+i+'"></label><label>Zatvaranje<input type="time" id="hoursEnd'+i+'"></label>';
+     target.append(row);const checkbox=$("hoursOpen"+i),start=$("hoursStart"+i),end=$("hoursEnd"+i);
+     checkbox.checked=!!hours.week[i];start.value=hours.week[i]?.[0]||"10:00";end.value=hours.week[i]?.[1]||"17:00";
+     const sync=()=>{start.disabled=end.disabled=!checkbox.checked;start.required=end.required=checkbox.checked;};checkbox.addEventListener("change",sync);sync();
+    }}
+    $("businessExceptions").value=Object.entries(hours.exceptions).sort(([a],[b])=>a.localeCompare(b)).map(([date,range])=>date+"|"+(range?range.join("|"):"zatvoreno")).join("\n");
   }
   async function saveCommerceSettings(event){
     event.preventDefault();
@@ -264,8 +274,15 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
       return {id:slug(id),label,active:!["ne","no","0","false"].includes(String(active||"da").toLowerCase())};
     }).filter(Boolean);
     if($("deliveryEnabled").checked&&!slots.some(s=>s.active)){status("Dodajte najmanje jedan aktivan termin dostave.",true);return;}
-    commerce={...commerce,deliveryEnabled:$("deliveryEnabled").checked,maxOrdersPerSlot:Math.max(1,Math.min(100,Number($("slotCapacity").value)||4)),maxAdvanceDays:Math.max(1,Math.min(90,Number($("advanceDays").value)||45)),loyaltyPointsPer10:Math.max(0,Math.min(100,Number($("loyaltyRate").value)||0)),slots};
-    try{await api("commerce","PUT",commerce);status("Postavke prodaje su sačuvane.");}
+    let businessHours;
+    try{
+     const week=Array.from({length:7},(_,i)=>$("hoursOpen"+i).checked?[$("hoursStart"+i).value,$("hoursEnd"+i).value]:null),exceptions={};
+     for(const line of $("businessExceptions").value.split(/\r?\n/).filter(x=>x.trim())){const parts=line.trim().split("|").map(x=>x.trim()),[date,start,end]=parts;if(Object.hasOwn(exceptions,date)||!((parts.length===2&&start==="zatvoreno")||parts.length===3))throw Error("Provjerite format i ponovljene posebne datume.");Object.defineProperty(exceptions,date,{value:start==="zatvoreno"?null:[start,end],enumerable:true});}
+     businessHours=validateHours({week,exceptions});
+     if(slots.some(slot=>slot.active&&!slotRange(slot)))throw Error("Aktivni termini moraju biti u formatu HH:MM–HH:MM.");
+    }catch(error){status(error.message,true);return;}
+    const nextCommerce={...commerce,businessHours,deliveryEnabled:$("deliveryEnabled").checked,maxOrdersPerSlot:Math.max(1,Math.min(100,Number($("slotCapacity").value)||4)),maxAdvanceDays:Math.max(1,Math.min(90,Number($("advanceDays").value)||45)),loyaltyPointsPer10:Math.max(0,Math.min(100,Number($("loyaltyRate").value)||0)),slots};
+    try{await api("commerce","PUT",nextCommerce);commerce=nextCommerce;status("Postavke prodaje i radno vrijeme su sačuvani.");}
     catch(error){status(error.message,true);}
   }
   function addOrderMessageLinks(){

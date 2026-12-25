@@ -1,3 +1,4 @@
+import { safeHours, validateHours, businessStatus, processingMessage, eligibleSlots, slotRange, localClock, addDays } from "./assets/business-hours.js";
 import { DEFAULT_SEASONAL, validTheme, validateSeasonal, safeSeasonal, resolveSeasonal, seasonalHTML } from "./assets/seasonal-themes.js";
 const SECURITY_HEADERS = { "x-content-type-options":"nosniff", "x-frame-options":"SAMEORIGIN", "content-security-policy":"frame-ancestors 'self'", "x-permitted-cross-domain-policies":"none", "referrer-policy":"strict-origin-when-cross-origin", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000; includeSubDomains" };
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS };
@@ -108,7 +109,7 @@ const DEFAULT_RESOURCES={
 };
 const activeDeliverySlots = commerce => {
  const configured=Array.isArray(commerce?.slots)?commerce.slots.filter(slot=>slot&&slot.active!==false&&clean(slot.id,40)&&clean(slot.label,60)):[];
- return configured.length?configured:DEFAULT_RESOURCES.commerce.slots;
+ return Array.isArray(commerce?.slots)?configured:DEFAULT_RESOURCES.commerce.slots;
 };
 // Both manual and scheduled backups use the same concurrency guard and size limits.
 async function createContentBackup(env,label){
@@ -157,6 +158,7 @@ async function readResource(env,resource,savedRow){
  if(saved?.value){try{
   const parsed=JSON.parse(saved.value);
   if(resource==="seasonal")return safeSeasonal(parsed);
+  if(resource==="commerce")return {...DEFAULT_RESOURCES.commerce,...parsed,businessHours:safeHours(parsed.businessHours)};
   if(resource==="settings"){
    const defaultsResponse=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main/data/settings.json",{cf:{cacheTtl:60,cacheEverything:true}});
    const defaults=defaultsResponse.ok?await defaultsResponse.json():{};
@@ -170,6 +172,7 @@ async function readResource(env,resource,savedRow){
  }catch{}}
  const file={products:"products.json",settings:"settings.json",content:"content.json",pages:"pages.json",gallery:"gallery.json",categories:"categories.json",layout:"layout.json"}[resource];
  if(resource==="seasonal")return structuredClone(DEFAULT_SEASONAL);
+ if(resource==="commerce")return {...structuredClone(DEFAULT_RESOURCES.commerce),businessHours:safeHours()};
  if(!file)return structuredClone(DEFAULT_RESOURCES[resource]??{});
  const response=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main/data/"+file,{cf:{cacheTtl:60,cacheEverything:true}});
  if(!response.ok)return ["gallery","pages","content","categories"].includes(resource)?[]:{};
@@ -182,7 +185,7 @@ function publicStorefrontValue(resource,value){
   return Object.fromEntries(publicKeys.filter(key=>Object.prototype.hasOwnProperty.call(value||{},key)).map(key=>[key,value[key]]));
  }
  if(resource==="reviews")return (Array.isArray(value)?value:[]).filter(review=>review.approved===true);
- if(resource==="commerce")return {deliveryEnabled:value.deliveryEnabled!==false,slots:activeDeliverySlots(value),maxAdvanceDays:Number(value.maxAdvanceDays)||45,loyaltyPointsPer10:Number(value.loyaltyPointsPer10)||1,cards:{provider:clean(value.cards?.provider||"Monri WSPay",40),enabled:false}};
+ if(resource==="commerce")return {deliveryEnabled:value.deliveryEnabled!==false,slots:activeDeliverySlots(value),businessHours:safeHours(value.businessHours),businessStatus:businessStatus(safeHours(value.businessHours)),maxAdvanceDays:Number(value.maxAdvanceDays)||45,loyaltyPointsPer10:Number(value.loyaltyPointsPer10)||1,cards:{provider:clean(value.cards?.provider||"Monri WSPay",40),enabled:false}};
  if(resource==="collections")return (Array.isArray(value)?value:[]).filter(item=>item.active!==false);
  return value;
 }
@@ -337,15 +340,15 @@ async function api(request,env,url,ctx){
  if(url.pathname==="/api/delivery/availability"&&request.method==="GET"){
   const date=clean(url.searchParams.get("date"),10),valid=isDateKey(date);
   if(!valid)return json({error:"Odaberite ispravan datum."},400);
-  const commerce=await readResource(env,"commerce"),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"}),maxDays=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45)),latest=new Date(Date.now()+maxDays*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
+  const commerce=await readResource(env,"commerce"),now=new Date(),today=localClock(now).date,maxDays=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45)),latest=addDays(today,maxDays);
   if(date<today||date>latest)return json({error:"Datum nije u dozvoljenom periodu."},400);
-  const slots=activeDeliverySlots(commerce),capacity=Math.max(1,Math.min(100,Number(commerce.maxOrdersPerSlot)||4));
+  const hours=safeHours(commerce.businessHours),slots=commerce.deliveryEnabled===false?[]:eligibleSlots(hours,activeDeliverySlots(commerce),date,now),capacity=Math.max(1,Math.min(100,Number(commerce.maxOrdersPerSlot)||4));
   const availability=await Promise.all(slots.map(async slot=>{
    const row=await env.DB.prepare("SELECT COUNT(*) AS count FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?").bind(date,clean(slot.id,40)).first();
    const booked=Number(row?.count||0),remaining=Math.max(0,capacity-booked);
    return {id:clean(slot.id,40),label:clean(slot.label,60),capacity,booked,remaining,available:remaining>0};
   }));
-  return json({date,slots:availability});
+  return json({date,slots:availability,businessStatus:businessStatus(hours,now)});
  }
  if(url.pathname==="/api/coupons/validate"&&request.method==="POST"){
   const parsed=await readJsonObject(request,8192);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value,code=clean(body.code,40).toUpperCase(),subtotal=Math.max(0,Number(body.subtotal)||0),eligibleSubtotal=Math.max(0,Number(body.eligibleSubtotal)||0);
@@ -411,7 +414,7 @@ async function api(request,env,url,ctx){
    if(previous){
     let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}
     if(savedCustomer.checkoutRequestHash!==checkoutRequestHash)return json({error:"Podaci narudžbe su promijenjeni. Ponovo provjerite korpu i pokušajte poslati novu narudžbu."},409);
-    return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0,...await bankOrderFields(previous.id,previous.total,savedCustomer)},200,{"X-Idempotent-Replay":"true"});
+    return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},processing:savedCustomer.processing||null,loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0,...await bankOrderFields(previous.id,previous.total,savedCustomer)},200,{"X-Idempotent-Replay":"true"});
    }
   }
   const name=clean(body.name,120),phone=clean(body.phone,40),address=clean(body.address,300),city=clean(body.city,80),dedication=clean(body.dedication,1000);
@@ -470,12 +473,12 @@ async function api(request,env,url,ctx){
   let delivery={date:deliveryDate,slotId,label:""},deliveryCapacity=0;
   if(commerce.deliveryEnabled!==false){
    if(!isDateKey(deliveryDate))return json({error:"Odaberite ispravan datum dostave."},400);
-   const today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
+   const now=new Date(),today=localClock(now).date;
    const maxDays=Math.max(1,Math.min(90,Number(commerce.maxAdvanceDays)||45));
-   const latest=new Date(Date.now()+maxDays*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Sarajevo"});
+   const latest=addDays(today,maxDays);
    if(deliveryDate<today||deliveryDate>latest)return json({error:"Odabrani datum dostave nije u dozvoljenom periodu."},400);
-   const slot=activeDeliverySlots(commerce).find(x=>x.id===slotId);
-   if(!slot)return json({error:"Odaberite važeći termin dostave."},400);
+   const slot=eligibleSlots(safeHours(commerce.businessHours),activeDeliverySlots(commerce),deliveryDate,now).find(x=>x.id===slotId);
+   if(!slot)return json({error:body.language==="en"?"This delivery window is no longer available. Choose another date or time.":"Termin nije raspoloživ u radnom vremenu cvjećare. Odaberite drugi datum ili termin.",code:"DELIVERY_HOURS"},409);
    delivery.label=clean(slot.label,60);
    const countRow=await env.DB.prepare("SELECT COUNT(*) AS count FROM orders WHERE status<>'Otkazano' AND json_extract(customer_json,'$.delivery.date')=? AND json_extract(customer_json,'$.delivery.slotId')=?").bind(deliveryDate,slotId).first();
    const capacity=Math.max(1,Math.min(100,Number(commerce.maxOrdersPerSlot)||4));
@@ -489,7 +492,8 @@ async function api(request,env,url,ctx){
   const email=clean(body.email,160).toLowerCase();
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"Unesite ispravnu e-mail adresu ili ostavite polje prazno."},400);
   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
-  const customer={...reviewConsentFields(body,email,createdAt),name,phone,address,city,shippingZone:normalizedCity==="tuzla"?"Tuzla":"Kalesija",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1))),...(checkoutRequestId?{checkoutRequestId,checkoutRequestHash}:{}),...(requestedPayment===BANK_METHOD?{paymentStatus:"Čeka uplatu",paymentReference:bankReference(id)}:{})};
+  const processing=businessStatus(safeHours(commerce.businessHours),new Date(createdAt));
+  const customer={processing,language:body.language==="en"?"en":"bs",...reviewConsentFields(body,email,createdAt),name,phone,address,city,shippingZone:normalizedCity==="tuzla"?"Tuzla":"Kalesija",email,displayCurrency:clean(body.displayCurrency,3)==="EUR"?"EUR":"KM",delivery,gift,coupon:appliedCoupon,discount,loyaltyPointsPending:total===null?0:Math.floor(total/10)*Math.max(0,Math.min(100,Number(commerce.loyaltyPointsPer10??1))),...(checkoutRequestId?{checkoutRequestId,checkoutRequestHash}:{}),...(requestedPayment===BANK_METHOD?{paymentStatus:"Čeka uplatu",paymentReference:bankReference(id)}:{})};
   let orderResult;
   if(appliedCoupon){
    const couponStorageRow=await env.DB.prepare("SELECT value FROM content WHERE key='coupons'").first();
@@ -504,7 +508,7 @@ async function api(request,env,url,ctx){
    if(Number(batchResults[0]?.meta?.changes||0)!==1||Number(batchResults[1]?.meta?.changes||0)!==1){
     if(checkoutRequestId){
      const previous=await env.DB.prepare("SELECT id,status,customer_json,subtotal,shipping,total FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=? LIMIT 1").bind(checkoutRequestId).first();
-     if(previous){let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}if(savedCustomer.checkoutRequestHash===checkoutRequestHash)return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0,...await bankOrderFields(previous.id,previous.total,savedCustomer)},200,{"X-Idempotent-Replay":"true"});}
+     if(previous){let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}if(savedCustomer.checkoutRequestHash===checkoutRequestHash)return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},processing:savedCustomer.processing||null,loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0,...await bankOrderFields(previous.id,previous.total,savedCustomer)},200,{"X-Idempotent-Replay":"true"});}
     }
     return json({error:"Promotivni kod ili termin dostave je upravo promijenjen. Provjerite podatke i pokušajte ponovo."},409);
    }
@@ -516,7 +520,7 @@ async function api(request,env,url,ctx){
   if(Number(orderResult.meta?.changes||0)!==1){
    if(checkoutRequestId){
     const previous=await env.DB.prepare("SELECT id,status,customer_json,subtotal,shipping,total FROM orders WHERE json_extract(customer_json,'$.checkoutRequestId')=? LIMIT 1").bind(checkoutRequestId).first();
-    if(previous){let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}if(savedCustomer.checkoutRequestHash===checkoutRequestHash)return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0,...await bankOrderFields(previous.id,previous.total,savedCustomer)},200,{"X-Idempotent-Replay":"true"});}
+    if(previous){let savedCustomer={};try{savedCustomer=JSON.parse(previous.customer_json||"{}");}catch{}if(savedCustomer.checkoutRequestHash===checkoutRequestHash)return json({ok:true,id:previous.id,status:previous.status,subtotal:previous.subtotal,discount:Number(savedCustomer.discount)||0,shipping:previous.shipping,total:previous.total,delivery:savedCustomer.delivery||{},processing:savedCustomer.processing||null,loyaltyPoints:Number(savedCustomer.loyaltyPointsPending)||0,...await bankOrderFields(previous.id,previous.total,savedCustomer)},200,{"X-Idempotent-Replay":"true"});}
    }
    return json({error:"Termin je upravo popunjen. Odaberite drugi termin dostave."},409);
   }
@@ -527,10 +531,10 @@ async function api(request,env,url,ctx){
   const orderLines=items.map(item=>htmlSafe(item.name)+" × "+item.qty).join("<br>");
   const adminRecipient=clean(settings.notificationEmail||env.ADMIN_EMAIL,160);
   const orderText="Nova narudžba "+id+"\nKupac: "+name+"\nTelefon: "+phone+"\nAdresa: "+address+"\nGrad: "+city+"\nTrošak dostave: "+shipping+" KM\nDostava: "+(delivery?.date||"Po dogovoru")+" "+(delivery?.label||"")+"\nUkupno: "+(total===null?"potvrđuje se":total+" KM")+"\nPlaćanje: "+paymentText;
-  const notifications=[sendTransactionalEmail(env,{to:adminRecipient,idempotencyKey:"order-admin/"+id,subject:"Nova narudžba #"+id.slice(0,8)+(bank?" – čeka uplatu":"")+" – Cvjećara Magnolija",text:orderText,html:"<h2>Nova narudžba</h2><p><b>Broj:</b> "+htmlSafe(id)+"</p><p><b>Kupac:</b> "+htmlSafe(name)+"</p><p><b>Telefon:</b> "+htmlSafe(phone)+"</p><p><b>Adresa:</b> "+htmlSafe(address)+"</p><p><b>Grad:</b> "+htmlSafe(city)+"</p><p><b>Trošak dostave:</b> "+shipping+" KM</p><p><b>Dostava:</b> "+htmlSafe((delivery?.date||"Po dogovoru")+" "+(delivery?.label||""))+"</p><p><b>Proizvodi:</b><br>"+orderLines+"</p><p><b>Ukupno:</b> "+htmlSafe(total===null?"Potvrđuje se":total+" KM")+"</p><p>Plaćanje: "+htmlSafe(paymentText)+"</p>"})];
-  if(email){const customerText="Poštovani/a "+name+",\n\nZaprimili smo vašu narudžbu #"+id.slice(0,8).toUpperCase()+".\n\n"+items.map(item=>item.name+" × "+item.qty+" — "+(item.unitPrice===null?"cijena se potvrđuje":(item.unitPrice*item.qty).toFixed(2)+" KM")).join("\n")+"\n\nMeđuzbir: "+(subtotal===null?"potvrđuje se":subtotal.toFixed(2)+" KM")+"\nPopust: "+discount.toFixed(2)+" KM\nDostava: "+shipping.toFixed(2)+" KM\nUkupno: "+(total===null?"potvrđuje se":total.toFixed(2)+" KM")+"\nTermin dostave: "+(delivery.date||"Po dogovoru")+" "+(delivery.label||"")+"\nNačin plaćanja: "+paymentText+"\n"+bankInstructions+"\n\nJavit ćemo vam se radi potvrde detalja. Hvala na povjerenju!\nCvjećara Magnolija";const customerHtml="<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#302c27;line-height:1.6'><h2 style='color:#29392e'>Hvala na narudžbi, "+htmlSafe(name)+"!</h2><p>Vaša narudžba je zaprimljena i čeka potvrdu našeg tima.</p><p><b>Broj narudžbe:</b> #"+htmlSafe(id.slice(0,8).toUpperCase())+"</p><table style='width:100%;border-collapse:collapse'><tbody>"+items.map(item=>"<tr><td style='padding:9px 0;border-bottom:1px solid #eee'>"+htmlSafe(item.name)+" × "+item.qty+"</td><td style='text-align:right;border-bottom:1px solid #eee'>"+(item.unitPrice===null?"Na upit":(item.unitPrice*item.qty).toFixed(2)+" KM")+"</td></tr>").join("")+"</tbody></table><p>Međuzbir: "+(subtotal===null?"Potvrđuje se":subtotal.toFixed(2)+" KM")+"<br>Popust: "+discount.toFixed(2)+" KM<br>Dostava: "+shipping.toFixed(2)+" KM<br><b>Ukupno: "+(total===null?"Potvrđuje se":total.toFixed(2)+" KM")+"</b></p><p><b>Dostava:</b> "+htmlSafe((delivery.date||"Po dogovoru")+" "+(delivery.label||""))+"<br><b>Plaćanje:</b> "+htmlSafe(paymentText)+"</p>"+bankHtml+"<p>Javit ćemo vam se radi potvrde detalja i dostave.</p><p>Srdačno,<br><b>Cvjećara Magnolija</b></p></div>";notifications.push(sendTransactionalEmail(env,{to:email,idempotencyKey:"order-customer/"+id,subject:"Potvrda narudžbe #"+id.slice(0,8).toUpperCase()+" – Cvjećara Magnolija",text:customerText,html:customerHtml}));}
+  const notifications=[sendTransactionalEmail(env,{to:adminRecipient,idempotencyKey:"order-admin/"+id,subject:"Nova narudžba #"+id.slice(0,8)+(bank?" – čeka uplatu":"")+" – Cvjećara Magnolija",text:orderText+"\n"+processingMessage(processing),html:"<h2>Nova narudžba</h2><p><b>Broj:</b> "+htmlSafe(id)+"</p><p><b>Kupac:</b> "+htmlSafe(name)+"</p><p><b>Telefon:</b> "+htmlSafe(phone)+"</p><p><b>Adresa:</b> "+htmlSafe(address)+"</p><p><b>Grad:</b> "+htmlSafe(city)+"</p><p><b>Trošak dostave:</b> "+shipping+" KM</p><p><b>Dostava:</b> "+htmlSafe((delivery?.date||"Po dogovoru")+" "+(delivery?.label||""))+"</p><p><b>Proizvodi:</b><br>"+orderLines+"</p><p><b>Ukupno:</b> "+htmlSafe(total===null?"Potvrđuje se":total+" KM")+"</p><p>Plaćanje: "+htmlSafe(paymentText)+"</p>"})];
+  if(email){const customerText="Poštovani/a "+name+",\n\nZaprimili smo vašu narudžbu #"+id.slice(0,8).toUpperCase()+".\n\n"+items.map(item=>item.name+" × "+item.qty+" — "+(item.unitPrice===null?"cijena se potvrđuje":(item.unitPrice*item.qty).toFixed(2)+" KM")).join("\n")+"\n\nMeđuzbir: "+(subtotal===null?"potvrđuje se":subtotal.toFixed(2)+" KM")+"\nPopust: "+discount.toFixed(2)+" KM\nDostava: "+shipping.toFixed(2)+" KM\nUkupno: "+(total===null?"potvrđuje se":total.toFixed(2)+" KM")+"\nTermin dostave: "+(delivery.date||"Po dogovoru")+" "+(delivery.label||"")+"\nNačin plaćanja: "+paymentText+"\n"+bankInstructions+"\n\nJavit ćemo vam se radi potvrde detalja. Hvala na povjerenju!\nCvjećara Magnolija";const customerHtml="<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#302c27;line-height:1.6'><h2 style='color:#29392e'>Hvala na narudžbi, "+htmlSafe(name)+"!</h2><p>Vaša narudžba je zaprimljena i čeka potvrdu našeg tima.</p><p><b>Broj narudžbe:</b> #"+htmlSafe(id.slice(0,8).toUpperCase())+"</p><table style='width:100%;border-collapse:collapse'><tbody>"+items.map(item=>"<tr><td style='padding:9px 0;border-bottom:1px solid #eee'>"+htmlSafe(item.name)+" × "+item.qty+"</td><td style='text-align:right;border-bottom:1px solid #eee'>"+(item.unitPrice===null?"Na upit":(item.unitPrice*item.qty).toFixed(2)+" KM")+"</td></tr>").join("")+"</tbody></table><p>Međuzbir: "+(subtotal===null?"Potvrđuje se":subtotal.toFixed(2)+" KM")+"<br>Popust: "+discount.toFixed(2)+" KM<br>Dostava: "+shipping.toFixed(2)+" KM<br><b>Ukupno: "+(total===null?"Potvrđuje se":total.toFixed(2)+" KM")+"</b></p><p><b>Dostava:</b> "+htmlSafe((delivery.date||"Po dogovoru")+" "+(delivery.label||""))+"<br><b>Plaćanje:</b> "+htmlSafe(paymentText)+"</p>"+bankHtml+"<p>Javit ćemo vam se radi potvrde detalja i dostave.</p><p>Srdačno,<br><b>Cvjećara Magnolija</b></p></div>";notifications.push(sendTransactionalEmail(env,{to:email,idempotencyKey:"order-customer/"+id,subject:"Potvrda narudžbe #"+id.slice(0,8).toUpperCase()+" – Cvjećara Magnolija",text:customerText+"\n\n"+processingMessage(processing,customer.language),html:customerHtml.replace("</div>","<p>"+htmlSafe(processingMessage(processing,customer.language))+"</p></div>")}));}
   ctx.waitUntil(Promise.all(notifications));
-  return json({ok:true,id,status:"Novo",subtotal,discount,shipping,total,delivery,loyaltyPoints:customer.loyaltyPointsPending,...await bankOrderFields(id,total,customer)},201);
+  return json({ok:true,id,status:"Novo",subtotal,discount,shipping,total,delivery,processing,loyaltyPoints:customer.loyaltyPointsPending,...await bankOrderFields(id,total,customer)},201);
  }
  if(url.pathname==="/api/marketing-leads"&&request.method==="POST"){
   const parsed=await readJsonObject(request,16384);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value;
@@ -806,6 +810,7 @@ async function api(request,env,url,ctx){
     for(const item of restored){
      if(!allowed.includes(item.resource)||!item.value||typeof item.value!=="object")throw new Error("Neispravan sadržaj kopije.");
      if(item.resource==="seasonal")item.value=validateSeasonal(item.value);
+     if(item.resource==="commerce"&&item.value.businessHours!==undefined)item.value.businessHours=validateHours(item.value.businessHours);
      const arrayResources=new Set(["products","gallery","categories","coupons","collections","reviews","utmCampaigns"]);
      if(arrayResources.has(item.resource)&&!Array.isArray(item.value))throw new Error("Neispravan format resursa.");
      if(!arrayResources.has(item.resource)&&(Array.isArray(item.value)||typeof item.value!=="object"))throw new Error("Neispravan format resursa.");
@@ -915,6 +920,11 @@ async function api(request,env,url,ctx){
    if(arrayResources.has(resource)&&!Array.isArray(data))return json({error:"Očekuje se lista stavki."},400);
    if(!arrayResources.has(resource)&&(!data||typeof data!=="object"||Array.isArray(data)))return json({error:"Neispravan sadržaj."},400);
    if(resource==="seasonal"){try{data=validateSeasonal(data)}catch(error){return json({error:error.message},400);}}
+   if(resource==="commerce"){try{
+    const prior=current?.value?JSON.parse(current.value):{};
+    data.businessHours=validateHours(data.businessHours??prior.businessHours);
+    if(Array.isArray(data.slots)&&data.slots.some(slot=>slot?.active!==false&&!slotRange(slot)))throw new Error("Aktivni termini moraju biti u formatu HH:MM–HH:MM.");
+   }catch(error){return json({error:error.message},400);}}
    const serialized=JSON.stringify(data),updatedAt=new Date().toISOString();
    const result=current?.value!==undefined
     ?await env.DB.prepare("UPDATE content SET value=?,updated_at=? WHERE key=? AND value=?").bind(serialized,updatedAt,resource,current.value).run()
@@ -1173,7 +1183,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261221-magnolija360-1"+(["/app.js","/admin.html","/admin/admin.js"].includes(cleanPath)?"-seasonal-1":""):"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261221-magnolija360-1"+(["/app.js","/admin.html","/admin/admin.js"].includes(cleanPath)?"-seasonal-1":"")+(["/index.html","/app.js","/admin.html","/admin/commerce.js","/assets/business-hours.js"].includes(cleanPath)?"-hours-1":""):"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isAdminAsset&&isCodeAsset?"no-store, max-age=0, must-revalidate":(ext==="html"||cleanPath==="/app.js")?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
@@ -1189,7 +1199,7 @@ async function staticFile(path,request,env){
     html=html.replace('</head>',()=>'<style>.bank-account-preview[hidden]{display:none!important}.bank-account-preview{margin:8px 0 12px;padding:14px;border:1px solid #ded4c8;border-radius:8px;background:#fffaf5;color:#29392e;font-size:13px;line-height:1.55}.bank-account-preview h4{margin:0 0 8px;font-size:14px}.bank-account-preview p{margin:4px 0;overflow-wrap:anywhere}.bank-preview-copy-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bank-preview-copy-row strong{font-size:17px;letter-spacing:.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.bank-account-preview small{display:block;margin-top:6px;color:#6e5545}.bank-account-preview #bankPreviewCopyStatus:empty{display:none}</style></head>');
    }
    html=html.replace("Priloži potvrdu / Upload receipt","Izvršio/la sam uplatu / Report payment");
-   html=html.replace(/src="\/app\.js(?:\?v=[^"]*)?"/, 'src="/app.js?v=20261221-magnolija360-1-seasonal-1"');
+   html=html.replace(/src="\/app\.js(?:\?v=[^"]*)?"/, 'src="/app.js?v=20261221-magnolija360-1-seasonal-1-hours-1"');
    html=html.replace('<strong id="bankPreviewBank"></strong>',()=>'<strong id="bankPreviewBank">'+htmlSafe(BANK_NAME)+'</strong>')
     .replace('<span id="bankPreviewBeneficiary"></span>',()=>'<span id="bankPreviewBeneficiary">'+htmlSafe(BANK_BENEFICIARY)+'</span>')
     .replace('<strong id="bankPreviewAccount"></strong>',()=>'<strong id="bankPreviewAccount">'+htmlSafe(BANK_ACCOUNT)+'</strong>');
