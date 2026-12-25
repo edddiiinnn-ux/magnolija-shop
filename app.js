@@ -253,9 +253,12 @@ function applyHomepageLayout(config){
    moved.add(movable);
    main.appendChild(movable);
   });
-  // Keep the small visitor-service panel next to the hero without changing CMS section order.
-  const hero=main.querySelector(selectors.hero),visit=main.querySelector(".visit-services");
-  if(hero&&visit)hero.after(visit);
+  // Keep practical visitor information next to delivery, without changing the CMS section order.
+  const banner=main.querySelector(selectors.banner),visit=main.querySelector(".visit-services");
+  if(visit){
+   if(banner&&config.sections?.banner?.visible!==false)banner.after(visit);
+   else {const info=main.querySelector(".home-info-reviews");if(info)info.before(visit);else main.appendChild(visit);}
+  }
   // Sve upravljive sekcije slijede redoslijed iz administracije, uz očuvanje grupisanih sekcija.
  }
  for(const [key,selector] of Object.entries(selectors)){
