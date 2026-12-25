@@ -1,5 +1,5 @@
 // Magnolija Seasonal Studio — static, original theme definitions shared by Worker and admin.
-const theme=(name,en,colors,motif,bsCopy,enCopy)=>({name,en,colors,motif,copy:{bs:bsCopy,en:enCopy}});
+const theme=(name,en,colors,motif,bsCopy,enCopy)=>({name,en,colors,motif,copy:bsCopy&&enCopy?{bs:bsCopy,en:enCopy}:null});
 export const THEMES=Object.freeze({
  original:theme("Originalna","Original",["#f6f0e9","#e4e9dd","#29392e","#a78968"],"magnolia",null,null),
  "new-year":theme("Nova godina","New Year",["#101c36","#243a59","#fff4d9","#eac570"],"fireworks",
