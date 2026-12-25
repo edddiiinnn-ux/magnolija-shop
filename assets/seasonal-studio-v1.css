@@ -1,0 +1,69 @@
+html[data-mg-season="new-year"],.seasonal-swatch[data-theme="new-year"]{--season-ink:#293b35;--season-bg:#f8f3e9;--season-soft:#e4ece5;--season-accent:#a58038}
+html[data-mg-season="valentine"],.seasonal-swatch[data-theme="valentine"]{--season-ink:#711e38;--season-bg:#fff2f2;--season-soft:#f3dce4;--season-accent:#a33456}
+html[data-mg-season="women"],.seasonal-swatch[data-theme="women"]{--season-ink:#753d59;--season-bg:#fff6ef;--season-soft:#f2dce9;--season-accent:#b0517e}
+html[data-mg-season="eid"],.seasonal-swatch[data-theme="eid"]{--season-ink:#205444;--season-bg:#f8f4e5;--season-soft:#dfece4;--season-accent:#9b7633}
+html[data-mg-season="christmas"],.seasonal-swatch[data-theme="christmas"]{--season-ink:#683a32;--season-bg:#fff7ee;--season-soft:#e1e9df;--season-accent:#a34439}
+html[data-mg-season="prom"],.seasonal-swatch[data-theme="prom"]{--season-ink:#603953;--season-bg:#fcf2ef;--season-soft:#ece4fa;--season-accent:#a27895}
+html[data-mg-season="graduation"],.seasonal-swatch[data-theme="graduation"]{--season-ink:#263f60;--season-bg:#f7f4ed;--season-soft:#e1eaf4;--season-accent:#a17a38}
+html[data-mg-season="wedding"],.seasonal-swatch[data-theme="wedding"]{--season-ink:#465846;--season-bg:#fdf8f0;--season-soft:#e8ede2;--season-accent:#a88d64}
+html[data-mg-season="teacher"],.seasonal-swatch[data-theme="teacher"]{--season-ink:#765132;--season-bg:#fdf6e9;--season-soft:#eee2cd;--season-accent:#96713a}
+html[data-mg-season="mother"],.seasonal-swatch[data-theme="mother"]{--season-ink:#823f57;--season-bg:#fff5ed;--season-soft:#f4e0e7;--season-accent:#b25d81}
+html[data-mg-season] .topline{background:var(--season-ink)!important;color:#fff!important;border-bottom:2px solid var(--season-accent)}
+html[data-mg-season] .hero.hero-white-magnolia{position:relative;isolation:isolate;overflow:hidden!important;background:radial-gradient(ellipse at 79% 38%,var(--season-bg) 0%,transparent 54%),linear-gradient(120deg,var(--season-bg),var(--season-soft))!important;border-bottom:2px solid var(--season-accent);padding-block:clamp(32px,5vw,65px)!important}
+html[data-mg-season] .hero .hero-copy{position:relative;z-index:2}
+html[data-mg-season] .hero .hero-kicker,html[data-mg-season] .hero h1,html[data-mg-season] .hero h1 em,html[data-mg-season] .hero .hero-text,html[data-mg-season] .hero .hero-note{color:var(--season-ink)!important}
+html[data-mg-season] .hero h1 em{font-style:italic}
+html[data-mg-season] .hero .primary{background:var(--season-ink)!important;color:white!important;border-color:var(--season-ink)!important}
+html[data-mg-season] .hero .hero-white-photo{position:relative;z-index:1;display:grid!important;place-items:center;overflow:hidden!important;border:1px solid color-mix(in srgb,var(--season-accent) 55%,transparent)!important;border-radius:48% 48% 10px 10px!important;background:radial-gradient(ellipse,var(--season-bg),var(--season-soft))!important;max-height:560px}
+html[data-mg-season] .hero .hero-white-photo img{width:100%!important;height:100%!important;object-fit:contain!important;transform:none!important;max-height:530px;position:relative;z-index:1}
+html[data-mg-season="valentine"] .hero .hero-white-photo,html[data-mg-season="women"] .hero .hero-white-photo,html[data-mg-season="prom"] .hero .hero-white-photo,html[data-mg-season="graduation"] .hero .hero-white-photo,html[data-mg-season="teacher"] .hero .hero-white-photo,html[data-mg-season="mother"] .hero .hero-white-photo{border-radius:180px 180px 14px 14px!important}
+html[data-mg-season="valentine"] .hero .hero-white-photo img,html[data-mg-season="women"] .hero .hero-white-photo img,html[data-mg-season="prom"] .hero .hero-white-photo img,html[data-mg-season="graduation"] .hero .hero-white-photo img,html[data-mg-season="teacher"] .hero .hero-white-photo img,html[data-mg-season="mother"] .hero .hero-white-photo img{object-fit:cover!important;object-position:center}
+html[data-mg-season="new-year"] .hero.hero-white-magnolia{background:radial-gradient(circle at 78% 28%,#fffcf0 0%,transparent 36%),linear-gradient(125deg,#f8f1e1,#dce9e1 76%,#e7d8b5)!important}
+html[data-mg-season="new-year"] .hero .hero-white-photo{border:2px solid #b99a58!important;box-shadow:inset 0 0 60px #d8c89855!important}
+html[data-mg-season="eid"] .hero .hero-white-photo{border-radius:50% 50% 5px 5px!important;border:2px double #b69b57!important}
+html[data-mg-season="christmas"] .hero .hero-white-photo{border:3px double #9b543c!important}
+html[data-mg-season="wedding"] .hero .hero-white-photo{border:4px double #b09d7e!important;border-radius:50%!important}
+.seasonal-decoration{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.seasonal-decoration span{position:absolute;left:var(--x);top:var(--y);font-size:var(--s);color:var(--season-accent);opacity:.32;line-height:1}
+html[data-mg-season-motion="on"] .seasonal-decoration span{animation:mg-season-drift 8s ease-in-out var(--delay) infinite alternate}
+@keyframes mg-season-drift{from{transform:translateY(-6px) rotate(-8deg);opacity:.18}to{transform:translateY(9px) rotate(8deg);opacity:.46}}
+html[data-mg-season] .intro,html[data-mg-season] .collections-section{background-color:var(--season-bg)!important}
+html[data-mg-season] .intro h2,html[data-mg-season] .intro h2 em,html[data-mg-season] .collections-section .section-head h2,html[data-mg-season] .products-section .section-head h2{color:var(--season-ink)!important}
+html[data-mg-season] .products-section .section-head,html[data-mg-season] .collections-section .section-head{border-bottom:1px solid var(--season-accent);padding-bottom:15px}
+html[data-mg-season] .product-card{border-color:color-mix(in srgb,var(--season-accent) 27%,#eee)!important}
+html[data-mg-season] .footer{border-top:3px solid var(--season-accent)}
+@media(max-width:768px){html[data-mg-season] .hero .hero-white-photo{width:min(100%,430px)!important;height:clamp(250px,65vw,390px)!important;aspect-ratio:auto!important}html[data-mg-season] .hero .hero-copy{padding:16px 0 4px!important}html[data-mg-season] .seasonal-decoration span{opacity:.2}}
+@media(prefers-reduced-motion:reduce){.seasonal-decoration span{animation:none!important}}
+.seasonal-studio-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.seasonal-card{border:1px solid #ded6ca;background:#fff;border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;padding:0!important;min-width:0;color:#29392e!important}
+.seasonal-card[aria-pressed="true"]{outline:3px solid #67816b;outline-offset:2px}
+.seasonal-card .seasonal-swatch{position:relative;display:flex;align-items:center;justify-content:space-between;height:112px;background:linear-gradient(115deg,var(--season-bg,#faf4eb),var(--season-soft,#e9ede5));padding:10px 12px;overflow:hidden;color:var(--season-ink,#29392e)}
+.seasonal-swatch span{font:22px Georgia,serif;max-width:60%;z-index:1}
+.seasonal-swatch img{width:48%;height:90px;object-fit:contain;border-radius:50% 50% 6px 6px;background:var(--season-soft,#e9ede5)}
+.seasonal-card strong{display:block;padding:11px 12px;font-size:14px}
+.seasonal-control{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}
+.seasonal-control label{display:flex;align-items:center;gap:8px}
+.seasonal-control input[type=date]{min-width:135px}
+.seasonal-preview-frame{width:100%;height:650px;border:1px solid #ded6ca;border-radius:12px;background:#fbf8f4;display:block}
+.seasonal-preview-frame[data-device=mobile]{width:min(390px,100%);margin:auto;height:720px}
+.seasonal-status{min-height:24px;color:#344338;font-weight:600}
+.seasonal-schedule{border:1px solid #ded6ca;padding:15px;border-radius:12px;margin:16px 0}
+@media(max-width:480px){.seasonal-studio-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.seasonal-swatch span{font-size:17px}.seasonal-card .seasonal-swatch{height:90px}.seasonal-swatch img{height:70px}}
+
+/* Distinct seasonal compositions — all use real Magnolija product photography. */
+html[data-mg-season="new-year"] .hero::after{content:"";position:absolute;inset:0 0 auto;height:28px;background:radial-gradient(circle,#f3d075 0 3px,transparent 5px) 0 0/42px 20px repeat-x;pointer-events:none;z-index:2}
+html[data-mg-season="valentine"] .hero.hero-white-magnolia{background:radial-gradient(ellipse at 85% 35%,#f0b7c9,transparent 55%),linear-gradient(130deg,#fff7f4,#f6d9e2)!important}
+html[data-mg-season="women"] .hero.hero-white-magnolia{background:linear-gradient(145deg,#fff8ed 45%,#efdae9 45%,#f9e8e6 80%)!important}
+html[data-mg-season="women"] .hero .hero-white-photo{border-radius:44% 12% 44% 12%!important}
+html[data-mg-season="eid"] .hero.hero-white-magnolia{background:radial-gradient(ellipse at 80% 38%,#fff9de 0%,transparent 35%),linear-gradient(135deg,#f8f4e5,#dbe9df)!important}
+html[data-mg-season="christmas"] .hero.hero-white-magnolia{background:linear-gradient(150deg,#fff7ee 0%,#f8f4eb 60%,#dbe8da 60%,#dbe8da 95%,#a34439 95%)!important}
+html[data-mg-season="christmas"] .hero::after{content:"";position:absolute;inset:0 0 auto;height:9px;background:repeating-linear-gradient(115deg,#355746 0 28px,#a34439 28px 35px,#c5ac68 35px 39px);pointer-events:none}
+html[data-mg-season="prom"] .hero.hero-white-magnolia{background:radial-gradient(ellipse at 80% 0%,#fffdf6,transparent 40%),linear-gradient(110deg,#fdf5f0,#e7d9f3)!important}
+html[data-mg-season="prom"] .hero .hero-white-photo{border-radius:24px 160px 24px 160px!important}
+html[data-mg-season="graduation"] .hero.hero-white-magnolia{background:linear-gradient(125deg,#f7f4ed 45%,#dde7f1 45%,#e5eaf3 85%,#cbb88b 85%)!important}
+html[data-mg-season="graduation"] .hero .hero-white-photo{border:3px double #a17a38!important;border-radius:10px!important}
+html[data-mg-season="wedding"] .hero.hero-white-magnolia{background:radial-gradient(ellipse at 75% 45%,#fffdf9 0 23%,#e2e8dc 55%,#fdf8f0 90%)!important}
+html[data-mg-season="teacher"] .hero.hero-white-magnolia{background:repeating-linear-gradient(0deg,transparent 0 26px,#a8844120 26px 27px),linear-gradient(110deg,#fffaf0,#eee2cd)!important}
+html[data-mg-season="teacher"] .hero .hero-white-photo{border-radius:8px 60px 8px 60px!important;box-shadow:8px 8px 0 #a8844125!important}
+html[data-mg-season="mother"] .hero.hero-white-magnolia{background:radial-gradient(ellipse at 85% 85%,#f4cfd8,transparent 60%),linear-gradient(130deg,#fff9f0,#f9e7ea)!important}
+html[data-mg-season="mother"] .hero .hero-white-photo{border-radius:48% 48% 48% 10px!important}
