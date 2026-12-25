@@ -180,6 +180,19 @@ header.header .brand img{width:96px!important;height:96px!important;min-width:96
 }
 </style>
 <style>.hero-hours{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin:0 0 20px;max-width:100%;line-height:1.45}.shop-hours-status{display:inline-flex;align-items:center;gap:7px;max-width:100%;box-sizing:border-box;padding:6px 12px;border:1px solid #d8e4d5;border-radius:999px;background:#edf4eb;color:#304f37;font-size:12px;font-weight:650;line-height:1.45;text-align:left;overflow-wrap:anywhere}.shop-hours-status::before{content:"";flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:#4c8452}.shop-hours-status[data-open="false"]{background:#faf2e8;color:#684826;border-color:#e8d7bf}.shop-hours-status[data-open="false"]::before{background:#a87335}.shop-hours-status[data-open="unknown"]{background:#f4f3ef;color:#655e54;border-color:#e5e1d8}.shop-hours-status[data-open="unknown"]::before{background:#9a9082}.hero-hours-caption{font-size:12px;color:#716b62;line-height:1.45}html[data-seasonal] .hero-hours-caption{color:var(--s-ink)}@media(max-width:760px){.hero-hours{margin-bottom:16px;gap:4px}.shop-hours-status,.hero-hours-caption{font-size:11px}}.hours-notice{padding:10px 12px;background:#f2f4ee;border-left:3px solid #647b61;color:#29392e;font-size:13px;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}.hours-notice[data-open="false"]{background:#faf2e8;border-color:#ad8250;color:#684826}#dynamicFooterHours strong{display:block}</style><link rel="stylesheet" href="/assets/customer-visit.css?v=1">
+<style>
+/* Homepage: a quiet visit-information strip, not a row of promotional cards. */
+.visit-services.visit-services--compact{max-width:880px;margin:5px auto 14px;padding:0 14px;gap:0}
+.visit-services--compact .visit-service{padding:6px 13px;gap:7px;background:transparent;border:0;border-right:1px solid #e4ded5;border-radius:0;box-shadow:none}
+.visit-services--compact .visit-service:last-child{border-right:0}
+.visit-services--compact .visit-service-icon{width:19px;height:19px;border:0;border-radius:0;font-size:12px;color:#778171}
+.visit-services--compact .visit-service-copy{gap:2px}
+.visit-services--compact .visit-service-copy strong{font-size:13px;line-height:1.35;font-weight:600}
+.visit-services--compact .visit-service-copy small,.visit-services--compact .visit-service-copy a{font-size:12px;line-height:1.35}
+.visit-services--compact .visit-service-copy a{font-weight:600;text-decoration-thickness:1px;text-underline-offset:2px}
+@media(max-width:820px){.visit-services.visit-services--compact{grid-template-columns:repeat(3,minmax(0,1fr));margin:5px auto 12px;padding:0 12px}.visit-services--compact .visit-service{padding:5px 9px;gap:5px}}
+@media(max-width:600px){.visit-services.visit-services--compact{max-width:460px;grid-template-columns:1fr;margin:4px auto 12px;padding:0 18px}.visit-services--compact .visit-service{padding:5px 0;border-right:0;border-bottom:1px solid #e4ded5}.visit-services--compact .visit-service:last-child{border-bottom:0}}
+</style>
 </head>
 <body>
 <dialog id="magnolijaInstallHelp"><h2><span data-static-en="Install Magnolija" data-static-bs="Instaliraj Magnoliju">Instaliraj Magnoliju</span></h2><p id="magnolijaInstallHelpText">Dodaj Magnoliju na početni ekran svog uređaja.</p><button type="button" id="magnolijaInstallHelpClose"><span data-static-en="OK" data-static-bs="U redu">U redu</span></button></dialog>
@@ -202,7 +215,7 @@ header.header .brand img{width:96px!important;height:96px!important;min-width:96
   </div>
   <div class="hero-photo hero-white-photo"><img id="heroImage" src="/uploads/magnolija-white-transparent-v3.webp" alt="Bijela magnolija u zelenoj vazi" loading="eager" fetchpriority="high" decoding="async"></div>
 </section>
-<section class="visit-services" aria-label="Informacije za posjetu">
+<section class="visit-services visit-services--compact" aria-label="Informacije za posjetu">
   <div class="visit-service"><span class="visit-service-icon" data-visit-state="unknown" aria-hidden="true">☎</span><div class="visit-service-copy"><strong data-visit-support>Podrška tokom radnog vremena</strong><small data-visit-support-detail>Ostavite poruku; odgovaramo tokom radnog vremena.</small><a data-visit-contact href="https://wa.me/38762149150">Kontaktirajte nas</a></div></div>
   <div class="visit-service"><span class="visit-service-icon" data-visit-state="unknown" aria-hidden="true">✓</span><div class="visit-service-copy"><strong data-visit-pickup>Lično preuzimanje po dogovoru</strong><small data-visit-pickup-detail>Prije dolaska potvrdite da je narudžba spremna.</small><a data-visit-arrange href="https://wa.me/38762149150?text=Pozdrav%2C%20%C5%BEelim%20dogovoriti%20li%C4%8Dno%20preuzimanje.">Dogovorite preuzimanje</a></div></div>
   <div class="visit-service"><span class="visit-service-icon" aria-hidden="true">P</span><div class="visit-service-copy"><strong data-visit-parking>Besplatan parking ispred poslovnice</strong><a data-visit-directions href="https://maps.google.com/maps?cid=2512492122287260145" target="_blank" rel="noopener">Pogledajte lokaciju</a></div></div>
