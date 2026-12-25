@@ -1,6 +1,7 @@
+import { DEFAULT_SEASONAL, validTheme, validateSeasonal, safeSeasonal, resolveSeasonal, seasonalHTML } from "./assets/seasonal-themes.js";
 const SECURITY_HEADERS = { "x-content-type-options":"nosniff", "x-frame-options":"SAMEORIGIN", "content-security-policy":"frame-ancestors 'self'", "x-permitted-cross-domain-policies":"none", "referrer-policy":"strict-origin-when-cross-origin", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000; includeSubDomains" };
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS };
-const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent"]);
+const EDITABLE = new Set(["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent","seasonal"]);
 const BANK_METHOD="Virman";
 const BANK_ACCOUNT="1320202030188708";
 const BANK_BENEFICIARY="TRGOVINSKA RADNJA CVJEĆARA MAGNOLIJA, VL. IMAMOVIĆ SEDINA, TUZLA";
@@ -155,6 +156,7 @@ async function readResource(env,resource,savedRow){
  const saved=savedRow===undefined?await env.DB.prepare("SELECT value FROM content WHERE key=?").bind(resource).first():savedRow;
  if(saved?.value){try{
   const parsed=JSON.parse(saved.value);
+  if(resource==="seasonal")return safeSeasonal(parsed);
   if(resource==="settings"){
    const defaultsResponse=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main/data/settings.json",{cf:{cacheTtl:60,cacheEverything:true}});
    const defaults=defaultsResponse.ok?await defaultsResponse.json():{};
@@ -167,6 +169,7 @@ async function readResource(env,resource,savedRow){
   return parsed;
  }catch{}}
  const file={products:"products.json",settings:"settings.json",content:"content.json",pages:"pages.json",gallery:"gallery.json",categories:"categories.json",layout:"layout.json"}[resource];
+ if(resource==="seasonal")return structuredClone(DEFAULT_SEASONAL);
  if(!file)return structuredClone(DEFAULT_RESOURCES[resource]??{});
  const response=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main/data/"+file,{cf:{cacheTtl:60,cacheEverything:true}});
  if(!response.ok)return ["gallery","pages","content","categories"].includes(resource)?[]:{};
@@ -184,7 +187,7 @@ function publicStorefrontValue(resource,value){
  return value;
 }
 async function readPageOverrides(env){
- const {results=[]}=await env.DB.prepare("SELECT key,value FROM content WHERE key IN (?,?,?)").bind("seo","pageContent","content").all();
+ const {results=[]}=await env.DB.prepare("SELECT key,value FROM content WHERE key IN (?,?,?,?)").bind("seo","pageContent","content","seasonal").all();
  const saved=new Map(results.map(row=>[row.key,row.value]));
  const read=(key)=>{
   const raw=saved.get(key);
@@ -195,7 +198,7 @@ async function readPageOverrides(env){
  if(!saved.has("seo")||(!seo["/"]&&!seo["/index.html"])){
   seo["/"]={...DEFAULT_RESOURCES.seo["/"],...(content.seoTitle?{title:content.seoTitle}:{}),...(content.seoDescription?{description:content.seoDescription}:{})};
  }
- return {seo,pageContent:read("pageContent")};
+ return {seo,pageContent:read("pageContent"),seasonal:safeSeasonal(read("seasonal"))};
 }
 async function writeResource(env,resource,value){
  await env.DB.prepare("INSERT INTO content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(resource,JSON.stringify(value),new Date().toISOString()).run();
@@ -796,12 +799,13 @@ async function api(request,env,url,ctx){
    if(!backup)return json({error:"Sigurnosna kopija nije pronađena."},404);
    const {results=[]}=await env.DB.prepare("SELECT resource,value FROM admin_backup_items WHERE backup_id=?").bind(backupId).all();
    const allowed=[...EDITABLE].filter(key=>key!=="marketingLeads");
-   if(results.length!==allowed.length||allowed.some(key=>!results.some(row=>row.resource===key)))return json({error:"Kopija je nepotpuna. Trenutni podaci nisu promijenjeni."},409);
+   if(results.length<allowed.length-1||results.length>allowed.length||allowed.some(key=>key!=="seasonal"&&!results.some(row=>row.resource===key)))return json({error:"Kopija je nepotpuna. Trenutni podaci nisu promijenjeni."},409);
    let restored=[];
    try{
     restored=results.map(row=>({resource:row.resource,value:JSON.parse(row.value)}));
     for(const item of restored){
      if(!allowed.includes(item.resource)||!item.value||typeof item.value!=="object")throw new Error("Neispravan sadržaj kopije.");
+     if(item.resource==="seasonal")item.value=validateSeasonal(item.value);
      const arrayResources=new Set(["products","gallery","categories","coupons","collections","reviews","utmCampaigns"]);
      if(arrayResources.has(item.resource)&&!Array.isArray(item.value))throw new Error("Neispravan format resursa.");
      if(!arrayResources.has(item.resource)&&(Array.isArray(item.value)||typeof item.value!=="object"))throw new Error("Neispravan format resursa.");
@@ -910,6 +914,7 @@ async function api(request,env,url,ctx){
    const arrayResources=new Set(["products","gallery","categories","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns"]);
    if(arrayResources.has(resource)&&!Array.isArray(data))return json({error:"Očekuje se lista stavki."},400);
    if(!arrayResources.has(resource)&&(!data||typeof data!=="object"||Array.isArray(data)))return json({error:"Neispravan sadržaj."},400);
+   if(resource==="seasonal"){try{data=validateSeasonal(data)}catch(error){return json({error:error.message},400);}}
    const serialized=JSON.stringify(data),updatedAt=new Date().toISOString();
    const result=current?.value!==undefined
     ?await env.DB.prepare("UPDATE content SET value=?,updated_at=? WHERE key=? AND value=?").bind(serialized,updatedAt,resource,current.value).run()
@@ -1131,6 +1136,16 @@ function renderProductPage(product,products,request){
  const body='<p class="catalog-crumb"><a href="/">Početna</a> / <a href="/ponuda/">Ponuda</a> / '+htmlSafe(name)+'</p><article class="catalog-detail">'+(image?'<img class="catalog-hero" src="'+htmlSafe(image)+'" alt="'+htmlSafe(clean(product.imageAlt,250)||name)+'" fetchpriority="high" decoding="async">':'<div class="catalog-placeholder">Fotografija nije dostupna</div>')+'<div class="catalog-content"><span class="catalog-category">'+htmlSafe(category)+'</span><h1>'+htmlSafe(name)+'</h1><p class="catalog-price">'+htmlSafe(priceText(pricing))+'</p><p>'+htmlSafe(availability)+'</p>'+(desc?'<p>'+htmlSafe(desc)+'</p>':'')+(details.length?'<ul>'+details.map(x=>'<li>'+htmlSafe(x)+'</li>').join("")+'</ul>':"")+variantList+(care?'<h2>Njega i napomene</h2><p>'+htmlSafe(care)+'</p>':"")+(unavailable?'<a class="catalog-cta" href="/ponuda/">Pogledaj ostalu ponudu</a>':'<a class="catalog-cta" href="'+htmlSafe(choiceUrl)+'">Odaberi i naruči ↗</a>')+'<p>Datum i termin birate prilikom naručivanja. <a href="/delivery.html">Detalji lokalne dostave u Tuzli i Kalesiji</a>. Plaćanje je moguće pouzećem ili uplatom na poslovni račun. Za uplatu iz inostranstva <a href="/terms.html">provjerite upute</a>.</p><p><a href="/cvjecara-tuzla.html">Posjetite Cvjećaru Magnolija</a></p></div></article>'+(similar.length?'<section><h2>Slični proizvodi</h2><div class="catalog-grid">'+similar.map(catalogCard).join("")+'</div></section>':"");
  return catalogHtml({title,description,path,body,image,indexable:indexableProduct(product),structured:{"@context":"https://schema.org","@graph":[productData.offers?productData:{"@type":"WebPage",name,url:SHOP_ORIGIN+path,description,isPartOf:{"@id":SHOP_ORIGIN+"/#website"}},catalogBreadcrumb(name,path)]}},request);
 }
+async function seasonalCatalogResponse(response,env){
+ if(!response.ok||!response.body)return response;
+ try{
+  const cfg=resolveSeasonal(await readResource(env,"seasonal"));
+  if(cfg.theme==="original")return response;
+  const html=seasonalHTML(await response.clone().text(),cfg);
+  const headers=new Headers(response.headers);headers.delete("content-length");headers.delete("etag");
+  return new Response(html,{status:response.status,headers});
+ }catch{return response;}
+}
 async function catalogRoute(request,env,url){
  if(!["GET","HEAD"].includes(request.method))return new Response("Method not allowed",{status:405,headers:{allow:"GET, HEAD",...SECURITY_HEADERS}});
  if(url.pathname==="/ponuda")return Response.redirect(SHOP_ORIGIN+CATALOG_PATH,301);
@@ -1138,10 +1153,10 @@ async function catalogRoute(request,env,url){
  if(id!==null&&!validProductId(id))return new Response("Not found",{status:404,headers:SECURITY_HEADERS});
  try{
   const products=await seoCatalog(env);
-  if(id===null)return renderCatalog(products,request);
+  if(id===null)return seasonalCatalogResponse(renderCatalog(products,request),env);
   const product=products.find(p=>String(p.id)===id);
   if(!product)return new Response("Proizvod nije pronađen. Pogledajte aktuelnu ponudu na /ponuda/.",{status:404,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store",...SECURITY_HEADERS}});
-  return renderProductPage(product,products,request);
+  return seasonalCatalogResponse(renderProductPage(product,products,request),env);
  }catch(error){
   console.error("Magnolija catalog SEO",error);
   return new Response("Ponuda trenutno nije dostupna. Pokušajte ponovo.",{status:503,headers:{"content-type":"text/plain; charset=utf-8","retry-after":"60","cache-control":"no-store",...SECURITY_HEADERS}});
@@ -1158,7 +1173,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261221-magnolija360-1":"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261221-magnolija360-1"+(["/app.js","/admin.html","/admin/admin.js"].includes(cleanPath)?"-seasonal-1":""):"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isAdminAsset&&isCodeAsset?"no-store, max-age=0, must-revalidate":(ext==="html"||cleanPath==="/app.js")?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
@@ -1174,7 +1189,7 @@ async function staticFile(path,request,env){
     html=html.replace('</head>',()=>'<style>.bank-account-preview[hidden]{display:none!important}.bank-account-preview{margin:8px 0 12px;padding:14px;border:1px solid #ded4c8;border-radius:8px;background:#fffaf5;color:#29392e;font-size:13px;line-height:1.55}.bank-account-preview h4{margin:0 0 8px;font-size:14px}.bank-account-preview p{margin:4px 0;overflow-wrap:anywhere}.bank-preview-copy-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bank-preview-copy-row strong{font-size:17px;letter-spacing:.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.bank-account-preview small{display:block;margin-top:6px;color:#6e5545}.bank-account-preview #bankPreviewCopyStatus:empty{display:none}</style></head>');
    }
    html=html.replace("Priloži potvrdu / Upload receipt","Izvršio/la sam uplatu / Report payment");
-   html=html.replace(/src="\/app\.js(?:\?v=[^"]*)?"/, 'src="/app.js?v=20261221-magnolija360-1"');
+   html=html.replace(/src="\/app\.js(?:\?v=[^"]*)?"/, 'src="/app.js?v=20261221-magnolija360-1-seasonal-1"');
    html=html.replace('<strong id="bankPreviewBank"></strong>',()=>'<strong id="bankPreviewBank">'+htmlSafe(BANK_NAME)+'</strong>')
     .replace('<span id="bankPreviewBeneficiary"></span>',()=>'<span id="bankPreviewBeneficiary">'+htmlSafe(BANK_BENEFICIARY)+'</span>')
     .replace('<strong id="bankPreviewAccount"></strong>',()=>'<strong id="bankPreviewAccount">'+htmlSafe(BANK_ACCOUNT)+'</strong>');
@@ -1215,6 +1230,14 @@ async function staticFile(path,request,env){
   }
   html=html.replace('content="/uploads/buket-crveni.jpg"','content="'+new URL("/uploads/buket-crveni.jpg",requestUrl.origin).href+'"');
   const isVisualPreview=requestUrl.searchParams.has("visualPreview");
+  const previewTheme=requestUrl.searchParams.get("seasonalPreview");
+  const seasonalPreview=isVisualPreview&&validTheme(previewTheme)&&request.headers.get("sec-fetch-site")==="same-origin"&&request.headers.get("sec-fetch-dest")==="iframe";
+  const resolved=seasonalPreview?{theme:previewTheme,animations:requestUrl.searchParams.get("seasonalMotion")==="on"}:resolveSeasonal(pageData.seasonal);
+  html=seasonalHTML(html,resolved,seasonalPreview);
+  if(seasonalPreview){
+   html=html.replace(/<script\b[^>]*src="\/analytics\.js[^"]*"[^>]*>\s*<\/script>/gi,"");
+   html=html.replace(/<head>/i,'<head><meta name="robots" content="noindex,nofollow"><script>window.MagnolijaSeasonalPreview=true;</script>');
+  }
   if(!isVisualPreview&&!html.includes('src="/chat.js')){
    const headClose=html.toLowerCase().lastIndexOf("</head>");
    if(headClose>=0)html=html.slice(0,headClose)+'<link rel="stylesheet" href="/chat.css?v=20261217-premium-chat-3">\n'+html.slice(headClose);
@@ -1254,7 +1277,7 @@ export default {async fetch(request,env,ctx){
   if(!["GET","HEAD"].includes(request.method))return new Response(null,{status:405,headers:{allow:"GET, HEAD"}});
   const c=PRICE_COLLECTIONS.find(c=>collectionPath(c)===url.pathname);
   if(!c)return new Response("Not found",{status:404});
-  try{return renderCollection(c,await seoCatalog(env),request);}catch{return new Response("Collection temporarily unavailable",{status:503,headers:{"cache-control":"no-store","retry-after":"60"}});}
+  try{return await seasonalCatalogResponse(renderCollection(c,await seoCatalog(env),request),env);}catch{return new Response("Collection temporarily unavailable",{status:503,headers:{"cache-control":"no-store","retry-after":"60"}});}
  }
  // Public ownership proof used by IndexNow for the shop domain.
  if(url.pathname==="/0d56f1bc11774b4082dcf65caae59d68.txt"){
