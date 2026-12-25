@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const ADMIN_TOKEN_KEY = "magnolija-admin-token";
 const readAdminToken = () => window.MagnoliaNative ? localStorage.getItem(ADMIN_TOKEN_KEY) : (localStorage.getItem(ADMIN_TOKEN_KEY) || sessionStorage.getItem(ADMIN_TOKEN_KEY));
 const saveAdminToken = (token,remember=false) => { if(window.MagnoliaNative || remember){localStorage.setItem(ADMIN_TOKEN_KEY,token);sessionStorage.removeItem(ADMIN_TOKEN_KEY);}else{sessionStorage.setItem(ADMIN_TOKEN_KEY,token);localStorage.removeItem(ADMIN_TOKEN_KEY);} };
-const clearAdminToken = () => { localStorage.removeItem(ADMIN_TOKEN_KEY); sessionStorage.removeItem(ADMIN_TOKEN_KEY); };
+const clearAdminToken = () => { try{window.MagnoliaNative?.postMessage?.(JSON.stringify({type:"logout"}));}catch{} localStorage.removeItem(ADMIN_TOKEN_KEY); sessionStorage.removeItem(ADMIN_TOKEN_KEY); };
 const resources = ["products","settings","content","pages","gallery","categories","layout","commerce","coupons","collections","reviews","marketingLeads","financeExpenses","utmCampaigns","seo","pageContent","seasonal"];
 const state = { data:{}, orders:[], tab:"dashboard", search:"", filter:"all" };
 window.MagnoliaAdminGetSnapshot = () => ({ resources: state.data, orders: state.orders });
@@ -932,7 +932,7 @@ $("toggleOrderSound")?.addEventListener("click",toggleOrderSound);
 function notifyNewOrders(incoming){
  incoming.forEach(order=>newOrderIds.add(order.id));
  if(state.tab==="orders")renderOrders();
- if(orderSoundEnabled)playOrderAlertSound();
+ if(orderSoundEnabled&&!window.MagnoliaNative?.postMessage)playOrderAlertSound();
  orderNotificationCount+=incoming.length;
  const badge=document.querySelector('[data-tab="orders"]');
  if(badge){
@@ -951,7 +951,7 @@ function notifyNewOrders(incoming){
  alert.querySelector("[data-dismiss-order-notice]")?.addEventListener("click",()=>{alert.hidden=true;});
  if(window.MagnoliaNative&&typeof window.MagnoliaNative.notifyOrder==="function"){
   try{window.MagnoliaNative.notifyOrder("Nova narudžba – Cvjećara Magnolija",names.join("\n")+more,incoming.map(o=>o.id).join(","));}catch{}
- }else if("Notification" in window&&Notification.permission==="granted"){
+ }else if(!window.MagnoliaNative?.postMessage&&"Notification" in window&&Notification.permission==="granted"){
   try{new Notification("Nova narudžba – Cvjećara Magnolija",{body:names.join("\n")+more,tag:"magnolija-new-order"});}catch{}
  }
 }
@@ -1201,6 +1201,7 @@ function csv(rows){
    appView.style.setProperty("display","block","important");
   }
   if(logout)logout.classList.remove("hidden");
+  try{window.MagnoliaNative?.postMessage?.(JSON.stringify({type:"register",token:readAdminToken()}));}catch{}
  };
  async function loadAdminState(){
   try{

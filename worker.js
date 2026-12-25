@@ -1,3 +1,4 @@
+import { registerMobile, mobileEvents, queueMobileEvent } from "./mobile-push.js";
 import { safeHours, validateHours, businessStatus, processingMessage, eligibleSlots, slotRange, localClock, addDays } from "./assets/business-hours.js";
 import { DEFAULT_SEASONAL, validTheme, validateSeasonal, safeSeasonal, resolveSeasonal, seasonalHTML } from "./assets/seasonal-themes.js";
 const SECURITY_HEADERS = { "x-content-type-options":"nosniff", "x-frame-options":"SAMEORIGIN", "content-security-policy":"frame-ancestors 'self'", "x-permitted-cross-domain-policies":"none", "referrer-policy":"strict-origin-when-cross-origin", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000; includeSubDomains" };
@@ -241,6 +242,7 @@ async function checkChatRateLimit(request,env,limit){
 }
 
 async function api(request,env,url,ctx){
+ if(url.pathname==="/api/mobile-admin/events"&&["GET","DELETE"].includes(request.method))return mobileEvents(request,env,url);
  if(url.pathname==="/api/chat"&&request.method==="POST"){
   const parsed=await readJsonObject(request,8192);if(!parsed.ok)return json({error:parsed.error},parsed.status);
   const body=parsed.value,action=clean(body.action,20),message=clean(body.message,2000),now=new Date().toISOString();
@@ -255,6 +257,7 @@ async function api(request,env,url,ctx){
     env.DB.prepare("INSERT INTO chat_conversations(id,access_hash,visitor_name,status,created_at,updated_at,last_message_at,last_sender,unread_admin,unread_customer) VALUES(?,?,?,'open',?,?,?,'customer',1,0)").bind(id,accessHash,name,now,now,now),
     env.DB.prepare("INSERT INTO chat_messages(id,conversation_id,sender,body,created_at) VALUES(?,?,'customer',?,?)").bind(crypto.randomUUID(),id,message,now)
    ]);
+   ctx.waitUntil(queueMobileEvent(env,"chat"));
    return json({ok:true,id,accessToken,visitorName:name,messages:[{sender:"customer",body:message,createdAt:now}],status:"open"});
   }
   if(action==="message"){
@@ -269,6 +272,7 @@ async function api(request,env,url,ctx){
     env.DB.prepare("INSERT INTO chat_messages(id,conversation_id,sender,body,created_at) VALUES(?,?,'customer',?,?)").bind(crypto.randomUUID(),id,message,now),
     env.DB.prepare("UPDATE chat_conversations SET updated_at=?,last_message_at=?,last_sender='customer',unread_admin=unread_admin+1 WHERE id=? AND status='open'").bind(now,now,id)
    ]);
+   ctx.waitUntil(queueMobileEvent(env,"chat"));
    return json({ok:true,createdAt:now});
   }
   return json({error:"Nepoznata radnja chata."},400);
@@ -524,6 +528,7 @@ async function api(request,env,url,ctx){
    }
    return json({error:"Termin je upravo popunjen. Odaberite drugi termin dostave."},409);
   }
+  ctx.waitUntil(queueMobileEvent(env,"order"));
   const bank=requestedPayment===BANK_METHOD?await bankDetails(id,total,customer):null;
   const paymentText=bank?"Uplata na račun – čeka uplatu (referenca "+bank.reference+")":"Pouzećem";
   const bankInstructions=bank?(total===null?"Cijena je na upit. Ne uplaćujte dok vam cvjećara ne potvrdi konačan iznos.":"Uplatite "+total.toFixed(2)+" KM na poslovni račun.")+"\nPrimalac: "+bank.beneficiary+"\nBanka: "+bank.bank+"\nRačun: "+bank.account+"\nAdresa: "+bank.address+"\nSvrha: Narudžba "+bank.reference+"\nMobilno bankarstvo: u aplikaciji svoje banke odaberite novo domaće plaćanje u KM (BAM), unesite gore navedene podatke i provjerite ih prije potvrde naloga. Ne morate biti klijent NLB banke.\nZa uplatu iz inostranstva prvo zatražite potvrđene devizne instrukcije od cvjećare (062 149 150).\nPrivatni link za prijavu uplate i opcionalno prilaganje potvrde: "+bank.proofUrl+"\nUplata se smatra primljenom tek nakon ručne provjere.":"";
@@ -651,6 +656,7 @@ async function api(request,env,url,ctx){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  if(url.pathname==="/api/admin/mobile-device"&&request.method==="POST")return registerMobile(request,env);
   if(url.pathname==="/api/admin/seo-growth-notes"){
    if(!["GET","PUT"].includes(request.method))return json({error:"Metoda nije podržana."},405);
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS seo_growth_notes (id INTEGER PRIMARY KEY CHECK(id=1), notes TEXT NOT NULL, updated_at TEXT NOT NULL)").run();

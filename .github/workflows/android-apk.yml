@@ -30,8 +30,13 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build both APKs with increasing Android version
+        env:
+          FIREBASE_ADMIN_APP_ID: ${{ vars.FIREBASE_ADMIN_APP_ID }}
+          FIREBASE_ADMIN_SENDER_ID: ${{ vars.FIREBASE_ADMIN_SENDER_ID }}
+          FIREBASE_ADMIN_API_KEY: ${{ vars.FIREBASE_ADMIN_API_KEY }}
+          FIREBASE_ADMIN_PROJECT_ID: ${{ vars.FIREBASE_ADMIN_PROJECT_ID }}
         working-directory: android
-        run: gradle -PmagnoliaVersionCode="$GITHUB_RUN_NUMBER" -PmagnoliaVersionName="1.6.$GITHUB_RUN_NUMBER" assembleShopDebug assembleAdminDebug
+        run: gradle -PmagnoliaVersionCode="$GITHUB_RUN_NUMBER" -PmagnoliaVersionName="2.0.$GITHUB_RUN_NUMBER" assembleShopDebug assembleAdminDebug
       - name: Prepare downloadable APK files
         run: |
           mkdir -p dist

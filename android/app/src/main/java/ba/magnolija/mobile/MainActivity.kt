@@ -46,12 +46,65 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.view.ViewGroup
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.Executors
+import org.json.JSONObject
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var progress: ProgressBar
-    private val notificationChannelId = "magnolija_orders_sound_v2"
+    private val alertsExecutor = Executors.newSingleThreadExecutor()
+    private val alertHandler = Handler(Looper.getMainLooper())
+    private var pendingTab: String? = null
+    @Volatile private var lastRegistration = 0L
+    private var registrationGeneration = 0L
+    private val alertsTick = object : Runnable {
+        override fun run() {
+            if (!BuildConfig.IS_ADMIN || !::web.isInitialized) return
+            deliverTab()
+            alertsExecutor.execute { try { AdminAlerts.poll(applicationContext) } catch (_: Exception) {} }
+            alertHandler.postDelayed(this, 12000)
+        }
+    }
+    private fun trustedAdmin() = try {
+        val u = Uri.parse(web.url ?: "")
+        u.scheme == "https" && u.host == "cvjecaramagnolija.com" && (u.path == "/admin" || u.path == "/admin/" || u.path == "/admin.html" || u.path == "/admin/index.html")
+    } catch (_: Exception) { false }
+    private fun deliverTab() {
+        val tab = pendingTab ?: return
+        if (!trustedAdmin()) return
+        web.evaluateJavascript("(function(){var app=document.getElementById('appView');if(!app||app.hidden||app.classList.contains('hidden')||typeof window.MagnoliaSwitchAdminTab!=='function')return false;window.MagnoliaSwitchAdminTab('$tab');return true;})()") {
+            if (it == "true" && pendingTab == tab) pendingTab = null
+        }
+    }
+    private fun consumeIntent(i: Intent?) {
+        val tab = i?.getStringExtra("admin_tab")
+        if (BuildConfig.IS_ADMIN && tab in listOf("orders", "chat", "dashboard")) pendingTab = tab
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeIntent(intent)
+        if (::web.isInitialized) deliverTab()
+    }
+    private fun registerAlerts(token: String) {
+        if (token.isBlank() || token.length > 2048) return
+        val now = System.currentTimeMillis()
+        if (now - lastRegistration < 15000L) return
+        lastRegistration = now
+        val generation = ++registrationGeneration
+        AdminAlerts.token(applicationContext) { fcm ->
+            if (isDestroyed || generation != registrationGeneration) return@token
+            alertsExecutor.execute {
+                try { if (!AdminAlerts.register(applicationContext, token, fcm)) lastRegistration = 0L }
+                catch (_: Exception) { lastRegistration = 0L }
+            }
+        }
+    }
     private var uploadMessage: ValueCallback<Array<Uri>>? = null
     private val fileChooserRequestCode = 4102
     private var cameraCaptureUri: Uri? = null
@@ -74,12 +127,13 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        consumeIntent(intent)
         window.statusBarColor = Color.rgb(247, 242, 239)
         window.navigationBarColor = Color.rgb(247, 242, 239)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
         if (BuildConfig.IS_ADMIN) {
-            createNotificationChannel()
+            AdminAlerts.channels(this)
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4101)
             }
@@ -135,13 +189,22 @@ class MainActivity : Activity() {
         }
         header.addView(refreshButton, LinearLayout.LayoutParams(dp(44), dp(44)))
         val shareButton = TextView(this).apply {
-            text = "↗"
+            text = if (BuildConfig.IS_ADMIN) "♢" else "↗"
             textSize = 25f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(105, 111, 91))
-            contentDescription = "Podijeli aplikaciju"
+            contentDescription = if (BuildConfig.IS_ADMIN) "Postavke obavijesti" else "Podijeli aplikaciju"
             setPadding(dp(8), 0, 0, 0)
-            setOnClickListener { shareCurrentPage() }
+            setOnClickListener {
+                if (!BuildConfig.IS_ADMIN) shareCurrentPage() else {
+                    android.app.AlertDialog.Builder(this@MainActivity).setTitle("Obavijesti")
+                        .setMessage(AdminAlerts.status(this@MainActivity) + "\n\nNarudžbe i poruke imaju zasebne zvukove i vibracije. U postavkama telefona možete ih prilagoditi.")
+                        .setPositiveButton("Android postavke") { _, _ ->
+                            val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                            try { startActivity(i) } catch (_: Exception) {}
+                        }.setNegativeButton("Zatvori", null).show()
+                }
+            }
         }
         header.addView(shareButton, LinearLayout.LayoutParams(dp(38), dp(44)))
         shell.addView(header, LinearLayout.LayoutParams(-1, dp(62)))
@@ -191,7 +254,19 @@ class MainActivity : Activity() {
             settings.allowContentAccess = true
             settings.setSupportMultipleWindows(false)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.safeBrowsingEnabled = true
-            if (BuildConfig.IS_ADMIN) addJavascriptInterface(MagnoliaBridge(), "MagnoliaNative")
+            if (BuildConfig.IS_ADMIN && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                WebViewCompat.addWebMessageListener(this, "MagnoliaNative", setOf("https://cvjecaramagnolija.com")) { _, message, origin, mainFrame, _ ->
+                    if (mainFrame && origin.scheme == "https" && origin.host == "cvjecaramagnolija.com" && trustedAdmin()) {
+                        try {
+                            val data = JSONObject(message.data ?: "{}")
+                            when (data.optString("type")) {
+                                "register" -> registerAlerts(data.optString("token"))
+                                "logout" -> { registrationGeneration++; lastRegistration = 0L; alertsExecutor.execute { AdminAlerts.logout(applicationContext) } }
+                            }
+                        } catch (_: Exception) {}
+                    }
+                }
+            }
             setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
                 try {
                     val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
@@ -242,7 +317,10 @@ class MainActivity : Activity() {
                     swipeRefresh.isRefreshing = false
                     if (!pageLoadFailed && hasNetworkConnection()) connectionBanner.visibility = View.GONE
                     hideSplash()
-                    if (BuildConfig.IS_ADMIN) injectAdminMobileStyles()
+                    if (BuildConfig.IS_ADMIN) {
+                        injectAdminMobileStyles()
+                        deliverTab()
+                    }
                 }
 
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -356,6 +434,20 @@ class MainActivity : Activity() {
             web.isVerticalScrollBarEnabled = true
             web.overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
             shell.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+            val shortcuts = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setBackgroundColor(Color.rgb(247, 242, 239))
+            }
+            listOf("Pregled" to "dashboard", "Narudžbe" to "orders", "Razgovori" to "chat").forEach { (title, tab) ->
+                shortcuts.addView(TextView(this).apply {
+                    text = title
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.rgb(65, 73, 59))
+                    setOnClickListener { pendingTab = tab; deliverTab() }
+                }, LinearLayout.LayoutParams(0, dp(52), 1f))
+            }
+            shell.addView(shortcuts, LinearLayout.LayoutParams(-1, dp(52)))
         } else {
             swipeRefresh.addView(web, ViewGroup.LayoutParams(-1, -1))
             shell.addView(swipeRefresh, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -392,6 +484,11 @@ class MainActivity : Activity() {
         }
         splashOverlay = splash
         rootContainer.addView(splash, FrameLayout.LayoutParams(-1, -1))
+        if (Build.VERSION.SDK_INT >= 35) rootContainer.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
         setContentView(rootContainer)
         web.loadUrl(BuildConfig.START_URL)
         registerConnectivityMonitor()
@@ -514,47 +611,6 @@ class MainActivity : Activity() {
         if (!hasNetworkConnection()) connectionBanner.visibility = View.VISIBLE
     }
 
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(notificationChannelId, "Nove narudžbe", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Obavijesti o novim narudžbama Cvjećare Magnolija"
-                enableVibration(true)
-                setSound(Settings.System.DEFAULT_NOTIFICATION_URI, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-            }
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-        }
-    }
-
-    private inner class MagnoliaBridge {
-        @JavascriptInterface
-        fun notifyOrder(title: String, body: String, orderKey: String) {
-            runOnUiThread {
-                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return@runOnUiThread
-                val intent = Intent(this@MainActivity, MainActivity::class.java)
-                val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0
-                val pending = PendingIntent.getActivity(this@MainActivity, 0, intent, flags)
-                val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    Notification.Builder(this@MainActivity, notificationChannelId)
-                } else {
-                    @Suppress("DEPRECATION")
-                    Notification.Builder(this@MainActivity)
-                }
-                val notification = builder
-                    .setSmallIcon(R.drawable.ic_notification_magnolia)
-                    .setContentTitle(title.take(90))
-                    .setContentText(body.take(180))
-                    .setStyle(Notification.BigTextStyle().bigText(body.take(700)))
-                    .setContentIntent(pending)
-                    .setAutoCancel(true)
-                    .setPriority(Notification.PRIORITY_HIGH)
-                    .setDefaults(Notification.DEFAULT_SOUND or Notification.DEFAULT_VIBRATE)
-                    .build()
-                val notificationId = orderKey.hashCode().let { if (it == 0) 4102 else it }
-                (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(notificationId, notification)
-            }
-        }
-    }
-
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             if (::web.isInitialized && web.canGoBack()) {
@@ -574,12 +630,18 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        alertHandler.removeCallbacks(alertsTick)
         if (::web.isInitialized) web.onPause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        if (BuildConfig.IS_ADMIN) {
+            alertHandler.removeCallbacks(alertsTick)
+            alertHandler.post(alertsTick)
+            if (::web.isInitialized && trustedAdmin()) web.evaluateJavascript("(function(){var a=document.getElementById('appView');if(a&&!a.hidden&&!a.classList.contains('hidden')){var t=localStorage.getItem('magnolija-admin-token')||sessionStorage.getItem('magnolija-admin-token');if(t&&window.MagnoliaNative)window.MagnoliaNative.postMessage(JSON.stringify({type:'register',token:t}));}})()", null)
+        }
         if (::web.isInitialized) {
             web.onResume()
             if (hasNetworkConnection() && pageLoadFailed) web.reload()
@@ -587,6 +649,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        alertHandler.removeCallbacks(alertsTick)
+        alertsExecutor.shutdown()
         try { networkCallback?.let { connectivityManager?.unregisterNetworkCallback(it) } } catch (_: Exception) { }
         networkCallback = null
         uploadMessage?.onReceiveValue(null)

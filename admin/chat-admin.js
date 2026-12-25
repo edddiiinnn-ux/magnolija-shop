@@ -58,7 +58,7 @@ async function refreshList(sound=true){
  try{
   conversations=await api();
   const unread=conversations.reduce((sum,c)=>sum+Number(c.unread_admin||0),0);
-  if(sound&&lastUnread!==null&&unread>lastUnread&&document.visibilityState==="visible")beep();
+  if(sound&&!window.MagnoliaNative?.postMessage&&lastUnread!==null&&unread>lastUnread&&document.visibilityState==="visible")beep();
   lastUnread=unread;renderList();
   if(selectedId&&$("panel-chat")?.classList.contains("active")){
    const data=await api("GET",null,"?id="+encodeURIComponent(selectedId));setThread(data);

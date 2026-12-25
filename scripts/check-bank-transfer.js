@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-const source=readFileSync(new URL("../worker.js",import.meta.url),"utf8").replace('"./assets/seasonal-themes.js"',JSON.stringify(new URL("../assets/seasonal-themes.js",import.meta.url).href)).replace('"./assets/business-hours.js"',JSON.stringify(new URL("../assets/business-hours.js",import.meta.url).href));
+const source=readFileSync(new URL("../worker.js",import.meta.url),"utf8").replace('"./assets/seasonal-themes.js"',JSON.stringify(new URL("../assets/seasonal-themes.js",import.meta.url).href)).replace('"./mobile-push.js"',JSON.stringify(new URL("../mobile-push.js",import.meta.url).href)).replace('"./assets/business-hours.js"',JSON.stringify(new URL("../assets/business-hours.js",import.meta.url).href));
 const {default:worker,tokenFor}=await import("data:text/javascript;base64,"+Buffer.from(source+"\nexport {tokenFor};").toString("base64"));
 const db=new DatabaseSync(":memory:");
 db.exec("CREATE TABLE orders(id TEXT PRIMARY KEY, created_at TEXT,status TEXT,customer_json TEXT,items_json TEXT,dedication TEXT,payment_method TEXT,subtotal REAL,shipping REAL,total REAL,currency TEXT); CREATE TABLE content(key TEXT PRIMARY KEY,value TEXT,updated_at TEXT); CREATE TABLE admin_auth(id INTEGER PRIMARY KEY,password_hash TEXT); INSERT INTO admin_auth VALUES(1,'test-only');");
