@@ -10,7 +10,7 @@ async function request(method="GET",body){
  const data=await response.json();
  if(!response.ok)throw new Error(data.error||"Greška pri povezivanju.");
  const next=response.headers.get("ETag");if(!next)throw new Error("Server još ne podržava spremanje sezonskih postavki.");
- etag=next;return data;
+ etag=next.replace(/^W\//i,"");return data;
 }
 const name=id=>THEMES[id]?.name||THEMES.original.name;
 const options=(current)=>THEME_IDS.map(id=>'<option value="'+id+'"'+(current===id?' selected':'')+'>'+name(id)+'</option>').join("");
