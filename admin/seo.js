@@ -110,6 +110,13 @@ async function auditPublicSeoUrls(){
     if(/noindex/i.test((doc.querySelector('meta[name="robots"]')?.content||"")+" "+(res.headers.get("X-Robots-Tag")||"")))issues.push("Noindex");
     if(res.redirected)issues.push("Preusmjerenje");
     if(!doc.title.trim())issues.push("Nedostaje naslov");
+    /* SEO MAX: additional technical checks */
+    if(!doc.querySelector('meta[name="description"]')?.content?.trim())issues.push("Nedostaje meta opis");
+    if(!doc.querySelector("h1")?.textContent?.trim())issues.push("Nedostaje H1");
+    if(!doc.documentElement.lang)issues.push("Nedostaje jezik stranice");
+    const missingAlt=[...doc.querySelectorAll("img")].filter(img=>!img.hasAttribute("alt")).length;
+    if(missingAlt)issues.push("Fotografije bez ALT atributa: "+missingAlt);
+    for(const script of doc.querySelectorAll('script[type="application/ld+json"]')){try{JSON.parse(script.textContent);}catch{issues.push("Neispravan JSON-LD");break;}}
    }
   }catch{issues.push("Dohvat nije uspio");}results.push({url,issues});output.textContent="Provjereno "+results.length+"/"+urls.length;}}
   await Promise.all(Array.from({length:Math.min(3,urls.length)},scan));
