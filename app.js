@@ -647,6 +647,8 @@ function heroHoursMessage(status){
  return en?"Closed · Opens "+date+" at "+next.time:"Zatvoreno · Otvaramo "+date+" u "+next.time;
 }
 function renderBusinessHours(){
+ window.MagnolijaVisitCommerce=commerce;
+ document.dispatchEvent(new CustomEvent("magnolija:commerce-hours",{detail:commerce}));
  const status=commerce.businessStatus,hero=document.getElementById("shopHoursStatus"),caption=document.getElementById("heroHoursCaption");
  if(hero){hero.textContent=heroHoursMessage(status);hero.dataset.open=status?String(status.open):"unknown";}
  if(caption)caption.textContent=lang()==="en"?"Online orders accepted 24/7.":"Online narudžbe primamo 24/7.";

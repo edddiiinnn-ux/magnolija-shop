@@ -30,6 +30,7 @@
 {"@type":"Question","name":"Gdje se nalazi Cvjećara Magnolija?","acceptedAnswer":{"@type":"Answer","text":"Cvjećara Magnolija nalazi se na adresi Ismeta Mujezinovića 39, 75000 Tuzla, Bosna i Hercegovina."}}
 ]}
 </script>
+<link rel="stylesheet" href="/assets/customer-visit.css?v=1">
 </head>
 <body class="content-page" data-page="delivery">
 <div class="topline" id="announcement">Pažljivo odabrano cvijeće · Dostava u Tuzli i Kalesiji</div>
@@ -38,8 +39,14 @@
  <nav><a id="navProducts" href="/#ponuda">Ponuda</a><a id="navAbout" href="/about.html">O nama</a><a id="navDelivery" href="/delivery.html">Dostava</a><a href="/gallery.html" id="navGallery">Galerija</a><a id="navServices" href="/services.html">Usluge dekoracije</a></nav>
  <div class="page-header-actions"><div class="store-preferences"><label class="preference-control"><span class="sr-only">Jezik</span><select id="languageSelect" aria-label="Language"><option value="bs">BS</option><option value="en">EN</option></select></label><label class="preference-control"><span class="sr-only">Valuta</span><select id="currencySelect" aria-label="Currency"><option value="KM">KM</option><option value="EUR">EUR €</option></select></label></div><a class="cart-button" href="https://wa.me/38762149150" id="pageContact">Kontaktirajte nas</a></div>
 </header>
+<aside id="visitHoursNotice" class="visit-hours-notice" role="status" hidden></aside>
 <main class="subpage">
  <header class="subpage-head"><p class="eyebrow" id="deliveryPageEyebrow">OD NAS DO VAMA DRAGIH OSOBA</p><h1 id="deliveryTitle">Dostava cvijeća u Tuzli i Kalesiji</h1><p class="subpage-lead" id="deliveryLead">Iznenadite dragu osobu u Tuzli ili Kalesiji. Cvjećara Magnolija iz Tuzle prima online narudžbe buketa, ruža i cvjetnih aranžmana uz lokalnu dostavu na području ova dva grada. <a href="/#ponuda">Pogledajte ponudu buketa i cvijeća</a> ili <a href="/kreiraj-buket.html">kreirajte vlastiti buket</a>.</p></header>
+<section class="visit-services" aria-label="Informacije za posjetu">
+  <div class="visit-service"><span class="visit-service-icon" data-visit-state="unknown" aria-hidden="true">☎</span><div class="visit-service-copy"><strong data-visit-support>Podrška tokom radnog vremena</strong><small data-visit-support-detail>Ostavite poruku; odgovaramo tokom radnog vremena.</small><a data-visit-contact href="https://wa.me/38762149150">Kontaktirajte nas</a></div></div>
+  <div class="visit-service"><span class="visit-service-icon" data-visit-state="unknown" aria-hidden="true">✓</span><div class="visit-service-copy"><strong data-visit-pickup>Lično preuzimanje po dogovoru</strong><small data-visit-pickup-detail>Prije dolaska potvrdite da je narudžba spremna.</small><a data-visit-arrange href="https://wa.me/38762149150?text=Pozdrav%2C%20%C5%BEelim%20dogovoriti%20li%C4%8Dno%20preuzimanje.">Dogovorite preuzimanje</a></div></div>
+  <div class="visit-service"><span class="visit-service-icon" aria-hidden="true">P</span><div class="visit-service-copy"><strong data-visit-parking>Besplatan parking ispred poslovnice</strong><a data-visit-directions href="https://maps.google.com/maps?cid=2512492122287260145" target="_blank" rel="noopener">Pogledajte lokaciju</a></div></div>
+</section>
  <section class="subpage-content">
   <article class="info-card"><h2 id="deliveryPriceHeading">Cijena dostave</h2><p id="deliveryPriceText">Dostava je dostupna isključivo na području Tuzle i Kalesije i iznosi 7 KM. Dostava u druge gradove i općine Bosne i Hercegovine za sada nije dostupna. Iznos dostave prikazuje se u završnom obračunu narudžbe.</p></article>
   <article class="info-card"><h2 id="deliveryAreaHeading">Područje dostave</h2><p id="deliveryAreaText">Dostavu trenutno organizujemo samo na području Tuzle i Kalesije. Dostava u druge gradove i općine Bosne i Hercegovine za sada nije dostupna. Za provjeru konkretne adrese možete nas kontaktirati prije slanja narudžbe.</p></article>
@@ -81,4 +88,5 @@
 <p id="pageLoadError" class="page-load-error" role="status"></p>
 <script src="/preferences.js?v=1"></script>
 <script src="/pages.js?v=20261221-magnolija360-1"></script>
+<script type="module" src="/assets/customer-visit.js?v=1"></script>
 </body></html>
