@@ -279,7 +279,7 @@ function applyHomepageLayout(config){
  }
  // Gornji hero ostaje svijetao; sekcija dostave koristi zeleni vizuelni identitet.
  const heroSection=document.querySelector("main > .hero");
- if(heroSection)heroSection.style.setProperty("background","linear-gradient(112deg,#f8f4ed 0%,#f3eee6 54%,#e9ede5 100%)","important");
+ if(heroSection){const seasonal=document.documentElement.dataset.seasonal;if(seasonal&&seasonal!=="original")heroSection.style.removeProperty("background");else heroSection.style.setProperty("background","linear-gradient(112deg,#f8f4ed 0%,#f3eee6 54%,#e9ede5 100%)","important");}
  // Fiksne dimenzije bannera dostave primjenjuju se nakon CMS postavki.
  const deliveryBanner=document.getElementById("dostava");
  if(deliveryBanner){
