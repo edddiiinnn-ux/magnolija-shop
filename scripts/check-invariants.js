@@ -61,7 +61,7 @@ assert.doesNotMatch(analyticsAdmin,/fetch\("\/api\/storefront\?resource=products
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
 assert.match(storefrontHtml,/style\.css\?v=20261226-shop-delivery-budget-1/,"Storefront must use the current homepage delivery-banner stylesheet version.");
-assert.match(storefrontHtml,/app\.js\?v=20261221-magnolija360-1/,"Storefront must use the current homepage preview script version.");
+assert.match(storefrontHtml,/app\.js\?v=20261226-shop-delivery-budget-1/,"Storefront must use the current homepage preview script version.");
 assert.match(storefrontApp,/list\.slice\(0,8\)/,"Homepage catalogue must initially render only eight products.");
 assert.match(storefrontApp,/showMoreProducts/,"Homepage catalogue must provide an expandable full catalogue control.");
 assert.match(storefrontApp,/const movable=el\.closest\("\.home-info-reviews"\)\|\|el/,"Homepage layout must preserve the combined information and reviews wrapper.");
