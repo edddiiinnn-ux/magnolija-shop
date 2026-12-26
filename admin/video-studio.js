@@ -341,8 +341,20 @@ function createStudio(root){
     s.motion=premiumMotions[index%premiumMotions.length];
     s.filter=['cinema','luxury'].includes(t.filter)?t.filter:'luxury';s.filterAmount=24;s.vignette=10;s.border='none';
     s.decoration='none';s.decorationAmount=0;
-    if(s.kind==='image'){s.duration=Math.max(2.5,Math.min(4,Number(direction.durationSeconds)||3.1));s.zoom=1.04;s.brightness=101;s.contrast=105;s.saturation=106;}
-    s.cameraMove=String(direction.cameraMove||'slow-push-in').slice(0,40);s.shotRole=String(direction.shotRole||(['hero','detail','texture','emotion'][index%4])).slice(0,30);s.focus=String(direction.focus||'Preserve and emphasize the actual bouquet details').slice(0,180);
+    const grade=String(direction.grade||'warm-editorial');
+    const gradeSettings=grade==='neutral-luxury'?{filter:'cinema',amount:18,brightness:100,contrast:103,saturation:94}:grade==='romantic-blush'?{filter:'rose',amount:14,brightness:102,contrast:101,saturation:98}:{filter:'luxury',amount:20,brightness:101,contrast:104,saturation:96};
+    s.filter=gradeSettings.filter;s.filterAmount=gradeSettings.amount;s.brightness=gradeSettings.brightness;s.contrast=gradeSettings.contrast;s.saturation=gradeSettings.saturation;s.vignette=6;
+    if(s.kind==='image'){s.duration=Math.max(2.5,Math.min(4,Number(direction.durationSeconds)||3.1));s.zoom=1.015;s.endZoom=1.09;s.x=0;s.y=0;s.endX=0;s.endY=0;s.endRotate=0;s.keyframes=true;s.easing='smooth';}
+    const camera=String(direction.cameraMove||'slow-push-in');
+    s.cameraMove=camera.slice(0,40);s.shotRole=String(direction.shotRole||(['hero','detail','texture','emotion'][index%4])).slice(0,30);s.focus=String(direction.focus||'Preserve and emphasize the actual bouquet details').slice(0,180);
+    if(s.kind==='image'){
+     if(camera==='slow-pull-back'){s.zoom=1.09;s.endZoom=1.015;}
+     else if(camera==='controlled-pan-left'){s.zoom=1.075;s.endZoom=1.075;s.endX=-.10;}
+     else if(camera==='controlled-pan-right'){s.zoom=1.075;s.endZoom=1.075;s.endX=.10;}
+     else if(camera==='static'){s.zoom=1.035;s.endZoom=1.035;}
+     else{s.zoom=1.015;s.endZoom=1.09;}
+     s.motion='none';
+    }
    });
    titleScenes.forEach((s,index)=>{s.transition=index?'fade':'soft';s.transitionTime=.9;s.background='#f3eee5';s.border='none';s.decoration='none';});
    const placements=Array.isArray(plan.captionPlacement)?plan.captionPlacement:[];
