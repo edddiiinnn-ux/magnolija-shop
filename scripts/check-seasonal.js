@@ -63,6 +63,6 @@ try{
  assert.ok(normal.includes('data-seasonal="mother"'));assert.ok(!normal.includes('data-seasonal="christmas"'));
  assert.deepEqual(await(await req(path,"GET",undefined,auth)).json(),{...DEFAULT_SEASONAL,activeTheme:"mother",animations:false});
  response=await req(path,"PUT",DEFAULT_SEASONAL,{...auth,"If-Match":etag});assert.equal(response.status,200);
- assert.ok(!(await(await req("/")).text()).includes("data-seasonal="));
+ assert.ok((await(await req("/")).text()).includes('data-seasonal="original"'));
 }finally{globalThis.fetch=origFetch;db.close();}
 console.log("Seasonal Studio: 11 unique themes, EN/BS copy, D1 persistence, authenticated ETag writes, schedule boundaries, reduced/disabled motion markup, preview isolation and original reset passed.");
