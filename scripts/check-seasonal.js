@@ -55,7 +55,7 @@ try{
   const old=etag;etag=response.headers.get("ETag");
   assert.equal((await req(path,"PUT",DEFAULT_SEASONAL,{...auth,"If-Match":old})).status,409);
   const html=await (await req("/")).text();
-  if(id==="original")assert.ok(!html.includes("data-seasonal="));else assert.ok(html.includes('data-seasonal="'+id+'"'));
+  if(id==="original")assert.ok(html.includes('data-seasonal="original"'));else assert.ok(html.includes('data-seasonal="'+id+'"'));
  }
  const preview=await(await req("/?visualPreview=1&seasonalPreview=christmas&seasonalMotion=off","GET",undefined,{"Sec-Fetch-Site":"same-origin","Sec-Fetch-Dest":"iframe"})).text();
  assert.ok(preview.includes('data-seasonal="christmas"'));assert.ok(preview.includes("MagnolijaSeasonalPreview=true"));assert.ok(!preview.includes('src="/analytics.js'));
