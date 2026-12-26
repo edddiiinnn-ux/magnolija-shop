@@ -113,5 +113,22 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
     if (!confirm("Obrisati sve sačuvane linkove kampanja iz administracije?")) return;
     try { await save([]); } catch {}
   });
+  $("mgCopyForm")?.addEventListener("submit",event=>{
+    event.preventDefault();
+    const product=$("mgCopyProduct").value.trim(),occasion=$("mgCopyOccasion").value,tone=$("mgCopyTone").value,price=$("mgCopyPrice").value.trim();
+    const caption=`${product} — ${occasion.toLocaleLowerCase("bs-BA")}!\n\nNeka osjećaji procvjetaju uz pažljivo pripremljen buket iz Cvjećare Magnolija. ${tone}. Svaki detalj biramo s ljubavlju kako bi vaš poklon izmamio iskren osmijeh.${price?"\n\nCijena: "+price:""}\n\n📍 Dostava u Tuzli i Kalesiji\n💐 Naruči: https://cvjecaramagnolija.com/\n\n#CvjecaraMagnolija #Buket #Cvijece #Tuzla #Kalesija #Poklon`;
+    const brief=`PROMOTIVNI VIZUAL: ${product}. Instagram post 4:5 i Story 9:16; premium realistično cvijeće, prirodno meko svjetlo, elegantna krem i blush paleta, uredna kompozicija, prostor za naslov i Magnolija logo. Prigoda: ${occasion}. Ton: ${tone}. ${price?"Cijena: "+price+".":"Bez cijene."} Bez nečitljivog teksta i dodatnih logotipa.`;
+    $("mgCopyOutput").value=caption+"\n\n--- BRIEF ZA VIZUAL ---\n"+brief;$("mgCopyStatus").textContent="Objava i brief pripremljeni — provjeri ih prije objavljivanja.";
+  });
+  async function mgCopy(value){try{await navigator.clipboard.writeText(value);$("mgCopyStatus").textContent="Kopirano.";}catch{$("mgCopyStatus").textContent="Kopiranje nije dostupno; označi tekst ručno.";}}
+  $("mgCopyText")?.addEventListener("click",()=>mgCopy($("mgCopyOutput").value.split("\n\n--- BRIEF ZA VIZUAL ---")[0]));
+  $("mgCopyVisualPrompt")?.addEventListener("click",()=>mgCopy($("mgCopyOutput").value.split("--- BRIEF ZA VIZUAL ---")[1]||"Prvo generiši tekst objave."));
+  $("mgQrForm")?.addEventListener("submit",event=>{
+    event.preventDefault();
+    try{const url=new URL($("mgQrUrl").value.trim());if(!["https:","http:"].includes(url.protocol))throw new Error("Neispravan link.");
+      const qr="https://api.qrserver.com/v1/create-qr-code/?size=800x800&format=png&margin=16&data="+encodeURIComponent(url.toString());
+      $("mgQrImage").src=qr;$("mgQrOpen").href=qr;$("mgQrOpen").download="magnolija-qr.png";$("mgQrCaption").textContent=$("mgQrLabel").value.trim()||"Skeniraj QR kod";$("mgQrResult").hidden=false;
+    }catch(error){$("mgQrCaption").textContent=error.message;}
+  });
   document.querySelector('[data-tab="marketing-center"]')?.addEventListener("click",load);
 })();
