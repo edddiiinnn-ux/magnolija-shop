@@ -336,12 +336,15 @@ function createStudio(root){
    const motionChoices=['in','out','left','right','none'];
    const premiumMotions=Array.isArray(plan.motionSequence)&&plan.motionSequence.length?plan.motionSequence.filter(x=>motionChoices.includes(x)):['in','out','left','right'];
    mediaScenes.forEach((s,index)=>{
-    s.transition=premiumTransitions[index%premiumTransitions.length];s.transitionTime=transitionStyle==='dynamic'?.55:transitionStyle==='soft'?1.15:.85;
+    const direction=Array.isArray(plan.sceneDirection)?plan.sceneDirection[index]||{}:{};
+    s.transition=premiumTransitions[index%premiumTransitions.length];s.transitionTime=transitionStyle==='dynamic'?.55:transitionStyle==='soft'?1.05:.9;
     s.motion=premiumMotions[index%premiumMotions.length];
-    s.filter=plan.colorMood?.toLowerCase().includes('warm')?'warm':'luxury';s.filterAmount=transitionStyle==='cinematic'?42:30;s.vignette=transitionStyle==='cinematic'?24:14;s.border='none';
+    s.filter=['cinema','luxury'].includes(t.filter)?t.filter:'luxury';s.filterAmount=24;s.vignette=10;s.border='none';
     s.decoration='none';s.decorationAmount=0;
+    if(s.kind==='image'){s.duration=Math.max(2.5,Math.min(4,Number(direction.durationSeconds)||3.1));s.zoom=1.04;s.brightness=101;s.contrast=105;s.saturation=106;}
+    s.cameraMove=String(direction.cameraMove||'slow-push-in').slice(0,40);s.shotRole=String(direction.shotRole||(['hero','detail','texture','emotion'][index%4])).slice(0,30);s.focus=String(direction.focus||'Preserve and emphasize the actual bouquet details').slice(0,180);
    });
-   titleScenes.forEach((s,index)=>{s.transition=index?'fade':'soft';s.transitionTime=.9;s.background='#f3eee5';s.border='double';s.decoration='none';});
+   titleScenes.forEach((s,index)=>{s.transition=index?'fade':'soft';s.transitionTime=.9;s.background='#f3eee5';s.border='none';s.decoration='none';});
    const placements=Array.isArray(plan.captionPlacement)?plan.captionPlacement:[];
    const fontStyle=['serif','hand','sans'].includes(plan.fontStyle)?plan.fontStyle:'serif';
    captions.forEach((caption,index)=>{
