@@ -48,7 +48,7 @@ const variant=productSchema(await read("/proizvod/variants")).offers;
 assert.deepEqual(variant.map(x=>[x["@type"],x.name,x.price]),[["Offer","Mala","30.00"],["Offer","Velika","50.00"]]);
 assert.equal(productSchema(await read("/proizvod/partial")),undefined);
 assert.equal(productSchema(await read("/proizvod/order")).offers.price,"80.00");
-assert.equal(productSchema(await read("/proizvod/order")).offers.availability,undefined);
+assert.equal(productSchema(await read("/proizvod/order")).offers.availability,"https://schema.org/InStock");
 const sold=await read("/proizvod/sold");
 assert.equal(productSchema(sold).offers.availability,"https://schema.org/OutOfStock");
 assert.doesNotMatch(sold,/Odaberi i naruči/);
