@@ -2,6 +2,9 @@ name = "magnolija-shop"
 main = "worker.js"
 compatibility_date = "2026-12-02"
 
+[ai]
+binding = "AI"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "magnolija-data"
