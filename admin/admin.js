@@ -175,6 +175,7 @@ async function loadAdminErrors(){
  }catch(error){if(status)status.textContent=error.message;target.innerHTML='<div class="empty">Upozorenja trenutno nisu dostupna. '+esc(error.message)+'</div>';}
 }
 window.MagnoliaRefreshErrors=loadAdminErrors;
+$("adminErrorsRefresh")?.addEventListener("click",loadAdminErrors);
 function startAdminErrorPolling(){
  if(adminErrorRefreshTimer)clearInterval(adminErrorRefreshTimer);
  adminErrorRefreshTimer=setInterval(()=>{if(!document.hidden&&readAdminToken())loadAdminErrors();},60000);
