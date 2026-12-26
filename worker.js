@@ -656,6 +656,31 @@ async function api(request,env,url,ctx){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+  if(url.pathname==="/api/admin/marketing-ai"&&request.method==="POST"){
+   if(!env.AI&&!env.OPENAI_API_KEY)return json({error:"AI servis nije konfigurisan. Dodajte Workers AI binding (AI) ili OPENAI_API_KEY u Cloudflare Worker secrets."},503);
+   const parsed=await readJsonObject(request,12000);if(!parsed.ok)return json({error:parsed.error},parsed.status);
+   const body=parsed.value,action=clean(body.action,30),product=clean(body.product,180),occasion=clean(body.occasion,100),tone=clean(body.tone,100),price=clean(body.price,40),flowers=clean(body.flowers,250),colors=clean(body.colors,160);
+   if(!product)return json({error:"Unesite naziv buketa ili proizvoda."},400);
+   if(!["copy","video-plan"].includes(action))return json({error:"Nepoznata AI radnja."},400);
+   const prompt=action==="copy"
+    ?"Kreiraj sadržaj za Cvjećaru Magnolija (Tuzla; dostava Tuzla i Kalesija). Vrati JSON objekat sa keys: description (web shop opis), seoTitle, seoDescription, instagramCaption, facebookCaption, reelText, visualBrief, hashtags (string). Bosanski jezik, "+tone+" stil, prigoda "+occasion+". Proizvod: "+product+". Cvijeće: "+flowers+". Boje: "+colors+". Cijena: "+(price||"nije navedena")+". Ne izmišljaj cvijeće, cijene ili detalje; cijenu koristi samo ako je unijeta. Kratko, kvalitetno, prodajno bez pretjerivanja. JSON only."
+    :"Planiraj video za Magnolija Video Studio. Vrati JSON sa keys headline, ending, templateId, sceneCaptions (array stringova, po jedan za svaku scenu proizvoda). Bosanski, kreativno ali elegantno. Odaberi templateId iz luxury,love,valentine,march8,birthday,wedding,holiday,cinema,sale,minimal. Namjena "+occasion+"; ton "+tone+". Proizvod/scene mediji: "+product+". Prijedlog mora stati u kratke naslove. JSON only.";
+   try{
+    let output;
+    if(env.AI){
+     const result=await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast",{messages:[{role:"system",content:"You are a professional florist marketing copywriter and creative video director. Output valid JSON only."},{role:"user",content:prompt}]});
+     output=result?.response||result?.result?.response||result;
+    }else{
+     const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:env.OPENAI_MODEL||"gpt-4o-mini",temperature:.7,response_format:{type:"json_object"},messages:[{role:"system",content:"You are a professional florist marketing copywriter and creative video director. Output valid JSON only."},{role:"user",content:prompt}]})});
+     if(!response.ok)return json({error:"AI servis je vratio grešku ("+response.status+")."},502);
+     const data=await response.json();output=data.choices?.[0]?.message?.content;
+    }
+    if(typeof output!=="string")output=JSON.stringify(output);
+    const cleaned=output.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+    let result;try{result=JSON.parse(cleaned);}catch{return json({error:"AI nije vratio ispravan JSON. Pokušajte ponovo."},502);}
+    return json({ok:true,result});
+   }catch(error){console.error("Magnolija AI generation failed",String(error?.message||error));return json({error:"AI generisanje trenutno nije dostupno."},502);}
+  }
   if(url.pathname==="/api/admin/mobile-device"&&request.method==="POST")return registerMobile(request,env);
   if(url.pathname==="/api/admin/seo-growth-notes"){
    if(!["GET","PUT"].includes(request.method))return json({error:"Metoda nije podržana."},405);
