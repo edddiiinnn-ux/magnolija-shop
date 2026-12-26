@@ -317,8 +317,18 @@ function createStudio(root){
    const titleScenes=p.scenes.filter(s=>s.templateTitle);
    const setText=(s,value)=>{const l=s?.layers?.find(x=>x.kind==='text');if(l&&value)l.text=plain(value,180);};
    setText(titleScenes[0],plan.headline);setText(titleScenes[titleScenes.length-1],plan.ending);
-   const captions=Array.isArray(plan.sceneCaptions)?plan.sceneCaptions:[];
    const mediaScenes=p.scenes.filter(s=>s.kind==='image'||s.kind==='video');
+   const messageBank={
+    romantic:['Neke emocije ne trebaju riječi.','Za one koje volimo.','Mali znak pažnje, velika emocija.','Neka cvijeće kaže ono što srce osjeća.','Trenuci koji ostaju u srcu.','Poklon koji izmami osmijeh.','Ljubav je u sitnicama.','Za najljepše uspomene.','Jer zaslužuje nešto posebno.','Reci to cvijećem.'],
+    birthday:['Neka svaki cvijet donese osmijeh.','Danas je njen poseban dan.','Poklon za pamćenje.','Unesi boje u najljepše trenutke.','Sretan rođendan uz ljubav i cvijeće.','Iznenadi nekoga ko ti znači.','Najljepše želje u jednom buketu.'],
+    sale:['Izaberi buket koji govori.','Poseban buket za posebnu osobu.','Daruj emociju danas.','Svježina, ljepota i pažnja.','Naruči svoj buket online.','Cvijeće koje uljepša svaki dan.'],
+    luxe:['Elegancija u svakom detalju.','Ljepota koja govori tiho.','Pažljivo odabrano. S ljubavlju složeno.','Bezvremenska cvjetna elegancija.','Umjetnost darivanja.','Luksuz je u detaljima.'],
+    general:['Cvijeće za trenutke koji znače.','Svaka latica nosi poruku.','Uljepšaj nečiji dan.','Za osmijeh bez posebnog povoda.','Daruj nešto što se pamti.','Neka dan procvjeta.','Mala pažnja, velika radost.','Cvjećara Magnolija — Reci to cvijećem.']
+   };
+   const occasionText=$('vsAiOccasion').value.toLowerCase(),toneText=$('vsAiTone').value.toLowerCase();
+   const bank=occasionText.includes('rođendan')?messageBank.birthday:occasionText.includes('prodaj')?messageBank.sale:occasionText.includes('luksuz')||toneText.includes('premium')?messageBank.luxe:occasionText.includes('romanti')||occasionText.includes('valentin')||occasionText.includes('vjenč')||toneText.includes('romanti')?messageBank.romantic:messageBank.general;
+   const supplied=Array.isArray(plan.sceneCaptions)?plan.sceneCaptions:[];
+   const captions=mediaScenes.map((scene,index)=>String(supplied[index]||'').trim()||bank[index%bank.length]);
    // Premium art direction: editorial transitions, slow camera movement and restrained luxury grading.
    const safeTransitions=['soft','fade','slide','wipe-left','iris','dip','cut'];
    const transitionStyle=plan.transitionStyle||'editorial';
@@ -334,9 +344,9 @@ function createStudio(root){
    titleScenes.forEach((s,index)=>{s.transition=index?'fade':'soft';s.transitionTime=.9;s.background='#f3eee5';s.border='double';s.decoration='none';});
    const placements=Array.isArray(plan.captionPlacement)?plan.captionPlacement:[];
    const fontStyle=['serif','hand','sans'].includes(plan.fontStyle)?plan.fontStyle:'serif';
-   captions.slice(0,mediaScenes.length).forEach((caption,index)=>{
-    const s=mediaScenes[index];if(!s.layers?.length)return;
-    const l=s.layers.find(x=>x.kind==='text');if(!l)return;
+   captions.forEach((caption,index)=>{
+    const s=mediaScenes[index];if(!s)return;
+    let l=s.layers?.find(x=>x.kind==='text');if(!l){l=layerDefaults('elegant');s.layers=s.layers||[];s.layers.push(l);}
     if(caption)l.text=plain(caption,110);
     const length=String(l.text||'').length;
     l.font=fontStyle;l.color='#f8f1e4';l.size=length>55?4.2:length>32?5.1:6.2;
