@@ -330,9 +330,9 @@ function createStudio(root){
    const supplied=Array.isArray(plan.sceneCaptions)?plan.sceneCaptions:[];
    const captions=mediaScenes.map((scene,index)=>String(supplied[index]||'').trim()||bank[index%bank.length]);
    // Premium art direction: editorial transitions, slow camera movement and restrained luxury grading.
-   const safeTransitions=['soft','fade','slide','wipe-left','iris','dip','cut'];
+   const safeTransitions=['soft','fade','slide','cut'];
    const transitionStyle=plan.transitionStyle||'editorial';
-   const premiumTransitions=Array.isArray(plan.transitionSequence)&&plan.transitionSequence.length?plan.transitionSequence.filter(x=>safeTransitions.includes(x)):['soft','fade','slide','wipe-left','iris','dip'];
+   const premiumTransitions=Array.isArray(plan.transitionSequence)&&plan.transitionSequence.length?plan.transitionSequence.filter(x=>safeTransitions.includes(x)):['soft','fade','slide','cut'];
    const motionChoices=['in','out','left','right','none'];
    const premiumMotions=Array.isArray(plan.motionSequence)&&plan.motionSequence.length?plan.motionSequence.filter(x=>motionChoices.includes(x)):['in','out','left','right'];
    mediaScenes.forEach((s,index)=>{
