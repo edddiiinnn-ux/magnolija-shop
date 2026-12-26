@@ -148,6 +148,26 @@
     <p class="marketing-center-note">Važno: ovaj alat pravi ispravno označene linkove. Ne objavljuje automatski sadržaj i ne prikazuje broj prodaja po kampanji dok se ne povežu odgovarajući analitički izvori.</p>
    </article>
   </div>
+  <div class="marketing-center-grid" style="margin-top:18px">
+   <article class="marketing-center-card">
+    <p class="eyebrow">SADRŽAJ ZA DRUŠTVENE MREŽE</p><h3>Magnolija Marketing Copy Studio</h3><p>Pripremi tekst opisa buketa, Instagram objave i ideju promotivnog vizuala.</p>
+    <form id="mgCopyForm" class="utm-form">
+     <label>Naziv buketa / proizvoda<input id="mgCopyProduct" required maxlength="100" placeholder="Npr. Buket 25 crvenih ruža"></label>
+     <label>Prigoda<select id="mgCopyOccasion"><option>Romantično iznenađenje</option><option>Valentinovo</option><option>8. mart</option><option>Rođendan</option><option>Vjenčanje</option><option>Dan majki</option><option>Zahvala</option><option>Bez posebne prigode</option></select></label>
+     <label>Ton objave<select id="mgCopyTone"><option>Elegantno i emotivno</option><option>Toplo i prijateljski</option><option>Luksuzno</option><option>Kratko i prodajno</option></select></label>
+     <label>Cijena (opcionalno)<input id="mgCopyPrice" type="text" maxlength="30" placeholder="npr. 75 KM"></label>
+     <div class="utm-actions"><button class="primary" type="submit">Generiši tekst i ideju vizuala</button></div>
+    </form>
+    <label style="display:block;margin-top:12px">Pripremljena objava<textarea id="mgCopyOutput" rows="9" readonly placeholder="Tekst objave će se pojaviti ovdje…"></textarea></label>
+    <div class="utm-result-actions"><button id="mgCopyText" class="secondary" type="button">Kopiraj objavu</button><button id="mgCopyVisualPrompt" class="secondary" type="button">Kopiraj brief za vizual</button></div><p id="mgCopyStatus" class="hint" role="status"></p>
+   </article>
+   <article class="marketing-center-card">
+    <p class="eyebrow">QR KODOVI</p><h3>QR za proizvod ili katalog</h3><p>Unesi direktni link proizvoda ili kataloga. QR se kreira za štampu, kartice uz buket i promotivne materijale.</p>
+    <form id="mgQrForm" class="utm-form"><label>Odredišni link<input id="mgQrUrl" type="url" required value="https://cvjecaramagnolija.com/" placeholder="https://cvjecaramagnolija.com/proizvod/..."></label><label>Natpis (opcionalno)<input id="mgQrLabel" maxlength="80" placeholder="Skeniraj i naruči"></label><div class="utm-actions"><button class="primary" type="submit">Napravi QR kod</button></div></form>
+    <div id="mgQrResult" hidden style="text-align:center;padding:16px"><img id="mgQrImage" alt="QR kod za odabrani link" width="260" height="260" style="max-width:100%;background:#fff;padding:10px;border-radius:12px"><p id="mgQrCaption"></p><a id="mgQrOpen" class="utm-open-link" target="_blank" rel="noopener">Otvori / sačuvaj QR ↗</a></div>
+    <p class="marketing-center-note">QR sliku generiše vanjski QR servis preko unesenog linka. Ne šalji kroz QR linkove privatne podatke kupaca.</p>
+   </article>
+  </div>
   <article class="marketing-center-card marketing-campaign-history"><div class="marketing-campaign-heading"><div><p class="eyebrow">TVOJI LINKOVI</p><h3>Sačuvane kampanje</h3><p>Linkovi koje si napravio na ovom uređaju.</p></div><button id="utmClearAll" class="secondary" type="button">Obriši evidenciju</button></div><div id="utmCampaignList"><div class="empty">Još nema sačuvanih kampanja. Napravi prvi link iznad.</div></div></article>
  </section>
  <section id="panel-integrations" class="panel">
