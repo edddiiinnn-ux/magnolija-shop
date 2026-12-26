@@ -356,7 +356,7 @@ function switchTab(tab){
  renderAdminSection(tab);
  if(tab==="integrations")loadNotificationStatus();
  if(tab==="video-studio"){
-  if(!videoStudioModulePromise)videoStudioModulePromise=import("./video-studio.js?v=20261226-ai-director-premium-ai-2").catch(error=>{videoStudioModulePromise=null;throw error;});
+  if(!videoStudioModulePromise)videoStudioModulePromise=import("./video-studio.js?v=20261226-ai-autopilot-3").catch(error=>{videoStudioModulePromise=null;throw error;});
   videoStudioModulePromise.then(module=>{if(state.tab==="video-studio")module.openVideoStudio();}).catch(error=>showStatus("Video Studio: "+error.message,true));
  }
  if(tab==="seasonal"){
