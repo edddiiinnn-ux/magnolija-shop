@@ -668,7 +668,7 @@ async function api(request,env,url,ctx){
    try{
     let output;
     if(env.AI){
-     const result=await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast",{messages:[{role:"system",content:"You are a professional florist marketing copywriter and creative video director. Output valid JSON only."},{role:"user",content:prompt}]});
+     const result=await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast",{max_tokens:3072,temperature:0.35,messages:[{role:"system",content:"Return exactly one complete JSON object. No markdown fences, no commentary, no trailing commas. Keep values concise. Required keys must be present. Ensure valid JSON syntax."},{role:"user",content:prompt}]});
      output=result?.response||result?.result?.response||result;
     }else{
      const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:env.OPENAI_MODEL||"gpt-4o-mini",temperature:.7,response_format:{type:"json_object"},messages:[{role:"system",content:"You are a professional florist marketing copywriter and creative video director. Output valid JSON only."},{role:"user",content:prompt}]})});
@@ -676,9 +676,8 @@ async function api(request,env,url,ctx){
      const data=await response.json();output=data.choices?.[0]?.message?.content;
     }
     if(typeof output!=="string")output=JSON.stringify(output);
-    const cleaned=output.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
-    let result;try{result=JSON.parse(cleaned);}catch{return json({error:"AI nije vratio ispravan JSON. Pokušajte ponovo."},502);}
-    return json({ok:true,result});
+    const cleaned=output.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"").trim();
+    let result=null;let parseError=null;const candidates=[cleaned];const firstBrace=cleaned.indexOf("{"),lastBrace=cleaned.lastIndexOf("}");if(firstBrace>=0&&lastBrace>firstBrace)candidates.push(cleaned.slice(firstBrace,lastBrace+1));for(const candidate of candidates){try{const parsed=JSON.parse(candidate.replace(/,\s*([}\]])/g,"$1"));if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){result=parsed;break;}}catch(e){parseError=e;}}if(!result){console.error("Magnolija AI JSON parse failed",String(parseError?.message||"parse error"),"outputLength",cleaned.length);return json({error:"AI odgovor nije bio potpun. Pokušajte ponovo."},502);}return json({ok:true,result});
    }catch(error){console.error("Magnolija AI generation failed",String(error?.message||error));return json({error:"AI generisanje trenutno nije dostupno."},502);}
   }
   if(url.pathname==="/api/admin/mobile-device"&&request.method==="POST")return registerMobile(request,env);
