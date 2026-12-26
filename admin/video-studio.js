@@ -319,7 +319,25 @@ function createStudio(root){
    setText(titleScenes[0],plan.headline);setText(titleScenes[titleScenes.length-1],plan.ending);
    const captions=Array.isArray(plan.sceneCaptions)?plan.sceneCaptions:[];
    const mediaScenes=p.scenes.filter(s=>s.kind==='image'||s.kind==='video');
-   captions.slice(0,mediaScenes.length).forEach((caption,index)=>{const s=mediaScenes[index];if(s.layers?.length){const l=s.layers.find(x=>x.kind==='text');if(l)l.text=plain(caption,140);}});
+   // Premium art direction: editorial transitions, slow camera movement and restrained luxury grading.
+   const premiumTransitions=['soft','zoom-in','fade','wipe-left','zoom-out','iris'];
+   mediaScenes.forEach((s,index)=>{
+    s.transition=premiumTransitions[index%premiumTransitions.length];s.transitionTime=.8;
+    s.motion=index%2?'out':'in';
+    s.filter='luxury';s.filterAmount=32;s.vignette=18;s.border='none';
+    s.decoration='none';s.decorationAmount=0;
+   });
+   titleScenes.forEach((s,index)=>{s.transition=index?'fade':'soft';s.transitionTime=.9;s.background='#f3eee5';s.border='double';s.decoration='none';});
+   captions.slice(0,mediaScenes.length).forEach((caption,index)=>{
+    const s=mediaScenes[index];if(!s.layers?.length)return;
+    const l=s.layers.find(x=>x.kind==='text');if(!l)return;
+    if(caption)l.text=plain(caption,110);
+    const length=String(l.text||'').length;
+    l.font='serif';l.color='#f8f1e4';l.size=length>55?4.2:length>32?5.1:6.2;
+    l.x=50;l.y=index%3===0?72:index%3===1?26:64;l.align='center';
+    l.shadow=true;l.box=false;l.anim=index%2?'fade':'up';
+    l.animDuration=.8;l.outDuration=.45;l.outline=1.2;l.outlineColor='#26372d';
+   });
    syncProject();if(p.scenes.length)select(p.scenes[0].id);scheduleSave();render();
    $('vsAiStatus').textContent='AI koncept primijenjen: '+(plan.headline||t.name)+'. Scena, tekst i efekti ostaju uređivi; pregledaj pa izvezi.';
   }catch(error){$('vsAiStatus').textContent=error.message||'AI video plan nije dostupan.';status(error.message||'AI video plan nije dostupan.',true);}
