@@ -346,13 +346,19 @@ function renderAdminSection(tab){
 }
 let studioModulePromise=null;
 let seasonalModulePromise=null;
+let videoStudioModulePromise=null;
 function switchTab(tab){
+ if(state.tab==="video-studio"&&tab!=="video-studio"&&videoStudioModulePromise)videoStudioModulePromise.then(m=>m.closeVideoStudio()).catch(()=>{});
  state.tab=tab;
  if(tab==="orders")clearOrderNotification();
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
  renderAdminSection(tab);
  if(tab==="integrations")loadNotificationStatus();
+ if(tab==="video-studio"){
+  if(!videoStudioModulePromise)videoStudioModulePromise=import("./video-studio.js?v=20261226-video-studio-1").catch(error=>{videoStudioModulePromise=null;throw error;});
+  videoStudioModulePromise.then(module=>{if(state.tab==="video-studio")module.openVideoStudio();}).catch(error=>showStatus("Video Studio: "+error.message,true));
+ }
  if(tab==="seasonal"){
   if(!seasonalModulePromise)seasonalModulePromise=import("./seasonal-studio.js?v=1").catch(error=>{seasonalModulePromise=null;throw error;});
   seasonalModulePromise.then(module=>module.openSeasonalStudio()).catch(error=>showStatus("Seasonal Studio: "+error.message,true));
