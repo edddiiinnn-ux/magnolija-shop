@@ -113,12 +113,24 @@ import { resourceVersionHeaders, captureResourceVersions } from "./resource-vers
     if (!confirm("Obrisati sve sačuvane linkove kampanja iz administracije?")) return;
     try { await save([]); } catch {}
   });
-  $("mgCopyForm")?.addEventListener("submit",event=>{
+  $("mgCopyForm")?.addEventListener("submit",async event=>{
     event.preventDefault();
-    const product=$("mgCopyProduct").value.trim(),occasion=$("mgCopyOccasion").value,tone=$("mgCopyTone").value,price=$("mgCopyPrice").value.trim();
-    const caption=`${product} — ${occasion.toLocaleLowerCase("bs-BA")}!\n\nNeka osjećaji procvjetaju uz pažljivo pripremljen buket iz Cvjećare Magnolija. ${tone}. Svaki detalj biramo s ljubavlju kako bi vaš poklon izmamio iskren osmijeh.${price?"\n\nCijena: "+price:""}\n\n📍 Dostava u Tuzli i Kalesiji\n💐 Naruči: https://cvjecaramagnolija.com/\n\n#CvjecaraMagnolija #Buket #Cvijece #Tuzla #Kalesija #Poklon`;
-    const brief=`PROMOTIVNI VIZUAL: ${product}. Instagram post 4:5 i Story 9:16; premium realistično cvijeće, prirodno meko svjetlo, elegantna krem i blush paleta, uredna kompozicija, prostor za naslov i Magnolija logo. Prigoda: ${occasion}. Ton: ${tone}. ${price?"Cijena: "+price+".":"Bez cijene."} Bez nečitljivog teksta i dodatnih logotipa.`;
-    $("mgCopyOutput").value=caption+"\n\n--- BRIEF ZA VIZUAL ---\n"+brief;$("mgCopyStatus").textContent="Objava i brief pripremljeni — provjeri ih prije objavljivanja.";
+    const button=$("mgCopyForm").querySelector('button[type="submit"]');
+    const product=$("mgCopyProduct").value.trim(),occasion=$("mgCopyOccasion").value,tone=$("mgCopyTone").value,price=$("mgCopyPrice").value.trim(),flowers=$("mgCopyFlowers")?.value.trim()||"",colors=$("mgCopyColors")?.value.trim()||"";
+    if(!product){status("Unesi naziv buketa ili proizvoda.",true);return;}
+    button.disabled=true;button.textContent="AI priprema sadržaj…";$("mgCopyStatus").textContent="AI generiše opis proizvoda, SEO i objave. Sačekaj trenutak.";
+    try{
+      const response=await fetch("/api/admin/marketing-ai",{method:"POST",headers:{"Content-Type":"application/json",...(token()?{Authorization:"Bearer "+token()}: {})},credentials:"include",cache:"no-store",body:JSON.stringify({action:"copy",product,occasion,tone,price,flowers,colors})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"AI generisanje nije uspjelo.");
+      const result=data.result||{};
+      const output="OPIS PROIZVODA\n"+(result.description||"")+
+        "\n\nSEO NASLOV\n"+(result.seoTitle||"")+"\n\nSEO META OPIS\n"+(result.seoDescription||"")+
+        "\n\nINSTAGRAM OBJAVA\n"+(result.instagramCaption||"")+"\n\nFACEBOOK OBJAVA\n"+(result.facebookCaption||"")+
+        "\n\nREELS TEKST\n"+(result.reelText||"")+"\n\nHASHTAGOVI\n"+(result.hashtags||"")+"\n\n--- BRIEF ZA VIZUAL ---\n"+(result.visualBrief||"");
+      $("mgCopyOutput").value=output;$("mgCopyStatus").textContent="AI sadržaj je generisan. Provjeri detalje i cijenu prije objave.";
+    }catch(error){$("mgCopyStatus").textContent=error.message||"AI servis nije dostupan."; }
+    finally{button.disabled=false;button.textContent="Generiši AI opise i objave";}
   });
   async function mgCopy(value){try{await navigator.clipboard.writeText(value);$("mgCopyStatus").textContent="Kopirano.";}catch{$("mgCopyStatus").textContent="Kopiranje nije dostupno; označi tekst ručno.";}}
   $("mgCopyText")?.addEventListener("click",()=>mgCopy($("mgCopyOutput").value.split("\n\n--- BRIEF ZA VIZUAL ---")[0]));
