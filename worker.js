@@ -304,6 +304,19 @@ async function api(request,env,url,ctx){
  }
 
 
+ if(url.pathname==="/api/playwright-report"&&request.method==="POST"){
+  const configured=String(env.PLAYWRIGHT_REPORT_TOKEN||"");
+  const supplied=(request.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"");
+  if(configured.length<32||supplied.length!==configured.length||await sha256(supplied)!==await sha256(configured))return json({error:"Neovlašten izvještaj."},401);
+  const parsed=await readJsonObject(request,4096);if(!parsed.ok)return json({error:parsed.error},parsed.status);
+  const body=parsed.value,status=body.status==="success"?"success":body.status==="failure"?"failure":"";
+  if(!status)return json({error:"Neispravan status provjere."},400);
+  const runUrl=clean(body.runUrl,300);
+  if(runUrl&&!/^https:\\/\\/github\\.com\\/[^\\s]+\\/actions\\/runs\\/\\d+$/.test(runUrl))return json({error:"Neispravan link izvještaja."},400);
+  const summary=clean(body.summary,240)||("Playwright dnevna provjera: "+status);
+  await recordAdminError(env,{category:"system",severity:status==="success"?"warning":"error",message:summary,location:runUrl||"GitHub Actions"});
+  return json({ok:true},202);
+ }
  if(url.pathname==="/api/client-error"&&request.method==="POST"){
   const parsed=await readJsonObject(request,4096);if(!parsed.ok)return json({ok:false},400);
   const body=parsed.value;
