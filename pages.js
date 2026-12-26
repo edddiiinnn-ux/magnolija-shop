@@ -83,9 +83,10 @@
     const deliveryContact=$("deliveryContact");
     if(deliveryContact)deliveryContact.href="https://wa.me/"+(settings.whatsapp||"38762149150");
     const facebook=$("facebookLink");
-    if(facebook){facebook.href=settings.facebook||"#";facebook.hidden=!settings.facebook;}
+    if(facebook){facebook.href=settings.facebook||"https://www.facebook.com/p/Cvjecara-Magnolija-61589730171277/";facebook.hidden=false;}
     const instagram=$("instagramLink");
-    if(instagram){instagram.href=settings.instagram||"#";instagram.hidden=!settings.instagram;}
+    if(instagram){instagram.href=settings.instagram||"https://www.instagram.com/cvjecara.magnolija/";instagram.hidden=false;}
+    const followLabel=$("galleryFollowLabel");if(followLabel)followLabel.textContent=isEnglish()?"Follow our latest floral creations:":"Pratite naše najnovije bukete i aranžmane:";
     const tiktok=$("tiktokLink");
     if(tiktok){tiktok.href=settings.tiktok||"#";tiktok.hidden=!settings.tiktok;}
     setText("navProducts",isEnglish()?(content.navProductsEn||t("navProducts","Shop")):(content.navProducts||"Ponuda"));
