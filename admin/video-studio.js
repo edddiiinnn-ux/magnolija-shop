@@ -320,21 +320,28 @@ function createStudio(root){
    const captions=Array.isArray(plan.sceneCaptions)?plan.sceneCaptions:[];
    const mediaScenes=p.scenes.filter(s=>s.kind==='image'||s.kind==='video');
    // Premium art direction: editorial transitions, slow camera movement and restrained luxury grading.
-   const premiumTransitions=['soft','zoom-in','fade','wipe-left','zoom-out','iris'];
+   const safeTransitions=['soft','fade','slide','wipe-left','iris','dip','cut'];
+   const transitionStyle=plan.transitionStyle||'editorial';
+   const premiumTransitions=Array.isArray(plan.transitionSequence)&&plan.transitionSequence.length?plan.transitionSequence.filter(x=>safeTransitions.includes(x)):['soft','fade','slide','wipe-left','iris','dip'];
+   const motionChoices=['in','out','left','right','none'];
+   const premiumMotions=Array.isArray(plan.motionSequence)&&plan.motionSequence.length?plan.motionSequence.filter(x=>motionChoices.includes(x)):['in','out','left','right'];
    mediaScenes.forEach((s,index)=>{
-    s.transition=premiumTransitions[index%premiumTransitions.length];s.transitionTime=.8;
-    s.motion=index%2?'out':'in';
-    s.filter='luxury';s.filterAmount=32;s.vignette=18;s.border='none';
+    s.transition=premiumTransitions[index%premiumTransitions.length];s.transitionTime=transitionStyle==='dynamic'?.55:transitionStyle==='soft'?1.15:.85;
+    s.motion=premiumMotions[index%premiumMotions.length];
+    s.filter=plan.colorMood?.toLowerCase().includes('warm')?'warm':'luxury';s.filterAmount=transitionStyle==='cinematic'?42:30;s.vignette=transitionStyle==='cinematic'?24:14;s.border='none';
     s.decoration='none';s.decorationAmount=0;
    });
    titleScenes.forEach((s,index)=>{s.transition=index?'fade':'soft';s.transitionTime=.9;s.background='#f3eee5';s.border='double';s.decoration='none';});
+   const placements=Array.isArray(plan.captionPlacement)?plan.captionPlacement:[];
+   const fontStyle=['serif','hand','sans'].includes(plan.fontStyle)?plan.fontStyle:'serif';
    captions.slice(0,mediaScenes.length).forEach((caption,index)=>{
     const s=mediaScenes[index];if(!s.layers?.length)return;
     const l=s.layers.find(x=>x.kind==='text');if(!l)return;
     if(caption)l.text=plain(caption,110);
     const length=String(l.text||'').length;
-    l.font='serif';l.color='#f8f1e4';l.size=length>55?4.2:length>32?5.1:6.2;
-    l.x=50;l.y=index%3===0?72:index%3===1?26:64;l.align='center';
+    l.font=fontStyle;l.color='#f8f1e4';l.size=length>55?4.2:length>32?5.1:6.2;
+    const position=['top','center','bottom'].includes(placements[index])?placements[index]:['top','bottom','center'][index%3];
+    l.x=50;l.y=position==='top'?22:position==='bottom'?76:49;l.align='center';
     l.shadow=true;l.box=false;l.anim=index%2?'fade':'up';
     l.animDuration=.8;l.outDuration=.45;l.outline=1.2;l.outlineColor='#26372d';
    });
