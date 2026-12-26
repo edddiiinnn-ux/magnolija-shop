@@ -361,14 +361,17 @@ function createStudio(root){
    const fontStyle=['serif','hand','sans'].includes(plan.fontStyle)?plan.fontStyle:'serif';
    captions.forEach((caption,index)=>{
     const s=mediaScenes[index];if(!s)return;
-    let l=s.layers?.find(x=>x.kind==='text');if(!l){l=layerDefaults('elegant');s.layers=s.layers||[];s.layers.push(l);}
-    if(caption)l.text=plain(caption,110);
+    // Remove stale text overlays so Autopilot never stacks duplicate captions.
+    s.layers=(s.layers||[]).filter(x=>x.kind!=='text');
+    const l=layerDefaults('elegant');s.layers.push(l);
+    l.text=plain(caption,110);
     const length=String(l.text||'').length;
-    l.font=fontStyle;l.color='#f8f1e4';l.size=length>55?4.2:length>32?5.1:6.2;
+    l.font=fontStyle;l.color='#fffaf0';l.size=length>55?4.0:length>32?4.8:5.8;
     const position=['top','center','bottom'].includes(placements[index])?placements[index]:['top','bottom','center'][index%3];
-    l.x=50;l.y=position==='top'?22:position==='bottom'?76:49;l.align='center';
-    l.shadow=true;l.box=false;l.anim=index%2?'fade':'up';
-    l.animDuration=.8;l.outDuration=.45;l.outline=1.2;l.outlineColor='#26372d';
+    l.x=50;l.y=position==='top'?19:position==='bottom'?79:49;l.align='center';
+    // Quiet translucent label plate improves contrast while keeping the bouquet dominant.
+    l.shadow=true;l.box=true;l.bg='#26372d';l.alpha=24;l.anim=index%2?'fade':'up';
+    l.animDuration=.8;l.outDuration=.45;l.outline=.45;l.outlineColor='#26372d';
    });
    syncProject();if(p.scenes.length)select(p.scenes[0].id);scheduleSave();render();
    $('vsAiStatus').textContent='AI koncept primijenjen: '+(plan.headline||t.name)+'. Scena, tekst i efekti ostaju uređivi; pregledaj pa izvezi.';
