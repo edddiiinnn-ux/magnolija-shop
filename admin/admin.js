@@ -42,7 +42,7 @@ async function api(resource, method="GET", body=null){
  const response=await fetch("/api/admin?resource="+encodeURIComponent(resource),{method,headers:{"Content-Type":"application/json",...authHeaders(),...resourceVersionHeaders(resource,method,"admin")},body:body===null?undefined:JSON.stringify(body),credentials:"include"});
  captureResourceVersions(resource,response,method,"admin",resources);
  const data=await response.json().catch(()=>({error:"Server nije vratio ispravan odgovor."}));
- if(!response.ok) throw new Error(data.error||"Greška "+response.status);
+ if(!response.ok){if(response.status>=500)reportMagnolijaError("admin",data.error||("API greška "+response.status),"/api/admin?resource="+resource);throw new Error(data.error||"Greška "+response.status);}
  return data;
 }
 
@@ -137,6 +137,48 @@ $("newGallery")?.addEventListener("click",()=>{
  input.click();
 });
  
+
+let adminErrorRefreshTimer=null;
+async function reportMagnolijaError(category,message,location){
+ try{await fetch("/api/client-error",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category,message:String(message||"Nepoznata greška").slice(0,500),location:String(location||location?.pathname||window.location.pathname).slice(0,180)})});}catch{}
+}
+window.addEventListener("error",event=>{
+ const target=event.target;
+ if(target&&target!==window){reportMagnolijaError("frontend","Neuspjelo učitavanje resursa: "+(target.src||target.href||target.tagName),window.location.pathname);return;}
+ reportMagnolijaError("frontend",event.message||"JavaScript greška",window.location.pathname);
+});
+window.addEventListener("unhandledrejection",event=>{
+ const reason=event.reason;
+ reportMagnolijaError("frontend",reason?.message||String(reason||"Neobrađena asinhrona greška"),window.location.pathname);
+});
+function errorDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?String(value||""):date.toLocaleString("bs-BA",{dateStyle:"short",timeStyle:"short"});}
+async function loadAdminErrors(){
+ const target=$("adminErrorList");if(!target)return;
+ const status=$("adminErrorsStatus");if(status)status.textContent="Učitavam upozorenja…";
+ try{
+  const response=await fetch("/api/admin/errors",{headers:authHeaders(),credentials:"include",cache:"no-store"});
+  const items=await response.json().catch(()=>[]);
+  if(!response.ok)throw new Error(items.error||"Greška pri učitavanju upozorenja.");
+  const rows=Array.isArray(items)?items:[];
+  const unread=rows.filter(item=>!item.read).length,badge=$("adminErrorsBadge");
+  if(badge){badge.hidden=unread===0;badge.textContent=unread>99?"99+":String(unread);}
+  if($("adminErrorsCount"))$("adminErrorsCount").textContent=unread+" nepročitanih · "+rows.length+" ukupno";
+  if(status)status.textContent=rows.length?"Prikazano posljednjih "+rows.length+" upozorenja.":"Nema zabilježenih grešaka. Sistem još prati nove događaje.";
+  if(!rows.length){target.innerHTML='<div class="empty">Trenutno nema zabilježenih grešaka ni upozorenja.</div>';return;}
+  const categoryLabels={frontend:"Web stranica",admin:"Administracija",orders:"Narudžbe",payment:"Plaćanje",system:"Server"};
+  target.innerHTML=rows.map(item=>'<article class="admin-error-row '+(item.read?"is-read":"is-unread")+'"><div class="admin-error-main"><div class="admin-error-meta"><strong>'+esc(categoryLabels[item.category]||"Sistem")+'</strong><span class="'+(item.severity==="warning"?"warning":"error")+'">'+(item.severity==="warning"?"Upozorenje":"Greška")+'</span><time>'+esc(errorDate(item.createdAt))+'</time></div><p>'+esc(item.message)+'</p><small>'+esc(item.location||"Lokacija nije zabilježena")+'</small></div>'+(item.read?'':'<button type="button" class="small-btn" data-error-read="'+esc(item.id)+'">Označi pročitano</button>')+'</article>').join("");
+  target.querySelectorAll("[data-error-read]").forEach(button=>button.addEventListener("click",async()=>{
+   button.disabled=true;
+   try{const response=await fetch("/api/admin/errors",{method:"PATCH",headers:{"Content-Type":"application/json",...authHeaders()},body:JSON.stringify({id:button.dataset.errorRead})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Nije moguće ažurirati upozorenje.");await loadAdminErrors();}
+   catch(error){button.disabled=false;if(status)status.textContent=error.message;}
+  }));
+ }catch(error){if(status)status.textContent=error.message;target.innerHTML='<div class="empty">Upozorenja trenutno nisu dostupna. '+esc(error.message)+'</div>';}
+}
+function startAdminErrorPolling(){
+ if(adminErrorRefreshTimer)clearInterval(adminErrorRefreshTimer);
+ adminErrorRefreshTimer=setInterval(()=>{if(!document.hidden&&readAdminToken())loadAdminErrors();},60000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.tab==="errors")loadAdminErrors();});
+}
 async function loadAll(){
  // One authenticated bootstrap request replaces 16 separate API round-trips.
  // The Worker reads the independent D1 resources concurrently and returns the
@@ -157,6 +199,8 @@ async function loadAll(){
  renderedAdminSections=new Set();
  updateStats();
  startOrderPolling();
+ startAdminErrorPolling();
+ loadAdminErrors();
  const photoApk=!!window.MagnoliaNative&&Number(new URLSearchParams(location.search).get("app")||0)>=51;
  switchTab(photoApk?"studio":"dashboard");
  window.MagnoliaAdminDataReady = true;
@@ -355,6 +399,7 @@ function switchTab(tab){
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab));
  renderAdminSection(tab);
  if(tab==="integrations")loadNotificationStatus();
+ if(tab==="errors")loadAdminErrors();
  if(tab==="video-studio"){
   if(!videoStudioModulePromise)videoStudioModulePromise=import("./video-studio.js?v=20261226-editorial-transitions-4").catch(error=>{videoStudioModulePromise=null;throw error;});
   videoStudioModulePromise.then(module=>{if(state.tab==="video-studio")module.openVideoStudio();}).catch(error=>showStatus("Video Studio: "+error.message,true));
