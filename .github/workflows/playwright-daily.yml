@@ -1,0 +1,75 @@
+name: Magnolija daily Playwright health check
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - daily-playwright-admin-reports
+
+permissions:
+  contents: read
+
+concurrency:
+  group: magnolija-playwright-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run safe storefront checks
+        id: tests
+        continue-on-error: true
+        env:
+          CI: true
+          PLAYWRIGHT_BASE_URL: https://cvjecaramagnolija.com
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: magnolija-playwright-report-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Send result to Magnolija admin
+        if: always()
+        env:
+          REPORT_TOKEN: ${{ secrets.PLAYWRIGHT_REPORT_TOKEN }}
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ -z "$REPORT_TOKEN" ]; then
+            echo "PLAYWRIGHT_REPORT_TOKEN is not configured; admin report was not sent."
+            exit 0
+          fi
+          if [ "$TEST_OUTCOME" = "success" ]; then
+            STATUS="success"
+          else
+            STATUS="failure"
+          fi
+          jq -n --arg status "$STATUS" --arg runUrl "$RUN_URL" --arg runNumber "$RUN_NUMBER" '{status:$status,runUrl:$runUrl,runNumber:$runNumber,summary:("Playwright dnevna provjera: "+$status+" (run #"+$runNumber+")")}' > report.json
+          curl --fail-with-body --silent --show-error -X POST "https://cvjecaramagnolija.com/api/playwright-report" \
+            -H "Authorization: Bearer $REPORT_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data-binary @report.json
+      - name: Fail workflow when browser tests fail
+        if: steps.tests.outcome == 'failure'
+        run: exit 1
