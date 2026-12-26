@@ -25,6 +25,21 @@ const STATUSES = new Set(["Novo","Potvrđeno","U pripremi","Poslano","Završeno"
 const json = (data,status=200,extraHeaders={})=>new Response(JSON.stringify(data),{status,headers:{...JSON_HEADERS,...extraHeaders}});
 
 const clean=(v,n=500)=>String(v??"").trim().slice(0,n);
+async function ensureAdminErrorTable(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_errors (id TEXT PRIMARY KEY,created_at TEXT NOT NULL,category TEXT NOT NULL,severity TEXT NOT NULL,message TEXT NOT NULL,location TEXT NOT NULL,is_read INTEGER NOT NULL DEFAULT 0)").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS admin_errors_created_idx ON admin_errors(is_read,created_at DESC)").run();
+}
+async function recordAdminError(env,{category="system",severity="error",message="",location=""}={}){
+ try{
+  await ensureAdminErrorTable(env);
+  const safeMessage=clean(message,500).replace(/[\\r\\n\\t]+/g," ").replace(/(?:Bearer\\s+)[A-Za-z0-9._-]+/gi,"Bearer [redacted]");
+  const safeLocation=clean(location,180).split(/[?#]/)[0];
+  if(!safeMessage)return;
+  await env.DB.prepare("INSERT INTO admin_errors(id,created_at,category,severity,message,location,is_read) VALUES(?,?,?,?,?,?,0)").bind(crypto.randomUUID(),new Date().toISOString(),clean(category,30),severity==="warning"?"warning":"error",safeMessage,safeLocation).run();
+  await env.DB.prepare("DELETE FROM admin_errors WHERE id NOT IN (SELECT id FROM admin_errors ORDER BY created_at DESC LIMIT 500)").run();
+ }catch(error){console.error("Magnolija error log unavailable",error);}
+}
+
 function validRasterImage(base64,contentType,maxBytes){
  if(typeof base64!=="string"||!base64.length||base64.length>Math.ceil(maxBytes/3)*4+8||base64.length%4!==0||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64))return false;
  let bytes;try{bytes=Uint8Array.from(atob(base64),char=>char.charCodeAt(0));}catch{return false;}
@@ -288,6 +303,19 @@ async function api(request,env,url,ctx){
   return json({conversation,messages:results.map(m=>({sender:m.sender,body:m.body,createdAt:m.created_at}))});
  }
 
+
+ if(url.pathname==="/api/client-error"&&request.method==="POST"){
+  const parsed=await readJsonObject(request,4096);if(!parsed.ok)return json({ok:false},400);
+  const body=parsed.value;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_error_rate_limits (ip_hash TEXT PRIMARY KEY,window_start INTEGER NOT NULL,count INTEGER NOT NULL DEFAULT 0)").run();
+  const ipHash=await sha256(request.headers.get("CF-Connecting-IP")||"unknown"),windowStart=Math.floor(Date.now()/60000)*60000;
+  await env.DB.prepare("INSERT INTO admin_error_rate_limits(ip_hash,window_start,count) VALUES(?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET count=CASE WHEN admin_error_rate_limits.window_start<? THEN 1 ELSE admin_error_rate_limits.count+1 END,window_start=CASE WHEN admin_error_rate_limits.window_start<? THEN excluded.window_start ELSE admin_error_rate_limits.window_start END").bind(ipHash,windowStart,windowStart,windowStart).run();
+  const rate=await env.DB.prepare("SELECT count FROM admin_error_rate_limits WHERE ip_hash=?").bind(ipHash).first();
+  if(Number(rate?.count||0)>20)return json({ok:false},429);
+  const category=["frontend","admin","orders","payment"].includes(body.category)?body.category:"frontend";
+  await recordAdminError(env,{category,severity:body.severity==="warning"?"warning":"error",message:body.message,location:body.location});
+  return json({ok:true},202);
+ }
  if(url.pathname==="/api/analytics"&&request.method==="POST"){
   try{
    const parsed=await readJsonObject(request,8192);if(!parsed.ok)return json({error:parsed.error},parsed.status);const body=parsed.value;
@@ -382,7 +410,7 @@ async function api(request,env,url,ctx){
    try{
     const settings=await readResource(env,"settings"),reference=c.paymentReference||bankReference(id);
     const text=kind==="proof"?"Kupac je priložio potvrdu uplate.":"Kupac je prijavio da je izvršio uplatu.";
-    await sendTransactionalEmail(env,{to:clean(settings.notificationEmail||env.ADMIN_EMAIL,160),idempotencyKey:"bank-"+kind+"/"+id,subject:text+" "+reference,text:text+" Referenca: "+reference+" — provjerite promet na računu i narudžbu u administraciji. Uplata nije potvrđena.",html:"<p>"+htmlSafe(text)+"</p><p>Referenca: <b>"+htmlSafe(reference)+"</b></p><p>Provjerite promet na računu. Uplata nije potvrđena.</p><p><a href='https://cvjecaramagnolija.com/admin'>Otvori administraciju</a></p>"});
+    const sent=await sendTransactionalEmail(env,{to:clean(settings.notificationEmail||env.ADMIN_EMAIL,160),idempotencyKey:"bank-"+kind+"/"+id,subject:text+" "+reference,text:text+" Referenca: "+reference+" — provjerite promet na računu i narudžbu u administraciji. Uplata nije potvrđena.",html:"<p>"+htmlSafe(text)+"</p><p>Referenca: <b>"+htmlSafe(reference)+"</b></p><p>Provjerite promet na računu. Uplata nije potvrđena.</p><p><a href='https://cvjecaramagnolija.com/admin'>Otvori administraciju</a></p>"});if(!sent)await recordAdminError(env,{category:"payment",severity:"warning",message:"Nije poslano e-mail upozorenje administratoru za "+(kind==="proof"?"priloženu potvrdu uplate":"prijavljenu uplatu")+" ("+reference+").",location:"/api/payment-"+(kind==="proof"?"proof":"report")});
    }catch{console.error("Magnolija payment admin notification failed");}
   };
   if(reportOnly){
@@ -656,6 +684,21 @@ async function api(request,env,url,ctx){
  }
  if(url.pathname.startsWith("/api/admin")){
   if(!await authorized(request,env))return json({error:"Prijava je istekla. Prijavite se ponovo."},401);
+
+  if(url.pathname==="/api/admin/errors"&&request.method==="GET"){
+   await ensureAdminErrorTable(env);
+   const {results=[]}=await env.DB.prepare("SELECT id,created_at,category,severity,message,location,is_read FROM admin_errors ORDER BY created_at DESC LIMIT 150").all();
+   return json(results.map(row=>({id:row.id,createdAt:row.created_at,category:row.category,severity:row.severity,message:row.message,location:row.location,read:!!row.is_read})));
+  }
+  if(url.pathname==="/api/admin/errors"&&request.method==="PATCH"){
+   const parsed=await readJsonObject(request,2048);if(!parsed.ok)return json({error:parsed.error},parsed.status);
+   const id=clean(parsed.value.id,36);
+   if(!/^[a-f0-9-]{36}$/.test(id))return json({error:"Neispravna oznaka upozorenja."},400);
+   await ensureAdminErrorTable(env);
+   const result=await env.DB.prepare("UPDATE admin_errors SET is_read=1 WHERE id=?").bind(id).run();
+   if(!result.meta?.changes)return json({error:"Upozorenje nije pronađeno."},404);
+   return json({ok:true});
+  }
   if(url.pathname==="/api/admin/marketing-ai"&&request.method==="POST"){
    if(!env.AI&&!env.OPENAI_API_KEY)return json({error:"AI servis nije konfigurisan. Dodajte Workers AI binding (AI) ili OPENAI_API_KEY u Cloudflare Worker secrets."},503);
    const parsed=await readJsonObject(request,12000);if(!parsed.ok)return json({error:parsed.error},parsed.status);
@@ -992,6 +1035,7 @@ async function api(request,env,url,ctx){
     const updated=await env.DB.prepare("SELECT customer_json FROM orders WHERE id=?").bind(body.id).first();
     const customer=JSON.parse(updated.customer_json),recipient=clean(customer.email,160),reference=customer.paymentReference||bankReference(body.id);
     const emailSent=recipient?await sendTransactionalEmail(env,{to:recipient,idempotencyKey:"bank-confirmed/"+body.id,subject:"Uplata potvrđena – "+reference+" | Cvjećara Magnolija",text:"Potvrdili smo primitak "+amount.toFixed(2)+" KM za narudžbu "+reference+". Hvala na povjerenju! Cvjećara Magnolija",html:"<h2>Uplata potvrđena</h2><p>Potvrdili smo primitak <b>"+amount.toFixed(2)+" KM</b> za narudžbu "+htmlSafe(reference)+".</p><p>Hvala na povjerenju! Cvjećara Magnolija</p>"}):false;
+    if(recipient&&!emailSent)await recordAdminError(env,{category:"payment",severity:"warning",message:"Uplata je potvrđena, ali kupcu nije poslana e-mail potvrda ("+reference+").",location:"/api/admin?resource=orders"});
     return json({ok:true,customer,emailSent,emailAvailable:!!recipient});
    }
    if(body.cancelReview===true){
@@ -1362,7 +1406,7 @@ export default {async fetch(request,env,ctx){
  if(url.pathname==="/admin"||url.pathname==="/admin/"){
   return staticFile("/admin.html",request,env);
  }
- if(url.pathname.startsWith("/api/")){try{return await api(request,env,url,ctx)}catch(error){console.error("Magnolija API",error);return json({error:"Greška na serveru. Pokušajte ponovo."},500)}}
+ if(url.pathname.startsWith("/api/")){try{return await api(request,env,url,ctx)}catch(error){console.error("Magnolija API",error);await recordAdminError(env,{category:url.pathname.includes("payment")?"payment":url.pathname.includes("orders")?"orders":"system",severity:"error",message:error?.message||"Neočekivana serverska greška",location:url.pathname});return json({error:"Greška na serveru. Pokušajte ponovo."},500)}}
  return staticFile(url.pathname,request,env);
  },
  scheduled(controller,env,ctx){

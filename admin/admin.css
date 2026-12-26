@@ -762,3 +762,20 @@
 .product-video-admin .hint{margin:0;font-size:11px;line-height:1.6}
 .product-video-preview{width:min(100%,420px);max-height:260px;background:#161616;border-radius:9px}
 .product-video-preview[hidden]{display:none}
+
+/* Admin error and warning inbox */
+.admin-errors-summary{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 18px;padding:14px 16px;border:1px solid var(--line,#e8dfd5);border-radius:12px;background:var(--surface,#fff)}
+.admin-errors-summary strong{color:var(--ink,#29392e)}
+.admin-errors-summary span{color:var(--muted,#777);font-size:13px}
+.admin-error-list{display:grid;gap:10px}
+.admin-error-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 16px;border:1px solid var(--line,#e8dfd5);border-radius:12px;background:var(--surface,#fff)}
+.admin-error-row.is-unread{border-left:4px solid #b66b45;background:#fffaf6}
+.admin-error-main{min-width:0;flex:1}
+.admin-error-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12px}
+.admin-error-meta strong{color:var(--ink,#29392e)}
+.admin-error-meta .error{color:#a33d32;font-weight:700}
+.admin-error-meta .warning{color:#98621d;font-weight:700}
+.admin-error-meta time{color:var(--muted,#777)}
+.admin-error-main p{margin:7px 0 4px;overflow-wrap:anywhere;font-size:14px}
+.admin-error-main small{color:var(--muted,#777);overflow-wrap:anywhere}
+@media(max-width:640px){.admin-error-row{align-items:flex-start;flex-direction:column}.admin-error-row .small-btn{align-self:flex-start}}
