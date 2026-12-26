@@ -405,7 +405,7 @@ async function api(request,env,url,ctx){
    try{
     const settings=await readResource(env,"settings"),reference=c.paymentReference||bankReference(id);
     const text=kind==="proof"?"Kupac je priložio potvrdu uplate.":"Kupac je prijavio da je izvršio uplatu.";
-    await sendTransactionalEmail(env,{to:clean(settings.notificationEmail||env.ADMIN_EMAIL,160),idempotencyKey:"bank-"+kind+"/"+id,subject:text+" "+reference,text:text+" Referenca: "+reference+" — provjerite promet na računu i narudžbu u administraciji. Uplata nije potvrđena.",html:"<p>"+htmlSafe(text)+"</p><p>Referenca: <b>"+htmlSafe(reference)+"</b></p><p>Provjerite promet na računu. Uplata nije potvrđena.</p><p><a href='https://cvjecaramagnolija.com/admin'>Otvori administraciju</a></p>"});
+    const sent=await sendTransactionalEmail(env,{to:clean(settings.notificationEmail||env.ADMIN_EMAIL,160),idempotencyKey:"bank-"+kind+"/"+id,subject:text+" "+reference,text:text+" Referenca: "+reference+" — provjerite promet na računu i narudžbu u administraciji. Uplata nije potvrđena.",html:"<p>"+htmlSafe(text)+"</p><p>Referenca: <b>"+htmlSafe(reference)+"</b></p><p>Provjerite promet na računu. Uplata nije potvrđena.</p><p><a href='https://cvjecaramagnolija.com/admin'>Otvori administraciju</a></p>"});if(!sent)await recordAdminError(env,{category:"payment",severity:"warning",message:"Nije poslano e-mail upozorenje administratoru za "+(kind==="proof"?"priloženu potvrdu uplate":"prijavljenu uplatu")+" ("+reference+").",location:"/api/payment-"+(kind==="proof"?"proof":"report")});
    }catch{console.error("Magnolija payment admin notification failed");}
   };
   if(reportOnly){
@@ -1030,6 +1030,7 @@ async function api(request,env,url,ctx){
     const updated=await env.DB.prepare("SELECT customer_json FROM orders WHERE id=?").bind(body.id).first();
     const customer=JSON.parse(updated.customer_json),recipient=clean(customer.email,160),reference=customer.paymentReference||bankReference(body.id);
     const emailSent=recipient?await sendTransactionalEmail(env,{to:recipient,idempotencyKey:"bank-confirmed/"+body.id,subject:"Uplata potvrđena – "+reference+" | Cvjećara Magnolija",text:"Potvrdili smo primitak "+amount.toFixed(2)+" KM za narudžbu "+reference+". Hvala na povjerenju! Cvjećara Magnolija",html:"<h2>Uplata potvrđena</h2><p>Potvrdili smo primitak <b>"+amount.toFixed(2)+" KM</b> za narudžbu "+htmlSafe(reference)+".</p><p>Hvala na povjerenju! Cvjećara Magnolija</p>"}):false;
+    if(recipient&&!emailSent)await recordAdminError(env,{category:"payment",severity:"warning",message:"Uplata je potvrđena, ali kupcu nije poslana e-mail potvrda ("+reference+").",location:"/api/admin?resource=orders"});
     return json({ok:true,customer,emailSent,emailAvailable:!!recipient});
    }
    if(body.cancelReview===true){
