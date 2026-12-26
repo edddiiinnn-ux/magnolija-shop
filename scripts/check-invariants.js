@@ -60,7 +60,7 @@ assert.match(analyticsAdmin,/fetch\("\/api\/admin\/analytics\?[\s\S]{0,500}Magno
 assert.doesNotMatch(analyticsAdmin,/fetch\("\/api\/storefront\?resource=products"/,"Analytics must not make a duplicate public catalogue request.");
 assert.match(storefrontCss,/MAGNOLIJA EDITORIAL REFRESH/,"Premium visual refresh must remain present in the storefront stylesheet.");
 assert.match(storefrontCss,/prefers-reduced-motion:reduce/,"Storefront motion must respect reduced-motion preferences.");
-assert.match(storefrontHtml,/style\.css\?v=20261217-magnolija-refined-finish-157/,"Storefront must use the current homepage delivery-banner stylesheet version.");
+assert.match(storefrontHtml,/style\.css\?v=20261226-shop-delivery-budget-1/,"Storefront must use the current homepage delivery-banner stylesheet version.");
 assert.match(storefrontHtml,/app\.js\?v=20261221-magnolija360-1/,"Storefront must use the current homepage preview script version.");
 assert.match(storefrontApp,/list\.slice\(0,8\)/,"Homepage catalogue must initially render only eight products.");
 assert.match(storefrontApp,/showMoreProducts/,"Homepage catalogue must provide an expandable full catalogue control.");
