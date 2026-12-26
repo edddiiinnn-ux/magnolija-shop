@@ -11,7 +11,7 @@ const markup=`
 <div class="vs-head"><div><p class="eyebrow">MAGNOLIJA CREATIVE STUDIO</p><h2>Video Studio <em>PRO</em></h2><p>Profesionalna montaža, predlošci i brendiranje – besplatno, na ovom uređaju.</p></div><div class="vs-actions"><button id="vsNew">Novi projekt</button><button id="vsSave">Sačuvaj projekt</button><button id="vsProjects">Sačuvani projekti</button><button class="vs-primary" id="vsExport">Izvezi video ↓</button></div></div>
 <div class="vs-pro-bar"><div class="vs-mode"><button id="vsModeQuick" aria-pressed="false">⚡ Brzi studio</button><button id="vsModePro" aria-pressed="true">✦ PRO montaža</button></div><div class="vs-row"><button id="vsTemplates">Predlošci</button><button id="vsUndo" disabled>↶ Poništi</button><button id="vsRedo" disabled>↷ Ponovi</button><button id="vsFull">Proširi pregled</button></div></div>
 <div class="vs-card vs-quick" id="vsQuick" hidden><div><h3>Video u tri koraka</h3><p>1. Dodaj fotografije. 2. Izaberi stil. 3. Izvezi gotov Reel.</p></div><label class="vs-upload">＋ Dodaj medije<input id="vsQuickFiles" type="file" multiple accept="image/*,video/*"></label><button id="vsQuickTemplate">Izaberi predložak</button><button id="vsQuickExport" class="vs-primary">Izvezi video</button></div>
-<div class="vs-card" id="vsAiDirector"><div class="vs-row" style="justify-content:space-between"><div><p class="eyebrow">AI VIDEO DIRECTOR</p><h3>AI napravi video iz mog projekta</h3><p>AI predlaže kreativni koncept i tekst; zatim automatski slaže postojeće fotografije/scene u editabilan video.</p></div><button id="vsAiGenerate" class="vs-primary" type="button">✦ Generiši AI plan</button><button id="vsAutopilot" class="vs-primary" type="button">🌸 Autopilot — Kreiraj sve</button></div><div class="vs-row"><label class="vs-label">Prigoda<select id="vsAiOccasion"><option>Romantični poklon</option><option>Valentinovo</option><option>8. mart – Dan žena</option><option>Rođendan</option><option>Vjenčanje</option><option>Promotivna prodaja</option><option>Luksuzna prezentacija buketa</option><option>Bez posebne prigode</option></select></label><label class="vs-label">Kreativni stil<select id="vsAiTone"><option>Elegantno i emotivno</option><option>Luksuzno i premium</option><option>Toplo i romantično</option><option>Kratko i prodajno</option></select></label></div><p id="vsAiStatus" role="status"></p><p class="vs-note">AI plan koristi medije već dodane u projekat. Za stvaranje potpuno novih video kadrova potrebna je zasebna generativna video usluga.</p></div>
+<div class="vs-card" id="vsAiDirector"><div class="vs-row" style="justify-content:space-between"><div><p class="eyebrow">AI VIDEO DIRECTOR</p><h3>AI napravi video iz mog projekta</h3><p>AI predlaže kreativni koncept i tekst; zatim automatski slaže postojeće fotografije/scene u editabilan video.</p></div><button id="vsAiGenerate" class="vs-primary" type="button">✦ Generiši AI plan</button><button id="vsAutopilot" class="vs-primary" type="button">🌸 Autopilot — Kreiraj sve</button></div><div class="vs-row"><label class="vs-label">Prigoda<select id="vsAiOccasion"><option>Romantični poklon</option><option>Valentinovo</option><option>8. mart – Dan žena</option><option>Rođendan</option><option>Vjenčanje</option><option>Promotivna prodaja</option><option>Luksuzna prezentacija buketa</option><option>Bez posebne prigode</option></select></label><label class="vs-label">Kreativni stil<select id="vsAiTone"><option>Elegantno i emotivno</option><option>Luksuzno i premium</option><option>Toplo i romantično</option><option>Kratko i prodajno</option></select></label></div><div class="vs-ai-chat" style="display:grid;gap:8px;margin-top:12px"><label class="vs-label">Razgovaraj s AI kreativnim asistentom<textarea id="vsAiChatInput" rows="3" maxlength="1200" placeholder="Npr. Napravi nježan Story za godišnjicu, smisli tekst za svaku fotografiju i dodaj poziv na narudžbu…"></textarea></label><button id="vsAiChatSend" type="button">💬 Primijeni instrukciju AI asistenta</button><div id="vsAiChatLog" role="log" aria-live="polite" style="white-space:pre-wrap"></div></div><p id="vsAiStatus" role="status"></p><p class="vs-note">AI plan koristi medije već dodane u projekat. Za stvaranje potpuno novih video kadrova potrebna je zasebna generativna video usluga.</p></div>
 <div class="vs-card vs-toolbar">
 <label class="vs-label">Naziv projekta<input id="vsName" value="Magnolija – novi Reel" maxlength="90"></label>
 <label class="vs-label">Za šta kreiramo?<select id="vsFormat"><option value="9:16">📱 Story / Reel / TikTok (9:16)</option><option value="4:5">🖼️ Instagram / Facebook objava (4:5)</option><option value="1:1">⬜ Kvadratna objava (1:1)</option><option value="16:9">🎬 Facebook video / YouTube (16:9)</option></select></label>
@@ -310,7 +310,7 @@ function createStudio(root){
   try{
    const product=p.scenes.filter(s=>s.kind==='image'||s.kind==='video').map(s=>s.name||s.fileName||s.title||s.kind).slice(0,24).join(', ');
    const token=(window.MagnoliaNative?localStorage:sessionStorage).getItem('magnolija-admin-token')||'';
-   const response=await fetch('/api/admin/marketing-ai',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},credentials:'include',cache:'no-store',body:JSON.stringify({action:'video-plan',product,occasion:$('vsAiOccasion').value,tone:$('vsAiTone').value})});
+   const response=await fetch('/api/admin/marketing-ai',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},credentials:'include',cache:'no-store',body:JSON.stringify({action:'video-plan',product,occasion:$('vsAiOccasion').value,tone:$('vsAiTone').value,creativeBrief:$('vsAiChatInput')?.value||''})});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'AI plan nije uspio.');
    const plan=data.result||{},t=templates.find(item=>item.id===plan.templateId)||templates.find(item=>item.id==='luxury');
    $('vsTemplateTitles').checked=true;$('vsTemplateTiming').checked=true;applyTemplate(t);
@@ -360,6 +360,22 @@ function createStudio(root){
   }catch(error){$('vsAiStatus').textContent=error.message||'AI video plan nije dostupan.';status(error.message||'AI video plan nije dostupan.',true);}
   finally{button.disabled=false;button.textContent='✦ Generiši AI plan';}
  };
+ $('vsAiChatSend').onclick=async()=>{
+  const input=$('vsAiChatInput'),send=$('vsAiChatSend'),log=$('vsAiChatLog'),instruction=plain(input.value,1200).trim();
+  if(!instruction){$('vsAiStatus').textContent='Napiši instrukciju AI asistentu.';return;}
+  if(exporting||busy)return;
+  send.disabled=true;send.textContent='AI razmišlja i primjenjuje…';
+  log.textContent='Ti: '+instruction+'\\n\\nMagnolija AI: Kreiram i primjenjujem kreativne izmjene na projekat…';
+  try{
+   await $('vsAiGenerate').onclick();
+   const result=$('vsAiStatus').textContent||'';
+   if(/nije uspio|nije dostup|grešk|error|Prvo dodaj/i.test(result))throw Error(result);
+   log.textContent='Ti: '+instruction+'\\n\\nMagnolija AI: Instrukcija je obrađena i kreativni plan je primijenjen na postojeće scene. '+result+'\\n\\nMožeš poslati novu instrukciju za doradu.';
+   input.value='';
+  }catch(error){log.textContent='Magnolija AI: '+(error.message||'Nisam uspio primijeniti instrukciju.');}
+  finally{send.disabled=false;send.textContent='💬 Primijeni instrukciju AI asistenta';}
+ };
+ $('vsAiChatInput')?.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')$('vsAiChatSend').click();});
  $('vsAutopilot').onclick=async()=>{
   const button=$('vsAutopilot');
   if(exporting||busy)return;
