@@ -307,6 +307,11 @@ async function api(request,env,url,ctx){
  if(url.pathname==="/api/client-error"&&request.method==="POST"){
   const parsed=await readJsonObject(request,4096);if(!parsed.ok)return json({ok:false},400);
   const body=parsed.value;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_error_rate_limits (ip_hash TEXT PRIMARY KEY,window_start INTEGER NOT NULL,count INTEGER NOT NULL DEFAULT 0)").run();
+  const ipHash=await sha256(request.headers.get("CF-Connecting-IP")||"unknown"),windowStart=Math.floor(Date.now()/60000)*60000;
+  await env.DB.prepare("INSERT INTO admin_error_rate_limits(ip_hash,window_start,count) VALUES(?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET count=CASE WHEN admin_error_rate_limits.window_start<? THEN 1 ELSE admin_error_rate_limits.count+1 END,window_start=CASE WHEN admin_error_rate_limits.window_start<? THEN excluded.window_start ELSE admin_error_rate_limits.window_start END").bind(ipHash,windowStart,windowStart,windowStart).run();
+  const rate=await env.DB.prepare("SELECT count FROM admin_error_rate_limits WHERE ip_hash=?").bind(ipHash).first();
+  if(Number(rate?.count||0)>20)return json({ok:false},429);
   const category=["frontend","admin","orders","payment"].includes(body.category)?body.category:"frontend";
   await recordAdminError(env,{category,severity:body.severity==="warning"?"warning":"error",message:body.message,location:body.location});
   return json({ok:true},202);
