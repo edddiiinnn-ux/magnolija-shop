@@ -91,4 +91,31 @@ try {
  assert.match(explicit,/<title id="seoTitle">Admin SEO title<\/title>/);
  assert.match(explicit,/<meta name="twitter:title" id="twitterTitle" content="Admin SEO title">/);
 }finally{globalThis.fetch=originalFetch;}
+// Primary images, page identity, real payment data and above-the-fold priority.
+const graph=schema(page)["@graph"];
+const web=graph.find(x=>x["@type"]==="WebPage"),img=graph.find(x=>x["@type"]==="ImageObject"),biz=graph.find(x=>x["@type"]==="Florist");
+assert.equal(web["@id"],shop+"/proizvod/1#webpage");
+assert.equal(web.mainEntity["@id"],productSchema(page)["@id"]);
+assert.equal(productSchema(page).mainEntityOfPage["@id"],web["@id"]);
+assert.equal(web.primaryImageOfPage["@id"],img["@id"]);
+assert.equal(img.contentUrl,productSchema(page).image[0]);
+assert.equal(img.caption,"Ruže & ljiljani");
+assert.equal(biz.paymentAccepted,"Cash, Bank transfer");
+assert.equal(biz.logo,shop+"/uploads/magnolija-logo.jpg");
+assert.match(catalog,/<img[^>]+loading="eager" fetchpriority="high"/);
+assert.equal((catalog.match(/fetchpriority="high"/g)||[]).length,1);
+assert.equal((page.match(/fetchpriority="high"/g)||[]).length,1);
+const long=await read("/proizvod/1",envWith(products.map(p=>p.id==="1"?{...p,longDescription:"Cvjetni aranžman za posebne prilike. ".repeat(8)}:p)));
+const meta=long.match(/<meta name="description" content="([^"]+)"/)[1];
+assert.ok(meta.length<=155&&meta.endsWith("…"));
+assert.ok("Cvjetni aranžman za posebne prilike. ".repeat(8).startsWith(meta.slice(0,-1)+" "));
+const feed=await read("/feeds/products.xml");
+assert.match(feed,/<g:id>1<\/g:id>/);
+assert.match(feed,/<g:price>55.00 BAM<\/g:price>/);
+assert.doesNotMatch(feed,/<g:id>(B27|partial|variants|sold|hidden)<\/g:id>/);
+assert.equal(await (await req("/feeds/products.xml",envWith(),"HEAD")).text(),"");
+assert.equal((await req("/feeds/products.xml",envWith(),"POST")).status,405);
+const onRequest=await read("/proizvod/B27",envWith(products.map(p=>p.id==="B27"?{...p,image:"/uploads/example.jpg"}:p)));
+assert.equal(productSchema(onRequest),undefined);
+assert.ok(schema(onRequest)["@graph"].some(x=>x["@type"]==="ImageObject"&&x.contentUrl===shop+"/uploads/example.jpg"));
 console.log("Catalog SEO integration tests passed.");
