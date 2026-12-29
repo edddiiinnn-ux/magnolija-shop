@@ -40,12 +40,23 @@ assert.match(page,/55 KM/);
 assert.doesNotMatch(page,/<script>alert\(1\)<\/script>|PRIVATE-TEST|costPrice/);
 assert.equal(productSchema(page).offers.price,"55.00");
 assert.equal(productSchema(page).offers.priceCurrency,"BAM");
+const verifyLocalShipping=offer=>{
+ assert.equal(offer.shippingDetails.length,2);
+ assert.deepEqual(offer.shippingDetails.map(s=>[s.shippingDestination.addressCountry,s.shippingDestination.postalCode]),[["BA","75000"],["BA","75260"]]);
+ for(const shipping of offer.shippingDetails){
+  assert.deepEqual(shipping.shippingRate,{"@type":"MonetaryAmount",value:7,currency:"BAM"});
+  assert.deepEqual(shipping.deliveryTime,{"@type":"ShippingDeliveryTime",handlingTime:{"@type":"QuantitativeValue",minValue:0,maxValue:1,unitCode:"DAY"},transitTime:{"@type":"QuantitativeValue",minValue:0,maxValue:0,unitCode:"DAY"}});
+ }
+};
+verifyLocalShipping(productSchema(page).offers);
+assert.match(page,/isti ili naredni radni dan ako je termin slobodan/);
 assert.equal(productSchema(page).image[0],shop+"/api/media?id=0123456789");
 assert.match(await read("/proizvod/B27"),/Cijena na upit/);
 assert.equal(productSchema(await read("/proizvod/B27")),undefined);
 assert.ok(schema(await read("/proizvod/B27"))["@graph"].some(x=>x["@type"]==="WebPage"));
 const variant=productSchema(await read("/proizvod/variants")).offers;
 assert.deepEqual(variant.map(x=>[x["@type"],x.name,x.price]),[["Offer","Mala","30.00"],["Offer","Velika","50.00"]]);
+variant.forEach(verifyLocalShipping);
 assert.equal(productSchema(await read("/proizvod/partial")),undefined);
 assert.equal(productSchema(await read("/proizvod/order")).offers.price,"80.00");
 assert.equal(productSchema(await read("/proizvod/order")).offers.availability,"https://schema.org/InStock");
@@ -59,6 +70,12 @@ assert.match(xml,/<loc>https:\/\/cvjecaramagnolija\.com\/proizvod\/B27<\/loc>/);
 assert.doesNotMatch(xml,/proizvod\/hidden|proizvod\/\.\.\/|proizvod\/variants/);
 assert.match(await read("/proizvod/variants"),/<meta name="robots" content="noindex,follow">/);
 assert.doesNotMatch(page,/<meta name="robots" content="noindex,follow">/);
+const withDescription=envWith(products.map(p=>p.id==="variants"?{...p,description:"Stvarni opis cvjetnog aranžmana."}:p));
+assert.match(await read("/proizvod/variants",withDescription),/<meta name="robots" content="index,follow,max-image-preview:large">/);
+assert.match(await read("/sitemap.xml",withDescription),/<loc>https:\/\/cvjecaramagnolija\.com\/proizvod\/variants<\/loc>/);
+const paymentPage=await req("/potvrda-uplate/");
+assert.equal(paymentPage.headers.get("x-robots-tag"),"noindex, nofollow");
+assert.match(await paymentPage.text(),/<meta name="robots" content="noindex,nofollow">/);
 assert.match(page,/<meta name="robots" content="index,follow,max-image-preview:large">/);
 assert.match(page,/<meta property="og:image:alt" content="Ruže &amp; ljiljani">/);
 assert.match(page,/<meta name="twitter:image:alt" content="Ruže &amp; ljiljani">/);
