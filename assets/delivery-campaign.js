@@ -17,7 +17,7 @@ export function validateDeliveryCampaign(settings){
 export function endLabel(endDate,language="bs"){
  const d=new Date(endDate+"T00:00:00Z");if(!Number.isFinite(d.getTime()))return "";
  d.setUTCDate(d.getUTCDate()-1);
- return new Intl.DateTimeFormat(language==="en"?"en-GB":language==="de"?"de-DE":"bs-BA",{day:"numeric",month:"numeric",year:"numeric",timeZone:"UTC"}).format(d);
+ const day=d.getUTCDate(),month=d.getUTCMonth()+1,year=d.getUTCFullYear();return language==="en"?day+"/"+month+"/"+year:day+"."+month+"."+year+".";
 }
 export function campaignCopy(c,language="bs"){
  const end=endLabel(c.endDate,language),free=c.promoPrice===0,amt=c.promoPrice+" KM",regular=c.regularPrice+" KM";
