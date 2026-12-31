@@ -117,7 +117,9 @@
     });
     if(page==="delivery"||page==="terms"){
       const localFee=Number(settings.deliveryPriceTuzla??7);
-      const feeText=isEnglish()
+      const campaign=settings.deliveryCampaign,expiry=campaign?.endDate?new Date(campaign.endDate+"T00:00:00Z"):null;if(expiry)expiry.setUTCDate(expiry.getUTCDate()-1);
+      const until=expiry?new Intl.DateTimeFormat(isEnglish()?"en-GB":"bs-BA",{day:"numeric",month:"numeric",year:"numeric",timeZone:"UTC"}).format(expiry):"";
+      const feeText=campaign?.active?(isEnglish()?"Limited-time offer: delivery "+localFee+" KM in Tuzla and Kalesija through "+until+". Save "+campaign.savings+" KM — automatically applied.":"Akcijski period: dostava "+localFee+" KM u Tuzli i Kalesiji do "+until+". Ušteda "+campaign.savings+" KM — automatski u korpi."):isEnglish()
         ? "Delivery is currently available only in Tuzla and Kalesija. The delivery fee is "+localFee+" KM. We confirm the address and delivery time before fulfilment."
         : "Dostava je trenutno dostupna samo u Tuzli i Kalesiji. Cijena dostave iznosi "+localFee+" KM. Adresu i termin potvrđujemo prije realizacije.";
       if(page==="delivery"){setText("deliveryPriceText",feeText);setText("deliveryPaymentNote",isEnglish()?"Pay cash on delivery or by bank transfer with the unique order reference. For transfers from abroad, contact us for confirmed payment instructions.":"Plaćanje je moguće pouzećem ili uplatom na poslovni račun uz jedinstvenu referencu narudžbe. Za uplate iz inostranstva kontaktirajte nas radi potvrđenih instrukcija.");}
@@ -176,3 +178,4 @@
   });
   init();
 })();
+
