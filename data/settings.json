@@ -23,5 +23,9 @@
   "businessJib": "4312136900001",
   "companyProfileUrl": "https://www.companywall.ba/firma/trgovinska-radnja-cvjecara-magnolija-vl-imamovic-sedina-tuzla/MMx6Nj05q",
   "mapsUrl": "https://maps.google.com/maps?cid=2512492122287260145",
-  "deliveryPriceTuzla": 7
+  "deliveryPriceTuzla": 7,
+  "deliveryPromoEnabled": false,
+  "deliveryPromoStartDate": "",
+  "deliveryPromoEndDate": "",
+  "deliveryPromoPrice": 0
 }
