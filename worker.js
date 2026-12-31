@@ -1,3 +1,4 @@
+import { deliveryCampaign, validateDeliveryCampaign, campaignCopy, DELIVERY_PROMO_DEFAULTS } from "./assets/delivery-campaign.js";
 import { registerMobile, mobileEvents, queueMobileEvent } from "./mobile-push.js";
 import { safeHours, validateHours, businessStatus, processingMessage, eligibleSlots, slotRange, localClock, addDays } from "./assets/business-hours.js";
 import { DEFAULT_SEASONAL, validTheme, validateSeasonal, safeSeasonal, resolveSeasonal, seasonalHTML } from "./assets/seasonal-themes.js";
@@ -163,7 +164,7 @@ async function readResource(env,resource,savedRow){
   if(resource==="settings"){
    const defaultsResponse=await fetch("https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/main/data/settings.json",{cf:{cacheTtl:60,cacheEverything:true}});
    const defaults=defaultsResponse.ok?await defaultsResponse.json():{};
-   const merged={...defaults,...parsed};
+   const merged={...DELIVERY_PROMO_DEFAULTS,...defaults,...parsed};
    if(!merged.email)merged.email=defaults.email||"";
    if(!merged.notificationEmail)merged.notificationEmail=defaults.notificationEmail||"";
    if(!merged.businessJib)merged.businessJib=defaults.businessJib||"";
@@ -183,7 +184,8 @@ function publicStorefrontValue(resource,value){
  if(resource==="products")return (Array.isArray(value)?value:[]).map(({costPrice,internalNote,stockQty,lowStockThreshold,studioCutout,studioSource,studioTransform,...publicProduct})=>publicProduct);
  if(resource==="settings"){
   const publicKeys=["dailyBouquetId","shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery","deliveryPriceTuzla","facebook","instagram","tiktok","mapsUrl","registeredBusinessName","businessAddress","companyProfileUrl","googleAnalyticsId","googleSiteVerification"];
-  return Object.fromEntries(publicKeys.filter(key=>Object.prototype.hasOwnProperty.call(value||{},key)).map(key=>[key,value[key]]));
+  const campaign=deliveryCampaign(value);
+  return {...Object.fromEntries(publicKeys.filter(key=>Object.prototype.hasOwnProperty.call(value||{},key)).map(key=>[key,value[key]])),deliveryPriceTuzla:campaign.price,deliveryCampaign:campaign,delivery:campaign.active?campaignCopy(campaign).title+". "+campaignCopy(campaign).detail:"Dostava samo u Tuzli i Kalesiji · "+campaign.price+" KM."};
  }
  if(resource==="reviews")return (Array.isArray(value)?value:[]).filter(review=>review.approved===true);
  if(resource==="commerce")return {deliveryEnabled:value.deliveryEnabled!==false,slots:activeDeliverySlots(value),businessHours:safeHours(value.businessHours),businessStatus:businessStatus(safeHours(value.businessHours)),maxAdvanceDays:Number(value.maxAdvanceDays)||45,loyaltyPointsPer10:Number(value.loyaltyPointsPer10)||1,cards:{provider:clean(value.cards?.provider||"Monri WSPay",40),enabled:false}};
@@ -489,7 +491,9 @@ async function api(request,env,url,ctx){
    deliveryCapacity=capacity;
    if(Number(countRow?.count||0)>=capacity)return json({error:"Termin je popunjen. Odaberite drugi termin dostave."},409);
   }else delivery={date:"",slotId:"",label:"Dogovor s cvjećarom"};
-  const shipping=Math.max(0,Number(settings.deliveryPriceTuzla??7)||0);
+  const deliveryPromo=deliveryCampaign(settings);
+  const shipping=deliveryPromo.price;
+  if(body.expectedShipping!==undefined&&Number(body.expectedShipping)!==shipping)return json({error:body.language==="en"?"Delivery pricing changed. Review your order and confirm again.":"Cijena dostave se promijenila. Pregledajte novi obračun i ponovite potvrdu.",code:"DELIVERY_PRICE_CHANGED",shipping},409);
   const discountedSubtotal=subtotal===null?null:Math.max(0,subtotal-discount);
   const total=discountedSubtotal===null?null:Math.round((discountedSubtotal+shipping)*100)/100;
   const gift={anonymous:body.senderAnonymous===true,recipientName:clean(body.recipientName,120),recipientPhone:clean(body.recipientPhone,40),message:clean(body.giftMessage,500)};
@@ -950,6 +954,7 @@ async function api(request,env,url,ctx){
    if(arrayResources.has(resource)&&!Array.isArray(data))return json({error:"Očekuje se lista stavki."},400);
    if(!arrayResources.has(resource)&&(!data||typeof data!=="object"||Array.isArray(data)))return json({error:"Neispravan sadržaj."},400);
    if(resource==="seasonal"){try{data=validateSeasonal(data)}catch(error){return json({error:error.message},400);}}
+   if(resource==="settings"){try{validateDeliveryCampaign(data)}catch(error){return json({error:error.message},400);}}
    if(resource==="commerce"){try{
     const prior=current?.value?JSON.parse(current.value):{};
     data.businessHours=validateHours(data.businessHours??prior.businessHours);
@@ -1172,10 +1177,10 @@ function renderProductPage(product,products,request,reviews=[],settings={}){
   productData.aggregateRating={"@type":"AggregateRating",ratingValue:averageRating,reviewCount:approvedReviews.length,bestRating:5,worstRating:1};
   productData.review=approvedReviews.map(r=>({"@type":"Review",author:{"@type":"Person",name:clean(r.name,80)},reviewBody:clean(r.comment,1200),reviewRating:{"@type":"Rating",ratingValue:Number(r.rating),bestRating:5,worstRating:1},...(/^\d{4}-\d{2}-\d{2}/.test(String(r.createdAt||""))?{datePublished:String(r.createdAt).slice(0,10)}:{})}));
  }
- const shippingPrice=Math.max(0,Number(settings.deliveryPriceTuzla??7)||0);
+ const promotion=deliveryCampaign(settings),shippingPrice=promotion.price;
  const localCities=[{"@type":"City",name:"Tuzla"},{"@type":"City",name:"Kalesija"}];
  const shippingDetails=[["Tuzla","75000"],["Kalesija","75260"]].map(([city,postalCode])=>({"@type":"OfferShippingDetails",name:"Lokalna dostava – "+city,description:"Dostava isključivo na području Tuzle i Kalesije, isti ili naredni radni dan ako je termin slobodan, prema potvrdi cvjećare.",shippingDestination:{"@type":"DefinedRegion",name:city,addressCountry:"BA",postalCode},shippingRate:{"@type":"MonetaryAmount",value:shippingPrice,currency:"BAM"},deliveryTime:{"@type":"ShippingDeliveryTime",handlingTime:{"@type":"QuantitativeValue",minValue:0,maxValue:1,unitCode:"DAY"},transitTime:{"@type":"QuantitativeValue",minValue:0,maxValue:0,unitCode:"DAY"}}}));
- const deliveryCopy="Lokalna dostava: "+catalogMoney(shippingPrice)+"; isključivo Tuzla i Kalesija. Dostava je moguća isti ili naredni radni dan ako je termin slobodan. Datum i termin potvrđujemo pri naručivanju.";
+ const deliveryCopy=(promotion.active?campaignCopy(promotion).short+" · ušteda "+catalogMoney(promotion.savings):"Lokalna dostava: "+catalogMoney(shippingPrice))+"; isključivo Tuzla i Kalesija. Dostava je moguća isti ili naredni radni dan ako je termin slobodan. Datum i termin potvrđujemo pri naručivanju.";
  const reviewsHtml=approvedReviews.length?'<section aria-label="Recenzije proizvoda"><h2>Recenzije proizvoda</h2><p>'+htmlSafe(String(averageRating))+' / 5 · '+approvedReviews.length+' recenzija</p>'+approvedReviews.map(r=>'<article class="catalog-card"><div class="catalog-card-body"><strong>'+htmlSafe(clean(r.name,80))+' · '+Number(r.rating)+' / 5</strong><p>'+htmlSafe(clean(r.comment,1200))+'</p></div></article>').join("")+'</section>':"";
  if(pricing.complete&&pricing.low!==null){
   const common={priceCurrency:"BAM",availability:offerAvailability,itemCondition:"https://schema.org/NewCondition",eligibleRegion:localCities,shippingDetails,url:SHOP_ORIGIN+path,seller:{"@id":SHOP_ORIGIN+"/#florist"}};
@@ -1197,12 +1202,28 @@ function renderProductPage(product,products,request,reviews=[],settings={}){
  const primaryImage={"@type":"ImageObject","@id":primaryImageId,url:image,contentUrl:image,caption:imageAlt};
  return catalogHtml({title,description,path,body,image,imageAlt,indexable:indexableProduct(product),structured:{"@context":"https://schema.org","@graph":[webPage,...(productData.offers?[productData]:[]),...(image?[primaryImage]:[]),catalogBreadcrumb(name,path)]}},request);
 }
+
+function withDeliveryCampaign(html,campaign,pathname="",staticPage=false){
+ if(!campaign.active)return html;
+ const language=pathname.startsWith("/de/")?"de":"bs",copy=campaignCopy(campaign,language);
+ // These are the fixed delivery-fee references on static information/SEO pages. Dynamic catalogue product prices are not rewritten.
+ if(staticPage){html=html.replace(/(?<![\d.,])7\s*(KM|BAM)\b/g,()=>htmlSafe(campaign.price+" KM ("+(language==="de"?"Aktionspreis": "akcijski period")+")"));}
+ const style='<style>.magnolija-delivery-promo{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:11px 18px;background:#26392d;color:#fffdf6;text-align:center;font:600 14px/1.4 system-ui,sans-serif;border-bottom:1px solid #c6ad87}.magnolija-delivery-promo strong{font-size:15px;display:block;letter-spacing:.01em}.magnolija-delivery-promo small{display:block;color:#f4e2ca;font-size:12px;font-weight:500}.magnolija-delivery-promo a{color:#24362a;background:#f5e9d7;border-radius:5px;padding:7px 12px;font-size:12px;text-decoration:none;white-space:nowrap}.magnolija-delivery-promo[hidden]{display:none!important}@media(max-width:600px){.magnolija-delivery-promo{gap:7px;padding:9px 12px}.magnolija-delivery-promo strong{font-size:13px}.magnolija-delivery-promo small{font-size:11px}.magnolija-delivery-promo a{padding:5px 10px;line-height:1.25}}.promo-saving{display:block;color:#326344;font-size:12px;margin-top:3px}.promo-saving[hidden]{display:none!important}.promo-old-fee{opacity:.68;font-size:12px;margin-right:6px}</style>';
+ const banner='<aside class="magnolija-delivery-promo" id="magnolijaDeliveryCampaign" role="note"><div><strong id="magnolijaCampaignTitle">'+htmlSafe(copy.title)+'</strong><small id="magnolijaCampaignDetail">'+htmlSafe(copy.detail)+'</small></div><a id="magnolijaCampaignLink" href="/#ponuda">'+(language==="de"?"Blumen ansehen":"Pogledaj ponudu")+' ↗</a></aside>';
+ html=html.replace(/<\/head>/i,()=>style+"</head>").replace(/<body\b[^>]*>/i,tag=>tag+banner);
+ const copyEn=campaignCopy(campaign,"en"),copyBs=campaignCopy(campaign,"bs");
+ const config=JSON.stringify({endDate:campaign.endDate,bs:copyBs,en:copyEn}).replaceAll("<","\\u003c");
+ const script='<script>(function(){const c='+config+';function refresh(){const x=document.getElementById("magnolijaDeliveryCampaign");if(!x)return;const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sarajevo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(z=>[z.type,z.value]));if(p.year+"-"+p.month+"-"+p.day>=c.endDate){x.hidden=true;return;}if(document.documentElement.lang==="de")return;const en=window.MagnolijaPrefs?.getLanguage?.()==="en",v=en?c.en:c.bs;document.getElementById("magnolijaCampaignTitle").textContent=v.title;document.getElementById("magnolijaCampaignDetail").textContent=v.detail;document.getElementById("magnolijaCampaignLink").textContent=en?"Browse flowers ↗":"Pogledaj ponudu ↗";}document.addEventListener("magnolija:preferences-change",refresh);document.addEventListener("DOMContentLoaded",refresh);setInterval(refresh,30000);refresh();})();</script>';
+ return html.replace(/<\/body>/i,()=>script+"</body>");
+}
+
 async function seasonalCatalogResponse(response,env){
  if(!response.ok||!response.body)return response;
  try{
-  const cfg=resolveSeasonal(await readResource(env,"seasonal"));
-  if(cfg.theme==="original")return response;
-  const html=seasonalHTML(await response.clone().text(),cfg);
+  const [seasonal,settings]=await Promise.all([readResource(env,"seasonal"),readResource(env,"settings")]);
+  const cfg=resolveSeasonal(seasonal),campaign=deliveryCampaign(settings);
+  if(cfg.theme==="original"&&!campaign.active)return response;
+  const html=withDeliveryCampaign(seasonalHTML(await response.clone().text(),cfg),campaign);
   const headers=new Headers(response.headers);headers.delete("content-length");headers.delete("etag");
   return new Response(html,{status:response.status,headers});
  }catch{return response;}
@@ -1235,7 +1256,7 @@ async function staticFile(path,request,env){
  const isCodeAsset=/\.(html|css|js)$/i.test(cleanPath);
  const isAdminAsset=cleanPath.startsWith("/admin/");
   const isDataAsset=cleanPath.startsWith("/data/");
- const assetVersion=isCodeAsset?"20261221-magnolija360-1"+(["/app.js","/admin.html","/admin/admin.js"].includes(cleanPath)?"-seasonal-1":"")+(["/index.html","/app.js","/admin.html","/admin/commerce.js","/assets/business-hours.js"].includes(cleanPath)?"-hours-1":"")+(cleanPath==="/admin/video-studio.js"?"-editorial-transitions-20261226-5":""):"";const seoAssetVersion=["/delivery.html","/buketi-tuzla.html","/admin/seo.js","/cvijece-iz-dijaspore.html","/de/blumen-liefern-tuzla.html","/de/blumenstraeusse-tuzla.html"].includes(cleanPath)?"-seo-max-20261225":"";const visibilityAssetVersion=["/index.html","/app.js","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/posebne-prilike-tuzla.html","/cvijece-za-godisnjicu-tuzla.html","/cvijece-za-dan-zaljubljenih-tuzla.html","/cvijece-za-8-mart-tuzla.html","/cvijece-za-rodjendan-tuzla.html"].includes(cleanPath)?"-visibility-20261227"+(cleanPath==="/index.html"?"-advanced-20261228":""):"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion+seoAssetVersion+visibilityAssetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
+ const assetVersion=isCodeAsset?"20261221-magnolija360-1"+(["/app.js","/admin.html","/admin/admin.js"].includes(cleanPath)?"-seasonal-1":"")+(["/index.html","/app.js","/admin.html","/admin/commerce.js","/assets/business-hours.js"].includes(cleanPath)?"-hours-1":"")+(cleanPath==="/admin/video-studio.js"?"-editorial-transitions-20261226-5":""):"";const deliveryAssetVersion=["/app.js","/pages.js","/admin/admin.js","/assets/delivery-campaign.js","/index.html"].includes(cleanPath)?"-delivery-promo1":"";const seoAssetVersion=["/delivery.html","/buketi-tuzla.html","/admin/seo.js","/cvijece-iz-dijaspore.html","/de/blumen-liefern-tuzla.html","/de/blumenstraeusse-tuzla.html"].includes(cleanPath)?"-seo-max-20261225":"";const visibilityAssetVersion=["/index.html","/app.js","/cvjecara-tuzla.html","/buketi-tuzla.html","/ruze-tuzla.html","/posebne-prilike-tuzla.html","/cvijece-za-godisnjicu-tuzla.html","/cvijece-za-dan-zaljubljenih-tuzla.html","/cvijece-za-8-mart-tuzla.html","/cvijece-za-rodjendan-tuzla.html"].includes(cleanPath)?"-visibility-20261227-delivery-promo1"+(cleanPath==="/index.html"?"-advanced-20261228":""):"";const offerReleaseRef=["/index.html","/app.js","/style.css"].includes(cleanPath)&&Date.now()<Date.parse("2026-12-19T22:45:00Z")?"adba4fd974517e947188719be902823c918e9ad6":"main";const upstreamUrl="https://raw.githubusercontent.com/edddiiinnn-ux/magnolija-shop/"+offerReleaseRef+cleanPath+(assetVersion?"?v="+assetVersion+seoAssetVersion+deliveryAssetVersion+visibilityAssetVersion:"");const upstream=await fetch(upstreamUrl,{headers:{accept:request.headers.get("accept")||"*/*","cache-control":"no-cache"},cf:isCodeAsset||isAdminAsset||isDataAsset?{cacheTtl:60,cacheEverything:true}:{cacheTtl:86400,cacheEverything:true}});
  if(!upstream.ok)return new Response("Not found",{status:404});
  const headers=new Headers(upstream.headers);
  headers.delete("content-security-policy");headers.delete("content-security-policy-report-only");headers.delete("cross-origin-resource-policy");for(const [name,value] of Object.entries(SECURITY_HEADERS))headers.set(name,value);const ext=cleanPath.split(".").pop().toLowerCase();const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"application/javascript; charset=utf-8",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",svg:"image/svg+xml",json:"application/json; charset=utf-8",ico:"image/x-icon",xml:"application/xml; charset=utf-8"};if(types[ext])headers.set("content-type",types[ext]);headers.set("cache-control",isAdminAsset&&isCodeAsset?"no-store, max-age=0, must-revalidate":(ext==="html"||cleanPath==="/app.js")?"no-store, max-age=0, must-revalidate":isCodeAsset?"public, max-age=300, stale-while-revalidate=86400":isAdminAsset||isDataAsset?"public, max-age=300, stale-while-revalidate=86400":"public, max-age=86400, stale-while-revalidate=604800");headers.set("x-content-type-options","nosniff");
@@ -1284,6 +1305,7 @@ async function staticFile(path,request,env){
     return opening+escapeHtml(String(pageOverrides[key]).slice(0,3000))+closing;
    });
   }
+  html=html.replace(/src="\/pages\.js(?:\?v=[^"]*)?"/g,'src="/pages.js?v=20261231-delivery-promo1"');
   const requestUrl=new URL(request.url);
   html=html.replaceAll("https://magnolija-shop.edddiiinnn.workers.dev",requestUrl.origin);
   if(!html.includes('rel="canonical"')){
@@ -1310,6 +1332,7 @@ async function staticFile(path,request,env){
    const bodyClose=html.toLowerCase().lastIndexOf("</body>");
    if(bodyClose>=0)html=html.slice(0,bodyClose)+'<script defer src="/analytics.js?v=1"></script>'+html.slice(bodyClose);
   }
+  if(!isVisualPreview){try{html=withDeliveryCampaign(html,deliveryCampaign(await readResource(env,"settings")),cleanPath,true);}catch(error){console.error("Delivery campaign unavailable",error);}}
   headers.delete("content-length");headers.delete("etag");headers.delete("content-encoding");
   output=html;
  }
@@ -1412,4 +1435,5 @@ async function runScheduledSeoAudit(env){
   env.DB.prepare("DELETE FROM seo_catalogue_daily WHERE day NOT IN (SELECT day FROM seo_catalogue_daily ORDER BY day DESC LIMIT 90)")
  ]);
 }
+
 

@@ -871,7 +871,8 @@ function renderJsonForm(resource,targetId=null,onlyKeys=null){
  const box=$(targetId||resource+"Form"),data=state.data[resource]||{};
  const integrationKeys=["notificationEmail","googleAnalyticsId","googleSiteVerification","facebook","instagram","tiktok"];
  const fieldMarkup=([key,value])=>{
-  const label=labels[key]||key;
+  const label=({deliveryPromoEnabled:"Aktiviraj akcijski period",deliveryPromoStartDate:"Početak (od 00:00)",deliveryPromoEndDate:"Završetak (od 00:00 vraća redovnu cijenu)",deliveryPromoPrice:"Akcijska cijena dostave (KM)"})[key]||labels[key]||key;
+  if(["deliveryPromoStartDate","deliveryPromoEndDate"].includes(key))return `<div class="field"><label>${esc(label)}<input type="date" data-key="${esc(key)}" value="${esc(value)}"></label></div>`;
   if(typeof value==="boolean")return `<div class="field"><label class="checkline"><input type="checkbox" data-key="${esc(key)}" ${value?"checked":""}> ${esc(label)}</label></div>`;
   const isImage=["logo","heroImage"].includes(key),isLong=typeof value==="string"&&(value.length>90||/Text|Description|Story|Promise|Values|Lead|delivery|terms/i.test(key));
   return `<div class="field ${isLong?"wide":""}"><label>${esc(label)}${isImage?'<span class="hint"> · putanja ili URL fotografije</span>':""}${isLong?'<textarea data-key="'+esc(key)+'" rows="3">'+esc(value)+'</textarea>':'<input data-key="'+esc(key)+'" value="'+esc(value)+'" '+(typeof value==="number"?'type="number" step="any"':(["email","notificationEmail"].includes(key)?'type="email"':(["companyProfileUrl","mapsUrl","facebook","instagram","tiktok"].includes(key)?'type="url"':'')) )+'>'}</label></div>`;
@@ -881,7 +882,8 @@ function renderJsonForm(resource,targetId=null,onlyKeys=null){
   const groups=[
    ["KONTAKT I PODACI TRGOVINE",["shopName","tagline","logo","phone","whatsapp","email","address","businessHours","delivery"]],
    ["REGISTROVANO POSLOVANJE",["registeredBusinessName","businessOwner","businessAddress","businessJib","companyProfileUrl","mapsUrl"]],
-   ["CIJENE I PODRUČJE DOSTAVE",["deliveryPriceTuzla"]]
+   ["CIJENE I PODRUČJE DOSTAVE",["deliveryPriceTuzla"]],
+   ["AKCIJSKI PERIOD DOSTAVE",["deliveryPromoEnabled","deliveryPromoStartDate","deliveryPromoEndDate","deliveryPromoPrice"]]
   ];
   const used=new Set();
   box.innerHTML=groups.map(([title,keys])=>{
@@ -1299,5 +1301,6 @@ function csv(rows){
  });
  loadAdminState();
 })();
+
 
 
