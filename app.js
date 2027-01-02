@@ -528,7 +528,7 @@ function renderProducts(){
   const priceLabel=activeVariants.length?(lang()==="en"?"From ":"Od ")+money(Math.min(...activeVariants.map(x=>Number(x.price)||Number(p.price)||0))):(Number(p.price)>0?money(p.price):tr("productPriceOnRequest","Cijena na upit"));
   const pname=productName(p),pdesc=productDescription(p),pcategory=categoryName(p.category,p.categoryEn),rating=productRatingSummary(p.id);
   const availability=p.availabilityStatus||"available";const unavailable=availability==="unavailable";const availabilityText=availability==="made-to-order"?(lang()==="en"?"Made to order":"Po narudžbi"):unavailable?(lang()==="en"?"Currently unavailable":"Trenutno nedostupno"):"";
-  return '<article class="product-card" id="proizvod-'+esc(p.id)+'" data-product-id="'+esc(p.id)+'"><div class="product-image'+'"><img src="'+esc(String(p.image||"")+(String(p.image||"").includes("?")?"&":"?")+"v=20261205-20")+'" alt="'+esc(p.imageAltEn&&lang()==="en"?p.imageAltEn:p.imageAlt||pname)+'" loading="lazy" decoding="async">'+(p.badge||p.featured||Number(p.catalogFeaturedByCategory?.[activeCategory])>0?'<span class="product-badge">'+esc((lang()==="en"?(p.badgeEn||tr("productFeaturedLabel","Featured")):p.badge)||tr("productFeaturedLabel","Izdvojeno"))+'</span>':"")+'<button class="wishlist-toggle '+(wishlist.includes(p.id)?"saved":"")+'" data-wishlist="'+esc(p.id)+'" type="button" aria-label="'+esc(lang()==="en"?"Save product":"Sačuvaj proizvod")+'">'+(wishlist.includes(p.id)?"♥":"♡")+'</button></div><div class="product-info">'+(availabilityText?'<span class="availability-pill '+(unavailable?'is-unavailable':'is-made-to-order')+'">'+esc(availabilityText)+'</span>':"")+deliveryOfferMarkup(p)+productCampaignBadge(p)+'<span class="product-category">'+esc(pcategory||"Magnolija")+'</span>'+(rating?'<div class="product-rating" aria-label="'+rating.average.toFixed(1)+' od 5, '+rating.count+' recenzija"><span>★★★★★</span><small>'+rating.average.toFixed(1)+' · '+rating.count+'</small></div>':'<div class="product-rating product-rating-empty" aria-hidden="true"></div>')+'<h3>'+esc(pname)+'</h3><p>'+esc(pdesc)+'</p><div class="product-bottom"><span class="price">'+esc(priceLabel)+'</span><button class="add" type="button" data-add-product="'+esc(p.id)+'" '+(unavailable?'disabled':'')+'>'+(unavailable?esc(tr("productUnavailable","Nedostupno")):(choices?esc(tr("productCustomizeButton","Prilagodi +")):esc(tr("productAddButton","Dodaj u korpu +"))))+'</button></div><a class="product-details-link" href="'+esc(catalogProductPath(p.id))+'" data-product-details="'+esc(p.id)+'">'+esc(tr("productDetailsButton","Detaljnije o proizvodu"))+' ↗</a></div></article>';
+  return '<article class="product-card" id="proizvod-'+esc(p.id)+'" data-product-id="'+esc(p.id)+'"><div class="product-image'+'"><img src="'+esc(String(p.image||"")+(String(p.image||"").includes("?")?"&":"?")+"v=20261205-20")+'" alt="'+esc(p.imageAltEn&&lang()==="en"?p.imageAltEn:p.imageAlt||pname)+'" loading="lazy" decoding="async">'+(p.badge||p.featured||Number(p.catalogFeaturedByCategory?.[activeCategory])>0?'<span class="product-badge">'+esc((lang()==="en"?(p.badgeEn||tr("productFeaturedLabel","Featured")):p.badge)||tr("productFeaturedLabel","Izdvojeno"))+'</span>':"")+'<button class="wishlist-toggle '+(wishlist.includes(p.id)?"saved":"")+'" data-wishlist="'+esc(p.id)+'" type="button" aria-label="'+esc(lang()==="en"?"Save product":"Sačuvaj proizvod")+'">'+(wishlist.includes(p.id)?"♥":"♡")+'</button></div><div class="product-info">'+authenticPhotoMarkup(p)+(availabilityText?'<span class="availability-pill '+(unavailable?'is-unavailable':'is-made-to-order')+'">'+esc(availabilityText)+'</span>':"")+deliveryOfferMarkup(p)+productCampaignBadge(p)+'<span class="product-category">'+esc(pcategory||"Magnolija")+'</span>'+(rating?'<div class="product-rating" aria-label="'+rating.average.toFixed(1)+' od 5, '+rating.count+' recenzija"><span>★★★★★</span><small>'+rating.average.toFixed(1)+' · '+rating.count+'</small></div>':'<div class="product-rating product-rating-empty" aria-hidden="true"></div>')+'<h3>'+esc(pname)+'</h3><p>'+esc(pdesc)+'</p><div class="product-bottom"><span class="price">'+esc(priceLabel)+'</span><button class="add" type="button" data-add-product="'+esc(p.id)+'" '+(unavailable?'disabled':'')+'>'+(unavailable?esc(tr("productUnavailable","Nedostupno")):(choices?esc(tr("productCustomizeButton","Prilagodi +")):esc(tr("productAddButton","Dodaj u korpu +"))))+'</button></div><a class="product-details-link" href="'+esc(catalogProductPath(p.id))+'" data-product-details="'+esc(p.id)+'">'+esc(tr("productDetailsButton","Detaljnije o proizvodu"))+' ↗</a></div></article>';
  }).join(""):'<p class="empty">'+esc(activeCategory==="__wishlist__"?tr("wishlistEmpty","Još niste sačuvali nijedan proizvod."):tr("noProductsText","Trenutno nema proizvoda u ovoj kategoriji."))+'</p>';
  target.querySelectorAll("[data-wishlist]").forEach(button=>button.addEventListener("click",()=>toggleWishlist(button.dataset.wishlist)));
  target.querySelectorAll("[data-add-product]").forEach(button=>button.addEventListener("click",()=>addToCart(button.dataset.addProduct)));
@@ -541,11 +541,37 @@ function updateProductStructuredData(items){
  let node=document.getElementById("productStructuredData");if(!node){node=document.createElement("script");node.type="application/ld+json";node.id="productStructuredData";document.head.append(node);}
  const origin="https://cvjecaramagnolija.com";const data={"@context":"https://schema.org","@type":"ItemList","name":lang()==="en"?"Flower arrangements by Cvjećara Magnolija":"Ponuda Cvjećare Magnolija","itemListElement":items.map((p,index)=>({"@type":"ListItem","position":index+1,"url":origin+catalogProductPath(p.id),"name":productName(p)}))};node.textContent=JSON.stringify(data);
 }
+function trustText(bs,en,de){
+ return '<span data-trust-lang="bs">'+bs+'</span><span data-trust-lang="en">'+en+'</span><span data-trust-lang="de">'+de+'</span>';
+}
+function trustProductText(product){
+ return [product?.name,product?.nameEn,product?.description,product?.descriptionEn,product?.longDescription,product?.longDescriptionEn,product?.details,product?.detailsEn].flat().join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+}
 function isFloralTrustProduct(product){
- const norm=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
- const category=norm(product?.category);
- const text=norm([product?.name,product?.nameEn,product?.description,product?.descriptionEn,product?.longDescription,product?.longDescriptionEn,product?.details,product?.detailsEn].flat().join(" "));
- return ["buketi","ruze","aranzmani","cvjetni box"].includes(category)&&!/(umjetn|artificial|fake flower|silk flower|svilen|sapun|soap|susen|suho cvijec|dried flower|preserved|stabilizovan|eternal rose|vjecna ruza|foam flower|saten|satinsk|plastic)/.test(text);
+ const category=String(product?.category||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim(),text=trustProductText(product);
+ return ["buketi","ruze","aranzmani","cvjetni box"].includes(category)&&!/(umjetn|artificial|fake flower|silk flower|svilen|sapun|soap|susen|suho cvijec|dried flower|preserved|stabilizovan|eternal rose|vjecna ruza|foam flower|saten|satinsk|plastic|bez cvijec|without flowers)/.test(text)&&(/buket|ruz[ae]|cvijec|cvjet|ljiljan|gerber|karanfil|tulipan|gipsofil|hortenz|orhide|bouquet|rose|flower|lilies|carnation/.test(text)||category==="ruze");
+}
+function hasAuthenticPhoto(p){
+ return !!p?.image&&p.authenticPhotoUrl===p.image&&String(p.id)!=="mystery-bouquet"&&!/(primjer|illustrative|example photo|fotografija je primjer)/i.test([p.imageAlt,p.description,p.longDescription,p.badge].join(" "));
+}
+function authenticPhotoMarkup(p){
+ return hasAuthenticPhoto(p)?'<small class="trust-photo-caption" data-authentic-photo>✓ '+trustText('Autentična fotografija iz Magnolije','Original photo from Magnolija','Originalfoto von Magnolija')+'</small>':'';
+}
+function flowerCareMarkup(p){
+ if(!isFloralTrustProduct(p))return "";
+ const text=trustProductText(p),box=/cvjetni box|aranzmani/i.test(String(p.category||"").normalize("NFD").replace(/[\u0300-\u036f]/g,""))||/kutij|korp|box|spuzv/.test(String(p.name||"").toLowerCase());
+ const tips=[box?trustText('Ako je cvijeće u cvjetnoj spužvi, održavajte je umjereno vlažnom. Ne polijevajte ukrasnu ambalažu.','If the flowers are in floral foam, keep it lightly moist. Keep decorative packaging dry.','Bei Blumen in Steckschaum diesen leicht feucht halten. Die Dekoverpackung trocken halten.'):trustText('Stavite buket u čistu vazu sa svježom vodom, skratite stabljike ukoso i mijenjajte vodu redovno.','Place the bouquet in a clean vase with fresh water, trim stems at an angle and change the water regularly.','Den Strauß in eine saubere Vase mit frischem Wasser stellen, Stiele schräg anschneiden und Wasser regelmäßig wechseln.'),trustText('Držite cvijeće dalje od direktnog sunca, radijatora i zrelog voća.','Keep flowers away from direct sunlight, heaters and ripe fruit.','Blumen vor direkter Sonne, Heizkörpern und reifem Obst schützen.')];
+ if(/ljiljan|lilies|lily/.test(text))tips.push(trustText('Ljiljani su vrlo otrovni za mačke. Držite ih potpuno izvan njihovog dosega.','Lilies are highly toxic to cats. Keep them completely out of reach.','Lilien sind für Katzen hochgiftig. Vollständig außer Reichweite halten.'));
+ if(/tulipan|tulip/.test(text)&&!box)tips.push(trustText('Tulipanima odgovara hladnija, plitka voda; redovno je dopunjavajte.','Tulips prefer cool, shallow water; top it up regularly.','Tulpen mögen kühles, flaches Wasser; regelmäßig nachfüllen.'));
+ if(/ruz[ae]|rose/.test(text)&&!box)tips.push(trustText('Ružama uklonite listove koji bi bili ispod nivoa vode.','Remove rose leaves that would sit below the waterline.','Bei Rosen Blätter unterhalb des Wasserspiegels entfernen.'));
+ if(/gerber/.test(text)&&!box)tips.push(trustText('Gerbere držite u čistoj, plićoj vodi i redovno čistite vazu.','Keep gerberas in clean, shallow water and clean the vase regularly.','Gerbera in sauberem, flachem Wasser halten und Vase regelmäßig reinigen.'));
+ return '<details class="shop-care" data-flower-care><summary>'+trustText('Kako njegovati cvijeće?','How to care for your flowers?','Wie pflege ich die Blumen?')+'</summary><ul>'+tips.map(t=>'<li>'+t+'</li>').join("")+'</ul></details>';
+}
+function satisfactionMarkup(){
+ return '<div class="shop-satisfaction"><strong>'+trustText('Vaše zadovoljstvo nam je važno','Your satisfaction matters','Ihre Zufriedenheit ist uns wichtig')+'</strong><p>'+trustText('Ako nešto nije u redu s isporučenim proizvodom, javite nam se. Zajedno ćemo dogovoriti odgovarajuće rješenje.','If something is wrong with the delivered product, contact us so we can agree on a solution.','Wenn mit der Lieferung etwas nicht stimmt, kontaktieren Sie uns. Gemeinsam finden wir eine passende Lösung.')+' <a href="https://wa.me/38762149150">'+trustText('Kontaktirajte nas','Contact us','Kontakt')+'</a> · <a href="/terms.html#povrati-reklamacije">'+trustText('Uslovi kupovine','Purchase terms','Kaufbedingungen')+'</a></p></div>';
+}
+function priceTrustMarkup(){
+ return '<p class="shop-price-trust">'+trustText('Transparentne cijene: proizvodi, dodaci, popusti i dostava prikazani su prije slanja narudžbe. Za artikle na upit konačnu cijenu potvrđujemo s vama.','Transparent prices: products, extras, discounts and delivery are shown before ordering. For price-on-request items, we confirm the final price with you.','Transparente Preise: Produkte, Extras, Rabatte und Lieferung werden vor der Bestellung angezeigt. Bei Artikeln auf Anfrage bestätigen wir den Endpreis mit Ihnen.')+'</p>';
 }
 function openProductDetails(id){
  const product=products.find(p=>p.id===id);if(!product||product.availabilityStatus==="unavailable")return;
@@ -571,6 +597,9 @@ function openProductDetails(id){
  modal.querySelector("#productDetailsAdd").onclick=()=>{closeProductDetails();addToCart(id);};
  const quick=document.createElement("button");quick.type="button";quick.className="quick-order-button";quick.textContent=lang()==="en"?"Order now · no account":"Naruči odmah · bez registracije";quick.onclick=()=>{closeProductDetails();addToCart(id,null,true);};modal.querySelector(".product-details-content")?.append(quick);
  const pageLink=document.createElement("a");pageLink.className="product-details-link";pageLink.href=catalogProductPath(product.id);pageLink.textContent=lang()==="en"?"Open product page ↗":"Otvori stranicu proizvoda ↗";modal.querySelector(".product-details-content")?.append(pageLink);
+ const detailsContent=modal.querySelector(".product-details-content");
+ if(hasAuthenticPhoto(product)&&detailsContent)detailsContent.insertAdjacentHTML("afterbegin",authenticPhotoMarkup(product));
+ if(detailsContent)detailsContent.insertAdjacentHTML("beforeend",flowerCareMarkup(product)+satisfactionMarkup()+priceTrustMarkup());
  const trust=document.querySelector("[data-magnolija-trust]");
  if(trust){const detailTrust=trust.cloneNode(true);detailTrust.classList.add("shop-trust--detail");if(!isFloralTrustProduct(product))detailTrust.querySelector("[data-trust-fresh]")?.remove();modal.querySelector(".product-details-content")?.append(detailTrust);}
  modal.addEventListener("keydown",event=>{if(event.key==="Escape")closeProductDetails();});
@@ -927,7 +956,7 @@ async function submitOrder(){
   }
   gaTrack("purchase",{transaction_id:String(data.id),currency:"BAM",...(Number.isFinite(Number(data.total))?{value:Number(data.total)}:{}),shipping:Number(data.shipping)||0,coupon:payload.couponCode||undefined,items:gaItems(items)});
   status.textContent=(lang()==="en"?"Order received: ":"Narudžba je zaprimljena: ")+data.id.slice(0,8).toUpperCase();
-  status.classList.add("success");if(byId("reviewConsent"))byId("reviewConsent").checked=false;cart=[];appliedCoupon=null;saveCart();closeCart();
+  status.classList.add("success");if(byId("reviewConsent"))byId("reviewConsent").checked=false;if(byId("senderAnonymous"))byId("senderAnonymous").checked=false;refreshAnonymousTrust();cart=[];appliedCoupon=null;saveCart();closeCart();
   if(confirmation&&!confirmation.open)confirmation.showModal();
   if(byId("couponStatus"))byId("couponStatus").textContent="";
  }catch(error){status.textContent=error.message;status.classList.remove("success");}
@@ -960,6 +989,9 @@ for(const [buttonId,valueId,statusId] of [["copyBankPreviewAccount","bankPreview
 document.getElementById("orderConfirmationClose")?.addEventListener("click",()=>document.getElementById("orderConfirmation")?.close());
 document.getElementById("closeCart")?.addEventListener("click",closeCart);
 const cartDialog=document.getElementById("cartPanel");cartDialog?.addEventListener("click",event=>{if(event.target===cartDialog)closeCart();});cartDialog?.addEventListener("keydown",event=>{if(event.key==="Escape")closeCart();});
+function refreshAnonymousTrust(){const note=document.getElementById("anonymousTrustNote");if(note)note.hidden=!document.getElementById("senderAnonymous")?.checked;}
+document.getElementById("senderAnonymous")?.addEventListener("change",refreshAnonymousTrust);
+refreshAnonymousTrust();
 document.addEventListener("magnolija:preferences-change",()=>{if(!products.length)return;applyLanguage();renderBusinessHours();renderFilters();renderProducts();renderBouquetSpecials();renderCollections();renderReviews();setupReviews();updateCart();updateWishlistCount();refreshDeliveryAvailability();});
 init();
 
