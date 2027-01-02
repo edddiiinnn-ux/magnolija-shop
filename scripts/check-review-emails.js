@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {DatabaseSync} from "node:sqlite";
 
 // Test the production SQL in an isolated in-memory SQLite DB, with no real network.
-const source=readFileSync(new URL("../worker.js",import.meta.url),"utf8");
+const source=readFileSync(new URL("../worker.js",import.meta.url),"utf8").replace(/(from )"(\.\/[^"]+)"/g,(_,prefix,path)=>prefix+JSON.stringify(new URL("../"+path.slice(2),import.meta.url).href));
 const {default:worker,reviewConsentFields,reviewStatusStatement,runScheduledReviewEmails}=await import("data:text/javascript;base64,"+Buffer.from(source+"\nexport {reviewConsentFields,reviewStatusStatement,runScheduledReviewEmails};").toString("base64"));
 const db=new DatabaseSync(":memory:");
 db.exec("CREATE TABLE orders(id TEXT PRIMARY KEY,status TEXT,customer_json TEXT)");

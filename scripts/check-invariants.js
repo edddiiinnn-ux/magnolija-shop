@@ -84,7 +84,7 @@ const deliverySettings=JSON.parse(fs.readFileSync("data/settings.json","utf8"));
 const deliveryContent=JSON.parse(fs.readFileSync("data/content.json","utf8"));
 const deliveryPages=JSON.parse(fs.readFileSync("data/pages.json","utf8"));
 assert.match(worker,/if\(!\["tuzla","kalesija"\]\.includes\(normalizedCity\)\)return json\(\{error:"Trenutno dostavljamo isključivo na području Tuzle i Kalesije/,"Server checkout must reject all delivery cities outside Tuzla and Kalesija.");
-assert.match(worker,/const shipping=Math\.max\(0,Number\(settings\.deliveryPriceTuzla\?\?7\)\|\|0\)/,"Server checkout must calculate only the local delivery fee.");
+assert.match(worker,/const deliveryPromo=deliveryCampaign\(settings\);\s*const shipping=deliveryPromo\.price;/,"Server checkout must calculate the current local delivery campaign fee.");
 assert.doesNotMatch(worker,/zoneShipping=.*deliveryPriceOther/,"Server checkout must not calculate a fee for unsupported cities.");
 assert.match(worker,/shippingZone:normalizedCity==="tuzla"\?"Tuzla":"Kalesija"/,"Orders must record the selected supported delivery area.");
 assert.match(storefrontHtml,/select id="customerCity"[\s\S]*?option value="Tuzla"[\s\S]*?option value="Kalesija"/,"Checkout must offer only Tuzla and Kalesija as delivery cities.");
