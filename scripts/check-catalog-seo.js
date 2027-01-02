@@ -42,6 +42,18 @@ assert.match(page,/<h1>Ruže &amp; ljiljani<\/h1>/);
 assert.match(page,/<link rel="canonical" href="https:\/\/cvjecaramagnolija\.com\/proizvod\/1">/);
 assert.match(page,/href="\/\?product=1#ponuda"/);
 assert.match(page,/55 KM/);
+assert.match(page,/data-magnolija-trust/);
+assert.match(page,/Registrovana cvjećara u Tuzli/);
+assert.match(page,/data-trust-fresh/);
+assert.match(page,/companywall\.ba/);
+const nonFreshProducts=envWith([{...products[0],id:"gift",category:"Pokloni i gift box"},{...products[0],id:"artificial",name:"Umjetni buket"}]);
+for(const id of ["gift","artificial"]){const detail=await read("/proizvod/"+id,nonFreshProducts);assert.match(detail,/data-magnolija-trust/);assert.doesNotMatch(detail,/data-trust-fresh/);}
+const modalSource=readFileSync(new URL("../app.js",import.meta.url),"utf8");
+const workerSource=readFileSync(new URL("../worker.js",import.meta.url),"utf8");
+const floralRule=source=>source.slice(source.indexOf("function isFloralTrustProduct("),source.indexOf("\n}",source.indexOf("function isFloralTrustProduct("))+2);
+assert.equal(floralRule(modalSource),floralRule(workerSource));
+assert.match(modalSource,/detailTrust\.querySelector\("\[data-trust-fresh\]"\)\?\.remove/);
+
 assert.doesNotMatch(page,/<script>alert\(1\)<\/script>|PRIVATE-TEST|costPrice/);
 assert.equal(productSchema(page).offers.price,"55.00");
 assert.equal(productSchema(page).offers.priceCurrency,"BAM");
@@ -109,6 +121,10 @@ try {
  assert.match(home,/<meta name="description" id="seoDescription" content="Opis &#39;test&#39; &amp; ponuda">/);
  assert.match(home,/<meta property="og:title" id="ogTitle" content="Cvjećara Tuzla \$1 &amp; Magnolija">/);
  assert.match(home,/href="\/ponuda\/">/);
+ assert.equal((home.match(/data-magnolija-trust/g)||[]).length,1);
+ assert.match(home,/Registrovana cvjećara u Tuzli/);
+ assert.match(home,/data-trust-fresh/);
+ assert.match(home,/trust-20270102/);
  const explicit=await read("/",envWith(products,{"/":{title:"Admin SEO title",description:"Admin SEO description"}}));
  assert.match(explicit,/<title id="seoTitle">Admin SEO title<\/title>/);
  assert.match(explicit,/<meta name="twitter:title" id="twitterTitle" content="Admin SEO title">/);
