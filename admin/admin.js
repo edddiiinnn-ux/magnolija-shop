@@ -818,7 +818,7 @@ Gift-ready presentation">${esc(Array.isArray(p.detailsEn)?p.detailsEn.join("\n")
   const stockQty=readNonNegative(stockRaw,"Količina na zalihi",{optional:true,integer:true});
   const lowStockThreshold=thresholdRaw===""?2:readNonNegative(thresholdRaw,"Prag niske zalihe",{integer:true});
   const item={...p,video:String(fd.get("video")||"").trim(),variants,extras,longDescription:String(fd.get("longDescription")||"").trim(),longDescriptionEn:String(fd.get("longDescriptionEn")||"").trim(),details:String(fd.get("details")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),detailsEn:String(fd.get("detailsEn")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),careInstructions:String(fd.get("careInstructions")||"").trim(),careInstructionsEn:String(fd.get("careInstructionsEn")||"").trim(),id:String(fd.get("id")).trim(),nameEn:String(fd.get("nameEn")||"").trim(),descriptionEn:String(fd.get("descriptionEn")||"").trim(),sku:String(fd.get("sku")||"").trim(),name:String(fd.get("name")).trim(),category:String(fd.get("category")).trim(),description:String(fd.get("description")).trim(),price:productPrice,image:String(fd.get("image")||"").trim(),imageAlt:String(fd.get("imageAlt")||"").trim(),badge:String(fd.get("badge")||"").trim(),occasion:String(fd.get("occasion")||"").trim(),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),stockQty,lowStockThreshold,costPrice:productCost,availabilityStatus:["available","made-to-order","unavailable"].includes(String(fd.get("availabilityStatus")||""))?String(fd.get("availabilityStatus")):"available",sortOrder:Number(fd.get("sortOrder"))||99,internalNote:String(fd.get("internalNote")||"").trim(),featured:fd.has("featured"),available:fd.has("available")};
-   const file=fd.get("imageFile");if(file&&file.size){item.image=await uploadImage(file);item.studioCutout=null;item.studioSource=null;item.studioTransform=null;}const videoFile=fd.get("videoFile");if(videoFile&&videoFile.size)item.video=await uploadVideo(videoFile);item.authenticPhotoUrl=fd.get("authenticPhoto")==="on"&&item.image&&String(item.id)!=="mystery-bouquet"?item.image:null;
+   const file=fd.get("imageFile");if(file&&file.size){item.image=await uploadImage(file);item.studioCutout=null;item.studioSource=null;item.studioTransform=null;}const videoFile=fd.get("videoFile");if(videoFile&&videoFile.size)item.video=await uploadVideo(videoFile);if(item.image&&!item.imageAlt)item.imageAlt=item.name;await ensureProductSocialImage(item.image).catch(error=>console.warn("Facebook preview",error));item.authenticPhotoUrl=fd.get("authenticPhoto")==="on"&&item.image&&String(item.id)!=="mystery-bouquet"?item.image:null;
    const list=[...(state.data.products||[])];const index=list.findIndex(x=>String(x.id)===String(item.id));if(index>=0&&(!id||String(item.id)!==String(id)))throw new Error("Ovaj interni ID već koristi drugi proizvod. Unesite jedinstvenu oznaku.");if(index>=0)list[index]=item;else list.push(item);
    await api("products","PUT",list);clearProductDraft();state.data.products=list;
    const categoriesNext=[...(state.data.categories||[])];
@@ -864,6 +864,28 @@ async function uploadImage(file){
  const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=reject;r.readAsDataURL(optimized);});
  const response=await fetch("/api/admin?resource=image",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:JSON.stringify({contentType:optimized.type,base64})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||"Fotografija nije sačuvana.");return data.url;
+}
+// Keep the shop photo unchanged. Generate a separate JPEG only for link previews.
+async function ensureProductSocialImage(image){
+ let url;try{url=new URL(image,location.origin);}catch{return;}
+ const id=url.searchParams.get("id")||"";
+ if(url.origin!==location.origin||url.pathname!=="/api/media"||!/^[a-zA-Z0-9-]{10,80}$/.test(id))return;
+ const preview="/slike-proizvoda/"+id+"/og/preview.jpg";
+ if((await fetch(preview,{method:"HEAD",cache:"no-store"})).ok)return;
+ const response=await fetch(url);if(!response.ok)throw Error("Originalna fotografija nije dostupna.");
+ const bitmap=await createImageBitmap(await response.blob());
+ try{
+  const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const context=canvas.getContext("2d",{alpha:false});if(!context)throw Error("JPEG pregled nije dostupan.");
+  context.fillStyle="#ffffff";context.fillRect(0,0,canvas.width,canvas.height);
+  context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  let jpeg;for(const quality of [.88,.78,.68,.58]){jpeg=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));if(jpeg&&jpeg.size<=500*1024)break;}
+  if(!jpeg||jpeg.size>500*1024)throw Error("JPEG pregled je prevelik.");
+  const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(jpeg);});
+  const saved=await fetch("/api/admin?resource=social-image",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},credentials:"include",body:JSON.stringify({id,base64})});
+  if(!saved.ok)throw Error("JPEG pregled nije spremljen.");
+ }finally{bitmap.close?.();}
 }
 async function uploadVideo(file){
  if(!["video/mp4","video/webm"].includes(file.type))throw new Error("Video mora biti MP4 ili WebM.");
