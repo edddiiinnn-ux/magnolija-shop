@@ -136,3 +136,69 @@ const onRequest=await read("/proizvod/B27",envWith(products.map(p=>p.id==="B27"?
 assert.equal(productSchema(onRequest),undefined);
 assert.ok(schema(onRequest)["@graph"].some(x=>x["@type"]==="ImageObject"&&x.contentUrl===shop+"/uploads/example.jpg"));
 console.log("Catalog SEO integration tests passed.");
+
+// Topic links are rendered server-side for everyone, from current catalogue data only.
+const topicalProducts=[
+ {id:"rose",sortOrder:1,name:"Buket crvenih ruža & <test>",description:"Opis buketa",category:"Buketi",price:51,available:true,image:"/uploads/rose.webp",imageAlt:"Crvene ruže"},
+ {id:"pink",sortOrder:2,name:"Ružičasta nježnost",description:"Gerberi",category:"Buketi",price:35,image:"/uploads/pink.webp"},
+ {id:"birthday",sortOrder:3,name:"Rođendanska radost",description:"Opis",category:"Buketi",price:0,image:"/api/media?id=0123456789",availabilityStatus:"made-to-order"},
+ {id:"arrangement",sortOrder:4,name:"Aranžman",description:"Opis",category:"Aranžmani",price:70,image:"/uploads/arrangement.webp"},
+ {id:"gift",sortOrder:5,name:"Poklon box",description:"Opis",category:"Gift box & pokloni",price:45,image:"/uploads/gift.webp"},
+ {id:"single",sortOrder:6,name:"Ruža",description:"Opis",category:"Ruže",price:15,image:"/uploads/single.webp"},
+ {id:"hidden-rose",name:"Skrivena ruža",description:"Opis",category:"Ruže",available:false,price:1,image:"/uploads/hidden.webp"},
+ {id:"sold-rose",name:"Nedostupna ruža",description:"Opis",category:"Ruže",availabilityStatus:"unavailable",price:10,image:"/uploads/sold.webp"},
+ {id:"unsafe-image",name:"Ruže",description:"Opis",category:"Ruže",price:10,image:"https://example.com/rose.webp"},
+ {id:"no-description",name:"Ruže bez opisa",category:"Ruže",price:10,image:"/uploads/empty.webp"},
+ {id:"bad-image",name:"Ruže",description:"Opis",category:"Ruže",price:10,image:"javascript:alert(1)"},
+ {id:"bad-id/1",name:"Ruže",description:"Opis",category:"Ruže",price:10,image:"/uploads/rose.webp"},
+ ...Array.from({length:6},(_,i)=>({id:"other-"+i,name:"Buket "+i,description:"Opis",category:"Buketi",price:30,image:"/uploads/example.webp",sortOrder:20+i}))
+];
+const topicEnv=(list=topicalProducts,fail=false)=>({DB:{prepare(){return {bind(...keys){return {first:async()=>{
+ if(keys[0]==="products"){if(fail)throw new Error("Test catalogue unavailable");return {value:JSON.stringify(list)};}
+ return {value:"{}"};
+ },all:async()=>({results:[]})};}};}}});
+const topicFetch=globalThis.fetch;
+globalThis.fetch=async (input)=>{
+ const path=new URL(input).pathname;
+ if(path.endsWith("/data/settings.json"))return new Response("{}",{headers:{"content-type":"application/json"}});
+ const filename=path.split("/").pop();
+ return new Response(readFileSync(new URL("../"+filename,import.meta.url),"utf8"),{headers:{"content-type":"text/html"}});
+};
+const section=html=>html.match(/<section class="magnolija-topic"[\s\S]*?<\/section>/)?.[0]||"";
+const topicPage=async(path,list=topicalProducts)=>read(path,topicEnv(list));
+try{
+ const routes=[
+  ["/cvjecara-tuzla.html",["rose","arrangement","single"],["gift"]],
+  ["/buketi-tuzla.html",["rose","pink","birthday"],["single","arrangement","gift"]],
+  ["/ruze-tuzla.html",["rose","single"],["pink","birthday","arrangement","gift"]],
+  ["/cvjetni-aranzmani-tuzla.html",["arrangement"],["rose","gift"]],
+  ["/poklon-boxovi-tuzla.html",["gift"],["rose","arrangement"]],
+  ["/cvijece-za-rodjendan-tuzla.html",["birthday"],["rose","pink"]]
+ ];
+ for(const [path,expected,excluded] of routes){
+  const html=await topicPage(path),block=section(html);
+  assert.ok(block,path+" must show matching catalogue products");
+  assert.ok((block.match(/href="\/proizvod\//g)||[]).length<=4);
+  for(const id of expected)assert.ok(block.includes('href="/proizvod/'+id+'"'),path+" missing "+id);
+  for(const id of [...excluded,"hidden-rose","sold-rose","unsafe-image","no-description","bad-image","bad-id"])assert.ok(!block.includes('href="/proizvod/'+id),path+" unexpectedly displays "+id);
+  assert.match(block,/loading="lazy" decoding="async" width="84" height="84"/);
+  assert.match(block,/href="\/ponuda\/"/);
+  assert.doesNotMatch(block,/<test>|javascript:|example\.com\/rose/);
+  assert.equal((html.match(/id="magnolija-topic-title"/g)||[]).length,1);
+ }
+ const roses=section(await topicPage("/ruze-tuzla.html"));
+ assert.match(roses,/Buket crvenih ruža &amp; &lt;test&gt;/);
+ assert.match(roses,/51 KM/);
+ assert.match(section(await topicPage("/cvijece-za-rodjendan-tuzla.html")),/Cijena na upit/);
+ const updated=topicalProducts.map(p=>p.id==="rose"?{...p,price:65}:p);
+ assert.match(section(await topicPage("/ruze-tuzla.html",updated)),/65 KM/);
+ assert.doesNotMatch(section(await topicPage("/ruze-tuzla.html",updated)),/51 KM/);
+ assert.equal(section(await topicPage("/ruze-tuzla.html",[])),"");
+ assert.equal(section(await read("/ruze-tuzla.html",topicEnv(topicalProducts,true))),"");
+ assert.equal(section(await topicPage("/ruze-tuzla.html?visualPreview=1")),"");
+ assert.equal(section(await topicPage("/about.html")),"");
+ assert.equal(section(await topicPage("/")),"");
+ assert.match(await read("/proizvod/rose",topicEnv()),/href="\/ruze-tuzla.html">Ruže u Tuzli/);
+ assert.match(await read("/proizvod/birthday",topicEnv()),/href="\/cvijece-za-rodjendan-tuzla.html">Cvijeće za rođendan/);
+}finally{globalThis.fetch=topicFetch;}
+console.log("Contextual live catalogue link tests passed.");

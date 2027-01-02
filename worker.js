@@ -1143,6 +1143,55 @@ function catalogBreadcrumb(name,path){
  if(path!==CATALOG_PATH)items.push({"@type":"ListItem",position:3,name,item:SHOP_ORIGIN+path});
  return {"@type":"BreadcrumbList",itemListElement:items};
 }
+// Contextual internal links use the live public catalogue, never fabricated offers.
+// Use explicit catalogue categories (and exact words in product names for occasions/roses).
+const topicKey=value=>String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replaceAll("đ","dj").trim();
+const topicWords=p=>new Set(topicKey(publicProductName(p)).split(/[^a-z0-9]+/).filter(Boolean));
+const categoryMatches=(p,...names)=>names.includes(topicKey(p.category));
+const roseProduct=p=>categoryMatches(p,"ruze")||categoryMatches(p,"buketi","aranzmani","cvjetni box")&&["ruza","ruze","ruzu","ruzi","ruzama"].some(word=>topicWords(p).has(word));
+const giftProduct=p=>categoryMatches(p,"cvjetni box","pokloni i gift box","gift box & pokloni","cvijece + poklon","personalizovani pokloni");
+const birthdayProduct=p=>categoryMatches(p,"rodjendani")||["rodjendan","rodjendana","rodjendanski","rodjendanska","rodjendansko","rodjendanske"].some(word=>topicWords(p).has(word));
+const CATALOG_TOPICS=[
+ {path:"/buketi-tuzla.html",title:"Aktuelni buketi",label:"Buketi u Tuzli",match:p=>categoryMatches(p,"buketi")},
+ {path:"/ruze-tuzla.html",title:"Ruže i buketi s ružama",label:"Ruže u Tuzli",match:roseProduct},
+ {path:"/cvjetni-aranzmani-tuzla.html",title:"Aktuelni cvjetni aranžmani",label:"Cvjetni aranžmani",match:p=>categoryMatches(p,"aranzmani","cvjetni box")},
+ {path:"/poklon-boxovi-tuzla.html",title:"Aktuelni cvjetni boxovi i pokloni",label:"Poklon boxovi",match:giftProduct},
+ {path:"/cvijece-za-rodjendan-tuzla.html",title:"Aktuelno cvijeće za rođendan",label:"Cvijeće za rođendan",match:birthdayProduct},
+ {path:"/cvjecara-tuzla.html",title:"Iz aktuelne ponude cvjećare",label:"Ponuda cvjećare u Tuzli",match:p=>categoryMatches(p,"buketi","ruze","aranzmani","cvjetni box"),diverse:true}
+];
+const CATALOG_TOPIC_STYLE='<style>.magnolija-topic{margin-top:32px;padding:28px 0;border-top:1px solid #e8dfd6}.magnolija-topic h2{font:500 clamp(24px,3vw,34px)/1.2 "Playfair Display",Georgia,serif;margin:0 0 16px}.magnolija-topic-grid{list-style:none;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px}.magnolija-topic-grid li{min-width:0;border:1px solid #e8dfd6;border-radius:8px;overflow:hidden}.magnolija-topic-grid a{display:flex;align-items:center;gap:12px;padding:12px;color:inherit;text-decoration:none}.magnolija-topic-grid a:hover strong{text-decoration:underline}.magnolija-topic-grid img{display:block;width:84px;height:84px;flex:none;object-fit:contain;border-radius:5px;background:#fff}.magnolija-topic-grid strong{display:block;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.magnolija-topic-grid small{display:block;margin-top:5px;font-size:12px}.magnolija-topic-more{color:inherit;text-decoration:underline;text-underline-offset:3px}</style>';
+function catalogTopicProducts(products,topic){
+ const eligible=products.filter(p=>p.availabilityStatus!=="unavailable"&&indexableProduct(p)&&productImageUrl(p)&&topic.match(p));
+ if(!topic.diverse)return eligible.slice(0,4);
+ // Show a variety of flowers rather than four items from the first category.
+ const categories=new Set(),first=[],rest=[];
+ for(const p of eligible){
+  const key=topicKey(p.category);
+  if(!categories.has(key)){categories.add(key);first.push(p);}else rest.push(p);
+ }
+ return first.concat(rest).slice(0,4);
+}
+function catalogTopicMarkup(topic,products){
+ const items=catalogTopicProducts(products,topic);
+ if(!items.length)return "";
+ const cards=items.map(p=>{
+  const name=publicProductName(p),image=productImageUrl(p),alt=clean(p.imageAlt,250)||name;
+  return '<li><a href="'+htmlSafe(productPath(p))+'"><img src="'+htmlSafe(image)+'" alt="'+htmlSafe(alt)+'" loading="lazy" decoding="async" width="84" height="84"><span><strong>'+htmlSafe(name)+'</strong><small>'+htmlSafe(priceText(catalogPrice(p)))+'</small></span></a></li>';
+ }).join("");
+ return '<section class="magnolija-topic" aria-labelledby="magnolija-topic-title"><h2 id="magnolija-topic-title">'+htmlSafe(topic.title)+'</h2><ul class="magnolija-topic-grid">'+cards+'</ul><p><a class="magnolija-topic-more" href="/ponuda/">Pogledajte kompletnu ponudu cvijeća</a></p></section>';
+}
+function productTopicLinks(product){
+ const topics=CATALOG_TOPICS.filter(t=>!t.diverse&&t.match(product));
+ return topics.length?'<p>Više iz ponude: '+topics.map(t=>'<a href="'+t.path+'">'+htmlSafe(t.label)+'</a>').join(" · ")+'</p>':"";
+}
+async function withCatalogTopic(html,path,env){
+ const topic=CATALOG_TOPICS.find(t=>t.path===path);
+ if(!topic||html.includes('id="magnolija-topic-title"')||!/<\/main>/i.test(html)||!/<\/head>/i.test(html))return html;
+ try{
+  const markup=catalogTopicMarkup(topic,await seoCatalog(env));
+  return markup?html.replace(/<\/head>/i,()=>CATALOG_TOPIC_STYLE+"</head>").replace(/<\/main>/i,()=>markup+"</main>"):html;
+ }catch(error){console.error("Magnolija contextual catalogue",error);return html;}
+}
 const PRICE_COLLECTIONS=[
  {slug:"pokloni-do-50-km",title:"Cvijeće i pokloni do 50 KM u Tuzli",description:"Odaberite cvjetni poklon do 50 KM. Prikazane cijene odnose se na artikle bez dostave i dodataka.",match:p=>p.high<=50},
  {slug:"cvijece-50-100-km",title:"Cvijeće i pokloni od 50 do 100 KM u Tuzli",description:"Pronađite cvjetni poklon u budžetu iznad 50 do 100 KM, bez dostave i dodataka.",match:p=>p.low>50&&p.high<=100}
@@ -1196,7 +1245,7 @@ function renderProductPage(product,products,request,reviews=[],settings={}){
  const similar=sameCategory.concat(otherProducts.slice(offset).concat(otherProducts.slice(0,offset)).slice(0,2));
  const variantList=pricing.variants.length?'<h2>Varijante</h2><ul class="catalog-variant-list">'+pricing.variants.map((v,i)=>'<li>'+htmlSafe(clean(v.name,150)||"Varijanta "+(i+1))+': '+htmlSafe(pricing.prices[i]===null?"Cijena na upit":catalogMoney(pricing.prices[i]))+'</li>').join("")+'</ul>':"";
  const choiceUrl="/?product="+encodeURIComponent(String(product.id))+"#ponuda";
- const body='<p class="catalog-crumb"><a href="/">Početna</a> / <a href="/ponuda/">Ponuda</a> / '+htmlSafe(name)+'</p><article class="catalog-detail">'+(image?'<img class="catalog-hero" src="'+htmlSafe(image)+'" alt="'+htmlSafe(clean(product.imageAlt,250)||name)+'" fetchpriority="high" decoding="async">':'<div class="catalog-placeholder">Fotografija nije dostupna</div>')+'<div class="catalog-content"><span class="catalog-category">'+htmlSafe(category)+'</span><h1>'+htmlSafe(name)+'</h1><p class="catalog-price">'+htmlSafe(priceText(pricing))+'</p><p>'+htmlSafe(availability)+'</p><p>'+htmlSafe(deliveryCopy)+'</p>'+(desc?'<p>'+htmlSafe(desc)+'</p>':'')+(details.length?'<ul>'+details.map(x=>'<li>'+htmlSafe(x)+'</li>').join("")+'</ul>':"")+variantList+(care?'<h2>Njega i napomene</h2><p>'+htmlSafe(care)+'</p>':"")+(unavailable?'<a class="catalog-cta" href="/ponuda/">Pogledaj ostalu ponudu</a>':'<a class="catalog-cta" href="'+htmlSafe(choiceUrl)+'">Odaberi i naruči ↗</a>')+'<p>Datum i termin birate prilikom naručivanja. <a href="/delivery.html">Detalji lokalne dostave u Tuzli i Kalesiji</a>. Plaćanje je moguće pouzećem ili uplatom na poslovni račun. Za uplatu iz inostranstva <a href="/terms.html">provjerite upute</a>.</p><p><a href="/cvjecara-tuzla.html">Posjetite Cvjećaru Magnolija</a></p></div></article>'+reviewsHtml+(similar.length?'<section><h2>Slični proizvodi</h2><div class="catalog-grid">'+similar.map(catalogCard).join("")+'</div></section>':"");
+ const body='<p class="catalog-crumb"><a href="/">Početna</a> / <a href="/ponuda/">Ponuda</a> / '+htmlSafe(name)+'</p><article class="catalog-detail">'+(image?'<img class="catalog-hero" src="'+htmlSafe(image)+'" alt="'+htmlSafe(clean(product.imageAlt,250)||name)+'" fetchpriority="high" decoding="async">':'<div class="catalog-placeholder">Fotografija nije dostupna</div>')+'<div class="catalog-content"><span class="catalog-category">'+htmlSafe(category)+'</span><h1>'+htmlSafe(name)+'</h1><p class="catalog-price">'+htmlSafe(priceText(pricing))+'</p><p>'+htmlSafe(availability)+'</p><p>'+htmlSafe(deliveryCopy)+'</p>'+(desc?'<p>'+htmlSafe(desc)+'</p>':'')+(details.length?'<ul>'+details.map(x=>'<li>'+htmlSafe(x)+'</li>').join("")+'</ul>':"")+variantList+(care?'<h2>Njega i napomene</h2><p>'+htmlSafe(care)+'</p>':"")+(unavailable?'<a class="catalog-cta" href="/ponuda/">Pogledaj ostalu ponudu</a>':'<a class="catalog-cta" href="'+htmlSafe(choiceUrl)+'">Odaberi i naruči ↗</a>')+'<p>Datum i termin birate prilikom naručivanja. <a href="/delivery.html">Detalji lokalne dostave u Tuzli i Kalesiji</a>. Plaćanje je moguće pouzećem ili uplatom na poslovni račun. Za uplatu iz inostranstva <a href="/terms.html">provjerite upute</a>.</p><p><a href="/cvjecara-tuzla.html">Posjetite Cvjećaru Magnolija</a></p>'+productTopicLinks(product)+'</div></article>'+reviewsHtml+(similar.length?'<section><h2>Slični proizvodi</h2><div class="catalog-grid">'+similar.map(catalogCard).join("")+'</div></section>':"");
  const imageAlt=clean(product.imageAlt,250)||name;
  const webPage={"@type":"WebPage","@id":pageId,name,url:canonical,description,isPartOf:{"@id":SHOP_ORIGIN+"/#website"},...(productData.offers?{mainEntity:{"@id":productId}}:{}),...(image?{primaryImageOfPage:{"@id":primaryImageId}}:{})};
  const primaryImage={"@type":"ImageObject","@id":primaryImageId,url:image,contentUrl:image,caption:imageAlt};
@@ -1332,6 +1381,7 @@ async function staticFile(path,request,env){
    const bodyClose=html.toLowerCase().lastIndexOf("</body>");
    if(bodyClose>=0)html=html.slice(0,bodyClose)+'<script defer src="/analytics.js?v=1"></script>'+html.slice(bodyClose);
   }
+  if(!isVisualPreview&&request.method==="GET")html=await withCatalogTopic(html,cleanPath,env);
   if(!isVisualPreview){try{html=withDeliveryCampaign(html,deliveryCampaign(await readResource(env,"settings")),cleanPath,true);}catch(error){console.error("Delivery campaign unavailable",error);}}
   headers.delete("content-length");headers.delete("etag");headers.delete("content-encoding");
   output=html;
