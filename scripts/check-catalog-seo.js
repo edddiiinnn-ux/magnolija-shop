@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
 import worker from "../worker.js";
 
 const shop="https://cvjecaramagnolija.com";
@@ -46,8 +47,31 @@ assert.match(page,/data-magnolija-trust/);
 assert.match(page,/Registrovana cvjećara u Tuzli/);
 assert.match(page,/data-trust-fresh/);
 assert.match(page,/companywall\.ba/);
+assert.match(page,/data-flower-care/);
+assert.match(page,/ručno izrađujemo bukete/);
+assert.match(page,/Vaše zadovoljstvo nam je važno/);
+assert.match(page,/Transparentne cijene/);
+assert.match(page,/Direktno iz naše cvjećare/);
+assert.doesNotMatch(page,/data-authentic-photo>/);
+const confirmed={...products[0],authenticPhotoUrl:products[0].image};
+assert.match(await read("/proizvod/1",envWith([confirmed])),/data-authentic-photo>/);
+assert.match(await read("/ponuda/",envWith([confirmed])),/data-authentic-photo>/);
+assert.doesNotMatch(await read("/proizvod/1",envWith([{...confirmed,image:"/uploads/replacement.jpg"}])),/data-authentic-photo>/);
+assert.doesNotMatch(await read("/proizvod/1",envWith([{...confirmed,description:"Fotografija je primjer"}])),/data-authentic-photo>/);
+const tulips=await read("/proizvod/1",envWith([{...products[0],name:"Buket tulipana",description:"Tulipani",longDescription:"Svježi tulipani"}]));
+assert.match(tulips,/Tulipanima odgovara hladnija/);
+const boxed=await read("/proizvod/1",envWith([{...products[0],category:"Cvjetni box",name:"Ruže u kutiji"}]));
+assert.match(boxed,/cvjetnoj spužvi/);
+const adminSrc=readFileSync(new URL("../admin/admin.js",import.meta.url),"utf8");
+const slip=adminSrc.slice(adminSrc.indexOf("function recipientDeliveryMarkup("),adminSrc.indexOf("function printRecipientDelivery("));
+const recipientMarkup=runInNewContext(slip+";recipientDeliveryMarkup(order)",{esc:v=>String(v).replaceAll("<","&lt;").replaceAll(">","&gt;"),order:{id:"private-order-id",customer:{name:"SECRET_SENDER",phone:"SECRET_PHONE",email:"SECRET_EMAIL",address:"SECRET_ADDRESS",gift:{anonymous:true,recipientName:"PRIMALAC <test>",recipientPhone:"PRIVATE_RECIPIENT_PHONE",message:"SECRET_MESSAGE"},delivery:{date:"2027-01-02",label:"10:00–11:00"}},dedication:"SECRET_INTERNAL",total:123}});
+assert.match(recipientMarkup,/PRIMALAC &lt;test&gt;/);
+assert.doesNotMatch(recipientMarkup,/SECRET_|PRIVATE_|private-order-id|123/);
+assert.match(adminSrc,/authenticPhotoUrl=fd.get\("authenticPhoto"\)/);
+assert.match(adminSrc,/data-recipient-print/);
+
 const nonFreshProducts=envWith([{...products[0],id:"gift",category:"Pokloni i gift box"},{...products[0],id:"artificial",name:"Umjetni buket"}]);
-for(const id of ["gift","artificial"]){const detail=await read("/proizvod/"+id,nonFreshProducts);assert.match(detail,/data-magnolija-trust/);assert.doesNotMatch(detail,/data-trust-fresh/);}
+for(const id of ["gift","artificial"]){const detail=await read("/proizvod/"+id,nonFreshProducts);assert.match(detail,/data-magnolija-trust/);assert.doesNotMatch(detail,/data-trust-fresh|data-flower-care>/);}
 const modalSource=readFileSync(new URL("../app.js",import.meta.url),"utf8");
 const workerSource=readFileSync(new URL("../worker.js",import.meta.url),"utf8");
 const floralRule=source=>source.slice(source.indexOf("function isFloralTrustProduct("),source.indexOf("\n}",source.indexOf("function isFloralTrustProduct("))+2);
@@ -114,7 +138,7 @@ assert.equal(productSchema(await read("/proizvod/1",envWith(edited))).offers.pri
 assert.doesNotMatch(await read("/sitemap.xml",envWith([])),/proizvod\//);
 // Actual homepage fixture: verify metadata override does not remove ID or interpret $1.
 const originalFetch=globalThis.fetch;
-globalThis.fetch=async url=>new URL(url).pathname.endsWith("/data/settings.json")?originalFetch(url):new Response(readFileSync(new URL("../index.html",import.meta.url),"utf8"),{headers:{"content-type":"text/html"}});
+globalThis.fetch=async url=>new URL(url).pathname.endsWith("/data/settings.json")?originalFetch(url):new Response(readFileSync(new URL(new URL(url).pathname.includes("/de/")?".."+new URL(url).pathname.slice(new URL(url).pathname.indexOf("/de/")):"../index.html",import.meta.url),"utf8"),{headers:{"content-type":"text/html"}});
 try {
  const home=await read("/");
  assert.match(home,/<title id="seoTitle">Cvjećara Tuzla \$1 &amp; Magnolija<\/title>/);
@@ -125,6 +149,13 @@ try {
  assert.match(home,/Registrovana cvjećara u Tuzli/);
  assert.match(home,/data-trust-fresh/);
  assert.match(home,/trust-20270102/);
+ assert.match(home,/id="anonymousTrustNote"/);
+ assert.match(home,/class="shop-price-trust"/);
+ assert.match(home,/Vaše zadovoljstvo nam je važno/);
+ assert.match(home,/data-trust-lang="de"/);
+ const german=await read("/de/blumen-liefern-tuzla.html");
+ assert.match(german,/Direkt aus unserem Blumengeschäft/);
+ assert.match(german,/Ihre Zufriedenheit ist uns wichtig/);
  const explicit=await read("/",envWith(products,{"/":{title:"Admin SEO title",description:"Admin SEO description"}}));
  assert.match(explicit,/<title id="seoTitle">Admin SEO title<\/title>/);
  assert.match(explicit,/<meta name="twitter:title" id="twitterTitle" content="Admin SEO title">/);

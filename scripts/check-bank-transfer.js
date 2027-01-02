@@ -18,7 +18,7 @@ const row=id=>db.prepare("SELECT * FROM orders WHERE id=?").get(id);
 const customer=id=>JSON.parse(row(id).customer_json);
 const order=(method,id="1",extra={})=>({name:"Test",phone:"123456",address:"Test",city:"Tuzla",email:"test@example.invalid",paymentMethod:method,items:[{id,qty:1}],checkoutRequestId:crypto.randomUUID(),...extra});
 try {
- const cash=await req("/api/orders","POST",order("Pouzećem"));assert.equal(cash.status,201);const cashData=await cash.json();assert.equal(row(cashData.id).payment_method,"Pouzećem");assert.equal(cashData.bank,undefined);assert.equal(cashData.total,42);
+ const cash=await req("/api/orders","POST",order("Pouzećem","1",{senderAnonymous:true,recipientName:"Test recipient",recipientPhone:"987654",giftMessage:"Test greeting"}));assert.equal(cash.status,201);const cashData=await cash.json();assert.equal(row(cashData.id).payment_method,"Pouzećem");assert.equal(cashData.bank,undefined);assert.equal(cashData.total,42);assert.equal(customer(cashData.id).gift.anonymous,true);assert.equal(customer(cashData.id).gift.recipientName,"Test recipient");assert.equal(cashData.gift,undefined);await finishTasks();assert.ok(emails.some(x=>x.to.includes("admin@example.invalid")&&x.text.includes("ANONIMNA DOSTAVA")));assert.ok(!emails.some(x=>x.to.includes("987654")));
  assert.equal((await req("/api/orders","POST",order("Kartica"))).status,409);
  assert.equal((await req("/api/orders","POST",order("Virman","1",{checkoutRequestId:""}))).status,400);
  const payload=order("Virman","1",{couponCode:"TEST"}),res=await req("/api/orders","POST",payload);assert.equal(res.status,201);const b=await res.json();
