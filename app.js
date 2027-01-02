@@ -541,6 +541,12 @@ function updateProductStructuredData(items){
  let node=document.getElementById("productStructuredData");if(!node){node=document.createElement("script");node.type="application/ld+json";node.id="productStructuredData";document.head.append(node);}
  const origin="https://cvjecaramagnolija.com";const data={"@context":"https://schema.org","@type":"ItemList","name":lang()==="en"?"Flower arrangements by Cvjećara Magnolija":"Ponuda Cvjećare Magnolija","itemListElement":items.map((p,index)=>({"@type":"ListItem","position":index+1,"url":origin+catalogProductPath(p.id),"name":productName(p)}))};node.textContent=JSON.stringify(data);
 }
+function isFloralTrustProduct(product){
+ const norm=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+ const category=norm(product?.category);
+ const text=norm([product?.name,product?.nameEn,product?.description,product?.descriptionEn,product?.longDescription,product?.longDescriptionEn,product?.details,product?.detailsEn].flat().join(" "));
+ return ["buketi","ruze","aranzmani","cvjetni box"].includes(category)&&!/(umjetn|artificial|fake flower|silk flower|svilen|sapun|soap|susen|suho cvijec|dried flower|preserved|stabilizovan|eternal rose|vjecna ruza|foam flower|saten|satinsk|plastic)/.test(text);
+}
 function openProductDetails(id){
  const product=products.find(p=>p.id===id);if(!product||product.availabilityStatus==="unavailable")return;
  closeProductDetails();closeProductCustomizer();
@@ -565,6 +571,8 @@ function openProductDetails(id){
  modal.querySelector("#productDetailsAdd").onclick=()=>{closeProductDetails();addToCart(id);};
  const quick=document.createElement("button");quick.type="button";quick.className="quick-order-button";quick.textContent=lang()==="en"?"Order now · no account":"Naruči odmah · bez registracije";quick.onclick=()=>{closeProductDetails();addToCart(id,null,true);};modal.querySelector(".product-details-content")?.append(quick);
  const pageLink=document.createElement("a");pageLink.className="product-details-link";pageLink.href=catalogProductPath(product.id);pageLink.textContent=lang()==="en"?"Open product page ↗":"Otvori stranicu proizvoda ↗";modal.querySelector(".product-details-content")?.append(pageLink);
+ const trust=document.querySelector("[data-magnolija-trust]");
+ if(trust){const detailTrust=trust.cloneNode(true);detailTrust.classList.add("shop-trust--detail");if(!isFloralTrustProduct(product))detailTrust.querySelector("[data-trust-fresh]")?.remove();modal.querySelector(".product-details-content")?.append(detailTrust);}
  modal.addEventListener("keydown",event=>{if(event.key==="Escape")closeProductDetails();});
  modal.querySelector("[data-close-details]")?.focus();
 }
