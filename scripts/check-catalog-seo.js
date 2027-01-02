@@ -3,6 +3,11 @@ import {readFileSync} from "node:fs";
 import worker from "../worker.js";
 
 const shop="https://cvjecaramagnolija.com";
+const realFetch=globalThis.fetch;
+globalThis.fetch=async url=>{
+ if(new URL(url).pathname.endsWith("/data/settings.json"))return new Response("{}",{headers:{"content-type":"application/json"}});
+ throw new Error("Unexpected network in isolated SEO test");
+};
 const products=[
  {id:"1",name:"Ruže & ljiljani",description:"Cvjetni poklon",longDescription:"Pravi opis </script><script>alert(1)</script>",category:"Buketi",price:55,available:true,image:"/api/media?id=0123456789",imageAlt:"Ruže & ljiljani",costPrice:13,internalNote:"PRIVATE-TEST",details:["Crvena"],careInstructions:"Svježa voda"},
  {id:"B27",name:"Cijena na upit",description:"Stvarni opis proizvoda",price:0,available:true,category:"Buketi",image:"javascript:alert(1)"},
@@ -16,7 +21,7 @@ const products=[
 ];
 const content={seoTitle:"Cvjećara Tuzla $1 & Magnolija",seoDescription:"Opis 'test' & ponuda"};
 function envWith(list=products,override=null){
- return {DB:{prepare(sql){return {bind(...keys){return {first:async()=>{assert.equal(keys[0],"products");return {value:JSON.stringify(list)};},all:async()=>({results:[{key:"content",value:JSON.stringify(content)},...(override?[{key:"seo",value:JSON.stringify(override)}]:[])]})}}}}}};
+ return {DB:{prepare(sql){return {bind(...keys){return {first:async()=>{const [key]=keys;assert.ok(["products","settings","seasonal","reviews"].includes(key));return {value:JSON.stringify(key==="products"?list:key==="reviews"?[]:{})};},all:async()=>({results:[{key:"content",value:JSON.stringify(content)},...(override?[{key:"seo",value:JSON.stringify(override)}]:[])]})}}}}}};
 }
 const req=(path,env=envWith(),method="GET")=>worker.fetch(new Request(shop+path,{method}),env,{});
 const read=async(path,env)=>{const res=await req(path,env);assert.equal(res.status,200,path);return res.text();};
@@ -97,7 +102,7 @@ assert.equal(productSchema(await read("/proizvod/1",envWith(edited))).offers.pri
 assert.doesNotMatch(await read("/sitemap.xml",envWith([])),/proizvod\//);
 // Actual homepage fixture: verify metadata override does not remove ID or interpret $1.
 const originalFetch=globalThis.fetch;
-globalThis.fetch=async()=>new Response(readFileSync(new URL("../index.html",import.meta.url),"utf8"),{headers:{"content-type":"text/html"}});
+globalThis.fetch=async url=>new URL(url).pathname.endsWith("/data/settings.json")?originalFetch(url):new Response(readFileSync(new URL("../index.html",import.meta.url),"utf8"),{headers:{"content-type":"text/html"}});
 try {
  const home=await read("/");
  assert.match(home,/<title id="seoTitle">Cvjećara Tuzla \$1 &amp; Magnolija<\/title>/);
@@ -202,3 +207,5 @@ try{
  assert.match(await read("/proizvod/birthday",topicEnv()),/href="\/cvijece-za-rodjendan-tuzla.html">Cvijeće za rođendan/);
 }finally{globalThis.fetch=topicFetch;}
 console.log("Contextual live catalogue link tests passed.");
+
+globalThis.fetch=realFetch;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-const source=readFileSync(new URL("../worker.js",import.meta.url),"utf8").replace('"./assets/seasonal-themes.js"',JSON.stringify(new URL("../assets/seasonal-themes.js",import.meta.url).href)).replace('"./mobile-push.js"',JSON.stringify(new URL("../mobile-push.js",import.meta.url).href)).replace('"./assets/business-hours.js"',JSON.stringify(new URL("../assets/business-hours.js",import.meta.url).href));
+const source=readFileSync(new URL("../worker.js",import.meta.url),"utf8").replace(/(from )"(\.\/[^"]+)"/g,(_,prefix,path)=>prefix+JSON.stringify(new URL("../"+path.slice(2),import.meta.url).href));
 const {default:worker,tokenFor}=await import("data:text/javascript;base64,"+Buffer.from(source+"\nexport {tokenFor};").toString("base64"));
 const db=new DatabaseSync(":memory:");
 db.exec("CREATE TABLE orders(id TEXT PRIMARY KEY, created_at TEXT,status TEXT,customer_json TEXT,items_json TEXT,dedication TEXT,payment_method TEXT,subtotal REAL,shipping REAL,total REAL,currency TEXT); CREATE TABLE content(key TEXT PRIMARY KEY,value TEXT,updated_at TEXT); CREATE TABLE admin_auth(id INTEGER PRIMARY KEY,password_hash TEXT); INSERT INTO admin_auth VALUES(1,'test-only');");
@@ -67,6 +67,36 @@ try {
  assert.equal((await report({id:uid,token:utoken})).status,403);await finishTasks();
  const privatePage=await req("/potvrda-uplate/");assert.equal(privatePage.status,200);assert.equal(privatePage.headers.get("cache-control"),"no-store");assert.match(privatePage.headers.get("x-robots-tag"),/noindex/);assert.match(await privatePage.text(),/Izvršio\/la sam uplatu/);
  assert.equal(db.prepare("SELECT count(*) n FROM orders").get().n,3);assert.equal(row(cashData.id).status,"Novo");
+ // Delivery campaign integration uses synthetic orders and a local SQLite database only.
+ const {deliveryCampaign,sarajevoDate}=await import("../assets/delivery-campaign.js");
+ const {addDays}=await import("../assets/business-hours.js");
+ const nowDate=sarajevoDate(),campaignSettings={currency:"KM",deliveryPriceTuzla:7,deliveryPromoEnabled:true,deliveryPromoStartDate:addDays(nowDate,-1),deliveryPromoEndDate:addDays(nowDate,1),deliveryPromoPrice:0};
+ const saveSettings=value=>db.prepare("UPDATE content SET value=? WHERE key='settings'").run(JSON.stringify(value));
+ saveSettings(campaignSettings);
+ for(const city of ["Tuzla","Kalesija"]){
+  const response=await req("/api/orders","POST",order("Pouzećem","1",{city,expectedShipping:0}));
+  assert.equal(response.status,201);
+  const data=await response.json();assert.equal(data.total,35);assert.equal(row(data.id).shipping,0);
+  assert.equal(customer(data.id).shippingZone,city);
+ }
+ const beforeRejected=db.prepare("SELECT count(*) n FROM orders").get().n;
+ const staleFee=await req("/api/orders","POST",order("Pouzećem","1",{expectedShipping:7}));
+ assert.equal(staleFee.status,409);assert.equal((await staleFee.json()).code,"DELIVERY_PRICE_CHANGED");
+ const otherCity=await req("/api/orders","POST",order("Pouzećem","1",{city:"Sarajevo",expectedShipping:0}));
+ assert.ok(otherCity.status>=400&&otherCity.status<500);
+ assert.equal(db.prepare("SELECT count(*) n FROM orders").get().n,beforeRejected);
+ saveSettings({...campaignSettings,deliveryPromoEndDate:nowDate,deliveryPromoStartDate:addDays(nowDate,-2)});
+ const restored=await req("/api/orders","POST",order("Pouzećem","1",{expectedShipping:7}));
+ assert.equal(restored.status,201);const restoredData=await restored.json();assert.equal(restoredData.total,42);assert.equal(row(restoredData.id).shipping,7);
+ saveSettings({currency:"KM",deliveryPriceTuzla:7});
+ const holiday={...campaignSettings,deliveryPromoStartDate:"2026-12-31",deliveryPromoEndDate:"2027-01-04"};
+ assert.equal(deliveryCampaign(holiday,sarajevoDate(new Date("2026-12-30T22:59:59Z"))).price,7);
+ assert.equal(deliveryCampaign(holiday,sarajevoDate(new Date("2026-12-30T23:00:00Z"))).price,0);
+ assert.equal(deliveryCampaign(holiday,sarajevoDate(new Date("2027-01-03T22:59:59Z"))).price,0);
+ assert.equal(deliveryCampaign(holiday,sarajevoDate(new Date("2027-01-03T23:00:00Z"))).price,7);
+ assert.equal(deliveryCampaign({...holiday,deliveryPromoPrice:3},"2027-01-02").price,3);
+ assert.equal(deliveryCampaign({...holiday,deliveryPromoPrice:9},"2027-01-02").price,7);
+ console.log("Delivery campaign: both cities, stale client fee, unsupported city, normal-fee restoration, Sarajevo midnight and custom promotional price passed.");
  // Exercise authenticated business-hours persistence, server-side checkout and confirmation.
  const hoursModule=await import("../assets/business-hours.js");
  const today=hoursModule.localClock().date,closed=hoursModule.addDays(today,1),opened=hoursModule.addDays(today,2);
